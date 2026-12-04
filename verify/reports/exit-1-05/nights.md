@@ -61,3 +61,4 @@ Sundays from 2026-10-14 on (the mutation shard too), within the Actions budget.
 | 2026-11-30 | 207870000–207879999 | 0 | clean | 49 | 10 properties, 0 failures | no run |
 | 2026-12-01 | 207880000–207889999 | 0 | clean | 50 | 10 properties, 0 failures | no run |
 | 2026-12-03 | 207900000–207909999 | 0 | clean | 51 | 10 properties, 0 failures | no run |
+| 2026-12-04 | 207910000–207919999 | 0 | clean | 52 | 10 properties, 0 failures | no run |
