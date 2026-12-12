@@ -279,7 +279,7 @@ impl Caller {
     }
 
     /// The recorded process of a mutation, as the UBTP binding records a `mutate`.
-    fn process(&self, vae: &mut Vae, input: &Value, op: &str) -> Value {
+    pub(crate) fn process(&self, vae: &mut Vae, input: &Value, op: &str) -> Value {
         let e = vae.engine_mut();
         e.next_process += 1;
         let mut p = json!({"process_id": format!("00000000-0000-4000-8000-{:012x}", e.next_process),
@@ -362,7 +362,7 @@ impl Caller {
     }
 
     /// A permission of the credential that no policy action stands for (STD-PROTO-014).
-    fn holds(&self, permission: &str) -> Result<(), BpaError> {
+    pub(crate) fn holds(&self, permission: &str) -> Result<(), BpaError> {
         match &self.grants {
             Some(g) if !g.iter().any(|x| x == permission) => Err(BpaError::with_details(
                 "IAM.DENIED",

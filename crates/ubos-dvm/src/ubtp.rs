@@ -519,16 +519,6 @@ impl Engine {
                     json!({"process_id": pid, "commits": commits, "versions": versions, "warnings": [],
                         "result": r.get("result").cloned().unwrap_or(Value::Null)})
                 }
-                Err(e) if e.code == "RULE.DECISION_REQUIRES" => {
-                    let steps = e
-                        .details
-                        .as_ref()
-                        .and_then(|d| d.get("steps"))
-                        .cloned()
-                        .unwrap_or_else(|| json!([]));
-                    json!({"process_id": pid, "pending": {"pending_change_id": pid, "steps": steps},
-                        "commits": [], "versions": {}, "warnings": [], "result": null})
-                }
                 Err(e) => return Err(e),
             }
         };

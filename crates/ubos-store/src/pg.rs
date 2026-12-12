@@ -31,7 +31,7 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
-    pending_change";
+    pending_change, work_timer, delegation";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -4025,10 +4025,162 @@ impl Store for PgStore {
         self.rt
             .block_on(self.backend.sweep_idempotency(&prefix, now))
     }
+    // ---- work timers and delegations (PH-2 step 4d; migration 0020) ----
+    fn put_work_timers(&mut self, target: &str, timers: &[(u32, String)]) -> Result<(), BpaError> {
+        let backend = self.backend.clone();
+        let (target, timers) = (target.to_string(), timers.to_vec());
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND target = $3::uuid")
+                .bind(&backend.scope.tenant)
+                .bind(&backend.scope.vae)
+                .bind(&target)
+                .execute(&mut *tx.tx)
+                .await
+                .map_err(db)?;
+            for (step, due_at) in &timers {
+                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5)")
+                    .bind(&backend.scope.tenant)
+                    .bind(&backend.scope.vae)
+                    .bind(&target)
+                    .bind(i32::try_from(*step).unwrap_or(i32::MAX))
+                    .bind(due_at)
+                    .execute(&mut *tx.tx)
+                    .await
+                    .map_err(db)?;
+            }
+            tx.commit().await
+        })
+    }
+    fn due_work_timers(&mut self, now: &str, limit: usize) -> Result<Vec<Value>, BpaError> {
+        self.work_timer_rows(Some(now), None, limit)
+    }
+    fn work_timers(&mut self, target: &str) -> Result<Vec<Value>, BpaError> {
+        self.work_timer_rows(None, Some(target), usize::MAX)
+    }
+    fn remove_work_timer(&mut self, target: &str, step: u32) -> Result<bool, BpaError> {
+        let n = self
+            .rt
+            .block_on(
+                sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND target = $3::uuid AND step = $4")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(target)
+                    .bind(i32::try_from(step).unwrap_or(i32::MAX))
+                    .execute(&self.backend.pool),
+            )
+            .map_err(db)?
+            .rows_affected();
+        Ok(n > 0)
+    }
+    fn put_delegation(&mut self, record: &Value) -> Result<u64, BpaError> {
+        let text = |k: &str| {
+            record
+                .get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        let (delegator, delegate) = (text("delegator"), text("delegate"));
+        let body = serde_json::to_string(record).map_err(db)?;
+        let n: i64 = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "INSERT INTO delegation (tenant_id, vae_id, delegator, delegate, revision, record) \
+                     SELECT $1::uuid, $2::uuid, $3, $4, coalesce(max(revision), 0) + 1, $5::jsonb FROM delegation \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND delegator = $3 AND delegate = $4 \
+                     RETURNING revision",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(&delegator)
+                .bind(&delegate)
+                .bind(&body)
+                .fetch_one(&self.backend.pool),
+            )
+            .map_err(db)?
+            .try_get(0)
+            .map_err(db)?;
+        Ok(uint(n))
+    }
+    fn delegation(&mut self, delegator: &str, delegate: &str) -> Result<Option<Value>, BpaError> {
+        Ok(self.delegation_rows(Some((delegator, delegate)))?.pop())
+    }
+    fn delegations(&mut self, history: bool) -> Result<Vec<Value>, BpaError> {
+        Ok(crate::work::latest(self.delegation_rows(None)?, history))
+    }
     fn backend(&self) -> &'static str {
         "postgresql"
     }
     fn scope(&self) -> Option<Scope> {
         Some(self.backend.scope.clone())
+    }
+}
+
+impl PgStore {
+    /// Rows of `work_timer`: due at `now` (all when `None`), of one target (of all when
+    /// `None`), earliest first.
+    fn work_timer_rows(
+        &mut self,
+        now: Option<&str>,
+        target: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT target::text, step, due_at FROM work_timer \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND ($3::text IS NULL OR due_at <= $3) \
+                       AND ($4::text IS NULL OR target = $4::uuid) \
+                     ORDER BY due_at, target::text COLLATE \"C\", step LIMIT $5",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(now)
+                .bind(target)
+                .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                let target: String = r.try_get(0).map_err(db)?;
+                let step: i32 = r.try_get(1).map_err(db)?;
+                let due_at: String = r.try_get(2).map_err(db)?;
+                Ok(serde_json::json!({"target": target, "step": step, "due_at": due_at}))
+            })
+            .collect()
+    }
+
+    /// Revisions of `delegation` of one pair or of all, ordered by delegator, delegate and
+    /// revision, each with its `revision`.
+    fn delegation_rows(&mut self, pair: Option<(&str, &str)>) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT revision, record::text FROM delegation \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid \
+                       AND ($3::text IS NULL OR (delegator = $3 AND delegate = $4)) \
+                     ORDER BY delegator, delegate, revision",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(pair.map(|p| p.0))
+                .bind(pair.map(|p| p.1))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                let revision: i64 = r.try_get(0).map_err(db)?;
+                let record: String = r.try_get(1).map_err(db)?;
+                let mut v = json(record.as_bytes())?;
+                v["revision"] = serde_json::json!(revision);
+                Ok(v)
+            })
+            .collect()
     }
 }

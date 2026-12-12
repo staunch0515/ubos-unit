@@ -94,6 +94,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     // BPA 1.0-rc9 (PH-2 step 4b, DEC-101): pending changes of deferred commits
     "pending_change",
     "approve",
+    // BPA 1.0-rc9 (PH-2 step 4d, DEC-101): the delegation directory
+    "delegation",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -368,6 +370,30 @@ impl Adapter {
             "withdraw_pending_change" => self.engine.withdraw_pending_change(i)?,
             "pending_changes" => self.engine.pending_changes(i)?,
             "sweep_pending_changes" => self.engine.sweep_pending_changes(i)?,
+            // delegation directory (STD-LGS-041 since BPA 1.0-rc9; PH-2 step 4d)
+            "delegation" => self.engine.delegation(i)?,
+            // kernel host API of PH-2 step 4d (DSN-DVM-743…745); not adapter operations of
+            // STD-CONF-005
+            "revoke_delegation" => self.engine.revoke_delegation(i)?,
+            "delegations" => self.engine.delegations(i)?,
+            "queue_define" => self.engine.queue_define(i)?,
+            "queue" => self.engine.queue(i)?,
+            "queues" => self.engine.queues(i)?,
+            "task_create" => self.engine.task_create(i)?,
+            "task" => self.engine.task(i)?,
+            "tasks" => self.engine.tasks(i)?,
+            "inbox" => self.engine.inbox(i)?,
+            "task_claim" => self.engine.task_claim(i)?,
+            "task_release" => self.engine.task_release(i)?,
+            "task_reassign" => self.engine.task_reassign(i)?,
+            "task_complete" => self.engine.task_complete(i)?,
+            "task_cancel" => self.engine.task_cancel(i)?,
+            "task_history" => self.engine.task_history(i)?,
+            "due_date" => self.engine.due_date(i)?,
+            "recompute_due" => self.engine.recompute_due(i)?,
+            "escalate" => self.engine.escalate(i)?,
+            "rebuild_work_timers" => self.engine.rebuild_work_timers(i)?,
+            "sla_report" => self.engine.sla_report(i)?,
             "explain_cascade" => self.engine.explain_cascade(i)?,
             "actions" => self.engine.actions(i)?,
             "authorize" => self.engine.authorize_op(i)?,

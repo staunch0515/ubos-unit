@@ -513,6 +513,10 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
         "host.ledger" => crate::ledger::call(vae, input),
         // the pending changes of deferred commits (PH-2 step 4b, DEC-101)
         "host.pending" => crate::pending::call(vae, input),
+        // the task, queue and delegation operations of the work route group and the
+        // due-date and escalation job (PH-2 step 4d, DEC-101)
+        "host.work" => crate::work::call(vae, input),
+        "host.work_tick" => crate::work::tick(vae),
         "host.listeners" => crate::platform::listeners(
             vae,
             input["branch"].as_str().unwrap_or("main"),
@@ -1259,6 +1263,7 @@ impl Server {
                 "/api/v1/pending/{vae}/{*rest}",
                 axum::routing::any(pending_api),
             )
+            .route("/api/v1/work/{vae}/{*rest}", axum::routing::any(work_api))
             .route("/api/v1/admin/{*rest}", axum::routing::any(admin_api))
             .layer(DefaultBodyLimit::max(MAX_FRAME))
             .layer(axum::middleware::from_fn_with_state(self.clone(), cors))
@@ -1800,6 +1805,10 @@ impl Server {
                 }
                 if let Err(e) = h.call("host.tick", json!({})).await {
                     self.log_error("tick", format!("tick {key}"), &e);
+                }
+                // due dates and escalation chains of tasks (DSN-NOD-227, -231)
+                if let Err(e) = h.call("host.work_tick", json!({})).await {
+                    self.log_error("work tick", format!("work tick {key}"), &e);
                 }
                 if let Err(e) = self.evaluate_schedules(&key, &h).await {
                     self.log_error("schedules", format!("schedules {key}"), &e);
@@ -3108,7 +3117,12 @@ impl Server {
         let edge = self.tracer.child(incoming.as_ref());
         let dvm = self.tracer.child(Some(&edge));
         let t0 = crate::telemetry::now_ns();
-        let (out, phases) = handle.call_traced("host.ledger", request).await;
+        let host_op = if crate::work::handles(route.op) {
+            "host.work"
+        } else {
+            "host.ledger"
+        };
+        let (out, phases) = handle.call_traced(host_op, request).await;
         let t1 = crate::telemetry::now_ns();
         // the answer of an earlier attempt under the same idempotency key has no effect
         let fresh = out.as_ref().is_ok_and(|v| v["replayed"] != json!(true));
@@ -3119,7 +3133,7 @@ impl Server {
         };
         self.trace_request(
             &key,
-            &format!("ledger.{}", route.op),
+            &format!("{}.{}", &host_op["host.".len()..], route.op),
             Some(vae),
             incoming.as_ref(),
             &edge,
@@ -3287,6 +3301,35 @@ async fn pending_api(
     };
     match s
         .pending_request(&headers, &peer.ip().to_string(), &vae, action, input)
+        .await
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => problem_response(&e),
+    }
+}
+
+/// The work route group under `/api/v1/work/{vae}` (JSON in, JSON out; RFC 9457
+/// problems): the kernel's task, queue and delegation operations, through the request
+/// pipeline of the ledger group. The routes and their authorization are documented in
+/// [`crate::work`].
+async fn work_api(
+    State(s): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    headers: HeaderMap,
+    Path((vae, rest)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    body: Bytes,
+) -> Response {
+    let Some(route) = crate::work::find(method.as_str(), &rest) else {
+        return problem_response(&BpaError::new("IAM.NOT_FOUND", "unknown route"));
+    };
+    let input = match crate::work::input_of(route, &q, &body) {
+        Ok(i) => i,
+        Err(e) => return problem_response(&e),
+    };
+    match s
+        .ledger_request(&headers, &peer.ip().to_string(), &vae, route, input)
         .await
     {
         Ok(v) => Json(v).into_response(),
