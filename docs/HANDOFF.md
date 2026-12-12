@@ -77,9 +77,9 @@ Values confirmed by the owner (2026-09-29): Form 1099-NEC/MISC threshold for tax
 ## 3. What exists
 
 **System specification (`docs/50-system/`)** — about 250 documents, fully cross-checked:
-33 personas, 220 capabilities, 67 scenarios (19 deferred), 800 FR, 106 NR, 54 CR, 239
-standard clauses, 695 design items, 118 interfaces, 85 exit criteria (7 withdrawn), 77
-suites, 90 verification items, 30 decisions. Traceability has 0 Must gaps in every phase.
+33 personas, 220 capabilities, 67 scenarios (19 deferred), 800 FR, 106 NR, 54 CR, 263
+standard clauses, 700 design items, 121 interfaces, 85 exit criteria (7 withdrawn), 78
+suites, 101 verification items, 101 decisions (counts from `INDEX/03-statistics.md`). Traceability has 0 Must gaps in every phase.
 Annex `10-requirements/10-finance-mapping.md` maps the finance requirements to the platform.
 
 **Finance requirements (`docs/finance-requirements/`, version 1.0, frozen)** — 153 requirements (130 Must, 20
