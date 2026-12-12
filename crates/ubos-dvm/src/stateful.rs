@@ -72,6 +72,9 @@ pub struct Engine {
     /// Whether the transitions of pending changes are released as events (FR-FLOW-045,
     /// DSN-DVM-552).
     pub pending_events: bool,
+    /// Whether a pending change has one task per requirement (DSN-DVM-743, PH-2 step 4c).
+    /// Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
+    pub approval_tasks: bool,
 }
 
 /// `(class, row name)` of the implicit rows of the field index.
@@ -119,6 +122,7 @@ impl Engine {
             ubtp_pid: None,
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
+            approval_tasks: false,
         };
         e.reset()?;
         Ok(e)
@@ -151,6 +155,7 @@ impl Engine {
             ubtp_pid: None,
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
+            approval_tasks: false,
         };
         e.load_genesis(classes, None)?;
         e.load_projections()?;
@@ -298,6 +303,7 @@ impl Engine {
             ubtp_pid: None,
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
+            approval_tasks: false,
         };
         if e.store.branch("main")?.is_none() {
             Repo::new(e.store.as_mut(), &e.registry).init()?;
@@ -1847,6 +1853,11 @@ pub(crate) fn commit_on(
         if let Some(v) = process.p.get(k).filter(|v| v.is_string()) {
             tx.extra.insert(k.into(), v.clone());
         }
+    }
+    // STD-LGS-043: the commit that applies a pending change references it, its preview
+    // and the approvers (set by the applying process, `pending::commit_pending`)
+    if let Some(a) = process.p.get("approvals").filter(|v| v.is_array()) {
+        tx.extra.insert("approvals".into(), a.clone());
     }
     tx.extra
         .insert("retroactive".into(), result["retroactive"].clone());

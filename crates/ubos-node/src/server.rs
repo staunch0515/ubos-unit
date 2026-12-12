@@ -384,6 +384,8 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
                 let (lo, hi) = ubos_dvm::pending::EXPIRY_DAYS_RANGE;
                 vae.engine_mut().pending_expiry_days = days.clamp(lo, hi);
             }
+            // a pending change has one task per requirement on a server (DSN-DVM-743)
+            vae.engine_mut().approval_tasks = input["approval_tasks"].as_bool().unwrap_or(true);
             // the platform classes of step 15b (DEC-076)
             let platform = crate::platform::ensure(vae).err().map(|e| e.to_string());
             Ok(json!({"ok": true, "platform_error": platform}))

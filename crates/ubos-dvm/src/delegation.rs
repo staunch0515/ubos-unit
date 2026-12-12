@@ -377,9 +377,9 @@ impl Engine {
     }
 
     /// The roles of a principal in the directory of principals (STD-ISA-071), for a
-    /// principal acted for (STD-LGS-041: "the roles are those of the directory"). The
-    /// kernel has no directory of principals before the protection step; the record is
-    /// read from the settings key `principal:<did>` when a host keeps one there.
+    /// principal acted for (STD-LGS-041: "the roles are those of the directory"): those of
+    /// the entry the operation `principal` registered ([`Engine::principal_entry`]), none
+    /// without an entry.
     pub fn directory_roles(&mut self, did: &str) -> Result<Vec<String>, BpaError> {
         Ok(self
             .store

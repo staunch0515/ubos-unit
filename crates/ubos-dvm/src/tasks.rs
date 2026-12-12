@@ -182,7 +182,7 @@ pub fn classes() -> Value {
 
 /// A UUID derived from a domain and a name (version 8, RFC 9562): the identifiers of
 /// queues (by name) and of tasks the caller did not name (by a counter of the VAE).
-fn derived_id(domain: &str, name: &str) -> String {
+pub(crate) fn derived_id(domain: &str, name: &str) -> String {
     let h = Sha256::digest(format!("ubos.work.{domain}:{name}").as_bytes());
     let x: String = h.iter().take(16).map(|b| format!("{b:02x}")).collect();
     format!(
@@ -1110,6 +1110,13 @@ impl Engine {
     pub fn task_complete(&mut self, i: &Value) -> Result<Value, BpaError> {
         let (id, head, task) = self.task_of(i)?;
         let actor = self.caller(i).principal;
+        // the task of a pending change ends with the decision on the pending change
+        // (`approve`), which checks eligibility and separation of duties (STD-LGS-041, -042)
+        if s(&task, "task_type") == Some(crate::approvals::TASK_TYPE)
+            && s(&task["subject"], "kind") == Some(crate::approvals::SUBJECT_KIND)
+        {
+            return Err(denied("decided_by_approval", &actor));
+        }
         let outcome = s(i, "outcome")
             .filter(|o| !o.is_empty())
             .ok_or_else(|| incomplete("a completed task has an outcome"))?;

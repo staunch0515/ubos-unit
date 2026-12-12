@@ -513,6 +513,10 @@ impl Engine {
                 why.insert(k.into(), v);
             }
         }
+        // the approval evidence of a commit that applied a pending change (STD-LGS-043)
+        if let Some(a) = x("approvals") {
+            why.insert("approvals".into(), a);
+        }
         let mut how = Map::new();
         for k in ["channel", "client"] {
             if let Some(v) = x(k) {
@@ -527,7 +531,9 @@ impl Engine {
                         how.insert(k.into(), v.clone());
                     }
                 }
-                if let Some(a) = rec.get("approvals").filter(|v| !v.is_null()) {
+                if let Some(a) = rec.get("approvals").filter(|v| !v.is_null())
+                    && !why.contains_key("approvals")
+                {
                     why.insert("approvals".into(), a.clone());
                 }
             }

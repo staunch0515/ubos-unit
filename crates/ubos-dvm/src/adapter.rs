@@ -96,6 +96,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "approve",
     // BPA 1.0-rc9 (PH-2 step 4d, DEC-101): the delegation directory
     "delegation",
+    // BPA 1.0-rc8 (PH-2 step 4c, DEC-101): the directory of principals (STD-ISA-071)
+    "principal",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -372,6 +374,8 @@ impl Adapter {
             "sweep_pending_changes" => self.engine.sweep_pending_changes(i)?,
             // delegation directory (STD-LGS-041 since BPA 1.0-rc9; PH-2 step 4d)
             "delegation" => self.engine.delegation(i)?,
+            // directory of principals (STD-ISA-071, STD-LGS-041; PH-2 step 4c)
+            "principal" => self.engine.principal_entry(i)?,
             // kernel host API of PH-2 step 4d (DSN-DVM-743…745); not adapter operations of
             // STD-CONF-005
             "revoke_delegation" => self.engine.revoke_delegation(i)?,

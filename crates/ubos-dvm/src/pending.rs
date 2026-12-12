@@ -30,12 +30,12 @@
 //! an application interrupted by a crash is resumed after its lease without committing
 //! twice.
 //!
-//! Hooks for the approval rules of PH-2 step 4c (STD-LGS-041…043), which this part does
-//! not implement: [`Engine::approval_counts`] decides at each decision whether the
-//! approver is eligible and which requirements the approval counts for (here: every
-//! `approval` requirement, no eligibility or separation-of-duties check), and
-//! [`Engine::approvals_hold`] is the check point of the applying process (here: the
-//! `incompatible_duty` check that STD-TXN-060 itself requires at the commit).
+//! Who may decide on a pending change is the business of [`crate::approvals`] (PH-2 step
+//! 4c: STD-LGS-041…043): [`Engine::approval_counts`] decides at each decision whether the
+//! approver is eligible and which requirements the approval counts for,
+//! [`Engine::approvals_hold`] is the check point of the applying process, the commit of
+//! the applying process carries the approval evidence ([`crate::approvals::evidence`]),
+//! and the tasks of a pending change follow its transitions.
 
 use crate::stateful::{Engine, commit_on};
 use crate::versioning::{Process, record};
@@ -199,7 +199,7 @@ fn fire(rec: &mut Value, event: Event) -> Result<State, BpaError> {
     Ok(to)
 }
 
-fn state_of(rec: &Value) -> State {
+pub(crate) fn state_of(rec: &Value) -> State {
     s(rec, "state")
         .and_then(State::of)
         .unwrap_or(State::Invalidated)
@@ -326,45 +326,41 @@ pub fn view(rec: &Value) -> Value {
     Value::Object(out)
 }
 
-/// Whether the approvals of a record satisfy its requirements (STD-LGS-041): the count of
-/// each `approval` requirement among the approvals that count for it, any approval for a
+/// Whether requirement `n` of a record is met by its approvals (STD-LGS-041): the count
+/// of an `approval` requirement among the approvals that count for it, any approval for a
 /// `second_person` step and a signed approval for a `signature` step.
-pub fn satisfied(rec: &Value) -> bool {
-    let approvals: Vec<&Value> = rec["approvals"]
+pub fn requirement_met(rec: &Value, n: usize, req: &Value) -> bool {
+    let mut approvals = rec["approvals"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|a| s(a, "decision") == Some("approve"))
-        .collect();
-    for (n, req) in rec["requirements"]
+        .filter(|a| s(a, "decision") == Some("approve"));
+    match s(req, "step") {
+        Some("approval") => {
+            let have = approvals
+                .filter(|a| {
+                    a["counts_for"]
+                        .as_array()
+                        .is_some_and(|c| c.iter().any(|x| x.as_u64() == Some(n as u64)))
+                })
+                .count() as u64;
+            have >= req["count"].as_u64().unwrap_or(1)
+        }
+        Some("second_person") => approvals.next().is_some(),
+        Some("signature") => approvals.any(|a| a.get("signature").is_some_and(truthy)),
+        _ => true,
+    }
+}
+
+/// Whether the approvals of a record satisfy its requirements (STD-LGS-041): every
+/// requirement is met.
+pub fn satisfied(rec: &Value) -> bool {
+    rec["requirements"]
         .as_array()
         .into_iter()
         .flatten()
         .enumerate()
-    {
-        let ok = match s(req, "step") {
-            Some("approval") => {
-                let have = approvals
-                    .iter()
-                    .filter(|a| {
-                        a["counts_for"]
-                            .as_array()
-                            .is_some_and(|c| c.iter().any(|x| x.as_u64() == Some(n as u64)))
-                    })
-                    .count() as u64;
-                have >= req["count"].as_u64().unwrap_or(1)
-            }
-            Some("second_person") => !approvals.is_empty(),
-            Some("signature") => approvals
-                .iter()
-                .any(|a| a.get("signature").is_some_and(truthy)),
-            _ => true,
-        };
-        if !ok {
-            return false;
-        }
-    }
-    true
+        .all(|(n, req)| requirement_met(rec, n, req))
 }
 
 impl Engine {
@@ -596,6 +592,8 @@ impl Engine {
                 "another payload under the same key",
             ));
         }
+        // a request repeated after a failure between the store and its tasks completes them
+        self.approval_tasks_open(&id)?;
         let mut out = json!({"result": rec["result"], "attempts": 1, "process_id": id,
             "pending": view(&rec)});
         if let Ok(m) = self.metering_record(&id) {
@@ -622,6 +620,11 @@ impl Engine {
     /// An event of a pending change for the outbox (FR-FLOW-045, DSN-DVM-552): the
     /// identifiers and the principals concerned, never the changes.
     fn pending_event(&mut self, rec: &Value, kind: &str) -> Result<(), BpaError> {
+        // the tasks of the pending change follow its transitions (DSN-DVM-743); those of
+        // a new one are created when its process has ended
+        if kind != "PendingChangeRequested" {
+            self.approval_tasks_sync(rec)?;
+        }
         if !self.pending_events {
             return Ok(());
         }
@@ -841,58 +844,14 @@ impl Engine {
 
     // ---- decisions (IF-DVM-028) ----
 
-    /// Hook of PH-2 step 4c (STD-LGS-041, -042): whether `approver` may decide on the
-    /// pending change now, and the positions of the `approval` requirements the decision
-    /// counts for. An ineligible approver is `IAM.DENIED` with the reason in the details.
-    ///
-    /// This part implements no eligibility rule: the decision counts for every `approval`
-    /// requirement. Step 4c adds the roles and principals of the requirements, the order,
-    /// delegations (`on_behalf_of`), maker-checker, one decision per principal and the
-    /// `incompatible_duty` check at the decision (see [`Engine::duty_violation`]).
-    pub(crate) fn approval_counts(
-        &mut self,
-        rec: &Value,
-        _input: &Value,
-        _approver: &str,
-    ) -> Result<Vec<usize>, BpaError> {
-        Ok(rec["requirements"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .filter(|(_, r)| s(r, "step") == Some("approval"))
-            .map(|(n, _)| n)
-            .collect())
-    }
-
-    /// Hook of PH-2 step 4c and check point of the applying process (STD-TXN-060
-    /// "Commit-time checks", DSN-DVM-551): whether the approvals of the pending change
-    /// still hold when it is committed. Returns the details of the first check that
-    /// fails; the pending change is then invalidated with `IAM.DENIED`.
-    ///
-    /// This part evaluates the `incompatible_duty` check of STD-LGS-042 for every approver
-    /// and every principal acted for; step 4c adds what else must hold at the commit (a
-    /// delegation still in force, for instance).
-    pub(crate) fn approvals_hold(&mut self, rec: &Value) -> Result<Option<Value>, BpaError> {
-        let actors: Vec<String> = rec["approvals"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .flat_map(|a| [s(a, "approver"), s(a, "on_behalf_of")])
-            .flatten()
-            .map(str::to_string)
-            .collect();
-        self.duty_violation(rec, &actors)
-    }
-
     /// The `incompatible_duty` check of STD-LGS-042 over the incompatible duties of all
     /// requirements, each on the object of its requirement: the details of the first
     /// violation by one of `actors`, or `None`. A duty is a port call of a process that
     /// ended `committed`.
     ///
     /// The duties are found by reading the journals of the recorded processes, which is
-    /// linear in their number; an index of duties by object and port belongs to step 4c
-    /// (DSN-DVM-741).
+    /// linear in their number; the design has no index of duties by object and port
+    /// (DSN-DVM-741 states the rule only).
     pub(crate) fn duty_violation(
         &mut self,
         rec: &Value,
@@ -1069,6 +1028,7 @@ impl Engine {
             } else {
                 fire(&mut rec, Event::Approval)?;
                 if self.put_pending(&mut rec)? {
+                    self.approval_tasks_sync(&rec)?;
                     return Ok(view(&rec));
                 }
             }
@@ -1122,7 +1082,7 @@ impl Engine {
         let id = s(&rec, "pending_change_id").unwrap_or_default().to_string();
         let branch = s(&rec, "target_branch").unwrap_or_default().to_string();
         // separation of duties holds at the commit, for every approver and every principal
-        // acted for (STD-TXN-060 since 1.0-rc9; the check point of step 4c)
+        // acted for (STD-TXN-060 since 1.0-rc9, STD-LGS-042)
         if let Some(details) = self.approvals_hold(&rec)? {
             self.void(&mut rec, "IAM.DENIED", Some(details))?;
             return self.end_application(rec, "PendingChangeInvalidated");
@@ -1192,7 +1152,7 @@ impl Engine {
         let now = self.now.clone();
         Repo::new(self.store.as_mut(), &self.registry).check_active(branch, &now)?;
         let mut next = self.next_process;
-        let p = crate::versioning::process(
+        let mut p = crate::versioning::process(
             self.store.as_mut(),
             Some(&process),
             "action",
@@ -1202,6 +1162,10 @@ impl Engine {
         self.next_process = next;
         let input = json!({"branch": branch, "changes": rec["changes"], "process": p.p});
         let idem = Engine::idempotency(&p, &input)?;
+        // the commit references the pending change, its preview and the approvers
+        // (STD-LGS-043); only this process sets the member (`versioning::process` drops
+        // one a caller gives)
+        p.p["approvals"] = crate::approvals::evidence(rec);
         if let Some((scope, key, hash)) = &idem
             && let Some(result) = self.replay(scope, key, hash)?
         {

@@ -63,6 +63,11 @@ pub fn process(
     if !p.is_object() {
         return Err(invalid("process is an object"));
     }
+    // approval evidence is set by the applying process of a pending change only
+    // (STD-LGS-043): a caller cannot state it
+    if let Some(m) = p.as_object_mut() {
+        m.remove("approvals");
+    }
     let explicit = p.get("process_id").is_some_and(|v| !v.is_null());
     if explicit
         && !p["process_id"]
@@ -145,7 +150,7 @@ pub fn record(
         None => {
             let mut r = json!({"process_id": p.id, "kind": p.p["kind"], "initiator": p.p["initiator"],
                 "trigger": p.p["trigger"], "state": state, "commits": [], "effects": 0, "explicit": p.explicit});
-            for k in ["parent_process", "bulk", "idempotency_key"] {
+            for k in ["parent_process", "bulk", "idempotency_key", "approvals"] {
                 if let Some(v) = p.p.get(k)
                     && !v.is_null()
                 {

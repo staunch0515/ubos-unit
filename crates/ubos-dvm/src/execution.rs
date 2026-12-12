@@ -2158,6 +2158,11 @@ impl Engine {
                         held,
                     )?;
                     if let Some(view) = pending {
+                        // one task per requirement, once the deferring process has ended
+                        // (DSN-DVM-743)
+                        if let Some(id) = view["pending_change_id"].as_str() {
+                            self.approval_tasks_open(id)?;
+                        }
                         out["pending"] = view;
                     }
                     return Ok(out);
