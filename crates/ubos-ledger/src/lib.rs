@@ -19,6 +19,7 @@ pub mod matching;
 pub mod money;
 pub mod periods;
 pub mod posting;
+pub mod projection;
 
 #[cfg(test)]
 pub(crate) mod testing;

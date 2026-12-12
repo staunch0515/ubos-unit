@@ -359,19 +359,14 @@ impl Engine {
             lk.insert(field.clone(), json!(m));
             read["ledger_key"] = Value::Object(lk);
             read["asof"] = json!(asof);
-            let got = self.read_ledger(&read)?;
-            evaluated_at = got["evaluated_at"].clone();
-            let entries = got["entries"].as_array().cloned().unwrap_or_default();
-            counts.insert(m, entries.len());
+            // from a current projection grouped by the ledger key, else from the entries
+            let (balance, ev) = self.key_balance(&read, &amounts)?;
+            evaluated_at = ev;
+            counts.insert(m, balance.entries as usize);
             for f in &amounts {
-                let sums = own
-                    .get_mut(f.as_str())
+                own.get_mut(f.as_str())
                     .expect("amount field")
-                    .entry(m.clone())
-                    .or_default();
-                for e in &entries {
-                    sums.add_value(e["body"].get(f).unwrap_or(&Value::Null))?;
-                }
+                    .insert(m.clone(), balance.of(f));
             }
         }
         let mut totals = Map::new();

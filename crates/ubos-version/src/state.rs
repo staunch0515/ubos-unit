@@ -544,6 +544,12 @@ impl<'a> Repo<'a> {
         }
     }
 
+    /// The branches and ordinals whose local rows make up `branch` at `cseq`, nearest
+    /// first (the rows of ledger entries and of their balance projections, DSN-DVM-420).
+    pub fn lineage(&mut self, branch: &str, cseq: u64) -> Result<Vec<(String, u64)>, BpaError> {
+        self.chain(branch, cseq)
+    }
+
     /// The ordinal a read of `branch` at `time` uses (default: head), checked to exist.
     pub fn ordinal(&mut self, branch: &str, time: Option<u64>) -> Result<u64, BpaError> {
         let r = self.branch_ref(branch)?;
@@ -1246,6 +1252,8 @@ impl<'a> Repo<'a> {
             result["tx_time"] = json!(rec.tx_time);
             (scope, key, hash, result)
         });
+        // the delta rows of the balance projections maintained with the commit (DSN-DVM-420)
+        let deltas = ubos_store::project(&*self.store, &entries)?;
         let f = Flush {
             versions: tx.versions,
             commit_id: id,
@@ -1265,6 +1273,7 @@ impl<'a> Repo<'a> {
             idempotency_expires: tx.idempotency_expires,
             derivations: tx.derivations,
             timers: tx.timers,
+            deltas,
         };
         let branch = f.branch.clone();
         self.branches.remove(&branch);

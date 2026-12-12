@@ -474,6 +474,47 @@ impl Vae {
         self.call("reopen_period", &Self::with_ctx(ctx, input))
     }
 
+    /// `declare_projection`: declare a balance projection of a ledger class — its group-by
+    /// fields, its summed amounts and its mode (FR-LEDG-031; DSN-DVM-420; PH-2 step 3e).
+    pub fn declare_projection(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("declare_projection", &input)
+    }
+
+    /// `drop_projection`: withdraw a declaration and its derived rows.
+    pub fn drop_projection(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("drop_projection", &input)
+    }
+
+    /// `projections`: the declarations with their watermark and lag per branch
+    /// (FR-LEDG-033).
+    pub fn projections(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("projections", &input)
+    }
+
+    /// `balance`: read a projection at a valid-time and transaction-time coordinate; the
+    /// answer names the commit it reflects (FR-LEDG-031, -033; DSN-DVM-420).
+    pub fn balance(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("balance", &input)
+    }
+
+    /// `rebuild_projection`: rebuild a projection from the entries of a branch, or of every
+    /// branch (FR-ANL-021; DSN-DVM-423); the refresh step of an asynchronous projection.
+    pub fn rebuild_projection(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("rebuild_projection", &input)
+    }
+
+    /// `checkpoint_projections`: write the due balance checkpoints (DSN-DVM-421); a host
+    /// background task.
+    pub fn checkpoint_projections(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("checkpoint_projections", &input)
+    }
+
+    /// `verify_projections`: compare the projections with a recomputation from the entries
+    /// (DSN-DVM-423).
+    pub fn verify_projections(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("verify_projections", &input)
+    }
+
     /// `restate`: re-run the processes behind the impact set of a correcting commit on a
     /// correction branch, in a re-evaluation mode, and report the changes and the
     /// compensation proposals (STD-TIME-041, -042; DSN-DVM-322, -323).

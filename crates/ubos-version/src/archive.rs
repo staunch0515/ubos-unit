@@ -541,6 +541,7 @@ impl Repo<'_> {
                 hidden: hidden.iter().cloned().collect(),
                 extra,
             };
+            let deltas = ubos_store::project(&*self.store, &entries)?;
             let f = Flush {
                 versions: versions_out,
                 commit_id: id,
@@ -555,6 +556,7 @@ impl Repo<'_> {
                     .iter()
                     .map(|(h, n)| (h.clone(), n.to_json()))
                     .collect(),
+                deltas,
                 ..Flush::default()
             };
             self.branches.remove(&branch);

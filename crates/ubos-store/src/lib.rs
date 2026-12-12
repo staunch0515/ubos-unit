@@ -26,9 +26,11 @@ pub mod kernel;
 pub mod node;
 mod pg;
 pub mod physical;
+pub mod projection;
 pub mod verify;
 
 pub use pg::{BulkRows, DEFAULT_SCOPE, PgBackend, PgStore, PgTx, key_hash, options as pg_options};
+pub use projection::{BalanceRow, CheckpointRow, DeltaRow, Projector};
 
 /// A branch reference.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,6 +111,25 @@ pub struct Flush {
     /// Future segment starts to emit BecameEffective for (STD-TIME-050): `{key: [branch,
     /// object_id, from, version], class, instant}`.
     pub timers: Vec<Value>,
+    /// Delta rows of the appended entries for the balance projections maintained with the
+    /// commit (DSN-DVM-420), computed by the store's projector (`project`).
+    pub deltas: Vec<DeltaRow>,
+}
+
+/// The delta rows of the entries of a flush: those the projector installed in the store
+/// computes, none without one (DSN-DVM-420).
+pub fn project(store: &dyn Store, entries: &[EntryRow]) -> Result<Vec<DeltaRow>, BpaError> {
+    match store.projector() {
+        Some(p) if !entries.is_empty() => p.deltas(entries),
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn no_projections() -> BpaError {
+    BpaError::new(
+        "NOD.STORAGE_UNAVAILABLE",
+        "the store keeps no balance projections",
+    )
 }
 
 /// Storage of versions, commits, branches, kernel indexes and tree nodes.
@@ -582,6 +603,74 @@ pub trait Store {
     fn signer(&self) -> Option<std::sync::Arc<dyn node::NodeSigner>> {
         None
     }
+
+    // ---- balance projections (DSN-DVM-420, -423; PH-2 step 3e) ----
+
+    /// The projector the engine installed: it computes the delta rows of a flush.
+    fn projector(&self) -> Option<std::sync::Arc<dyn Projector>> {
+        None
+    }
+    /// Install or remove the projector.
+    fn set_projector(&mut self, _projector: Option<std::sync::Arc<dyn Projector>>) {}
+    /// The local sums of a projection on a branch: per group key, field and unit, the sum
+    /// of the delta rows of the commits up to `cseq` with a valid time of at most `asof`
+    /// (any when `None`), of one group key or of all. Keys without a delta at the
+    /// coordinates are left out.
+    fn balance_rows(
+        &mut self,
+        _branch: &str,
+        _cseq: u64,
+        _projection: &str,
+        _key: Option<&str>,
+        _asof: Option<&str>,
+    ) -> Result<Vec<BalanceRow>, BpaError> {
+        Err(no_projections())
+    }
+    /// The local delta rows of a projection on a branch with their commit ordinals (the
+    /// verifier, DSN-DVM-092).
+    fn delta_rows(
+        &mut self,
+        _branch: &str,
+        _projection: &str,
+    ) -> Result<Vec<(u64, DeltaRow)>, BpaError> {
+        Err(no_projections())
+    }
+    /// The local checkpoint rows of a projection on a branch.
+    fn checkpoint_rows(
+        &mut self,
+        _branch: &str,
+        _projection: &str,
+    ) -> Result<Vec<CheckpointRow>, BpaError> {
+        Err(no_projections())
+    }
+    /// Write delta rows of a projection on a branch outside a flush (DSN-DVM-423). With
+    /// `replace`, the rows and checkpoints the projection has on the branch are replaced
+    /// by `rows` in one step: a reader sees the old rows or the new ones, never a part.
+    fn put_deltas(
+        &mut self,
+        _branch: &str,
+        _projection: &str,
+        _rows: &[(u64, DeltaRow)],
+        _replace: bool,
+    ) -> Result<(), BpaError> {
+        Err(no_projections())
+    }
+    /// Write a checkpoint at `cseq` for every group key of a projection on a branch that
+    /// has at least `every` delta rows after its last checkpoint (DSN-DVM-420); the number
+    /// of keys checkpointed.
+    fn checkpoint_deltas(
+        &mut self,
+        _branch: &str,
+        _projection: &str,
+        _cseq: u64,
+        _every: u64,
+    ) -> Result<u64, BpaError> {
+        Err(no_projections())
+    }
+    /// Remove the rows and checkpoints of a projection on every branch.
+    fn drop_deltas(&mut self, _projection: &str) -> Result<(), BpaError> {
+        Err(no_projections())
+    }
 }
 
 /// Rows of a field scan: `(object_id, value key)` in key order then object order.
@@ -700,6 +789,9 @@ pub struct MemStore {
     nodes: HashMap<String, Value>,
     meta: HashMap<String, Value>,
     next: u64,
+    /// Delta rows and checkpoints of the balance projections (DSN-DVM-420).
+    balances: projection::MemBalances,
+    projector: Option<std::sync::Arc<dyn Projector>>,
 }
 
 /// Whether an idempotency record (`{hash, result, expires_at?}`) has expired at `now`.
@@ -720,6 +812,67 @@ fn visible(r: &MemObject, cseq: u64) -> bool {
 impl Store for MemStore {
     fn reset(&mut self) -> Result<(), BpaError> {
         *self = MemStore::default();
+        Ok(())
+    }
+    fn projector(&self) -> Option<std::sync::Arc<dyn Projector>> {
+        self.projector.clone()
+    }
+    fn set_projector(&mut self, projector: Option<std::sync::Arc<dyn Projector>>) {
+        self.projector = projector;
+    }
+    fn balance_rows(
+        &mut self,
+        branch: &str,
+        cseq: u64,
+        projection: &str,
+        key: Option<&str>,
+        asof: Option<&str>,
+    ) -> Result<Vec<BalanceRow>, BpaError> {
+        Ok(self.balances.read(branch, cseq, projection, key, asof))
+    }
+    fn delta_rows(
+        &mut self,
+        branch: &str,
+        projection: &str,
+    ) -> Result<Vec<(u64, DeltaRow)>, BpaError> {
+        Ok(self.balances.rows(branch, projection))
+    }
+    fn checkpoint_rows(
+        &mut self,
+        branch: &str,
+        projection: &str,
+    ) -> Result<Vec<CheckpointRow>, BpaError> {
+        Ok(self.balances.checkpoints(branch, projection))
+    }
+    fn put_deltas(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        rows: &[(u64, DeltaRow)],
+        replace: bool,
+    ) -> Result<(), BpaError> {
+        // the new rows are built aside and swapped in (DSN-DVM-423)
+        let mut next = self.balances.clone();
+        if replace {
+            next.remove(Some(branch), projection);
+        }
+        for (cseq, r) in rows {
+            next.append(branch, *cseq, std::slice::from_ref(r))?;
+        }
+        self.balances = next;
+        Ok(())
+    }
+    fn checkpoint_deltas(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        cseq: u64,
+        every: u64,
+    ) -> Result<u64, BpaError> {
+        Ok(self.balances.checkpoint(branch, projection, cseq, every))
+    }
+    fn drop_deltas(&mut self, projection: &str) -> Result<(), BpaError> {
+        self.balances.remove(None, projection);
         Ok(())
     }
     fn version(&mut self, hash: &str) -> Result<Value, BpaError> {
@@ -908,6 +1061,7 @@ impl Store for MemStore {
         for (h, n) in &f.nodes {
             self.nodes.insert(h.clone(), n.clone());
         }
+        self.balances.append(&f.branch, f.cseq, &f.deltas)?;
         apply_metadata(self, f)?;
         Ok(true)
     }
@@ -1328,6 +1482,26 @@ impl Store for Group {
         let mut out = self.inner.entries(branch, cseq, key, entry_id)?;
         out.extend(self.overlay.entries(branch, cseq, key, entry_id)?);
         Ok(out)
+    }
+    fn projector(&self) -> Option<std::sync::Arc<dyn Projector>> {
+        self.inner.projector()
+    }
+    fn balance_rows(
+        &mut self,
+        branch: &str,
+        cseq: u64,
+        projection: &str,
+        key: Option<&str>,
+        asof: Option<&str>,
+    ) -> Result<Vec<BalanceRow>, BpaError> {
+        let mut out = self
+            .inner
+            .balance_rows(branch, cseq, projection, key, asof)?;
+        out.extend(
+            self.overlay
+                .balance_rows(branch, cseq, projection, key, asof)?,
+        );
+        Ok(projection::merge_rows(out))
     }
     fn node(&mut self, hash: &str) -> Result<Value, BpaError> {
         match self.overlay.nodes.get(hash) {

@@ -59,6 +59,8 @@ pub struct Engine {
     /// The commit from which a rebuilt field index serves a branch (`class.field` →
     /// branch → cseq; DSN-DVM-902, step 13d): queries at an earlier commit scan.
     pub index_since: BTreeMap<String, BTreeMap<String, u64>>,
+    /// The declared balance projections and their state (DSN-DVM-420, step 3e).
+    pub projections: crate::projections::Projections,
     /// The sessions of the in-process UBTP binding (step 14a).
     pub ubtp_sessions: BTreeMap<String, crate::ubtp::Session>,
     /// The process of the `mutate` being handled by the binding, named by its error
@@ -106,6 +108,7 @@ impl Engine {
             authz: Default::default(),
             decision_log: Vec::new(),
             index_since: BTreeMap::new(),
+            projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
         };
@@ -135,10 +138,12 @@ impl Engine {
             authz: Default::default(),
             decision_log: Vec::new(),
             index_since: BTreeMap::new(),
+            projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
         };
         e.load_genesis(classes, None)?;
+        e.load_projections()?;
         Ok(e)
     }
 
@@ -150,6 +155,7 @@ impl Engine {
         self.authz.clear();
         self.decision_log.clear();
         self.index_since.clear();
+        self.clear_projections();
         self.ubtp_sessions.clear();
         self.now = DEFAULT_NOW.into();
         self.instances.clear();
@@ -277,6 +283,7 @@ impl Engine {
             authz: Default::default(),
             decision_log: Vec::new(),
             index_since: BTreeMap::new(),
+            projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
         };
@@ -300,6 +307,7 @@ impl Engine {
         if let Some(since) = e.store.meta("index_since")? {
             e.index_since = serde_json::from_value(since).unwrap_or_default();
         }
+        e.load_projections()?;
         e.next_process = e.store.process_ids()?.len() as u64;
         e.ensure_ref_rows()?;
         Ok(e)
@@ -751,7 +759,7 @@ impl Engine {
     }
 
     /// Evaluation evidence of a ledger read on the index path.
-    fn evidence(
+    pub(crate) fn evidence(
         &mut self,
         branch: &str,
         input: &Value,

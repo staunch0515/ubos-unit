@@ -8,6 +8,8 @@
 //!                  [--database URL] [--seed S]
 //! ubos-bench refs  [--objects N] [--per-commit K] [--rounds R] [--full-rounds F]
 //!                  [--backend memory|postgres] [--database URL]
+//! ubos-bench balance [--entries N] [--keys K] [--per-commit C] [--rounds R] [--tail T]
+//!                  [--checkpoint-every E] [--backend memory|postgres] [--database URL]
 //! ubos-bench load  --database URL [--objects N] [--months M] [--seed S] [--threads T]
 //! ubos-bench check --database URL [--objects N] [--months M] [--seed S]
 //! ubos-bench run   --database URL --what read|commit|diff|branch|merge|asof [--objects N]
@@ -19,6 +21,7 @@
 //! `--months` and `--seed` describe the dataset (WL-GENERIC-10M: 10,000,000 objects,
 //! 24 months, seed 20260930) and must be the same for `load` and `run`.
 
+mod balance;
 mod load;
 mod query;
 mod refs;
@@ -54,6 +57,7 @@ fn main() {
         Some("sheets") => sheets::sheets(&args[1..]).map_err(|e| e.to_string()),
         Some("invariants") => sheets::invariants(&args[1..]).map_err(|e| e.to_string()),
         Some("query") => query::query(&args[1..], &url).map_err(|e| e.to_string()),
+        Some("balance") => balance::balance(&args[1..], &url).map_err(|e| e.to_string()),
         Some("refs") => refs::refs(&args[1..], &url).map_err(|e| e.to_string()),
         Some("load") => load::load(&url, spec, threads).map_err(|e| e.to_string()),
         Some("check") => load::check(&url, spec).map_err(|e| e.to_string()),

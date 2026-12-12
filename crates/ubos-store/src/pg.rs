@@ -30,7 +30,7 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, object_version, \
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
-    blob, secret, node_key, event_log, job";
+    blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -1325,7 +1325,63 @@ async fn inherited_on(
     Ok((count, last.unwrap_or(ZERO)))
 }
 
+/// Insert delta rows of a branch (`balance_delta`, DSN-DVM-420). With `add`, a row that
+/// exists takes the amount on top of its own (rows written outside a flush).
+async fn insert_deltas(
+    conn: &mut sqlx::PgConnection,
+    scope: &Scope,
+    branch_id: i64,
+    rows: &[(u64, &crate::DeltaRow)],
+    add: bool,
+) -> Result<(), BpaError> {
+    let tail = if add {
+        " ON CONFLICT (tenant_id, vae_id, branch_id, projection, group_key, cseq, field, unit, valid_at) DO UPDATE SET amount = balance_delta.amount + EXCLUDED.amount"
+    } else {
+        ""
+    };
+    let sql = format!(
+        "INSERT INTO balance_delta (tenant_id, vae_id, branch_id, projection, group_key, cseq, field, unit, valid_at, amount) \
+         SELECT $1::uuid, $2::uuid, $3, t.p, t.k, t.c, t.f, t.u, t.v, t.a::numeric \
+         FROM unnest($4::text[], $5::text[], $6::bigint[], $7::text[], $8::text[], $9::text[], $10::text[]) AS t(p, k, c, f, u, v, a){tail}"
+    );
+    for chunk in rows.chunks(10_000) {
+        let col = |f: fn(&crate::DeltaRow) -> &str| -> Vec<&str> {
+            chunk.iter().map(|(_, r)| f(r)).collect()
+        };
+        let cseqs: Vec<i64> = chunk.iter().map(|(c, _)| int(*c)).collect();
+        sqlx::query(&sql)
+            .bind(&scope.tenant)
+            .bind(&scope.vae)
+            .bind(branch_id)
+            .bind(col(|r| &r.projection))
+            .bind(col(|r| &r.key))
+            .bind(cseqs)
+            .bind(col(|r| &r.field))
+            .bind(col(|r| &r.unit))
+            .bind(col(|r| &r.valid_at))
+            .bind(col(|r| &r.amount))
+            .execute(&mut *conn)
+            .await
+            .map_err(db)?;
+    }
+    Ok(())
+}
+
 impl PgTx {
+    /// The delta rows of a flush (DSN-DVM-420), in the transaction of the commit.
+    async fn put_balance_deltas(
+        &mut self,
+        branch_id: i64,
+        cseq: u64,
+        rows: &[crate::DeltaRow],
+    ) -> Result<(), BpaError> {
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let rows: Vec<(u64, &crate::DeltaRow)> = rows.iter().map(|r| (cseq, r)).collect();
+        insert_deltas(&mut self.tx, &self.scope, branch_id, &rows, false).await
+    }
+
     async fn chain_count(
         &mut self,
         branch_id: i64,
@@ -2073,6 +2129,8 @@ pub struct PgStore {
     fresh_on_reset: bool,
     /// The node signer of the host, if any (DSN-NOD-134).
     signer: Option<Arc<dyn crate::node::NodeSigner>>,
+    /// The projector of the engine, if any (DSN-DVM-420).
+    projector: Option<Arc<dyn crate::Projector>>,
     backend: PgBackend,
     physical: Physical,
     chunks: Chunks,
@@ -2123,6 +2181,7 @@ impl PgStore {
             rt,
             fresh_on_reset: true,
             signer: None,
+            projector: None,
             backend,
             physical,
             chunks,
@@ -2460,6 +2519,8 @@ impl PgStore {
                 tx.put_entries(p.branch_id, &p.entries).await?;
                 tx.upsert_index_rows(p.branch_id, f.cseq, &p.index).await?;
                 tx.upsert_field_rows(p.branch_id, f.cseq, &p.changed, &p.fields)
+                    .await?;
+                tx.put_balance_deltas(p.branch_id, f.cseq, &f.deltas)
                     .await?;
                 tx.put_tree_nodes(&p.nodes).await?;
                 // Metadata written with the commit (DEC-054): effects, the idempotency
@@ -3196,6 +3257,235 @@ impl Store for PgStore {
             .into_iter()
             .map(|(id, f)| (id, f.as_ref().and_then(crate::state_of)))
             .collect())
+    }
+    fn projector(&self) -> Option<Arc<dyn crate::Projector>> {
+        self.projector.clone()
+    }
+    fn set_projector(&mut self, projector: Option<Arc<dyn crate::Projector>>) {
+        self.projector = projector;
+    }
+    fn balance_rows(
+        &mut self,
+        branch: &str,
+        cseq: u64,
+        projection: &str,
+        key: Option<&str>,
+        asof: Option<&str>,
+    ) -> Result<Vec<crate::BalanceRow>, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(Vec::new());
+        };
+        const SCOPE: &str =
+            "tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4";
+        // one key: from its latest checkpoint at the coordinates, plus the deltas of the
+        // commits after it (DSN-DVM-420); all keys: the deltas
+        let sql = match key {
+            Some(_) => format!(
+                "WITH ck AS (SELECT cseq FROM balance_checkpoint WHERE {SCOPE} AND group_key = $7 AND cseq <= $5 \
+                   AND ($6::text IS NULL OR valid_at <= $6) ORDER BY cseq DESC LIMIT 1) \
+                 SELECT $7::text, x.field, x.unit, sum(x.amount)::text FROM ( \
+                   SELECT field, unit, balance AS amount FROM balance_checkpoint WHERE {SCOPE} AND group_key = $7 \
+                     AND cseq = (SELECT cseq FROM ck) \
+                   UNION ALL \
+                   SELECT field, unit, amount FROM balance_delta WHERE {SCOPE} AND group_key = $7 \
+                     AND cseq > coalesce((SELECT cseq FROM ck), -1) AND cseq <= $5 \
+                     AND ($6::text IS NULL OR valid_at <= $6)) x GROUP BY x.field, x.unit"
+            ),
+            None => format!(
+                "SELECT group_key, field, unit, sum(amount)::text FROM balance_delta WHERE {SCOPE} AND cseq <= $5 \
+                 AND ($6::text IS NULL OR valid_at <= $6) GROUP BY group_key, field, unit"
+            ),
+        };
+        let mut q = sqlx::query(&sql)
+            .bind(&self.backend.scope.tenant)
+            .bind(&self.backend.scope.vae)
+            .bind(bid)
+            .bind(projection)
+            .bind(int(cseq))
+            .bind(asof);
+        if let Some(k) = key {
+            q = q.bind(k);
+        }
+        let rows = self
+            .rt
+            .block_on(q.fetch_all(&self.backend.pool))
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                let amount: String = r.try_get(3).map_err(db)?;
+                Ok(crate::BalanceRow {
+                    key: r.try_get(0).map_err(db)?,
+                    field: r.try_get(1).map_err(db)?,
+                    unit: r.try_get(2).map_err(db)?,
+                    amount: ubos_types::decimal::Decimal::parse(&amount)?,
+                })
+            })
+            .collect()
+    }
+    fn delta_rows(
+        &mut self,
+        branch: &str,
+        projection: &str,
+    ) -> Result<Vec<(u64, crate::DeltaRow)>, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(Vec::new());
+        };
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT cseq, group_key, field, unit, valid_at, amount::text FROM balance_delta WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4 ORDER BY group_key, cseq, field, unit, valid_at")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(bid)
+                    .bind(projection)
+                    .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                Ok((
+                    uint(r.try_get(0).map_err(db)?),
+                    crate::DeltaRow {
+                        projection: projection.to_string(),
+                        key: r.try_get(1).map_err(db)?,
+                        field: r.try_get(2).map_err(db)?,
+                        unit: r.try_get(3).map_err(db)?,
+                        valid_at: r.try_get(4).map_err(db)?,
+                        amount: r.try_get(5).map_err(db)?,
+                    },
+                ))
+            })
+            .collect()
+    }
+    fn checkpoint_rows(
+        &mut self,
+        branch: &str,
+        projection: &str,
+    ) -> Result<Vec<crate::CheckpointRow>, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(Vec::new());
+        };
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT group_key, field, unit, cseq, valid_at, balance::text FROM balance_checkpoint WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4 ORDER BY group_key, cseq, field, unit")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(bid)
+                    .bind(projection)
+                    .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                Ok(crate::CheckpointRow {
+                    key: r.try_get(0).map_err(db)?,
+                    field: r.try_get(1).map_err(db)?,
+                    unit: r.try_get(2).map_err(db)?,
+                    cseq: uint(r.try_get(3).map_err(db)?),
+                    valid_at: r.try_get(4).map_err(db)?,
+                    balance: r.try_get(5).map_err(db)?,
+                })
+            })
+            .collect()
+    }
+    fn put_deltas(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        rows: &[(u64, crate::DeltaRow)],
+        replace: bool,
+    ) -> Result<(), BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Err(db(format!("unknown branch {branch}")));
+        };
+        let backend = self.backend.clone();
+        let rows: Vec<(u64, &crate::DeltaRow)> = rows.iter().map(|(c, r)| (*c, r)).collect();
+        // one transaction: a reader sees the rows before or after the replacement, never
+        // a part of it (DSN-DVM-423)
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            if replace {
+                for table in ["balance_delta", "balance_checkpoint"] {
+                    let sql = format!(
+                        "DELETE FROM {table} WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4"
+                    );
+                    sqlx::query(&sql)
+                        .bind(&backend.scope.tenant)
+                        .bind(&backend.scope.vae)
+                        .bind(bid)
+                        .bind(projection)
+                        .execute(&mut *tx.tx)
+                        .await
+                        .map_err(db)?;
+                }
+            }
+            insert_deltas(&mut tx.tx, &backend.scope, bid, &rows, true).await?;
+            tx.commit().await
+        })
+    }
+    fn checkpoint_deltas(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        cseq: u64,
+        every: u64,
+    ) -> Result<u64, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(0);
+        };
+        const SCOPE: &str =
+            "tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4";
+        let sql = format!(
+            "WITH last AS MATERIALIZED (SELECT group_key, max(cseq) AS s FROM balance_checkpoint WHERE {SCOPE} GROUP BY group_key), \
+             due AS MATERIALIZED (SELECT d.group_key, max(d.valid_at) AS v FROM balance_delta d \
+               LEFT JOIN last l ON l.group_key = d.group_key \
+               WHERE d.tenant_id = $1::uuid AND d.vae_id = $2::uuid AND d.branch_id = $3 AND d.projection = $4 AND d.cseq <= $5 \
+                 AND coalesce(l.s, -1) < $5 \
+               GROUP BY d.group_key, l.s \
+               HAVING count(*) FILTER (WHERE d.cseq > coalesce(l.s, -1)) >= $6), \
+             written AS (INSERT INTO balance_checkpoint (tenant_id, vae_id, branch_id, projection, group_key, cseq, field, unit, valid_at, balance, delta_count) \
+               SELECT $1::uuid, $2::uuid, $3, $4, d.group_key, $5, d.field, d.unit, due.v, sum(d.amount), count(*) \
+               FROM balance_delta d JOIN due ON due.group_key = d.group_key \
+               WHERE d.tenant_id = $1::uuid AND d.vae_id = $2::uuid AND d.branch_id = $3 AND d.projection = $4 AND d.cseq <= $5 \
+               GROUP BY d.group_key, d.field, d.unit, due.v RETURNING group_key) \
+             SELECT count(DISTINCT group_key) FROM written"
+        );
+        let n: i64 = self
+            .rt
+            .block_on(
+                sqlx::query(&sql)
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(bid)
+                    .bind(projection)
+                    .bind(int(cseq))
+                    .bind(int(every.max(1)))
+                    .fetch_one(&self.backend.pool),
+            )
+            .map_err(db)?
+            .try_get(0)
+            .map_err(db)?;
+        Ok(uint(n))
+    }
+    fn drop_deltas(&mut self, projection: &str) -> Result<(), BpaError> {
+        let backend = self.backend.clone();
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            for table in ["balance_delta", "balance_checkpoint"] {
+                let sql = format!(
+                    "DELETE FROM {table} WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND projection = $3"
+                );
+                sqlx::query(&sql)
+                    .bind(&backend.scope.tenant)
+                    .bind(&backend.scope.vae)
+                    .bind(projection)
+                    .execute(&mut *tx.tx)
+                    .await
+                    .map_err(db)?;
+            }
+            tx.commit().await
+        })
     }
     fn entries(
         &mut self,

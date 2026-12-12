@@ -224,6 +224,17 @@ under an `Idempotency-Key`; errors are RFC 9457 problems. BPA 1.0-rc8 has no UBT
 kind for these operations. `ubos-ledger-suite` covers every route on memory or, with
 `--database`, PostgreSQL, and is a test body of `cargo test -p ubos-node`.
 
+Balance projections of PH-2 step 3, part 3e (`ubos-ledger/src/projection.rs`,
+`ubos-dvm/src/projections.rs`, migration `0017`; FR-LEDG-031, -033, FR-ANL-021,
+DSN-DVM-420, -421, -423): `declare_projection` over a ledger class (group fields, summed
+amounts, `sync` or `async`), delta rows written in the flush of every commit, merge and
+revert, `balance` at a commit and a valid time with the watermark of the projection,
+`checkpoint_projections`, `rebuild_projection` and `verify_projections`. `ledger_totals`,
+`ledger_rollup` and the balances of a close artefact read a current projection grouped by
+the ledger key instead of the entries, with the same results. Kernel host API (BPA 1.0-rc8
+has no clause for projection declarations); `ubos-bench balance` measures reads with and
+without a projection and the flush overhead (`verify/reports/ph2-3e/`).
+
 The Rust SDK of step 17b (`ubos-sdk`, Apache-2.0): `Client::connect(Config::new(url, vae,
 auth))`, then `read`, `query`, `commit`, `invoke`, `subscribe`, `upload`, `download`; the
 example `tour` (`cargo run -p ubos-sdk --example tour -- URL VAE USER PASSWORD ws`) shows

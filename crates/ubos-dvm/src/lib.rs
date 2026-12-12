@@ -19,6 +19,7 @@ pub mod money;
 pub mod periods;
 pub mod posting;
 pub mod process;
+pub mod projections;
 pub mod proofs;
 pub mod relations;
 pub mod rules;

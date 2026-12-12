@@ -251,6 +251,28 @@ fn total(acc: &Sums) -> Result<Value, BpaError> {
         .map(Value::Array)
 }
 
+/// One balance of a close artefact: `{class, ledger_key, entries, amounts}` of a ledger
+/// key with `entries` entries and the sums per currency of its amount fields (a plain
+/// decimal under the empty currency); a field without a sum is left out. The same row
+/// whether the sums come from the entries or from a balance projection (DSN-DVM-420).
+pub fn balance_row(
+    class: &str,
+    ledger_key: &Value,
+    entries: u64,
+    sums: &[(String, BTreeMap<String, Decimal>)],
+) -> Result<Value, BpaError> {
+    let mut shown = Map::new();
+    for (f, acc) in sums {
+        if !acc.is_empty() {
+            shown.insert(f.clone(), total(acc)?);
+        }
+    }
+    Ok(
+        json!({"class": class, "ledger_key": ledger_key, "entries": entries,
+        "amounts": shown}),
+    )
+}
+
 /// STD-KIND-026: the balances per ledger key of the entries with a posting date before
 /// `end`: `{class, ledger_key, entries, amounts}` in the order of class and canonical
 /// ledger key; a key without such an entry is left out. `entries` are the entries of the
@@ -286,16 +308,8 @@ pub fn balances(
         if n == 0 {
             continue;
         }
-        let mut shown = Map::new();
-        for (f, acc) in fields.iter().zip(&sums) {
-            if !acc.is_empty() {
-                shown.insert(f.clone(), total(acc)?);
-            }
-        }
-        out.push(
-            json!({"class": class, "ledger_key": q[0].ledger_key, "entries": n,
-                        "amounts": shown}),
-        );
+        let named: Vec<(String, Sums)> = fields.iter().cloned().zip(sums).collect();
+        out.push(balance_row(class, q[0].ledger_key, n, &named)?);
     }
     Ok(out)
 }

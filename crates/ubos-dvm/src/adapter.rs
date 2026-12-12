@@ -310,6 +310,14 @@ impl Adapter {
             // kernel host API of PH-2 step 3b (DSN-DVM-441)
             "ledger_rollup" => self.engine.ledger_rollup(i)?,
             "ledger_hierarchy" => self.engine.ledger_hierarchy(i)?,
+            // kernel host API of PH-2 step 3e (DSN-DVM-420, -423; FR-LEDG-031, -033)
+            "declare_projection" => self.engine.declare_projection(i)?,
+            "drop_projection" => self.engine.drop_projection(i)?,
+            "projections" => self.engine.projections_info(i)?,
+            "balance" => self.engine.balance(i)?,
+            "rebuild_projection" => self.engine.rebuild_projection(i)?,
+            "checkpoint_projections" => self.engine.checkpoint_projections(i)?,
+            "verify_projections" => self.engine.verify_projections(i)?,
             "create_branch" | "merge" | "diff" | "export_state" | "merge_preview"
             | "change_set" | "tag" | "delete_tag" | "tag_info" | "release" | "revert"
             | "branch_info" | "set_parent_line" | "commit_info" | "tree_diff" | "process_info"

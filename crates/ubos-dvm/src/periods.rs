@@ -33,7 +33,7 @@ use ubos_ledger::periods::{
     self, ARTEFACT_CLASS, AsOf, CLOSED, Dating, Mode, OPEN, Period, Posted, Posting, Produced, Via,
 };
 use ubos_model::Registry;
-use ubos_types::{BpaError, names};
+use ubos_types::{BpaError, canonical, names};
 use ubos_version::{Entry, ObjectState, Repo, Segment, at};
 
 /// The member of a platform change that names the period operation making it.
@@ -313,15 +313,25 @@ impl Engine {
             .remove(&o.class)
             .unwrap_or_default();
         let amounts = self.amount_fields(&classes)?;
+        let period = Period::of(&body);
+        // a class with a current balance projection grouped by its ledger key is read
+        // from the projection (DSN-DVM-420); the entries of the other classes are summed
+        let mut rows: BTreeMap<(String, String), Value> = BTreeMap::new();
         let mut entries: Vec<(Entry, Option<String>)> = Vec::new();
         let mut dates = BTreeMap::new();
         for class in &classes {
+            let fields = amounts.get(class).map(Vec::as_slice).unwrap_or_default();
+            if let Some(projected) = self.posted_balances(&branch, class, fields, &period.end)? {
+                for (key, row) in projected {
+                    rows.insert((class.clone(), key), row);
+                }
+                continue;
+            }
             for e in self.ledger_entries(&branch, class, None)? {
                 let d = self.posting_date(&branch, e.cseq, &mut dates)?;
                 entries.push((e, d));
             }
         }
-        let period = Period::of(&body);
         let posted: Vec<Posted<'_>> = entries
             .iter()
             .map(|(e, d)| Posted {
@@ -331,7 +341,14 @@ impl Engine {
                 body: &e.body,
             })
             .collect();
-        let balances = periods::balances(&posted, &amounts, &period.end)?;
+        for row in periods::balances(&posted, &amounts, &period.end)? {
+            let key = (
+                s(&row, "class").unwrap_or_default().to_string(),
+                canonical(&row["ledger_key"])?,
+            );
+            rows.insert(key, row);
+        }
+        let balances: Vec<Value> = rows.into_values().collect();
         let artefact = periods::artefact_body(&oid, &o.slug, &period, n, &as_of, balances.clone());
         let changes = vec![
             json!({"op": "update", "object_id": oid, "base": o.head, "body": {"state": CLOSED},
@@ -816,6 +833,106 @@ mod tests {
             json!([{"class": "Line", "ledger_key": {"holder": "h-1"}, "entries": 1,
                     "amounts": {"amount": [{"amount": "100.00", "currency": "USD"}]}}])
         );
+    }
+
+    /// PH-2 step 3e: the balances of a close are the same from a balance projection
+    /// grouped by the ledger key (DSN-DVM-420) and from the entries — on main and on a
+    /// branch, with entries of several currencies, on both sides of the period's end.
+    #[test]
+    fn a_close_reads_the_same_balances_from_a_projection() {
+        let scenario = |projected: bool, early: bool, branch: &str| -> Value {
+            let mut a = adapter(false);
+            if projected && early {
+                a.execute(
+                    "declare_projection",
+                    &json!({"name": "held", "class": "Line"}),
+                )
+                .expect("projection");
+            }
+            create_period(&mut a, "main", OPEN);
+            post(&mut a, 0x0a, "h-1", "100.00").expect("posting");
+            post(&mut a, 0x0b, "h-2", "7.25").expect("posting");
+            a.execute(
+                "commit",
+                &json!({"changes": [
+                    {"op": "append", "class": "Line", "entry_id": id(0x0c),
+                     "ledger_key": {"holder": "h-1"}, "valid_at": "2026-02-20",
+                     "body": {"holder": "h-1", "amount": {"amount": "40.00", "currency": "EUR"}}},
+                    {"op": "append", "class": "Line", "entry_id": id(0x0d),
+                     "ledger_key": {"holder": "h-1"},
+                     "body": {"holder": "h-1", "amount": {"amount": "-100.00", "currency": "USD"}}},
+                    {"op": "append", "class": "Move", "entry_id": id(0x0e),
+                     "ledger_key": {"item": "bolt"}, "body": {"item": "bolt", "quantity": "3"}}]}),
+            )
+            .expect("posting");
+            a.execute(
+                "create_branch",
+                &json!({"name": "feature/x", "from": "main"}),
+            )
+            .expect("branch");
+            a.execute(
+                "commit",
+                &json!({"branch": "feature/x", "changes": [
+                    {"op": "append", "class": "Line", "entry_id": id(0x0f),
+                     "ledger_key": {"holder": "h-3"},
+                     "body": {"holder": "h-3", "amount": {"amount": "1.00", "currency": "USD"}}}]}),
+            )
+            .expect("posting on the branch");
+            // posted in April: outside the March close, whatever its valid time
+            clock(&mut a, "2026-04-02T09:00:00.000000Z");
+            for on in ["main", "feature/x"] {
+                a.execute(
+                    "commit",
+                    &json!({"branch": on, "changes": [
+                        {"op": "append", "class": "Line", "entry_id": id(if on == "main" { 0x10 } else { 0x11 }),
+                         "ledger_key": {"holder": "h-2"}, "valid_at": "2026-03-20",
+                         "body": {"holder": "h-2", "amount": {"amount": "5.00", "currency": "USD"}}}]}),
+                )
+                .expect("posting in April");
+            }
+            if projected && !early {
+                a.execute(
+                    "declare_projection",
+                    &json!({"name": "held", "class": "Line"}),
+                )
+                .expect("projection");
+            }
+            let base = head(&mut a, branch, &id(MARCH))["version_hash"].clone();
+            a.execute(
+                "commit",
+                &json!({"branch": branch, "changes": [{"op": "update", "object_id": id(MARCH),
+                    "base": base, "body": {"state": CLOSING}}]}),
+            )
+            .expect("soft close");
+            let closed = a
+                .execute(
+                    "close_period",
+                    &json!({"branch": branch, "period": id(MARCH), "artefact_id": id(0x3c)}),
+                )
+                .expect("close");
+            if projected {
+                let v = a.execute("verify_projections", &json!({})).expect("verify");
+                assert_eq!(v["findings"], json!([]));
+            }
+            closed
+        };
+        let main = scenario(false, false, "main");
+        assert_eq!(
+            main["balances"],
+            json!([
+                {"class": "Line", "ledger_key": {"holder": "h-1"}, "entries": 3,
+                 "amounts": {"amount": [{"amount": "40.00", "currency": "EUR"},
+                                        {"amount": "0.00", "currency": "USD"}]}},
+                {"class": "Line", "ledger_key": {"holder": "h-2"}, "entries": 1,
+                 "amounts": {"amount": [{"amount": "7.25", "currency": "USD"}]}}])
+        );
+        let branch = scenario(false, false, "feature/x");
+        assert_eq!(branch["balances"].as_array().map(Vec::len), Some(3));
+        // whole results: balances, artefact, tag, commit identifiers
+        for early in [true, false] {
+            assert_eq!(scenario(true, early, "main"), main);
+            assert_eq!(scenario(true, early, "feature/x"), branch);
+        }
     }
 
     #[test]

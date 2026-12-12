@@ -23,9 +23,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use ubos_expr::{ReferenceData, Val};
 use ubos_ledger::calendar::{Calendar, Cutoff, Declaration};
+use ubos_ledger::currency;
 use ubos_ledger::fx::{self, Quote, Rate, Selector};
-use ubos_ledger::money::Totals;
-use ubos_ledger::{currency, money};
 use ubos_model::Registry;
 use ubos_types::decimal::{Decimal, Rounding};
 use ubos_types::error::invalid;
@@ -658,34 +657,12 @@ impl Engine {
             .filter_map(Value::as_str)
             .map(str::to_string)
             .collect();
-        let read = self.read_ledger(i)?;
-        let entries = read["entries"].as_array().cloned().unwrap_or_default();
-        let mut totals = Map::new();
-        for f in &amounts {
-            let mut per_currency = Totals::new();
-            let mut plain: Option<Decimal> = None;
-            for e in &entries {
-                match e["body"].get(f) {
-                    None | Some(Value::Null) => {}
-                    Some(Value::String(d)) => {
-                        let d = Decimal::parse(d)?;
-                        plain = Some(plain.map_or(d.clone(), |p| p.add(&d)));
-                    }
-                    Some(m) => per_currency.add_money(m)?,
-                }
-            }
-            let total = match (plain, per_currency.is_empty()) {
-                (Some(p), true) => json!(p.format(None)),
-                (None, _) => Value::Array(per_currency.to_values()?),
-                (Some(_), false) => {
-                    return Err(money::mismatch("a decimal amount", "a money amount"));
-                }
-            };
-            totals.insert(f.clone(), total);
-        }
-        Ok(json!({"totals": totals, "entries": entries.len(),
+        // from a current projection grouped by the ledger key, else from the entries
+        let (balance, evaluated_at) = self.key_balance(i, &amounts)?;
+        let totals = balance.totals(&amounts)?;
+        Ok(json!({"totals": totals, "entries": balance.entries,
             "ledger_key": canonical(i.get("ledger_key").unwrap_or(&Value::Null))?,
-            "evaluated_at": read["evaluated_at"]}))
+            "evaluated_at": evaluated_at}))
     }
 
     /// The conversion an aggregate query asks for with `convert: {currency, rates}` (the
