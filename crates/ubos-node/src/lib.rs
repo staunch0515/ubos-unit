@@ -33,6 +33,7 @@ pub mod schedule;
 pub mod server;
 pub mod services;
 pub mod telemetry;
+pub mod work;
 
 use db::Db;
 use serde_json::{Value, json};

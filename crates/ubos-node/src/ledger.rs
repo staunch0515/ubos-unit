@@ -219,7 +219,7 @@ fn truthy(v: &Value) -> bool {
 // ---- the actor's side ----
 
 /// What a request is authorized on.
-enum Resource {
+pub(crate) enum Resource {
     Branch,
     Class(String),
     Object(String),
@@ -240,16 +240,16 @@ thread_local! {
 
 /// The caller of a request: the session's principal with its kind, role, authentication
 /// level and permissions; the engine's default principal when the session names none.
-struct Caller {
-    principal: String,
+pub(crate) struct Caller {
+    pub(crate) principal: String,
     kind: String,
     role: Option<String>,
     auth_level: Option<String>,
-    grants: Option<Vec<String>>,
+    pub(crate) grants: Option<Vec<String>>,
 }
 
 impl Caller {
-    fn of(vae: &mut Vae, who: &Value) -> Caller {
+    pub(crate) fn of(vae: &mut Vae, who: &Value) -> Caller {
         Caller {
             principal: s(who, "principal")
                 .map(str::to_string)
@@ -267,7 +267,7 @@ impl Caller {
     }
 
     /// The principal on a host input, as the UBTP binding names it (DSN-DVM-804, -807).
-    fn onto(&self, input: &mut Value) {
+    pub(crate) fn onto(&self, input: &mut Value) {
         input["principal"] = json!(self.principal);
         input["principal_kind"] = json!(self.kind);
         if let Some(r) = &self.role {
@@ -279,7 +279,7 @@ impl Caller {
     }
 
     /// The recorded process of a mutation, as the UBTP binding records a `mutate`.
-    fn process(&self, vae: &mut Vae, input: &Value, op: &str) -> Value {
+    pub(crate) fn process(&self, vae: &mut Vae, input: &Value, op: &str) -> Value {
         let e = vae.engine_mut();
         e.next_process += 1;
         let mut p = json!({"process_id": format!("00000000-0000-4000-8000-{:012x}", e.next_process),
@@ -308,7 +308,7 @@ impl Caller {
     /// Authorize one action on a resource of a branch: the credential's permissions, then
     /// the policy set of the branch (`IAM.NOT_FOUND` when the caller may not read the
     /// resource, `IAM.DENIED` otherwise; DSN-DVM-804).
-    fn permit(
+    pub(crate) fn permit(
         &self,
         vae: &mut Vae,
         branch: &str,
@@ -362,7 +362,7 @@ impl Caller {
     }
 
     /// A permission of the credential that no policy action stands for (STD-PROTO-014).
-    fn holds(&self, permission: &str) -> Result<(), BpaError> {
+    pub(crate) fn holds(&self, permission: &str) -> Result<(), BpaError> {
         match &self.grants {
             Some(g) if !g.iter().any(|x| x == permission) => Err(BpaError::with_details(
                 "IAM.DENIED",

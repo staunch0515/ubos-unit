@@ -271,9 +271,9 @@ impl Engine {
         Ok(entry(&rec))
     }
 
-    /// `delegations {principal?, delegator?, delegate?, history?}` (FR-FLOW-093): the
+    /// `delegations {party?, delegator?, delegate?, history?}` (FR-FLOW-093): the
     /// delegations of the directory with their state at the clock (`pending`, `in_force`,
-    /// `ended` or `revoked`), of all principals or those a principal gave or holds; with
+    /// `ended` or `revoked`), of all principals or those a `party` gave or holds; with
     /// `history`, every revision. This is the listing an access review reads.
     pub fn delegations(&mut self, i: &Value) -> Result<Value, BpaError> {
         let history = i.get("history").and_then(Value::as_bool).unwrap_or(false);
@@ -283,7 +283,7 @@ impl Engine {
             .delegations(history)?
             .into_iter()
             .filter(|r| {
-                s(i, "principal").is_none_or(|p| r["delegator"] == p || r["delegate"] == p)
+                s(i, "party").is_none_or(|p| r["delegator"] == p || r["delegate"] == p)
                     && s(i, "delegator").is_none_or(|p| r["delegator"] == p)
                     && s(i, "delegate").is_none_or(|p| r["delegate"] == p)
             })
@@ -548,7 +548,7 @@ mod tests {
                 Some("2026-03-15T11:00:00.000000Z")
             )
         );
-        let l = e.delegations(&json!({"principal": B})).expect("list");
+        let l = e.delegations(&json!({"party": B})).expect("list");
         let states: Vec<&str> = l["delegations"]
             .as_array()
             .expect("list")
