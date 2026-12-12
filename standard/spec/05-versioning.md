@@ -152,7 +152,7 @@ DAT-ChangeSet:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-1330…1339
 - **Satisfies:** FR-VER-032, FR-FLOW-045
-- **Notes:** Unrelated target changes that do not alter the preview keep approvals valid.
+- **Notes:** Unrelated target changes that do not alter the preview keep approvals valid. Since 1.0-rc9 (DEC-101, findings A-2, A-8): this holds for change sets, whose preview is the merge preview. The preview of a pending change (STD-TXN-060) contains the bases of its changes, so every change of an object it writes changes the preview and voids its approvals, and no approval survives a re-run. "The relevant target state" is the state the preview is computed from; objects that a decision only read are not part of it.
 
 ### STD-VER-030 — Diff definition
 - **Clause:** The diff between states A and B MUST list, per object present in either state:

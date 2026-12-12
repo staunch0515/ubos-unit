@@ -306,7 +306,7 @@ This file designs the crate `ubos-txn`. Reading order:
 ## Deferred commits, bulk processes and sagas
 
 ### DSN-DVM-550 — Deferred commits
-- **Statement:** When a decision returns "requires approval" (STD-TXN-060), the flush MUST, instead of committing to the target, persist the staged changes as a `PendingChange` object on the target branch (in a System-kind area), with the snapshot, the base versions and a preview hash. The process ends in state deferred.
+- **Statement:** When a decision returns "requires approval" (STD-TXN-060), the flush MUST, instead of committing to the target, persist the staged changes as a `PendingChange` object on the target branch (in a System-kind area), with the snapshot, the base versions and a preview hash. The process ends in the kernel state `deferred`, which the standard reports as the result `committed` with `pending` and no commit (STD-TXN-060).
 - **Rationale:** Approvals without long-running locks.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
@@ -314,26 +314,31 @@ This file designs the crate `ubos-txn`. Reading order:
   1. Given a payment above the approval threshold, when submitted, then a pending change exists, and the target state is unchanged.
 - **Verification:** CONF
 - **Origin:** STD-TXN-060, FR-VER-031
+- **Phase note:** PH-2 step 4a (DEC-101, finding A-8): the kernel state `deferred` is aligned with the result of STD-TXN-060 in BPA 1.0-rc9. The base versions cover the objects the change writes; the versions of objects a decision only read are not recorded (a stated limit of STD-TXN-060).
 
 ### DSN-DVM-551 — Applying a pending change
-- **Statement:** Approval of a pending change MUST start a process that re-validates bases against the current head. If bases are unchanged, it commits the staged changes with the approval recorded. If bases changed, it MUST re-run the original process (when re-executable) and require re-approval when the preview hash differs.
+- **Statement:** The final approval of a pending change MUST start a process that re-validates the bases against the current head and evaluates the incompatible-duty check of STD-LGS-042 again for the approvals. If the bases are unchanged and the check holds, it commits the staged changes with the approvals recorded. If bases changed, the pending change becomes `invalidated` and its approvals void (STD-TXN-060). When the original process is re-executable, it MAY be re-run as a new process, which stores a new pending change with a new preview (linked to the invalidated one) and needs new approvals. A re-run MUST NOT extend the expiry of the original request. From the final approval until the applying process ends, the pending change MUST accept no decision and MUST NOT expire.
 - **Rationale:** What was approved is what is committed.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a pending change whose base object changed, when approved, then re-approval is requested with the new preview.
+  2. Given an invalidated pending change that is re-run, when the new pending change is read, then it names the invalidated one, has no approvals and expires no later than the original.
 - **Verification:** CONF, SIM
 - **Origin:** STD-TXN-060, STD-VER-021
+- **Phase note:** PH-2 step 4a (DEC-101, findings A-1, A-2, A-4, A-5, A-8): reworded with BPA 1.0-rc9. Invalidation is final and a re-run is a new pending change; the condition "when the preview hash differs" is dropped, because the preview contains the bases and a re-run after moved bases never has the old preview; the applying process re-checks separation of duties; the application window is stated.
 
 ### DSN-DVM-552 — Pending-change expiry
-- **Statement:** Pending changes MUST expire after a configured time (default 30 days) and move to state expired, emitting an event.
+- **Statement:** Every pending change MUST expire: after the `expires_in` of its requirements, else after a configured time (default 30 days, `txn.pending_change_expiry_days`). It then moves to state expired, emitting an event. The expiry is also applied when the pending change is next read or decided on.
 - **Rationale:** No indefinitely open work.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a pending change older than its expiry, when the sweep runs, then it is expired, and an event is emitted.
+  2. Given a requirement without `expires_in`, when the pending change is stored, then its expiry is 30 days after the request.
 - **Verification:** CONF
 - **Origin:** STD-TXN-060
+- **Phase note:** PH-2 step 4a (DEC-101, finding A-4): raised from Should to Must with BPA 1.0-rc9. The formal model shows that termination needs expiry (mutation `no_expiry` of VER-FORM-0100): a pending change can be unable to collect its approvals.
 
 ### DSN-DVM-560 — Bulk processes
 - **Statement:** A bulk process (STD-TXN-070) MUST iterate a query result in batches (default 1,000 objects), commit one commit per batch with a common bulk ID, and persist a checkpoint (last key processed) in each commit. On restart, it MUST resume from the checkpoint. It MUST be cancellable between batches.

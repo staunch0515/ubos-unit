@@ -75,10 +75,10 @@ FEE = table(uid(70), 'fee-tiers', [f('amount', 'decimal')], [f('tier', 'text'), 
 
 
 def cases(g):
-    def S(clause, desc, steps, classes=None, also=()):
+    def S(clause, desc, steps, classes=None, also=(), superseded=None):
         g.vector(clause, desc, setup=[{'op': 'set_now', 'input': {'now': NOW}},
                                       {'op': 'load_genesis', 'input': {'classes': classes or RULE_CLASSES}}, FB],
-                 steps=steps, prototype=False, also=also)
+                 steps=steps, prototype=False, also=also, superseded=superseded)
 
     deploy = [commit([ACCT, ACC])]
 
@@ -135,7 +135,9 @@ def cases(g):
     # ---- STD-LGS-043 approval evidence ----
     S('STD-LGS-043', 'an approval records the approver, time, decision, comment, preview and authentication',
       needs('Account { approvals: 2; }') + [
-          ex(), approve(comment='checked', auth_level='strong', on_behalf_of=CHECKER2)])
+          ex(), approve(comment='checked', auth_level='strong', on_behalf_of=CHECKER2)],
+      superseded='an approval on behalf of a principal needs a delegation since BPA 1.0-rc9 '
+                 '(STD-LGS-041, DEC-101, finding A-6)')
     S('STD-LGS-043', 'the applied change records its commit', needs('Account { approvals: 1; }') + [
         ex(label='e'), approve(), pending()])
     S('STD-LGS-043', 'a signature step is met by a signed approval', needs('Account { require_signature: true; }') + [

@@ -11,7 +11,7 @@
       "type": "array"
     },
     "expires_at": {
-      "description": "expiry",
+      "description": "expiry; always set since 1.0-rc9",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
       "type": "string"
     },
@@ -34,6 +34,14 @@
       ],
       "type": "string"
     },
+    "superseded_by": {
+      "description": "the pending change of the re-run (since 1.0-rc9)",
+      "type": "string"
+    },
+    "supersedes": {
+      "description": "the invalidated pending change this one re-runs (since 1.0-rc9)",
+      "type": "string"
+    },
     "target_branch": {
       "description": "branch name",
       "type": "string"
@@ -44,7 +52,8 @@
     "changes",
     "preview",
     "requirements",
-    "state"
+    "state",
+    "expires_at"
   ],
   "title": "DAT-PendingChange",
   "type": "object"

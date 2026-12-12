@@ -228,6 +228,28 @@ clause and the design item, or where a stronger property does not hold.
 - A pending change that ended keeps only the fields the properties refer to.
 - Liveness at one pending change (see 6.1).
 
+### 6.6 Update for BPA 1.0-rc9 (PH-2 step 4a, DEC-101)
+
+BPA 1.0-rc9 takes the proposed fixes of A-1…A-8. Two of them change modelled behaviour, and
+`approval.tla` was updated on 2026-12-12:
+
+| Finding | Change of the model |
+|---|---|
+| A-5 | `Apply` evaluates the incompatible-duty check again: with a decider who holds an incompatible duty the pending change becomes `invalidated`. `SoDAtCommit` is now an invariant of `approval.cfg` and `approval.ci.cfg`. The mutation `no_commit_duty_check` restores the behaviour of 1.0-rc8. |
+| A-6 | With `on_behalf_of`, the principal acted for must be eligible, and the approval counts for it (`Counted`); `NoCommitWithoutValidApprovals` counts distinct eligible principals. |
+| A-1 | No change of behaviour: the model keeps one identifier for the chain of pending changes of one request (`invalidated`, then `Rerun`), where the standard stores a new pending change that names the invalidated one. |
+| A-2, A-3, A-4, A-7, A-8 | No change: approvals never survive a re-run, a decision names its preview, expiry is an untimed action, and the model has one requirement. |
+
+Runs at the CI bounds only (the stated bound of §6.1 was not repeated; TLC 2.19, 4 workers):
+
+| Run | Distinct states | Depth | Result |
+|---|---|---|---|
+| Safety (`approval.ci.cfg`, with `SoDAtCommit`) | 1,385,050 (3,854,000 generated) | 18 | no property violated |
+| Liveness (`approval_live.ci.cfg`) | 61,817 | 12 | no property violated |
+| Mutation `no_commit_duty_check` against `SoDAtCommit` (`approval.ci.cfg`) | — | — | violated, as required |
+
+The exhaustive run at the stated bound of VER-FORM-0100 with the updated model is open.
+
 ## 7. PH-2 step 2b — sagas (EXIT-2-02)
 
 | Item | Value |

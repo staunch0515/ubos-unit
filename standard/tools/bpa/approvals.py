@@ -1,4 +1,5 @@
-"""Approvals, deferred commits and simulation of BPA 1.0-rc8 (PH-2 step 1c, DEC-091): pending
+"""Approvals, deferred commits and simulation of BPA 1.0-rc8 (PH-2 step 1c, DEC-091), with the
+corrections of 1.0-rc9 (PH-2 step 4a, DEC-101, findings A-1…A-8): pending
 changes (STD-TXN-060), approval requirements (STD-LGS-041), separation of duties
 (STD-LGS-042), approval evidence (STD-LGS-043) and historical rule simulation
 (STD-LGS-044). Mixed into the reference store."""
@@ -38,6 +39,9 @@ def requirements(decisions):
     return out
 
 
+DEFAULT_EXPIRY = 'P30D'    # STD-TXN-060 (1.0-rc9): the expiry of a pending change without `expires_in`
+
+
 class Approvals:
 
     # ---- deferred commits (STD-TXN-060) ----
@@ -54,9 +58,25 @@ class Approvals:
         rec = {'pending_change_id': pid, 'target_branch': run.branch, 'changes': changes, 'preview': preview,
                'requirements': reqs, 'approvals': [], 'state': 'pending',
                'initiator': run.context['principal'], 'process_id': pid}
-        exp = [r['expires_in'] for r in reqs if r.get('expires_in')]
-        if exp:
-            rec['expires_at'] = min(_plus(self.now, e) for e in exp)
+        # 1.0-rc9 (A-4): every pending change expires; without `expires_in` after the default
+        exp = [r['expires_in'] for r in reqs if r.get('expires_in')] or [DEFAULT_EXPIRY]
+        rec['expires_at'] = min(_plus(self.now, e) for e in exp)
+        # 1.0-rc9 (A-1, A-2, A-4): a re-run of the process of an invalidated pending change
+        # stores a new pending change linked to it; it needs new approvals and does not
+        # outlive the request it re-runs
+        if i.get('rerun_of') is not None:
+            old = self.pending_changes.get(i['rerun_of'])
+            if old is None:
+                raise BpaError('IAM.NOT_FOUND', 'unknown pending change')
+            if old['state'] == 'pending':
+                self._pc_refresh(old)
+            if old['state'] != 'invalidated' or old.get('superseded_by'):
+                raise BpaError('MODEL.CONSTRAINT_VIOLATED', {'rerun_of': old['pending_change_id'], 'state': old['state']})
+            if old['initiator'] != rec['initiator'] or old['target_branch'] != rec['target_branch']:
+                raise BpaError('IAM.DENIED', {'rerun_of': old['pending_change_id']})
+            rec['supersedes'] = old['pending_change_id']
+            rec['expires_at'] = min(rec['expires_at'], old['expires_at'])
+            old['superseded_by'] = pid
         self.pending_changes[pid] = rec
         out = self._finish(run, i, p, result, None, 'ok', attempt)
         out['pending'] = self._pc_view(rec)
@@ -65,7 +85,8 @@ class Approvals:
     def _pc_view(self, rec):
         out = {k: copy.deepcopy(rec[k]) for k in ('pending_change_id', 'target_branch', 'preview', 'requirements',
                                                   'approvals', 'state') if k in rec}
-        for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'cseq'):
+        for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'invalid_details', 'cseq',
+                  'supersedes', 'superseded_by'):
             if rec.get(k) is not None:
                 out[k] = copy.deepcopy(rec[k])
         return out
@@ -77,6 +98,15 @@ class Approvals:
         if rec['state'] == 'pending':
             self._pc_refresh(rec)
         return rec
+
+    def _pc_void(self, rec, reason, details=None):
+        rec['state'] = 'invalidated'
+        rec['invalid_reason'] = reason
+        if details is not None:
+            rec['invalid_details'] = details
+        if rec['approvals']:
+            rec['voided'] = rec['approvals']
+            rec['approvals'] = []
 
     def _pc_refresh(self, rec):
         """FR-FLOW-045: expiry, and invalidation when a subject changed since the request."""
@@ -95,19 +125,62 @@ class Approvals:
                 changed.append({'object_id': oid, 'approved': self.versions[b]['body'],
                                 'current': self.versions[o['head']]['body'] if o else None})
         if changed:
-            rec['state'] = 'invalidated'
-            rec['invalid_reason'] = 'TXN.HEAD_MOVED'
             rec['changed_since'] = changed
-            if rec['approvals']:
-                rec['voided'] = rec['approvals']
-                rec['approvals'] = []
+            self._pc_void(rec, 'TXN.HEAD_MOVED')
 
     def pending_change(self, i):
         return self._pc_view(self._pc(i.get('pending_change_id')))
 
-    def _eligible(self, rec, req, i, approver):
-        """STD-LGS-041 eligibility and STD-LGS-042 separation of duties."""
-        actors = [approver] + ([i['on_behalf_of']] if i.get('on_behalf_of') else [])
+    # ---- delegations (STD-LGS-041, 1.0-rc9) ----
+
+    def delegation(self, i):
+        """Register a delegation in the adapter's directory: `delegate` may act for
+        `delegator` from `from` until `until` (instants; open when absent)."""
+        d, g = i.get('delegator'), i.get('delegate')
+        if not isinstance(d, str) or not isinstance(g, str) or not d or not g:
+            raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a delegation names its delegator and its delegate')
+        if d == g:
+            raise BpaError('MODEL.INVALID_VALUE', 'a principal does not delegate to itself')
+        item = {'delegator': d, 'delegate': g}
+        for k in ('from', 'until'):
+            if i.get(k) is not None:
+                item[k] = i[k]
+        if 'from' in item and 'until' in item and item['until'] <= item['from']:
+            raise BpaError('MODEL.INVALID_VALUE', 'a delegation ends after it starts')
+        if not hasattr(self, 'delegations'):
+            self.delegations = {}
+        self.delegations[(d, g)] = item
+        return dict(item)
+
+    def _delegated(self, delegator, delegate):
+        """The delegate holds a valid delegation from the delegator now (DSN-DVM-745)."""
+        item = getattr(self, 'delegations', {}).get((delegator, delegate))
+        if item is None or ('from' in item and self.now < item['from']):
+            raise BpaError('IAM.DENIED', {'approval': 'no_delegation', 'principal': delegate,
+                                          'on_behalf_of': delegator})
+        if 'until' in item and self.now >= item['until']:
+            raise BpaError('IAM.DELEGATION_EXPIRED', {'principal': delegate, 'on_behalf_of': delegator,
+                                                      'until': item['until']})
+
+    # ---- approvals (STD-LGS-041…043) ----
+
+    def _duty(self, rec, actors):
+        """STD-LGS-042 `incompatible_duty` over the incompatible duties of all requirements:
+        the details of the first violation, or None."""
+        for req in rec['requirements']:
+            for port in req.get('incompatible') or []:
+                for pid, inv in getattr(self, 'invocations', {}).items():
+                    prec = self.processes.get(pid)
+                    if inv.get('port') == port and prec and prec['state'] == 'committed' and \
+                            self._target_oid(inv) == req['object_id'] and prec['initiator'] in actors:
+                        return {'sod': 'incompatible_duty', 'duty': port, 'principal': prec['initiator']}
+        return None
+
+    def _eligible(self, rec, i, approver):
+        """STD-LGS-041 eligibility and STD-LGS-042 separation of duties. Returns the positions
+        of the `approval` requirements the approval counts for."""
+        obo = i.get('on_behalf_of')
+        actors = [approver] + ([obo] if obo else [])
         if rec['initiator'] in actors:
             raise BpaError('IAM.DENIED', {'sod': 'maker_checker', 'principal': rec['initiator']})
         done = {a['approver'] for a in rec['approvals']} | {a['on_behalf_of'] for a in rec['approvals']
@@ -115,22 +188,34 @@ class Approvals:
         for a in actors:
             if a in done:
                 raise BpaError('IAM.DENIED', {'sod': 'one_decision_per_principal', 'principal': a})
-        for port in req.get('incompatible') or []:
-            for pid, inv in getattr(self, 'invocations', {}).items():
-                prec = self.processes.get(pid)
-                if inv.get('port') == port and prec and prec['state'] == 'committed' and \
-                        self._target_oid(inv) == req['object_id'] and prec['initiator'] in actors:
-                    raise BpaError('IAM.DENIED', {'sod': 'incompatible_duty', 'duty': port,
-                                                  'principal': prec['initiator']})
-        if req.get('principals') or req.get('roles'):
-            ok = approver in (req.get('principals') or []) or \
-                bool(set(i.get('roles') or []) & set(req.get('roles') or []))
-            if not ok:
-                raise BpaError('IAM.DENIED', {'approval': 'not_eligible', 'principal': approver})
-        if req.get('order') == 'sequence' and req.get('principals'):
-            n = sum(1 for a in rec['approvals'] if a.get('step') == 'approval')
-            if req['principals'][n:n + 1] != [approver]:
-                raise BpaError('IAM.DENIED', {'approval': 'out_of_sequence', 'principal': approver})
+        duty = self._duty(rec, actors)
+        if duty:
+            raise BpaError('IAM.DENIED', duty)
+        # 1.0-rc9 (A-6): the approval counts for the principal acted for, who must be
+        # eligible; the approver holds a valid delegation from it
+        principal = approver
+        roles = set(i.get('roles') or [])
+        if obo:
+            self._delegated(obo, approver)
+            principal = obo
+            roles = set((getattr(self, 'principals', {}).get(obo) or {}).get('roles') or [])
+        # 1.0-rc9 (A-7): the approval counts for every requirement its principal is eligible for
+        counts_for, sequence = [], True
+        approval_reqs = [(n, r) for n, r in enumerate(rec['requirements']) if r['step'] == 'approval']
+        for n, req in approval_reqs:
+            if (req.get('principals') or req.get('roles')) and principal not in (req.get('principals') or []) \
+                    and not roles & set(req.get('roles') or []):
+                continue
+            counts_for.append(n)
+            if req.get('order') == 'sequence' and req.get('principals'):
+                k = sum(1 for a in rec['approvals'] if n in a.get('counts_for', ()))
+                if req['principals'][k:k + 1] != [principal]:
+                    sequence = False
+        if approval_reqs and not counts_for:
+            raise BpaError('IAM.DENIED', {'approval': 'not_eligible', 'principal': principal})
+        if not sequence:
+            raise BpaError('IAM.DENIED', {'approval': 'out_of_sequence', 'principal': principal})
+        return counts_for
 
     def _target_oid(self, inv):
         t = inv.get('target')
@@ -142,8 +227,8 @@ class Approvals:
 
     def _satisfied(self, rec):
         approvals = [a for a in rec['approvals'] if a['decision'] == 'approve']
-        for req in rec['requirements']:
-            if req['step'] == 'approval' and sum(1 for a in approvals if a['step'] == 'approval') < req['count']:
+        for n, req in enumerate(rec['requirements']):
+            if req['step'] == 'approval' and sum(1 for a in approvals if n in a.get('counts_for', ())) < req['count']:
                 return False
             if req['step'] == 'second_person' and not approvals:
                 return False
@@ -163,12 +248,17 @@ class Approvals:
             raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'an approval names its approver')
         if decision not in ('approve', 'reject'):
             raise BpaError('MODEL.INVALID_VALUE', 'decision is approve or reject')
+        # 1.0-rc9 (A-3): the request names the preview it decides on; the adapter operation
+        # takes the current preview when the vector gives none
+        if i.get('preview') is not None and i['preview'] != rec['preview']:
+            raise BpaError('IAM.DENIED', {'approval': 'preview_mismatch', 'principal': approver})
         step = 'approval' if any(r['step'] == 'approval' for r in rec['requirements']) else \
             rec['requirements'][0]['step'] if rec['requirements'] else 'approval'
-        req = next((r for r in rec['requirements'] if r['step'] == step), {'step': step, 'object_id': None})
-        self._eligible(rec, req, i, approver)
+        counts_for = self._eligible(rec, i, approver)
         a = {'approver': approver, 'decision': decision, 'preview': rec['preview'], 'at': self.now,
              'auth_level': i.get('auth_level', 'basic'), 'step': step}
+        if step == 'approval':
+            a['counts_for'] = counts_for
         for k in ('on_behalf_of', 'comment', 'signature'):
             if i.get(k) is not None:
                 a[k] = i[k]
@@ -183,15 +273,21 @@ class Approvals:
     def _apply(self, rec):
         """Final approval: a new process re-validates and commits the changes with the
         approvals referenced, or the pending change becomes invalidated."""
+        # 1.0-rc9 (A-5): separation of duties holds at the commit; an approver or a principal
+        # acted for who performed an incompatible duty since its decision voids the approvals
+        actors = [x for a in rec['approvals'] for x in (a['approver'], a.get('on_behalf_of')) if x]
+        duty = self._duty(rec, actors)
+        if duty:
+            self._pc_void(rec, 'IAM.DENIED', duty)
+            return
         try:
             res = self.commit(rec['target_branch'], copy.deepcopy(rec['changes']),
                               {'kind': 'action', 'initiator': rec['initiator']})
         except BpaError as e:
-            rec['state'] = 'invalidated'
-            rec['invalid_reason'] = e.code
             if e.code == 'TXN.HEAD_MOVED':
                 self._pc_refresh(rec)
-                rec['state'] = 'invalidated'
+            if rec['state'] != 'invalidated':
+                self._pc_void(rec, e.code)
             return
         cid = self.branches[rec['target_branch']]['head']
         self.commits[cid]['approvals'] = [{'pending_change_id': rec['pending_change_id'],

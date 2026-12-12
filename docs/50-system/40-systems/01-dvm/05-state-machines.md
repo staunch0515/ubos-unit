@@ -37,12 +37,15 @@ Terminal states: committed, aborted, deferred.
 | — | process deferred | — | awaiting | txn |
 | awaiting | approval | approvals complete, preview hash current | applying | approver |
 | awaiting | approval | approvals incomplete | awaiting | approver |
-| applying | bases unchanged, flush succeeds | — | applied | txn |
-| applying | bases changed, re-run gives same preview | — | applied | txn |
-| applying | bases changed, preview differs | — | awaiting (approvals stale) | txn |
+| applying | bases unchanged, separation of duties holds, flush succeeds | — | applied | txn |
+| applying | bases changed, an incompatible duty since a decision, or validation fails | — | invalidated (approvals void) | txn |
+| awaiting | read or decision | bases changed | invalidated (approvals void) | txn |
 | awaiting | reject | — | rejected | approver |
 | awaiting | withdraw | requester | withdrawn | requester |
 | awaiting | expiry | age > expiry | expired | sweep |
+| invalidated | re-run of the original process | re-executable, not yet re-run | invalidated; a new pending change in awaiting names it | requester |
+
+`awaiting` is the state `pending` of STD-TXN-060. While `applying`, no decision is accepted and the pending change does not expire (DSN-DVM-551). The final states of the standard are `applied`, `rejected`, `expired` and `invalidated`; `withdrawn` (the requester takes the request back) has no counterpart in BPA 1.0-rc9 (DEC-101, findings A-1, A-8).
 
 ## 3. Change set (STD-VER-020)
 

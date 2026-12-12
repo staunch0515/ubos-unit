@@ -170,10 +170,10 @@ DAT-Derivation:
 
 ### STD-TXN-060 — Deferred commit semantics `[Profile: Governance]`
 - **Clause:** When a decision returns `require: approval`, the implementation MUST store the process's intended changes as a pending change (`DAT-PendingChange`) with their bases and the preview hash, and end the process `committed` without effect on the target. Final approval MUST start a new process that re-validates the changes against the current branch state:
-  - if the bases are unchanged and validation passes, the changes are committed with the approvals referenced;
-  - otherwise the pending change becomes `invalidated`, and approvers are notified (FR-FLOW-045).
+  - if the bases are unchanged, validation passes and separation of duties still holds for the approvals (STD-LGS-042), the changes are committed with the approvals referenced;
+  - otherwise the pending change becomes `invalidated`, its approvals are void, and approvers are notified (FR-FLOW-045).
 
-  Rejection or expiry discards the pending change.
+  The final states are `applied`, `rejected`, `expired` and `invalidated`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection or expiry discards the pending change.
 - **Grammar / Schema:** `DAT-PendingChange`
 - **Conformance vectors:** VER-CONF-2190…2214
 - **Satisfies:** FR-FLOW-042, FR-FLOW-044
@@ -184,6 +184,19 @@ DAT-Derivation:
   - **Application.** The final approval commits the stored changes in a new process with the requester as initiator. A failure of that commit invalidates the pending change with the error code (`invalid_reason`).
   - **Ending.** A rejection ends it as `rejected`; a decision on a pending change that is no longer `pending` returns its state.
 
+  Since 1.0-rc9 (DEC-101, findings A-1, A-2, A-4, A-5, A-8):
+  - **Invalidation is final.** An invalidated pending change is never applied and never returns to `pending`.
+  - **Re-run.** The process of an invalidated pending change MAY be run again as a new process (`rerun_of` names the invalidated pending change). The new process stores a new pending change with a new preview:
+    - it carries `supersedes`, and the invalidated one `superseded_by`;
+    - it needs new approvals, because no approval of the invalidated pending change counts for it;
+    - its initiator and target branch are those of the invalidated pending change (`IAM.DENIED` otherwise);
+    - a pending change that is not `invalidated`, or that was already re-run, is not re-run (`MODEL.CONSTRAINT_VIOLATED`); an unknown one is `IAM.NOT_FOUND`.
+  - **Expiry.** `expires_at` is always set. Without `expires_in` the pending change expires after the implementation's default period, which MUST be finite; the default is `P30D` unless the implementation is configured otherwise. A re-run does not extend the expiry: its `expires_at` is the earlier of its own and that of the pending change it supersedes.
+  - **Commit-time checks.** The applying process evaluates the `incompatible_duty` check of STD-LGS-042 again for every approver and every principal acted for. When one fails, the pending change is invalidated with `invalid_reason` `IAM.DENIED` and the details of the check (`invalid_details`).
+  - **Application window.** From the final approval until the applying process ends, the pending change accepts no decision and does not expire. An implementation that applies the change inside the final approval call has no such window.
+  - **Result of the deferring process.** The process that stored the pending change ends `committed` with `pending` in its result and no commit; an implementation MAY name this state `deferred` internally.
+  - **Limit.** The bases cover the objects the change writes. An object that the decision read and the change does not write (a threshold, a counterparty) may change without invalidating the pending change.
+
 ```yaml
 DAT-PendingChange:
   target_branch: { type: text, required: true, description: "branch name" }
@@ -192,7 +205,9 @@ DAT-PendingChange:
   requirements: { type: list, required: true, description: "approval requirements from decisions" }
   approvals: { type: list, required: false, description: "DAT-Approval items" }
   state: { type: enum, required: true, description: "pending | applied | rejected | expired | invalidated" }
-  expires_at: { type: instant, required: false, description: "expiry" }
+  expires_at: { type: instant, required: true, description: "expiry; always set since 1.0-rc9" }
+  supersedes: { type: text, required: false, description: "the invalidated pending change this one re-runs (since 1.0-rc9)" }
+  superseded_by: { type: text, required: false, description: "the pending change of the re-run (since 1.0-rc9)" }
 DAT-Approval:
   approver: { type: text, required: true, description: "principal DID" }
   on_behalf_of: { type: text, required: false, description: "delegator DID" }

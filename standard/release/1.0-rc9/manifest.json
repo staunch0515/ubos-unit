@@ -1,10 +1,10 @@
 {
   "clauses": 238,
-  "content_id": "sha256:0d17ed52e606a1514b0683e03449d86ba126b7c2519d4bd73f43c62f57230805",
+  "content_id": "sha256:93db568322049e4ce5ac78c77021ae7fa39b25e438c78cb72fd886392554db01",
   "files": [
     {
       "path": "release/1.0-rc9/coverage.md",
-      "sha256": "b5f2ef606d58cb1c4791be650ff24cea8a766c1869c43a9399b7c6b2c420369a"
+      "sha256": "5e06a5b012963cd9965eafc21254d152a5e5e3b779f36d841e69fb414b0d5340"
     },
     {
       "path": "release/1.0-rc9/notes.md",
@@ -32,7 +32,7 @@
     },
     {
       "path": "spec/05-versioning.md",
-      "sha256": "2ea4db1c45f73e06178e653ac53820a23ee01a7c5fdbaf81bedb1bec64534ddd"
+      "sha256": "71c6946acb9bab24da31afb8352ca069c37856611794ac8181f229b35e4b68a6"
     },
     {
       "path": "spec/06-bitemporal.md",
@@ -40,7 +40,7 @@
     },
     {
       "path": "spec/07-transactions.md",
-      "sha256": "05ece83189f9aead22cba4a87845a34a487a0f2dbf2e9447d436aa2138d61018"
+      "sha256": "79d2dc36c6847cbbcdf1405716807d0163cad74cbdf533724ee2005ee7912088"
     },
     {
       "path": "spec/08-proofs.md",
@@ -76,7 +76,7 @@
     },
     {
       "path": "spec/13-governance-sheets.md",
-      "sha256": "c3281ebf8864ce13e10480dc01ceca5bbd2f431830e9c57c3988b9b3052574ff"
+      "sha256": "446d21c99364a850186070c4c99f8f254f66c4941f479e434d9fec0729f6ec64"
     },
     {
       "path": "spec/14-addressing.md",
@@ -92,7 +92,7 @@
     },
     {
       "path": "spec/18-conformance.md",
-      "sha256": "46589dc1ba6132ff01d6ba48809072f0b2848315c1bca26e799dec8e19a288c8"
+      "sha256": "f4d3a5b9edf0d3d8ffa0f090c3582ed71ce2cce624054d66734f2096c6ebdd6a"
     },
     {
       "path": "spec/schemas/DAT-AdapterChange.schema.json",
@@ -236,7 +236,7 @@
     },
     {
       "path": "spec/schemas/DAT-PendingChange.schema.json",
-      "sha256": "3edac9124e4a85bc459f4db730e565251c54599c840b157df0b7214f15ce0804"
+      "sha256": "8dcfbeedde521b949c06f272d4e8f4e127fe5503e2b0aa1abbb9d820af4db6d0"
     },
     {
       "path": "spec/schemas/DAT-PortDecl.schema.json",
@@ -6127,6 +6127,34 @@
       "sha256": "3ca9aadb1c52e4369af0f4dbb29be61ab49613bb01df22b3d50d1cf644903675"
     },
     {
+      "path": "vectors/governance/VER-CONF-2198.json",
+      "sha256": "2f85a9386696acf349a57fe949b4f8f65e39c706963a1451155d62c6d3d952c8"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2199.json",
+      "sha256": "14974c1151b94a7149c2ba81587583798211b13eec810895795b7723a33d6fec"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2200.json",
+      "sha256": "5991dac7c0b77a4ed3720d427b10a29685e3c6fed8100ffe0ba3fcc071807b81"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2201.json",
+      "sha256": "6af86aed5f4b1a309229496c3dcada9e68d9b068046f5c59e483c0aefc1f2401"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2202.json",
+      "sha256": "5667a970a90ceffe0f3809255b29a971ade24df16fffa25fbef2d2ae4415452a"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2203.json",
+      "sha256": "09adab16fd45e4aec56b0db89366c8d9ff21c7e3f71dede5bdd682ad91e6b118"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-2204.json",
+      "sha256": "4ca6982b5c79312fd7d4f87fef40b572448707623b1ec7cd8dc32c11b1dff768"
+    },
+    {
       "path": "vectors/governance/VER-CONF-4800.json",
       "sha256": "363804499ac78145493376ec55e05970a1237c8c812905d40ade7029667572a3"
     },
@@ -7071,6 +7099,38 @@
       "sha256": "d1cebe387650b9a2eb22994eaf3f9f1c6196d878d6f79f9acc9e72afccb76554"
     },
     {
+      "path": "vectors/governance/VER-CONF-5135.json",
+      "sha256": "72cbbba75b87165bb2c2d727c6053c80af66a65fab7cabbf13eb0a00be4bf3ff"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5136.json",
+      "sha256": "21dd2b6287dc88ee2494552e167a31b2297807b2369ff26a7274bcdd498563dd"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5137.json",
+      "sha256": "dbaa4ab873ebab2a0240edce4fed376132f7a39e66743fb82c1dda531e21f684"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5138.json",
+      "sha256": "c061fde42d20d09d8ba84198daa2eaa88c85a394b3cecd94895a94e84bedaced"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5139.json",
+      "sha256": "09f850dd58f8da309c5ae0e149304be64e925d5ff9539a96be9b24d50cb2b13c"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5140.json",
+      "sha256": "f9aa6c179f9411b0d8b7029adf7ac173d5523d59a3ef8d94bcc1a8135e38f114"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5141.json",
+      "sha256": "ba36c97fed91c0f21b55a61ac06258527ba529ffab2cab58d06d28d93326dc44"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5142.json",
+      "sha256": "8a51bf95bdc68f3df6917f8a22f38f05921aaaed249803176facdef0e15d69c0"
+    },
+    {
       "path": "vectors/governance/VER-CONF-5150.json",
       "sha256": "43f065c633917963a224467f4835c07c30f91f0a49dfefa65f4c4eb1bb925f4a"
     },
@@ -7087,8 +7147,8 @@
       "sha256": "bd7592f2b1038ad5d14905d22b4f0b09a1cd49b736279fa29ccf9de320425889"
     },
     {
-      "path": "vectors/governance/VER-CONF-5165.json",
-      "sha256": "c0905c8abf0f7956618db45795727d64b95aa3d87d8c1e00dbc6d7a5414a1623"
+      "path": "vectors/governance/VER-CONF-5154.json",
+      "sha256": "1d6f5232c9723199cf0a67870ee6c80c7493d29005be1d27d1bdd4e2c3970026"
     },
     {
       "path": "vectors/governance/VER-CONF-5166.json",
@@ -7105,6 +7165,22 @@
     {
       "path": "vectors/governance/VER-CONF-5169.json",
       "sha256": "b0e824d9cffc2728c6ab0a323e71307da1f6875c87d4e7d4485eac7c11fc693d"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5170.json",
+      "sha256": "e4b8477fbc433047f7e26637c4c396452720d6478db51f1896a5ee81c48536e7"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5171.json",
+      "sha256": "63235ecf9bbadb1093b9c5db3059ed639dcffab3925a28524a73b38f2049b19b"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5172.json",
+      "sha256": "6a8a0e74362d1fd6c0b8eb145e5a86aae74338dc09466cf3e20249b0ef1f29b5"
+    },
+    {
+      "path": "vectors/governance/VER-CONF-5173.json",
+      "sha256": "b5e01569102ba7b2f0dbb22ef0b35ea7fe71eb9db0b7ed33fe70d1b216963ee3"
     },
     {
       "path": "vectors/governance/VER-CONF-5180.json",
@@ -8508,7 +8584,7 @@
     },
     {
       "path": "vectors/superseded.txt",
-      "sha256": "e3786cc92dbfc6b1f1261e64ff1f764d347e09a0cd76b55c387ed5c5c3068d31"
+      "sha256": "098141ddeabd26c756933be987683add4fa4e100f75e4c6327fc2cd00f03ff12"
     }
   ],
   "profiles": [
@@ -8520,6 +8596,6 @@
     "Protocol"
   ],
   "standard": "BPA",
-  "vectors": 2053,
+  "vectors": 2072,
   "version": "1.0.0-rc9"
 }

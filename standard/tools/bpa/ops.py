@@ -228,6 +228,8 @@ STATEFUL = {
     # BPA 1.0-rc8, PH-2 step 1g (DEC-095): views and the text index
     'resolve_view': lambda s, i: s.resolve_view(i),
     'index_lag': lambda s, i: s.set_index_lag(i),
+    # BPA 1.0-rc9, PH-2 step 4a (DEC-101): delegations of the adapter's directory
+    'delegation': lambda s, i: s.delegation(i),
 }
 
 # Members of `ubtp` frames an implementation assigns (process identifiers), stripped like the

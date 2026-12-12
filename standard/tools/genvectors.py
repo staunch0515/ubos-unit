@@ -9,6 +9,7 @@ as canonical JSON to standard/vectors/<profile>/VER-CONF-nnnn.json.
 
 Usage: python3 standard/tools/genvectors.py
 """
+import hashlib
 import importlib
 import json
 import os
@@ -23,9 +24,11 @@ from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
 OUT = os.path.join(REPO, 'standard', 'vectors')
+BASE_RELEASE = '1.0-rc8'    # the released version the release in development is opened on
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
-         'protection', 'integration', 'search']
+         'protection', 'integration', 'search',
+         'rc9']    # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
 # Stateful operations whose expected results are stripped of implementation-dependent members
 # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
 # exact matching.
@@ -44,7 +47,11 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'relations', 'check_access',                                    # 1.0-rc8 (DEC-093)
             'egress_allow', 'connector_stub', 'exchanges', 'principal', 'resolve_path',
             'rest',                                                         # 1.0-rc8 (DEC-094)
-            'resolve_view', 'index_lag')                                    # 1.0-rc8 (DEC-095)
+            'resolve_view', 'index_lag',                                    # 1.0-rc8 (DEC-095)
+            'delegation', 'fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals',
+            'ledger_rollup', 'ledger_hierarchy', 'ingest', 'declare_projection', 'drop_projection',
+            'projections', 'balance', 'checkpoint_projections', 'rebuild_projection',
+            'verify_projections')                                           # 1.0-rc9 (DEC-101)
 
 
 # The time-zone vectors use only transitions that are stable in every tz database release
@@ -65,8 +72,22 @@ class Gen:
         self.next = {}
         self.vectors = []
         self.frozen = {}      # vector id -> reason, for vectors a later release supersedes
+        # Released vectors are immutable (STD-CONF-030): path -> SHA-256 in the base release.
+        manifest = json.load(open(os.path.join(REPO, 'standard', 'release', BASE_RELEASE, 'manifest.json')))
+        self.released = {os.path.basename(f['path'])[:-5]: f['sha256'] for f in manifest['files']
+                         if f['path'].startswith('vectors/') and f['path'].endswith('.json')}
+        self.kept = 0         # released vectors kept as released although the oracle gives more
 
-    def vector(self, clause, description, steps, setup=(), also=(), prototype=True, determinism=None):
+    def _released(self, vec):
+        path = os.path.join(OUT, vec['profile'].lower(), vec['id'] + '.json')
+        with open(path, encoding='utf-8') as fh:
+            return json.load(fh)
+
+    def vector(self, clause, description, steps, setup=(), also=(), prototype=True, determinism=None,
+               superseded=None):
+        """`superseded` is the reason a later release supersedes this released vector
+        (STD-CONF-030): the vector keeps its identifier and its released content, and the
+        oracle is not consulted."""
         cl = self.catalogue[clause]
         lo, hi = cl['range']
         n = self.next.get(clause, lo)
@@ -76,6 +97,11 @@ class Gen:
         store, results = Store(), {}
         vec = {'id': 'VER-CONF-%04d' % n, 'clauses': [clause] + list(also), 'profile': cl['profile'],
                'description': description, 'setup': [], 'steps': []}
+        if superseded:
+            vec = self._released(vec)
+            self.frozen[vec['id']] = superseded
+            self.vectors.append(vec)
+            return vec
         for phase, items in (('setup', setup), ('steps', steps)):
             for i, s in enumerate(items, 1):
                 label = s.get('label', '%s%d' % (phase[0], i))
@@ -126,6 +152,18 @@ class Gen:
             problems = run_vector(vec)
             if problems:
                 raise SystemExit('%s does not replay on the oracle: %r' % (vec['id'], problems))
+            sha = self.released.get(vec['id'])
+            if sha and hashlib.sha256((canonical(vec) + '\n').encode('utf-8')).hexdigest() != sha:
+                # A released vector is never rewritten. When the oracle now gives more than the
+                # released expectation (subset matching) and the released vector still replays,
+                # it is kept as released; otherwise it has to be superseded by a new vector.
+                old = self._released(vec)
+                def requests(v):
+                    return [[{k: x for k, x in s.items() if k != 'expect'} for s in v[ph]] for ph in ('setup', 'steps')]
+                if requests(old) != requests(vec) or run_vector(old):
+                    raise SystemExit('%s is released in %s and would change: supersede it' % (vec['id'], BASE_RELEASE))
+                vec = old
+                self.kept += 1
         self.vectors.append(vec)
         return vec
 
@@ -163,6 +201,8 @@ def main():
     for v in g.vectors:
         per[v['profile']] = per.get(v['profile'], 0) + 1
     print('vectors: %d (%s)' % (len(g.vectors), ', '.join('%s %d' % kv for kv in sorted(per.items()))))
+    if g.kept:
+        print('released vectors kept as released: %d' % g.kept)
 
 
 if __name__ == '__main__':

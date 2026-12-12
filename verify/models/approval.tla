@@ -15,17 +15,25 @@
 (* (STD-LGS-041) and separation of duties holds for the approver and the   *)
 (* principal named in on_behalf_of (STD-LGS-042): neither initiated the    *)
 (* change, neither decided on it before, neither made a committed call of  *)
-(* an incompatible port on an object of the change. The approval that      *)
-(* meets the required count starts the applying process (DSN-DVM-551),     *)
-(* which re-validates the bases against the head under the sequencer: if   *)
-(* they are unchanged it commits the stored changes and references the     *)
-(* pending change, its preview and the approvals; otherwise the pending    *)
-(* change becomes invalidated and its approvals are void (STD-TXN-060).    *)
-(* An invalidated change may be re-run from the current head, which gives  *)
-(* a new preview and needs new approvals (DSN-DVM-551). Meanwhile editors  *)
-(* commit direct edits of the same objects, and principals make committed  *)
-(* calls of incompatible ports. A pending change may expire at any time    *)
-(* (DSN-DVM-552).                                                          *)
+(* an incompatible port on an object of the change. With on_behalf_of the  *)
+(* principal acted for is the one who must be eligible, and the approval   *)
+(* counts for it (STD-LGS-041 as of BPA 1.0-rc9, finding A-6). The         *)
+(* approval that meets the required count starts the applying process      *)
+(* (DSN-DVM-551), which re-validates the bases against the head under the  *)
+(* sequencer and evaluates the incompatible-duty check again (BPA 1.0-rc9, *)
+(* finding A-5): if the bases are unchanged and the check holds it commits *)
+(* the stored changes and references the pending change, its preview and   *)
+(* the approvals; otherwise the pending change becomes invalidated and its *)
+(* approvals are void (STD-TXN-060). The process of an invalidated change  *)
+(* may be re-run from the current head, which gives a new preview and      *)
+(* needs new approvals (DSN-DVM-551). In BPA 1.0-rc9 the re-run stores a   *)
+(* new pending change that names the invalidated one (finding A-1); the    *)
+(* model keeps one identifier for the chain of pending changes of one      *)
+(* request, so `invalidated` followed by Rerun stands for that chain.      *)
+(* Meanwhile editors commit direct edits of the same objects, and          *)
+(* principals make committed calls of incompatible ports. A pending change *)
+(* may expire at any time (DSN-DVM-552); a re-run does not extend the      *)
+(* expiry, which the untimed Expire action covers.                         *)
 (*                                                                         *)
 (* A version of an object is a counter per object; 0 is the initial        *)
 (* version. A change set is a function from the written objects to their   *)
@@ -55,7 +63,7 @@ CONSTANTS Editors,     \* principals who are not eligible approvers
 
 ASSUME Mutation \in {"none", "no_count_check", "not_eligible", "keep_approvals", "no_preview_check",
                      "no_maker_checker", "double_decision", "no_duty_check", "no_base_check",
-                     "rerun_commits", "eager_write", "no_expiry"}
+                     "rerun_commits", "eager_write", "no_expiry", "no_commit_duty_check"}
 
 Principals == Editors \cup Approvers
 NoOne == "nobody"
@@ -86,6 +94,9 @@ Written(c) == DOMAIN ch[c]
 Fresh(c) == \A o \in Written(c) : head[o] = ch[c][o]
 
 Actors(a) == {a.by} \cup (IF a.obo = NoOne THEN {} ELSE {a.obo})
+
+\* The principal an approval counts for: the one acted for, else the approver (STD-LGS-041).
+Counted(a) == IF a.obo = NoOne THEN a.by ELSE a.obo
 
 \* Principals who already decided on the pending change, directly or as on_behalf_of.
 Done(c) == UNION {Actors(a) : a \in appr[c]}
@@ -162,7 +173,7 @@ Decide(a, c, obo, pv, dec) ==
        /\ Fresh(c)
        /\ obo # a
        /\ pv \in Previews(c)
-       /\ a \in Approvers \/ Mutation = "not_eligible"
+       /\ (IF obo = NoOne THEN a ELSE obo) \in Approvers \/ Mutation = "not_eligible"
        /\ init[c] \notin actors \/ Mutation = "no_maker_checker"
        /\ actors \cap Done(c) = {} \/ Mutation = "double_decision"
        /\ actors \cap DutyOn(c) = {} \/ Mutation = "no_duty_check"
@@ -175,13 +186,15 @@ Decide(a, c, obo, pv, dec) ==
        /\ ch' = IF dec = "reject" THEN [ch EXCEPT ![c] = <<>>] ELSE ch
        /\ UNCHANGED <<head, edits, duty, init, need, reruns, com>>
 
-\* The applying process started by the final approval (DSN-DVM-551): bases unchanged ->
-\* commit with the approvals referenced; bases changed -> invalidated, approvals void.
+\* The applying process started by the final approval (DSN-DVM-551): bases unchanged and
+\* no decider with an incompatible duty (STD-TXN-060 as of BPA 1.0-rc9) -> commit with the
+\* approvals referenced; otherwise -> invalidated, approvals void.
 Apply(c) ==
     /\ state[c] = "approved"
     /\ LET W == Written(c)
            now == [o \in W |-> head[o]]
-       IN IF Fresh(c) \/ Mutation = "no_base_check"
+           dutyOK == Done(c) \cap DutyOn(c) = {} \/ Mutation = "no_commit_duty_check"
+       IN IF (Fresh(c) \/ Mutation = "no_base_check") /\ dutyOK
           THEN /\ com' = [com EXCEPT ![c] = [pv |-> ch[c], over |-> now, apprs |-> appr[c],
                                              sod |-> Done(c) \cap DutyOn(c) = {}]]
                /\ head' = Bump(W)
@@ -262,13 +275,14 @@ TypeOK == /\ head \in [Objs -> 0..MaxVer]
 
 \* The approvals a commit may count: approvals of eligible approvers made on the committed
 \* preview.
-Valid(c) == {a \in Approvals(com[c].apprs) : a.by \in Approvers /\ a.pv = com[c].pv}
+Valid(c) == {a \in Approvals(com[c].apprs) : Counted(a) \in Approvers /\ a.pv = com[c].pv}
 
 \* No commit without valid approvals (DSN-DVM-746, STD-LGS-041): an applied change has at
-\* least `count` valid approvals of distinct approvers, none of them a rejection.
+\* least `count` valid approvals counting for distinct eligible principals, none of them a
+\* rejection.
 NoCommitWithoutValidApprovals ==
     \A c \in Changes : state[c] = "applied" =>
-        /\ Cardinality({a.by : a \in Valid(c)}) >= need[c]
+        /\ Cardinality({Counted(a) : a \in Valid(c)}) >= need[c]
         /\ \A a \in com[c].apprs : a.dec = "approve"
 
 \* Stale approvals never count (STD-VER-021, STD-LGS-043, FR-FLOW-045): every approval a
@@ -308,8 +322,11 @@ TargetUnchangedWhilePending ==
 \* expired, or invalidated without a further re-run.
 Terminates == \A c \in Changes : (state[c] = "pending") ~> [](state[c] \in Final)
 
-\* NOT a property of the design (finding F-5): separation of duties re-evaluated at the
-\* commit. A principal can make an incompatible call that leaves the object unchanged after
-\* approving, and the change is still applied.
+\* Separation of duties at the commit (STD-TXN-060, STD-LGS-042 as of BPA 1.0-rc9, finding
+\* A-5): no decider of an applied change holds an incompatible duty on an object of the
+\* change when it is committed. A principal who makes an incompatible call after approving,
+\* even one that leaves the object unchanged, invalidates the pending change. In BPA 1.0-rc8
+\* this was not a property of the design; the mutation "no_commit_duty_check" restores that
+\* behaviour.
 SoDAtCommit == \A c \in Changes : com[c].sod
 ===============================================================================

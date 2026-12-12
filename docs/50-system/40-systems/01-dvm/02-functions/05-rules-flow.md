@@ -306,7 +306,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-081, FR-FLOW-082, FR-FLOW-083
 
 ### DSN-DVM-745 — Delegation
-- **Statement:** Delegation objects (FR-FLOW-091) MUST have scope, validity and a delegate; the context MUST carry the delegation chain; expired delegations MUST fail with `IAM.DELEGATION_EXPIRED`. Delegation MUST NOT exceed the delegator's rights (FR-FLOW-092).
+- **Statement:** Delegation objects (FR-FLOW-091) MUST have scope, validity and a delegate; the context MUST carry the delegation chain; expired delegations MUST fail with `IAM.DELEGATION_EXPIRED`. Delegation MUST NOT exceed the delegator's rights (FR-FLOW-092): for an approval made on behalf of a delegator, the delegator MUST be eligible and the approval counts once, for the delegator (STD-LGS-041).
 - **Rationale:** FR-FLOW-091, FR-FLOW-092, FR-FLOW-093.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
@@ -316,7 +316,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-091, FR-FLOW-092, FR-FLOW-093
 
 ### DSN-DVM-746 — Approval formal model
-- **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds.
+- **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds, at each decision and at the commit. The model MUST show that every pending change ends in one of the four final states `applied`, `rejected`, `expired` or `invalidated`.
 - **Rationale:** Governance guarantees are proven.
 - **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
@@ -324,6 +324,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given the model with 2 approvers and concurrent edits, when checked, then no property is violated.
 - **Verification:** FORM
 - **Origin:** FR-FLOW-043, FR-FLOW-045
+- **Phase note:** PH-2 step 4a (DEC-101, findings A-5, A-8): the four final states are listed, and separation of duties at the commit (`SoDAtCommit` of `approval.tla`) is a property of the design since BPA 1.0-rc9.
 
 ## Workflows and timers
 

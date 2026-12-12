@@ -232,10 +232,22 @@ DAT-DecisionTable:
   - `approval` by `count` approvals;
   - `second_person` by one approval;
   - `signature` by one approval that carries a signature.
+
+  With `on_behalf_of`, the principal acted for MUST be eligible, and the approver MUST hold a valid delegation from it; the approval counts once, for the principal acted for. An approval counts for every `approval` requirement for which its principal is eligible, and the change is applied when every requirement has its `count`.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5130…5149
 - **Satisfies:** FR-FLOW-041, DSN-DVM-740
 - **Notes:** Each requirement is `{step, object_id, port}` with `count`, `order`, `roles`, `principals`, `incompatible` and `expires_in` for `approval`. Since 1.0-rc8 (DEC-091).
+
+  Since 1.0-rc9 (DEC-101, findings A-4, A-6, A-7):
+  - **Delegation.** The principal an approval counts for is the one named in `on_behalf_of`, else the approver.
+    - Eligibility by `principals` and by `roles` is that of this principal; for a principal acted for, the roles are those of the directory.
+    - An approver without a delegation from the principal acted for is denied (`IAM.DENIED`, details `{approval: no_delegation}`); a delegation that ended fails with `IAM.DELEGATION_EXPIRED`.
+    - In a `sequence`, the principal acted for takes its place in the order.
+  - **Several requirements.** A pending change has one requirement per step and object whose decision required it.
+    - An approval records the positions of the requirements it counts for (`counts_for`, from 0).
+    - A principal eligible for none of the `approval` requirements is denied (`not_eligible`); one out of sequence in a requirement it is eligible for is denied (`out_of_sequence`).
+  - **Expiry.** Without `expires_in` the default expiry of STD-TXN-060 applies.
 
 ### STD-LGS-042 — Separation of duties
 - **Clause:** An approval MUST be denied (`IAM.DENIED` with `details.sod`) when one of these holds for the approver or the principal named in `on_behalf_of`:
@@ -243,11 +255,11 @@ DAT-DecisionTable:
   - it already decided on the pending change (`one_decision_per_principal`);
   - it initiated a committed call of a port the requirement lists as `incompatible` on the same object (`incompatible_duty`, with the `duty`).
 
-  These checks apply to every approval of the chain, and through delegations.
+  These checks apply to every approval of the chain, and through delegations. The `incompatible_duty` check uses the `incompatible` duties of all requirements of the pending change, each on the object of its requirement. It MUST hold when the approval is given and again when the change is applied (STD-TXN-060).
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5150…5164
 - **Satisfies:** FR-FLOW-043
-- **Notes:** The incompatible-duty matrix is declared per action through `approvals.incompatible`; organisation-wide matrices are sheets that set it on the classes concerned. Since 1.0-rc8 (DEC-091).
+- **Notes:** The incompatible-duty matrix is declared per action through `approvals.incompatible`; organisation-wide matrices are sheets that set it on the classes concerned. Since 1.0-rc8 (DEC-091). Since 1.0-rc9 (DEC-101, findings A-5, A-7): separation of duties is evaluated at each decision and at the commit; a principal who approved, or was acted for, and then makes a committed call of an incompatible port on the object invalidates the pending change when its application is attempted. The `maker_checker` and `one_decision_per_principal` checks cannot change after the decision.
 
 ### STD-LGS-043 — Approval evidence
 - **Clause:** Every approval or rejection MUST be recorded as a `DAT-Approval` item with:
@@ -255,11 +267,13 @@ DAT-DecisionTable:
   - the preview it decided on, the time and the authentication level;
   - the comment and the signature when given.
 
+  An approval request MUST name the preview it decides on; when that is not the current preview of the pending change, the request MUST be denied (`IAM.DENIED`, details `{approval: preview_mismatch}`) and nothing is recorded.
+
   Change-set approvals (STD-VER-021) and pending-change approvals MUST use the same item. A pending change's approvals become void when it is invalidated (STD-TXN-060), and the voided items stay visible. The commit that applies a pending change MUST reference the pending change, its preview and the approvers.
 - **Grammar / Schema:** `DAT-Approval`
 - **Conformance vectors:** VER-CONF-5165…5179
 - **Satisfies:** FR-FLOW-044, FR-FLOW-045, FR-FLOW-046, DSN-DVM-742
-- **Notes:** The default authentication level of the adapter is `basic`. A pending-change approval also records its `step`. Change-set approvals record `auth_level` and `comment` when given. Since 1.0-rc8 (DEC-091).
+- **Notes:** The default authentication level of the adapter is `basic`. A pending-change approval also records its `step`. Change-set approvals record `auth_level` and `comment` when given. Since 1.0-rc8 (DEC-091). Since 1.0-rc9 (DEC-101, findings A-3, A-7): the adapter operation `approve` takes `preview`; a vector that gives none decides on the current preview, which the adapter reads first. A pending-change approval of step `approval` also records `counts_for` (STD-LGS-041). The approvals of an invalidated pending change are listed as `voided` and count neither for it nor for its re-run.
 
 ### STD-LGS-044 — Simulation of rule changes
 - **Clause:** A simulation MUST:

@@ -10,9 +10,9 @@
 | Bitemporal | 12 | 12 | 100% | 69 | 30 |
 | Ledger | 12 | 12 | 100% | 92 | 52 |
 | Proof | 9 | 9 | 100% | 73 | 16 |
-| Governance | 18 | 18 | 100% | 287 | 0 |
+| Governance | 18 | 18 | 100% | 306 | 0 |
 | Protocol | 9 | 9 | 100% | 151 | 0 |
-| **All** | **200** | **200** | **100%** | **2053** | **453** |
+| **All** | **200** | **200** | **100%** | **2072** | **453** |
 
 ## Clauses
 
@@ -135,7 +135,7 @@
 | STD-TXN-040 | Core | yes | 6 (VER-CONF-2150…VER-CONF-2155) |
 | STD-TXN-050 | Core | yes | 7 (VER-CONF-2165…VER-CONF-2171) |
 | STD-TXN-051 | Core | yes | 5 (VER-CONF-2180…VER-CONF-2184) |
-| STD-TXN-060 | Governance | yes | 9 (VER-CONF-2190…VER-CONF-5167) |
+| STD-TXN-060 | Governance | yes | 16 (VER-CONF-2190…VER-CONF-5167) |
 | STD-TXN-070 | Core | yes | 6 (VER-CONF-2215…VER-CONF-2220) |
 | STD-TXN-080 | Core | yes | 13 (VER-CONF-2225…VER-CONF-2237) |
 | STD-TXN-090 | Core | yes | 18 (VER-CONF-2245…VER-CONF-2262) |
@@ -239,9 +239,9 @@
 | STD-LGS-030 | Governance | yes | 29 (VER-CONF-5035…VER-CONF-5063) |
 | STD-LGS-031 | Governance | yes | 20 (VER-CONF-5065…VER-CONF-5084) |
 | STD-LGS-040 | Governance | yes | 22 (VER-CONF-5090…VER-CONF-5111) |
-| STD-LGS-041 | Governance | yes | 5 (VER-CONF-5130…VER-CONF-5134) |
-| STD-LGS-042 | Governance | yes | 4 (VER-CONF-5150…VER-CONF-5153) |
-| STD-LGS-043 | Governance | yes | 5 (VER-CONF-5165…VER-CONF-5169) |
+| STD-LGS-041 | Governance | yes | 13 (VER-CONF-5130…VER-CONF-5142) |
+| STD-LGS-042 | Governance | yes | 7 (VER-CONF-2204…VER-CONF-5154) |
+| STD-LGS-043 | Governance | yes | 8 (VER-CONF-5166…VER-CONF-5173) |
 | STD-LGS-044 | Governance | yes | 6 (VER-CONF-5180…VER-CONF-5185) |
 | STD-LGS-050 | Governance | yes | 6 (VER-CONF-5310…VER-CONF-5315) |
 | STD-LGS-051 | Governance | yes | 11 (VER-CONF-5330…VER-CONF-5340) |
