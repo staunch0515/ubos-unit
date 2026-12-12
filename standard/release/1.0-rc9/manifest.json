@@ -1,6 +1,6 @@
 {
   "clauses": 243,
-  "content_id": "sha256:f38dba69049051f15eb9101f993b284bbf2fd090ae14e961bf1d90cb18a44235",
+  "content_id": "sha256:db3dd5ed14883d7059d20c85a7f5df96b762beece9d0d987858485ea20161358",
   "files": [
     {
       "path": "release/1.0-rc9/coverage.md",
@@ -8,7 +8,7 @@
     },
     {
       "path": "release/1.0-rc9/notes.md",
-      "sha256": "288b704e7e47b81baf9e6580668f35130eb26da33a4462f2900fcde4742ea17f"
+      "sha256": "34cfe105e74d3c1c542e5b2cee591310c8f38bd5b8abc87f7aa2a4186b0e34a2"
     },
     {
       "path": "release/1.0-rc9/scope.json",

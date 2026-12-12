@@ -306,7 +306,7 @@ depends_on: [UBS-PH-2]
 | Title | Requirement | Priority |
 |---|---|---|
 | Balanced posting groups | FR-LEDG-051 | Must |
-| Chart of accounts | FR-LEDG-052 | Must |
+| Hierarchy of ledger keys | FR-LEDG-052 | Must |
 | Multi-currency postings | FR-LEDG-053 | Must |
 
 ### Capability LEDG-06 — Period close

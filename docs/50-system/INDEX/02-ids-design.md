@@ -211,7 +211,7 @@ depends_on: [UBS-IDX-00]
 | DSN-DVM-425 | Typed projection tables | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-426 | Report definitions and reproducible runs | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-440 | Balanced posting groups | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
-| DSN-DVM-441 | Chart of accounts | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
+| DSN-DVM-441 | Hierarchy of ledger keys | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-442 | Periods and locks | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-443 | Close artefacts | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-444 | Governed reopen | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |

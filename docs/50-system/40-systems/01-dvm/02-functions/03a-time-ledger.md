@@ -295,22 +295,22 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 - **Acceptance:**
   1. Given USD and EUR postings on one key, when the balance is read, then two currency balances are returned.
 - **Verification:** CONF
-- **Origin:** FR-LEDG-053, STD-FND-023
+- **Origin:** FR-LEDG-053, STD-FND-023, STD-KIND-029, STD-KIND-031
 
 ### DSN-DVM-410 — Currency reference data and bitemporal FX rates
-- **Statement:** Currencies (ISO 4217 with minor units) MUST be kernel reference data (FR-LOC-021). FX rates MUST be Definition objects keyed by `(source, base, quote, rate type)` with valid time per rate date, so that conversions at any `(asof, cseq)` are reproducible (FR-LOC-022). A conversion MUST record the rate version used in the evaluation evidence.
+- **Statement:** Currencies (ISO 4217 with minor units) MUST be kernel reference data (FR-LOC-021). FX rates MUST be Definition objects of the genesis class `FxRate` keyed by `(source, from, to, rate type)` (STD-KIND-029) with valid time per rate date, so that conversions at any `(asof, cseq)` are reproducible (FR-LOC-022). A conversion MUST record the rate version used in the evaluation evidence.
 - **Rationale:** FR-LOC-021, FR-LOC-022; restatements depend on the rates known at the time.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given an FX rate corrected retroactively, when a past conversion is re-read at its original commit, then the original rate is used; at the current commit, the corrected rate is used.
 - **Verification:** CONF, PROP
-- **Origin:** FR-LOC-021, FR-LOC-022, FR-TIME-034
+- **Origin:** FR-LOC-021, FR-LOC-022, FR-TIME-034, STD-KIND-029
 
 ## Projections and balances
 
 ### DSN-DVM-420 — Balance projection as deltas
-- **Statement:** Declared balance projections (FR-LEDG-031) MUST be maintained in the flush as rows `(projection, key, valid_at, cseq, delta)` in `balance_delta`. Checkpoint rows `(projection, key, valid_at, cseq, balance)` MUST be written by a background task every N deltas per key (default 1,000). A balance read MUST sum deltas after the nearest checkpoint satisfying the bitemporal inclusion rule.
+- **Statement:** Balance projections declared by a ledger class (FR-LEDG-031, STD-KIND-033) MUST be maintained in the flush as rows `(projection, group key, cseq, field, unit, valid_at, amount)` in `balance_delta`. Checkpoint rows `(projection, group key, cseq, field, unit, valid_at, balance)` MUST be written by a background task every N deltas per key (default 1,000). A balance read MUST sum deltas after the nearest checkpoint satisfying the bitemporal inclusion rule.
 - **Rationale:** Bitemporal balances with bounded read cost (FR-LEDG-032).
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
@@ -319,17 +319,18 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
   2. Given random workloads, when balances are recomputed from entries, then they equal the projected balances.
 - **Verification:** BENCH, PROP
 - **Origin:** FR-LEDG-031, FR-LEDG-032, FR-LEDG-033, AR-016
-- **Phase note:** PH-2 step 3 (DEC-087): moved from PH-1 with FR-LEDG-031.
+- **Phase note:** PH-2 step 3 (DEC-087): moved from PH-1 with FR-LEDG-031. PH-2 step 4 (DEC-101, findings P-1, P-3, P-6, P-7): the declaration is a member of the ledger class (STD-KIND-033) and the rows are those of `DAT-BalanceDelta`; acceptance 1 is measured after an append reads the last sequence number of its ledger key instead of all its entries; delta rows keep the valid time of the entries, without valid-date buckets.
 
 ### DSN-DVM-421 — Backdated entries and checkpoints
 - **Statement:** A backdated delta (valid_at before a checkpoint's valid_at) MUST NOT modify existing checkpoints. Reads MUST include such deltas by their `(valid_at, cseq)` coordinates. The checkpoint task MUST create new checkpoints at later `cseq` that include them.
 - **Rationale:** Checkpoints are immutable, derived data (AR-015).
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given a backdated posting before a checkpoint, when reading as of a date after the posting at the latest commit, then it is included; at an earlier commit, it is not.
 - **Verification:** PROP
 - **Origin:** FR-LEDG-032, AR-015
+- **Phase note:** PH-2 step 4 (DEC-101, finding P-5): moved from PH-1 with DSN-DVM-420 (DEC-087); realised in PH-2 step 3e (DEC-098).
 
 ### DSN-DVM-422 — Generic projections
 - **Statement:** Besides balances, classes MAY declare projections as a fold of `(group key, aggregate: sum | count | min | max | last)` over entries or over Definition versions. The flush MUST maintain `sum` and `count` incrementally; `min`, `max` and `last` MUST be maintained incrementally for insert-only sources and recomputed per group otherwise.
@@ -342,14 +343,15 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 - **Origin:** FR-LEDG-031, AR-016
 
 ### DSN-DVM-423 — Projection rebuild
-- **Statement:** Every projection MUST be rebuildable from its sources (`rebuild_projection(name, branch)`), writing into a shadow table and swapping atomically. The verifier (DSN-DVM-092) MUST cover projections.
+- **Statement:** Every projection MUST be rebuildable from its sources (`rebuild_projection {name, branch}`, STD-KIND-033); the rows and checkpoints of the projection on the branch MUST be replaced atomically, so that no read sees a partial state. The verifier (DSN-DVM-092) MUST cover projections.
 - **Rationale:** Derived data is rebuildable (AR-015).
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
-  1. Given a corrupted projection, when rebuilt, then it equals the verifier's expected values, and reads were never served from the partial shadow table.
+  1. Given a corrupted projection, when rebuilt, then it equals the verifier's expected values, and no read was served from a partially rebuilt projection.
 - **Verification:** FAULT
-- **Origin:** AR-015, NR-DUR-005, FR-ANL-023
+- **Origin:** AR-015, NR-DUR-005, FR-ANL-023, STD-KIND-033
+- **Phase note:** PH-2 step 4 (DEC-101, findings P-4, P-5): moved from PH-1 with DSN-DVM-420 (DEC-087); realised in PH-2 step 3e (DEC-098). The rebuild replaces the rows in one transaction; a streaming shadow table is built only if the measurements on ENV-REF-SERVER ask for it.
 
 ### DSN-DVM-424 — Invariants over balances
 - **Statement:** Invariants over balances (for example "cash ≥ 0", FR-LEDG-034) MUST be evaluated in the flush on the balances after the batch's deltas are applied. Violations MUST abort only the offending process (`RULE.INVARIANT_VIOLATED`).
@@ -385,32 +387,33 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 ## Periods, double entry and matching
 
 ### DSN-DVM-440 — Balanced posting groups
-- **Statement:** Entries appended in one process with the same posting-group ID MUST be checked in the flush for balance per currency (debits = credits, STD-KIND-024). An unbalanced group MUST fail with `LEDG.UNBALANCED`.
+- **Statement:** Entries appended in one process with the same posting-group ID MUST be checked in the flush for balance: every balancing amount field of the group sums to zero per currency (STD-KIND-024). An unbalanced group MUST fail with `LEDG.UNBALANCED`.
 - **Rationale:** FR-LEDG-051.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
-  1. Given a group off by 0.01, when flushed, then `LEDG.UNBALANCED` reports the difference.
+  1. Given a group off by 0.01, when flushed, then `LEDG.UNBALANCED` reports the difference per field and currency in `details.groups`.
 - **Verification:** CONF
 - **Origin:** FR-LEDG-051, STD-KIND-024
+- **Phase note:** PH-2 step 4 (DEC-101, finding D-1): moved from PH-1 with FR-LEDG-051 (PH-2); realised in PH-2 step 3 (DEC-099).
 
-### DSN-DVM-441 — Chart of accounts
-- **Statement:** Accounts MUST be Definition objects of a kernel base class with a hierarchy (parent account). Postings MUST reference leaf accounts. Roll-up balances MUST be computed by summing leaf projections over the account subtree (using a pre-order interval like DSN-DVM-107).
+### DSN-DVM-441 — Hierarchy of ledger keys
+- **Statement:** The nodes of a hierarchy of ledger keys MUST be Definition objects of the genesis class `LedgerNode` or of a class below it, each naming its parent node (STD-KIND-031); what a node means (an account and its type, a portfolio, a cost centre) is declared by the Buk. Entries MUST reference leaf nodes that accept postings. Roll-up totals MUST be computed by summing the leaves of the subtree (using a pre-order interval like DSN-DVM-107).
 - **Rationale:** FR-LEDG-052.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
-  1. Given a 4-level chart, when reading a top-level balance, then it equals the sum of its leaves.
+  1. Given a 4-level hierarchy, when reading the total of a top-level node, then it equals the sum of its leaves.
 - **Verification:** CONF, PROP
-- **Origin:** FR-LEDG-052
+- **Origin:** FR-LEDG-052, STD-KIND-031
 
 ### DSN-DVM-442 — Periods and locks
-- **Statement:** Periods (STD-KIND-025) MUST be Definition objects with states open, soft-closed and closed. The flush MUST reject entries whose valid time falls in a closed period (`LEDG.PERIOD_CLOSED`) and entries in a soft-closed period without the override capability.
+- **Statement:** Periods (STD-KIND-025) MUST be Definition objects with the states `open`, `closing` (the soft close) and `closed`. The flush MUST reject entries whose posting date, the date of the commit in the business time zone, falls in a closed period (`LEDG.PERIOD_CLOSED`). Entries in a `closing` period are accepted; who may append them is restricted by governance sheets, not by a kernel capability.
 - **Rationale:** FR-LEDG-061.
 - **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
-  1. Given a closed March, when posting a March entry, then it fails; an April entry succeeds.
+  1. Given a closed March, when an entry is committed on a March date, then it fails; committed on an April date, it succeeds.
 - **Verification:** CONF
 - **Origin:** FR-LEDG-061, STD-KIND-025, CR-SOX-005
 
@@ -425,34 +428,34 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 - **Origin:** FR-LEDG-062, STD-PROOF-055, CR-SOX-005, CR-SEC-006
 
 ### DSN-DVM-444 — Governed reopen
-- **Statement:** Reopening a closed period MUST require a change set approved per the reopen decision, and MUST record the reason and the superseded close artefact.
+- **Statement:** Reopening a closed period (`reopen_period`, STD-KIND-025) MUST follow the write policy of the period class: with `write_policy: change_set` it is made on a branch and merged through a change set approved per the reopen decision, otherwise it is a direct commit subject to the decisions on the period class. It MUST record the reason, and the superseded close artefact stays.
 - **Rationale:** FR-LEDG-063.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
-  1. Given a reopen without approval, when flushed, then it fails with `VER.CHANGE_SET_REQUIRED`.
+  1. Given a period class with `write_policy: change_set`, when a period is reopened directly on a protected branch, then it fails with `VER.CHANGE_SET_REQUIRED`.
 - **Verification:** CONF
 - **Origin:** FR-LEDG-063, CR-SOX-005
 
 ### DSN-DVM-445 — Matching engine
-- **Statement:** The DVM MUST provide a deterministic matching operator: given two entry sets and a matching rule (keys, tolerances, date windows, many-to-one allowed), it produces match records and breaks. Match records MUST be immutable objects (FR-LEDG-073); un-matching MUST create a new record that supersedes the old one.
+- **Statement:** The DVM MUST provide a deterministic matching operator: given two entry sets and a matching rule (keys, tolerances, date windows, many-to-one allowed), it produces match records and breaks. Match records MUST be ledger entries of the genesis class `MatchRecord`, immutable like every entry (FR-LEDG-073, STD-KIND-028); un-matching MUST append a new record that undoes the old one.
 - **Rationale:** FR-LEDG-071, FR-LEDG-072, FR-LEDG-073.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given the matching vectors, when matched twice, then results are identical, and breaks equal the vectors.
 - **Verification:** CONF, PROP
-- **Origin:** FR-LEDG-071, FR-LEDG-072, FR-LEDG-073
+- **Origin:** FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, STD-KIND-027, STD-KIND-028
 
 ### DSN-DVM-446 — Idempotent statement ingestion
-- **Statement:** Statement lines MUST be ingested with an idempotency key derived from `(source, account, statement ID, line number, content hash)`, so a re-delivered statement creates no duplicates.
+- **Statement:** Statement lines MUST be ingested with an idempotency key derived from `(source, ledger key, statement ID, line number, content hash)` (STD-KIND-032), so a re-delivered statement creates no duplicates.
 - **Rationale:** FR-LEDG-074.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, BRG
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given the same bank statement ingested three times, when counted, then each line exists once.
 - **Verification:** CONF
-- **Origin:** FR-LEDG-074, STD-TXN-040
+- **Origin:** FR-LEDG-074, STD-TXN-040, STD-KIND-032
 
 ### DSN-DVM-447 — Business calendars and cut-offs as objects
 - **Statement:** Business calendars MUST be Definition-kind objects with valid time, holding the weekend days and holidays of one market (FR-LOC-041); a calendar MAY be declared as the union of other calendars, resolved at the coordinates of the read. The L1 calendar value `{weekend, holidays}` of STD-EXPR-005 MUST be obtainable from a calendar object, so business-day arithmetic and `cutoff` work on stored calendars. Cut-off rules (a local time in a zone per calendar, FR-LOC-042) MUST be declarable on the calendar and readable by guards. The kernel ships no market calendars; they are data of Buks.
@@ -462,4 +465,4 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 - **Acceptance:**
   1. Given a calendar that is the union of two calendars, when a holiday is added to one of them from a valid date, then business-day arithmetic read before that date ignores it and arithmetic read after it skips it.
 - **Verification:** CONF, PROP
-- **Origin:** FR-LOC-041, FR-LOC-042, STD-EXPR-005, DEC-098
+- **Origin:** FR-LOC-041, FR-LOC-042, STD-EXPR-005, STD-KIND-030, DEC-098

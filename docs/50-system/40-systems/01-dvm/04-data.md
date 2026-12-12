@@ -231,16 +231,17 @@ CREATE TABLE commit_write_summary (
 ## 4. Projections (category E)
 
 ```sql
+-- as migration 0017 (PH-2 step 3e; DEC-101, finding P-3)
 CREATE TABLE balance_delta (
-  tenant_id uuid, vae_id uuid, branch_id bigint, projection uuid, key bytea, currency char(3),
-  valid_at timestamptz, cseq bigint, delta numeric(38, 18),
-  PRIMARY KEY (tenant_id, vae_id, branch_id, projection, key, currency, valid_at, cseq)
-) PARTITION BY HASH (tenant_id);
+  tenant_id uuid, vae_id uuid, branch_id bigint, projection text, group_key text, cseq bigint,
+  field text, unit text, valid_at text, amount numeric,
+  PRIMARY KEY (tenant_id, vae_id, branch_id, projection, group_key, cseq, field, unit, valid_at)
+);
 
 CREATE TABLE balance_checkpoint (
-  tenant_id uuid, vae_id uuid, branch_id bigint, projection uuid, key bytea, currency char(3),
-  valid_at timestamptz, cseq bigint, balance numeric(38, 18), delta_count bigint,
-  PRIMARY KEY (tenant_id, vae_id, branch_id, projection, key, currency, cseq, valid_at)
+  tenant_id uuid, vae_id uuid, branch_id bigint, projection text, group_key text, cseq bigint,
+  field text, unit text, valid_at text, balance numeric, delta_count bigint,
+  PRIMARY KEY (tenant_id, vae_id, branch_id, projection, group_key, cseq, field, unit)
 );
 
 CREATE TABLE projection_agg (
@@ -336,15 +337,17 @@ DAT-TemporalIndexRow:
 - **Schema:**
 ```yaml
 DAT-BalanceDelta:
-  projection: { type: uuid, required: true, description: projection declaration }
-  key:        { type: bytes, required: true, description: canonical group key }
-  currency:   { type: string, required: true, description: ISO 4217 code }
-  valid_at:   { type: instant, required: true, description: business date of the entry }
-  cseq:       { type: integer, required: true, description: commit ordinal of the entry }
-  delta:      { type: decimal, required: true, description: signed amount }
+  projection: { type: string, required: true, description: "declared name of the projection (STD-KIND-033)" }
+  group_key:  { type: string, required: true, description: "canonical JSON list of the group values" }
+  cseq:       { type: integer, required: true, description: "commit ordinal of the entries" }
+  field:      { type: string, required: true, description: "summed amount field, or # for the number of entries" }
+  unit:       { type: string, required: true, description: "ISO 4217 code, or empty for a decimal amount" }
+  valid_at:   { type: string, required: true, description: "valid time of the entries in canonical form (date or instant), compared bytewise" }
+  amount:     { type: decimal, required: true, description: "signed sum of the field over the entries of the commit, at the scale of the entries" }
 ```
 - **Invariants:**
-  1. Balance at `(asof, s)` = checkpoint + Σ delta where `valid_at ≤ asof ∧ cseq ≤ s` after the checkpoint coordinates.
+  1. Balance at `(asof, s)` = checkpoint + Σ amount where `valid_at ≤ asof ∧ cseq ≤ s` after the checkpoint coordinates, per field and unit.
+  2. One row per projection, group key, field, unit and valid time of a commit (since DEC-101, finding P-3: the schema follows migration 0017).
 - **Satisfies:** FR-LEDG-031, FR-LEDG-032
 
 ### DAT-DerivationEdge
@@ -437,6 +440,6 @@ These estimates feed NR-COST-001 and the capacity model in UBS-SYS-DVM-07.
 | `head_index`, `temporal_index`, `relationship_index`, `unique_key_index`, `field_index` | commits and versions | `rebuild index <name>` (IF-DVM-038) replays the write sets of the commit records in `cseq` order (DEC-053) |
 | `merkle_node` | head state per commit | tree rebuild; roots must equal stored roots |
 | `derivation_edge` | derivation records in commits | replay commit metadata |
-| `balance_delta`, `balance_checkpoint`, `projection_agg` | ledger entries and versions | `rebuild projection <name>` with shadow swap |
+| `balance_delta`, `balance_checkpoint`, `projection_agg` | ledger entries and versions | `rebuild_projection {name, branch}`, the rows replaced atomically (DSN-DVM-423) |
 | `membership_closure` | group relations | recompute closure |
 | `commit_write_summary` | commits | recompute for the retention window |

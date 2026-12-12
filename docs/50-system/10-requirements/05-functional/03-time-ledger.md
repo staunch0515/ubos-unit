@@ -448,13 +448,13 @@ Terminology used in this file:
 - **Verification:** CONF, PROP
 - **Origin:** NEW — first-vertical accounting.
 
-### FR-LEDG-052 — Chart of accounts
-- **Statement:** Accounts MUST be Definition objects with type (asset, liability, equity, income, expense), currency rules and hierarchy. Postings MUST reference active accounts at the entry's valid time.
+### FR-LEDG-052 — Hierarchy of ledger keys
+- **Statement:** The keys of a ledger MUST be organisable in a hierarchy of Definition objects (nodes) with a parent, currency rules and a type that the Buk declares (for a chart of accounts: asset, liability, equity, income, expense). Postings MUST reference nodes that are active at the entry's valid time.
 - **Rationale:** Accounting structure is master data with effective dating.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
-  1. Given an account closed from 2026-10-01, when a posting with valid time 2026-10-05 references it, then it fails with `MODEL.REFERENCE_INVALID`.
+  1. Given a node (an account) ended from 2026-10-01, when a posting with valid time 2026-10-05 references it, then it fails with `MODEL.REFERENCE_INVALID`.
 - **Verification:** CONF
 - **Origin:** NEW
 

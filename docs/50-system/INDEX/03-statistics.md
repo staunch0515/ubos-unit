@@ -38,7 +38,7 @@ depends_on: [UBS-IDX-00]
 | SCN | 67 |
 | STD | 263 |
 | SUITE | 78 |
-| VER | 96 |
+| VER | 97 |
 
 ## Requirements by phase
 

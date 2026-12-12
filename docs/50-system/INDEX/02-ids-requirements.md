@@ -284,7 +284,7 @@ depends_on: [UBS-IDX-00]
 | FR-LEDG-042 | Total order per ledger key | `10-requirements/05-functional/03-time-ledger.md` |
 | FR-LEDG-043 | Sequence verification | `10-requirements/05-functional/03-time-ledger.md` |
 | FR-LEDG-051 | Balanced posting groups | `10-requirements/05-functional/03-time-ledger.md` |
-| FR-LEDG-052 | Chart of accounts | `10-requirements/05-functional/03-time-ledger.md` |
+| FR-LEDG-052 | Hierarchy of ledger keys | `10-requirements/05-functional/03-time-ledger.md` |
 | FR-LEDG-053 | Multi-currency postings | `10-requirements/05-functional/03-time-ledger.md` |
 | FR-LEDG-061 | Periods and locks | `10-requirements/05-functional/03-time-ledger.md` |
 | FR-LEDG-062 | Close artefacts | `10-requirements/05-functional/03-time-ledger.md` |
