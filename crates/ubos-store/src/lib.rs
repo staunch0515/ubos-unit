@@ -28,6 +28,7 @@ mod pg;
 pub mod physical;
 pub mod projection;
 pub mod verify;
+pub mod work;
 
 pub use pg::{BulkRows, DEFAULT_SCOPE, PgBackend, PgStore, PgTx, key_hash, options as pg_options};
 pub use projection::{BalanceRow, CheckpointRow, DeltaRow, Projector};
@@ -670,6 +671,47 @@ pub trait Store {
     /// Remove the rows and checkpoints of a projection on every branch.
     fn drop_deltas(&mut self, _projection: &str) -> Result<(), BpaError> {
         Err(no_projections())
+    }
+
+    // ---- work timers and delegations (DSN-DVM-744, -745, -751; PH-2 step 4d). The
+    // defaults keep them under settings keys; the PostgreSQL adapter keeps them in the
+    // tables `work_timer` and `delegation`. ----
+
+    /// Replace the timers of a work item: `(step, due_at)` each, `due_at` a canonical
+    /// instant. An empty list removes them.
+    fn put_work_timers(&mut self, target: &str, timers: &[(u32, String)]) -> Result<(), BpaError> {
+        work::put_timers(self, target, timers)
+    }
+    /// The timers due at `now`, earliest first (then by target and step), at most
+    /// `limit`: `{target, step, due_at}` each.
+    fn due_work_timers(&mut self, now: &str, limit: usize) -> Result<Vec<Value>, BpaError> {
+        work::due_timers(self, Some(now), None, limit)
+    }
+    /// The timers of one work item, by step.
+    fn work_timers(&mut self, target: &str) -> Result<Vec<Value>, BpaError> {
+        work::due_timers(self, None, Some(target), usize::MAX)
+    }
+    /// Remove one timer of a work item; whether it existed.
+    fn remove_work_timer(&mut self, target: &str, step: u32) -> Result<bool, BpaError> {
+        work::remove_timer(self, target, step)
+    }
+    /// Record a revision of the delegation of the pair `(delegator, delegate)` of the
+    /// record; it replaces the earlier one, which stays in the history. Returns the
+    /// revision number, from 1.
+    fn put_delegation(&mut self, record: &Value) -> Result<u64, BpaError> {
+        work::put_delegation(self, record)
+    }
+    /// The delegation of a pair in force (its latest revision, with `revision`).
+    fn delegation(&mut self, delegator: &str, delegate: &str) -> Result<Option<Value>, BpaError> {
+        Ok(work::all_delegations(self)?
+            .into_iter()
+            .rfind(|r| r["delegator"] == delegator && r["delegate"] == delegate))
+    }
+    /// The delegations of the VAE ordered by delegator, delegate and revision: the latest
+    /// revision of every pair, or with `history` every revision.
+    fn delegations(&mut self, history: bool) -> Result<Vec<Value>, BpaError> {
+        let all = work::all_delegations(self)?;
+        Ok(work::latest(all, history))
     }
 }
 

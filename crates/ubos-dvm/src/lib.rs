@@ -9,6 +9,7 @@
 pub mod adapter;
 pub mod audit;
 pub mod authz;
+pub mod delegation;
 pub mod execution;
 pub mod expressions;
 pub mod flow;
@@ -25,6 +26,7 @@ pub mod relations;
 pub mod rules;
 pub mod sheets;
 pub mod stateful;
+pub mod tasks;
 pub mod transactions;
 pub mod ubtp;
 pub mod vectors;
