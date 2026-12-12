@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (119)
+## IF (121)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -812,6 +812,8 @@ depends_on: [UBS-IDX-00]
 | IF-NOD-023 | Outbound webhook delivery | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-024 | Inbound webhook | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-025 | Ledger host operation endpoints | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-026 | Pending change endpoints | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-027 | Work endpoints | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-030 | OIDC and SAML | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-031 | SCIM 2.0 | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-032 | OAuth authorization server | `40-systems/02-nod/03-interfaces.md` |

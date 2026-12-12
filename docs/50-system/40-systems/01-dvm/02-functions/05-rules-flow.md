@@ -314,6 +314,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a delegation that ended yesterday, when used, then `IAM.DELEGATION_EXPIRED` is returned.
 - **Verification:** CONF, SEC
 - **Origin:** FR-FLOW-091, FR-FLOW-092, FR-FLOW-093
+- **Phase note:** PH-2 step 4d (DEC-101, finding W-1; proposed, pending the owner's confirmation): the kernel keeps delegations as directory records of the VAE with their revisions (table `delegation`, migration 0020; adapter operation `delegation` of BPA 1.0-rc9, STD-LGS-041), not as objects on a branch: a delegation is a fact about principals, in force on every branch, and its history is kept for the access review (FR-FLOW-093). If confirmed, "Delegation objects" is reworded to "delegation records"; if not, delegations become System-kind objects in a later step. Not yet built (findings C-6, C-11): the amount limit of a delegation's scope for approvals, and the check of the delegation again at the commit.
 
 ### DSN-DVM-746 — Approval formal model
 - **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds, at each decision and at the commit. The model MUST show that every pending change ends in one of the four final states `applied`, `rejected`, `expired` or `invalidated`.
@@ -347,6 +348,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a holiday added after timer creation, when the calendar commits, then affected timers move.
 - **Verification:** CONF
 - **Origin:** FR-FLOW-063
+- **Phase note:** PH-2 step 4d (DEC-101, findings W-2, W-3, W-4): built in part for the timers of tasks (due dates and escalation steps, DSN-DVM-744). Work timers are stored as rows (table `work_timer`, migration 0020) and applied by the leader's tick (DSN-NOD-231), each once. Not yet as stated: the rows are written after the commit of the task, not in its flush (W-2); due timers are applied by the tick without leases of a host scheduler (W-3); a change of the calendar does not recompute the due times of existing timers (W-4). These and the timers of workflow instances are built with workflows in PH-2 step 6.
 
 ### DSN-DVM-752 — Event correlation
 - **Statement:** Waiting workflow steps MUST register correlation keys; incoming events MUST be matched by `(event type, correlation key)` through an index and deliver to at most one waiting step per key.

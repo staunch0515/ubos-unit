@@ -16,7 +16,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Run VER-CONF-0001…6299 (claimed profiles) on PostgreSQL, including all PH-1 vectors (SQLite from PH-4, DEC-024).
   2. Run the previous release's vectors to confirm compatibility (DSN-BPA-006).
 - **Pass criterion:** 100% pass; 0 regressions of rc vectors.
-- **Evidence:** signed runner reports, release manifest.
+- **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`.
 - **Supports:** EXIT-2-01
 
 ### VER-INSP-9006 — BPA 1.0-rc8 coverage
@@ -36,7 +36,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Procedure:**
   1. Compute MUST-clause coverage per profile for the rc9 profiles (Core, Bitemporal, Ledger, Proof, Governance, Protocol), excluding the superseded vectors (STD-CONF-030).
 - **Pass criterion:** 100% coverage.
-- **Evidence:** coverage report and release manifest `standard/release/1.0-rc9/` (PH-2 step 4a, DEC-101: 205 of 205 MUST clauses, 2,168 vectors); tag `bpa-v1.0.0-rc9`.
+- **Evidence:** coverage report and release manifest `standard/release/1.0-rc9/` (PH-2 step 4a, DEC-101: 205 of 205 MUST clauses, 2,168 vectors); tag `bpa-v1.0.0-rc9`. The kernel's run of the candidate is recorded under VER-CONF-8405 (`verify/reports/ph2-4/`).
 - **Supports:** EXIT-2-01
 
 ### VER-FORM-0100 — Approvals and deferred commits model
@@ -60,6 +60,49 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Pass criterion:** 0 violations.
 - **Evidence:** model `verify/models/saga.tla` with `saga_live.tla` and the checker output in `verify/models/reports/` (PH-2 step 2b, DEC-097: invariants exhaustive at the stated bound, 16,730,520 distinct states; liveness exhaustive at two reduced bounds and 1,000,000 simulated behaviours at the stated bound (DEC-031); 0 violations; 9 of 9 mutations detected; findings S-1…S-6 in `reports/README.md` §7).
 - **Supports:** EXIT-2-02
+
+### VER-CONF-8409 — Deferred commits and pending changes in the kernel
+- **Verifies:** STD-TXN-060, DSN-DVM-550, DSN-DVM-551, DSN-DVM-552, FR-FLOW-042, FR-FLOW-045
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-TXN-060 of the release in implementation (16 in BPA 1.0-rc9) on both backends.
+  2. Run `cargo test -p ubos-dvm --test pending` on both backends: a deferred call stores a pending change and commits nothing; the final approval applies it with its effects; a moved base invalidates for good and a re-run is a new pending change; every pending change expires (requirement `expires_in`, else `txn.pending_change_expiry_days`, default 30 days) with its event; rejection and withdrawal are final; validation at the request and at the application; an incompatible duty since a decision invalidates at the commit; a repeated deferred request answers with its pending change; writes are compare-and-set; an interrupted application is resumed once; pending changes survive a reopened VAE.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 4b (DEC-101): STD-TXN-060 16 of 16 vectors in memory and on PostgreSQL (`verify/reports/ph2-4/runs/`); `crates/ubos-dvm/tests/pending.rs` 11 of 11 on both backends; report `verify/reports/ph2-4/` §2.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8410 — Approval requirements, separation of duties and approval evidence in the kernel
+- **Verifies:** STD-LGS-041, STD-LGS-042, STD-LGS-043, DSN-DVM-740, DSN-DVM-741, DSN-DVM-742, FR-FLOW-041, FR-FLOW-043, FR-FLOW-044
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-LGS-041, -042 and -043 of the release in implementation on both backends.
+  2. Run `cargo test -p ubos-dvm --test approvals` on both backends: roles from the request or the directory of principals; named principals in their sequence; separation of duties over the approver and the principal acted for; the principal a requester acted for is a maker; an approval on behalf of a principal needs a delegation in force that covers it; the applying commit carries the approval evidence; a pending change has one task per requirement.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 4c (DEC-101): STD-LGS-041 13 of 13, STD-LGS-042 7 of 7, STD-LGS-043 8 of 8 vectors in memory and on PostgreSQL (`verify/reports/ph2-4/runs/`); `crates/ubos-dvm/tests/approvals.rs` 7 of 7 on both backends; report `verify/reports/ph2-4/` §2. Open against DSN-DVM-740: change-set approvals still take their own path (finding C-8), so FR-FLOW-046 is not verified by this item.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8411 — Tasks, work queues, due dates and escalation in the kernel
+- **Verifies:** FR-FLOW-051…054, FR-FLOW-081…083, DSN-DVM-743, DSN-DVM-744
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `cargo test -p ubos-dvm --test tasks` on both backends: a task is an object with a subject and a due time; queues assign by their rule (manual, round robin, least loaded, match); claim, release and reassignment are recorded and decided on the version read (`TXN.HEAD_MOVED` for the loser of two claims); the inbox combines the principal's own tasks and those of its queues; due dates follow the business calendar; the steps of an escalation chain apply in order and once; the service-level report gives the attainment per queue.
+- **Pass criterion:** 100% pass on both backends.
+- **Evidence:** PH-2 step 4d (DEC-101): `crates/ubos-dvm/tests/tasks.rs` 8 of 8 in memory and on PostgreSQL (seven cases of this item and the delegation case of VER-CONF-8412); report `verify/reports/ph2-4/` §2. BPA 1.0-rc9 has no clause for tasks outside workflows, so there are no vectors; the usability part of FR-FLOW-054 stays with VER-USE-2000.
+- **Supports:** EXIT-2-15
+
+### VER-CONF-8412 — Delegation in the kernel
+- **Verifies:** FR-FLOW-091…093, DSN-DVM-745
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the `delegation` steps of the released vectors (`cargo test -p ubos-forge --test delegation`) on both backends.
+  2. Run the delegation cases of `cargo test -p ubos-dvm --test tasks` and `--test approvals`: a delegate acts on behalf of the delegator within the period and scope of the delegation; an ended delegation is `IAM.DELEGATION_EXPIRED`; an approval on behalf counts once, for the delegator, who must be eligible; revisions and revocations are listed with their history.
+- **Pass criterion:** 100% pass on both backends.
+- **Evidence:** PH-2 steps 4c and 4d (DEC-101): `crates/ubos-forge/tests/delegation.rs`, `crates/ubos-dvm/tests/tasks.rs` and `crates/ubos-dvm/tests/approvals.rs` pass in memory and on PostgreSQL; VER-CONF-5172 (approval on behalf needs a delegation in force) passes; report `verify/reports/ph2-4/` §2. Open: the amount limit of a scope and the re-check at the commit (findings C-6, C-11).
+- **Supports:** EXIT-2-15
 
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032

@@ -388,7 +388,7 @@ Conventions used below:
 - **Kind:** library API
 - **Caller → Callee:** NOD → DVM
 - **Request:** `{ what: index | projection, name, branch }`
-- **Response:** `{ rows, duration, swapped: bool }`
+- **Response:** for a projection `{ projection, branches: { <branch>: { watermark } } }` (STD-KIND-033, since BPA 1.0-rc9, DEC-101): the rows and checkpoints of each branch are replaced in one step; for an index `{ rows, duration, swapped: bool }`
 - **Errors:** `NOD.STORAGE_UNAVAILABLE`
 - **Idempotency:** Safe to repeat.
 - **Authorization:** `ops.rebuild`.

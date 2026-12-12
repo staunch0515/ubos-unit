@@ -366,4 +366,4 @@ DEC-090 on follow.
 - **Alternatives considered:**
   - Implementing step 4 on the frozen 1.0-rc8 wording and correcting later was rejected: A-1, A-4 and A-5 change the behaviour of deferred commits.
   - One candidate per finding area was rejected: each candidate needs notes and a signed tag.
-- **Affects:** STD-TXN-060, STD-VER-021, STD-LGS-041, STD-LGS-042, STD-LGS-043, DSN-DVM-550, DSN-DVM-551, DSN-DVM-552, DSN-DVM-746, EXIT-2-01, DEC-089, DEC-096, DEC-097, DEC-099, DEC-100
+- **Affects:** STD-TXN-060, STD-VER-021, STD-LGS-041, STD-LGS-042, STD-LGS-043, DSN-DVM-550, DSN-DVM-551, DSN-DVM-552, DSN-DVM-746, DSN-DVM-421, DSN-DVM-423, DSN-DVM-440, FR-LEDG-052, STD-KIND-029, STD-KIND-030, STD-KIND-031, STD-KIND-032, STD-KIND-033, STD-ERR-002, EXIT-2-01, DEC-089, DEC-096, DEC-097, DEC-099, DEC-100

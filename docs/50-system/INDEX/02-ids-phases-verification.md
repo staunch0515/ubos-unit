@@ -298,7 +298,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (97)
+## VER (101)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -323,6 +323,10 @@ depends_on: [UBS-IDX-00]
 | VER-CONF-8406 | BPA 1.1 Sync profile | `60-verification/14-items-ph4.md` |
 | VER-CONF-8407 | Browser kernel conformance and performance | `60-verification/15-items-ph5.md` |
 | VER-CONF-8408 | SQLite adapter conformance | `60-verification/14-items-ph4.md` |
+| VER-CONF-8409 | Deferred commits and pending changes in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8410 | Approval requirements, separation of duties and approval evidence in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8411 | Tasks, work queues, due dates and escalation in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8412 | Delegation in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8500 | Replay fidelity across platforms | `60-verification/10-items-ph0-ph1.md` |
 | VER-CONF-8700 | Usage chain and rating reproducibility | `60-verification/14-items-ph4.md` |
 | VER-FAULT-0001 | Durability under real crashes | `60-verification/10-items-ph0-ph1.md` |
