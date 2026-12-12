@@ -250,6 +250,7 @@ impl Engine {
         let list = classes.as_array().cloned().unwrap_or_default();
         let vts = value_types.and_then(Value::as_array).cloned();
         let next = self.registry.load(&list, vts.as_deref())?;
+        self.check_class_projections(&next)?;
         for d in &list {
             let name = s(d, "name").unwrap_or_default();
             if let (Ok(old), Ok(new)) = (self.registry.class(name), next.class(name)) {
@@ -272,6 +273,8 @@ impl Engine {
             &json!({"classes": self.registry.declarations(), "value_types": self.registry.value_types().values().collect::<Vec<_>>()}),
         )?;
         self.ensure_ref_rows()?;
+        // STD-KIND-033 (1.0-rc9): the projections the classes declare
+        self.sync_class_projections()?;
         Ok(Value::Bool(true))
     }
 
@@ -1902,7 +1905,7 @@ pub fn idempotency_retention(store: &mut dyn Store) -> Result<i64, BpaError> {
 }
 
 /// When an idempotency record written at `now` expires: `now` plus the VAE's retention.
-fn idempotency_expiry(store: &mut dyn Store, now: &str) -> Result<String, BpaError> {
+pub(crate) fn idempotency_expiry(store: &mut dyn Store, now: &str) -> Result<String, BpaError> {
     let days = idempotency_retention(store)?;
     let t = chrono::DateTime::parse_from_rfc3339(now)
         .map_err(|_| BpaError::new("MODEL.INVALID_VALUE", "the clock is not an instant"))?

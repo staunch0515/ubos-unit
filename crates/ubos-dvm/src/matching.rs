@@ -18,6 +18,11 @@ fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
+/// The type of a field declaration.
+fn c_type(decl: Option<&Value>) -> Option<&str> {
+    decl.and_then(|d| s(d, "type"))
+}
+
 fn incomplete(message: &str) -> BpaError {
     BpaError::new("MODEL.DECLARATION_INCOMPLETE", message)
 }
@@ -131,6 +136,11 @@ impl Engine {
     /// entries of two sides; with `commit`, append one match record per match
     /// (STD-KIND-028). Returns `{matches, breaks, cseq?}`.
     pub fn match_entries(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("match", input, Self::match_entries_once)
+    }
+
+    /// `match` without the idempotency record of the composite operation (STD-TXN-040).
+    fn match_entries_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         let match_set = s(input, "match_set")
             .filter(|m| !m.is_empty())
@@ -140,6 +150,25 @@ impl Engine {
         self.branch_meta(&branch)?;
         let left = self.side(&branch, input.get("left"))?;
         let right = self.side(&branch, input.get("right"))?;
+        // 1.0-rc9 (finding L-12): the fields a rule names are fields of the classes of
+        // its sides, the amount fields decimal or money
+        for (n, side) in ["left", "right"].into_iter().enumerate() {
+            let class = self
+                .registry
+                .class(s(&input[side], "class").unwrap_or_default())?;
+            let field_type = |f: &str| c_type(class.fields.get(f));
+            for r in &rules {
+                let amount = if n == 0 { &r.amount.0 } else { &r.amount.1 };
+                let named = r.equal.iter().map(|(a, b)| if n == 0 { a } else { b });
+                let known = named.chain([amount]).all(|f| field_type(f).is_some());
+                if !known || !matches!(field_type(amount), Some("decimal" | "money")) {
+                    return Err(BpaError::new(
+                        "MODEL.INVALID_VALUE",
+                        "a matching rule names fields of the classes of its sides",
+                    ));
+                }
+            }
+        }
         let records = self.match_records(&branch, &json!(match_set))?;
         let (used_left, used_right) = matching::used(&records);
         let outcome = matching::run(&rules, &left, &right, &used_left, &used_right)?;
@@ -153,8 +182,8 @@ impl Engine {
             let actor = self.match_actor(input);
             let mut appends = Vec::new();
             for (m, shown) in outcome.matches.iter().zip(matches.iter_mut()) {
-                let body = matching::record_body(&match_set, m, &actor);
-                let id = matching::record_id(&body)?;
+                let (id, body) =
+                    matching::record_among(&records, matching::record_body(&match_set, m, &actor))?;
                 shown["entry_id"] = json!(id);
                 appends.push((id, body));
             }
@@ -173,6 +202,11 @@ impl Engine {
     /// undone record stays, and its entries become candidates again. Returns
     /// `{cseq, entry_id, unmatches}`.
     pub fn unmatch(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("unmatch", input, Self::unmatch_once)
+    }
+
+    /// `unmatch` without the idempotency record of the composite operation (STD-TXN-040).
+    fn unmatch_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         self.branch_meta(&branch)?;
         let match_set = input.get("match_set").cloned().unwrap_or(Value::Null);
@@ -197,6 +231,11 @@ impl Engine {
     /// fails stops the delivery with its error; the lines before it stay, and delivering
     /// the statement again continues after them.
     pub fn ingest(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("ingest", input, Self::ingest_once)
+    }
+
+    /// `ingest` without the idempotency record of the composite operation (STD-TXN-040).
+    fn ingest_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         let text = |k: &str| {
             s(input, k)

@@ -116,6 +116,9 @@ pub struct Evaluator<'a> {
     pub resolver: Option<&'a dyn Resolver>,
     /// Variables in scope.
     pub vars: BTreeMap<String, Val>,
+    /// The stored calendars and rates read by name so far (STD-EXPR-005 since 1.0-rc9):
+    /// each name is read, and charged, once per evaluation.
+    stored: BTreeMap<(bool, String), Option<Value>>,
     units: u64,
 }
 
@@ -136,8 +139,31 @@ impl<'a> Evaluator<'a> {
             old: None,
             resolver: None,
             vars: BTreeMap::new(),
+            stored: BTreeMap::new(),
             units: 0,
         }
+    }
+
+    /// The stored calendar (`rate` false) or rate object of a name, read at the
+    /// coordinates of the evaluation and charged as `ref` the first time the name is
+    /// used (STD-EXPR-005, 1.0-rc9, finding L-1); `None` outside a scope of stored
+    /// reference data, or when the name is no such object there.
+    fn stored(&mut self, rate: bool, name: &str) -> Result<Option<Value>, BpaError> {
+        let Some(data) = crate::reference::in_scope() else {
+            return Ok(None);
+        };
+        let key = (rate, name.to_string());
+        if let Some(known) = self.stored.get(&key) {
+            return Ok(known.clone());
+        }
+        self.charge(REF_COST)?;
+        let found = if rate {
+            data.rate(name)?
+        } else {
+            data.calendar(name)?
+        };
+        self.stored.insert(key, found.clone());
+        Ok(found)
     }
 
     /// Units charged so far.
@@ -888,7 +914,13 @@ impl<'a> Evaluator<'a> {
                 if minor_unit(cur).is_none() {
                     return Err(invalid("unknown ISO 4217 currency"));
                 }
-                Val::Money(dec(0)?, cur.to_string())
+                // an untyped value (a parameter of a program) may carry the amount as a
+                // decimal text
+                let amount = match a.first() {
+                    Some(Val::Text(t)) => Decimal::parse(t).map_err(|_| bad())?,
+                    _ => dec(0)?,
+                };
+                Val::Money(amount, cur.to_string())
             }
             "convert" => {
                 let (x, from) = money(0)?;
@@ -898,10 +930,7 @@ impl<'a> Evaluator<'a> {
                 // (DSN-DVM-410)
                 let stored = match self.rates.get(rate_ref) {
                     Some(r) => Some(r.clone()),
-                    None => match crate::reference::in_scope() {
-                        Some(data) => data.rate(rate_ref)?,
-                        None => None,
-                    },
+                    None => self.stored(true, rate_ref)?,
                 };
                 let Some(r) = stored else {
                     return Err(BpaError::new(
@@ -1132,15 +1161,12 @@ impl<'a> Evaluator<'a> {
         Ok(now.with_timezone(&z).date_naive())
     }
 
-    fn cal(&self, name: &str) -> Result<(Vec<u32>, Vec<String>), BpaError> {
+    fn cal(&mut self, name: &str) -> Result<(Vec<u32>, Vec<String>), BpaError> {
         // a calendar given to the evaluation, else the stored calendar in scope
         // (DSN-DVM-447)
         let stored = match self.calendars.get(name) {
             Some(c) => Some(c.clone()),
-            None => match crate::reference::in_scope() {
-                Some(data) => data.calendar(name)?,
-                None => None,
-            },
+            None => self.stored(false, name)?,
         };
         let Some(c) = stored else {
             return Err(BpaError::new(
@@ -1167,13 +1193,13 @@ impl<'a> Evaluator<'a> {
         Ok((weekend, holidays))
     }
 
-    fn is_bd(&self, d: NaiveDate, name: &str) -> Result<bool, BpaError> {
+    fn is_bd(&mut self, d: NaiveDate, name: &str) -> Result<bool, BpaError> {
         let (weekend, holidays) = self.cal(name)?;
         Ok(!weekend.contains(&d.weekday().number_from_monday())
             && !holidays.contains(&d.format("%Y-%m-%d").to_string()))
     }
 
-    fn step_bd(&self, mut d: NaiveDate, name: &str, dir: i64) -> Result<NaiveDate, BpaError> {
+    fn step_bd(&mut self, mut d: NaiveDate, name: &str, dir: i64) -> Result<NaiveDate, BpaError> {
         for _ in 0..3660 {
             d = add_days(d, i128::from(dir))?;
             if self.is_bd(d, name)? {

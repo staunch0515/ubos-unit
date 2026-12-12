@@ -83,7 +83,7 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "ubtp",
     "validate",
     "decide",
-    // BPA 1.0-rc8 (PH-2 step 3d, DEC-098): matching; `ingest` is a kernel operation
+    // BPA 1.0-rc8 (PH-2 step 3d, DEC-098): matching; `ingest` since 1.0-rc9 (STD-KIND-032)
     "match",
     "unmatch",
     "ingest",
@@ -98,6 +98,19 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "delegation",
     // BPA 1.0-rc8 (PH-2 step 4c, DEC-101): the directory of principals (STD-ISA-071)
     "principal",
+    // BPA 1.0-rc9 (PH-2 step 4e, DEC-101): rates, calendars, totals, hierarchies and
+    // projections (STD-KIND-029…033)
+    "fx_rate",
+    "convert",
+    "calendar",
+    "business_day",
+    "ledger_totals",
+    "ledger_hierarchy",
+    "ledger_rollup",
+    "projections",
+    "balance",
+    "rebuild_projection",
+    "verify_projections",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -306,18 +319,19 @@ impl Adapter {
             "system_commit" => self.engine.system_commit(i)?,
             "read" => self.engine.read(i)?,
             "read_ledger" => self.engine.read_ledger(i)?,
-            // kernel host API of PH-2 step 3a (DSN-DVM-409, -410, -447); not adapter
-            // operations of STD-CONF-005
+            // PH-2 step 3a (DSN-DVM-409, -410, -447); adapter operations since 1.0-rc9
+            // (STD-CONF-005), `currencies` is kernel host API
             "currencies" => self.engine.currencies(i)?,
             "fx_rate" => self.engine.fx_rate(i)?,
             "convert" => self.engine.convert(i)?,
             "calendar" => self.engine.calendar(i)?,
             "business_day" => self.engine.business_day(i)?,
             "ledger_totals" => self.engine.ledger_totals(i)?,
-            // kernel host API of PH-2 step 3b (DSN-DVM-441)
+            // PH-2 step 3b (DSN-DVM-441)
             "ledger_rollup" => self.engine.ledger_rollup(i)?,
             "ledger_hierarchy" => self.engine.ledger_hierarchy(i)?,
-            // kernel host API of PH-2 step 3e (DSN-DVM-420, -423; FR-LEDG-031, -033)
+            // PH-2 step 3e (DSN-DVM-420, -423; FR-LEDG-031, -033); `declare_projection`,
+            // `drop_projection` and `checkpoint_projections` are kernel host API
             "declare_projection" => self.engine.declare_projection(i)?,
             "drop_projection" => self.engine.drop_projection(i)?,
             "projections" => self.engine.projections_info(i)?,

@@ -177,7 +177,10 @@ impl Engine {
         self.registry = registry;
         self.instances.clear();
         self.branch_cache.clear();
+        // the projections of the archive's classes are maintained while it is imported
+        self.adopt_class_projections()?;
         let out = Repo::new(self.store.as_mut(), &self.registry).import_archive(archive)?;
+        self.record_projections()?;
         for c in archive["commits"].as_object().into_iter().flatten() {
             for o in c.1["objects"].as_object().into_iter().flatten() {
                 if let Some(cls) = o.1.get("class").and_then(Value::as_str) {

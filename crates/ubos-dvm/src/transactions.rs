@@ -489,6 +489,56 @@ impl Engine {
         Ok(Some((text_of(&p.p["initiator"]), canonical(k)?, h)))
     }
 
+    /// Run a composite operation — one that makes more than one commit, or a commit
+    /// together with another step, under one request — under the idempotency key of its
+    /// process (STD-TXN-040, 1.0-rc9, finding R-5). The operation keeps one record of its
+    /// own under (initiator, key): the payload hash is the content ID of `{operation,
+    /// input}`, the input without its process, and the stored result is the result of the
+    /// operation. A repeated request returns the stored result without effect, another
+    /// payload under the key fails with `TXN.IDEMPOTENCY_MISMATCH`. The record is stored
+    /// when the operation has succeeded; the commits inside it carry no key of their own.
+    pub(crate) fn composite(
+        &mut self,
+        operation: &str,
+        input: &Value,
+        run: fn(&mut Engine, &Value) -> Result<Value, BpaError>,
+    ) -> Result<Value, BpaError> {
+        let process = input.get("process").filter(|p| p.is_object());
+        let Some(k) = process
+            .and_then(|p| p.get("idempotency_key"))
+            .filter(|k| !k.is_null())
+        else {
+            return run(self, input);
+        };
+        let scope = process
+            .and_then(|p| s(p, "initiator"))
+            .or_else(|| s(input, "principal"))
+            .unwrap_or(&self.principal)
+            .to_string();
+        let key = canonical(k)?;
+        let mut payload = input.clone();
+        let mut inner = input.clone();
+        if let Some(m) = payload.as_object_mut() {
+            m.remove("process");
+        }
+        if let Some(p) = inner.get_mut("process").and_then(Value::as_object_mut) {
+            p.remove("idempotency_key");
+        }
+        let hash = content_id(
+            "ubos.chunk.v1",
+            &json!({"operation": operation, "input": payload}),
+        )?;
+        if let Some(result) = self.replay(&scope, &key, &hash)? {
+            return Ok(result);
+        }
+        let result = run(self, &inner)?;
+        let now = self.now.clone();
+        let expires = crate::stateful::idempotency_expiry(self.store.as_mut(), &now)?;
+        self.store
+            .put_idempotency(&scope, &key, &hash, &result, Some(&expires), &now)?;
+        Ok(result)
+    }
+
     /// The stored result of a repeated request, or `TXN.IDEMPOTENCY_MISMATCH` when the
     /// payload differs; a record past its retention is gone, and the request is new
     /// (DSN-DVM-531).

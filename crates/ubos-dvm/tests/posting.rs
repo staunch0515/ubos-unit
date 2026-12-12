@@ -211,7 +211,7 @@ fn an_unbalanced_group_rejects_the_whole_commit() {
         assert_eq!(
             e.details.expect("details")["groups"],
             json!([{"scope": "Line", "posting_group": "g1",
-                "differences": [{"currency": "USD", "difference": "0.01"}]}]),
+                "differences": [{"field": "amount", "currency": "USD", "difference": "0.01"}]}]),
             "{backend}"
         );
         for leaf in ["a11", "a12", "b1"] {
@@ -233,7 +233,7 @@ fn an_unbalanced_group_rejects_the_whole_commit() {
         assert_eq!(e.code, "LEDG.UNBALANCED", "{backend}");
         assert_eq!(
             e.details.expect("details")["groups"][0]["differences"],
-            json!([{"currency": "USD", "difference": "1.00"}])
+            json!([{"field": "amount", "currency": "USD", "difference": "1.00"}])
         );
         // every unbalanced group is named; an entry without a group is its own group
         let mut alone = usd(26, &pre, "a2", "3.00", "");
@@ -256,7 +256,7 @@ fn an_unbalanced_group_rejects_the_whole_commit() {
         assert_eq!(groups[1]["posting_group"], json!("g2"));
         assert_eq!(
             groups[0]["differences"],
-            json!([{"currency": "USD", "difference": "3.00"}])
+            json!([{"field": "amount", "currency": "USD", "difference": "3.00"}])
         );
         // the balanced commit goes through: three entries of one group, two of another
         commit(
@@ -291,8 +291,8 @@ fn a_group_balances_per_currency() {
         assert_eq!(e.code, "LEDG.UNBALANCED", "{backend}");
         assert_eq!(
             e.details.expect("details")["groups"][0]["differences"],
-            json!([{"currency": "EUR", "difference": "-100.00"},
-                {"currency": "USD", "difference": "100.00"}]),
+            json!([{"field": "amount", "currency": "EUR", "difference": "-100.00"},
+                {"field": "amount", "currency": "USD", "difference": "100.00"}]),
             "{backend}"
         );
         // a group of several currencies balances when each currency does
@@ -346,7 +346,7 @@ fn a_group_balances_per_currency() {
         assert_eq!(
             e.details.expect("details")["groups"],
             json!([{"scope": "Split", "posting_group": "s1",
-                "differences": [{"currency": null, "difference": "-1"}]}]),
+                "differences": [{"field": "quantity", "currency": null, "difference": "-1"}]}]),
             "{backend}"
         );
         commit(
@@ -408,7 +408,7 @@ fn groups_of_other_classes_reversals_and_merges() {
         assert_eq!(
             e.details.expect("details")["groups"],
             json!([{"scope": "Line", "posting_group": "g1/reversal",
-                "differences": [{"currency": "USD", "difference": "-100.00"}]}])
+                "differences": [{"field": "amount", "currency": "USD", "difference": "-100.00"}]}])
         );
         commit(a, json!([rev(20, 50), rev(21, 51)]));
         assert_eq!(

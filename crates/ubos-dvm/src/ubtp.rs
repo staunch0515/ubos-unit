@@ -166,6 +166,42 @@ const INTROSPECTION: [&str; 7] = [
     "replay",
 ];
 
+/// The ledger operations as request kinds of `mutate` (STD-PROTO-014, since 1.0-rc9).
+const LEDGER_MUTATIONS: [&str; 7] = [
+    "close_period",
+    "reopen_period",
+    "match",
+    "unmatch",
+    "restate",
+    "ingest",
+    "rebuild_projection",
+];
+
+/// The reads of the ledger mechanisms as request kinds of `query` (STD-PROTO-015, since
+/// 1.0-rc9).
+const LEDGER_QUERIES: [&str; 9] = [
+    "fx_rate",
+    "convert",
+    "calendar",
+    "business_day",
+    "ledger_totals",
+    "ledger_hierarchy",
+    "ledger_rollup",
+    "balance",
+    "projections",
+];
+
+/// The permission a ledger request of `mutate` needs (STD-PROTO-014).
+fn ledger_permission(kind: &str) -> &'static str {
+    match kind {
+        "close_period" | "reopen_period" => "period.close",
+        "match" | "unmatch" => "ledger.match",
+        "restate" => "restate",
+        "ingest" => "ledger.ingest",
+        _ => "projection.rebuild",
+    }
+}
+
 /// The permission a versioning request needs, if any (STD-PROTO-014).
 fn permission(kind: &str, v: &Map<String, Value>) -> Option<&'static str> {
     match kind {
@@ -360,10 +396,15 @@ impl Engine {
             .and_then(Value::as_str)
             .unwrap_or("main")
             .to_string();
-        let versioning = VERSIONING.iter().copied().find(|k| b.contains_key(*k));
+        let versioning = VERSIONING
+            .iter()
+            .chain(LEDGER_MUTATIONS.iter())
+            .copied()
+            .find(|k| b.contains_key(*k));
         if versioning.is_some() {
             let mut all = vec!["port", "commit"];
             all.extend(VERSIONING);
+            all.extend(LEDGER_MUTATIONS);
             one_of(
                 b,
                 &all,
@@ -439,7 +480,9 @@ impl Engine {
         {
             extra.insert("idempotency_key".into(), json!(k));
         }
-        let body = if let Some(kind) = versioning {
+        let body = if let Some(kind) = versioning.filter(|k| LEDGER_MUTATIONS.contains(k)) {
+            self.ledger_mutation(session, b, kind, &branch, extra)?
+        } else if let Some(kind) = versioning {
             self.versioning(session, b, kind, &branch, extra)?
         } else if let Some(c) = b.get("commit") {
             let changes = match c
@@ -647,8 +690,22 @@ impl Engine {
                 self.bulk(&session.who(i))?
             }
         };
-        // the commits the request made: on each branch whose head moved, back along the
-        // first parents to the head before or to the commit the branch was created from
+        let (commits, versions) = self.made_since(&before)?;
+        let mut body =
+            json!({"commits": commits, "versions": versions, "warnings": [], "result": r});
+        if let Some(p) = pid {
+            body["process_id"] = json!(p);
+        }
+        Ok(body)
+    }
+
+    /// The commits made since the branch heads `before` and the versions they wrote: on
+    /// each branch whose head moved, back along the first parents to the head before or to
+    /// the commit the branch was created from.
+    fn made_since(
+        &mut self,
+        before: &BTreeMap<String, u64>,
+    ) -> Result<(Vec<Value>, Map<String, Value>), BpaError> {
         let after = self.branch_heads()?;
         let mut made = BTreeSet::new();
         let mut repo = Repo::new(self.store.as_mut(), &self.registry);
@@ -675,6 +732,80 @@ impl Engine {
                 versions.insert(oid, json!(o.head));
             }
         }
+        Ok((commits, versions))
+    }
+
+    // ---- ledger requests (STD-PROTO-014, since 1.0-rc9) ----
+
+    /// A ledger operation as a request kind of `mutate`: the process and the branch come
+    /// from the session and the message, the message's idempotency key is the key of the
+    /// composite operation (STD-TXN-040), and the response lists every commit it made.
+    fn ledger_mutation(
+        &mut self,
+        session: &mut Session,
+        b: &Map<String, Value>,
+        kind: &str,
+        branch: &str,
+        mut extra: Map<String, Value>,
+    ) -> Result<Value, BpaError> {
+        let Some(v) = b.get(kind).and_then(Value::as_object) else {
+            return Err(invalid(&format!("{kind} is a map")));
+        };
+        if b.get("validate_only") == Some(&json!(true)) {
+            return Err(invalid("validate_only applies to port and commit"));
+        }
+        if ["process", "principal", "branch"]
+            .iter()
+            .any(|k| v.contains_key(*k))
+        {
+            return Err(invalid(
+                "the process and the branch come from the session and the message",
+            ));
+        }
+        let perm = ledger_permission(kind);
+        if let Some(g) = &session.grants
+            && !g.iter().any(|x| x == perm)
+        {
+            return Err(err(
+                "IAM.DENIED",
+                &format!("{kind} needs the {perm} permission"),
+            ));
+        }
+        let before = self.branch_heads()?;
+        let mut i = v.clone();
+        let mut pid = None;
+        let r = if kind == "rebuild_projection" {
+            if i.remove("all_branches").is_none() {
+                i.insert("branch".into(), json!(branch));
+            }
+            self.rebuild_projection(&Value::Object(i))?
+        } else {
+            i.insert("branch".into(), json!(branch));
+            if kind != "match"
+                || v.get("commit")
+                    .is_some_and(|c| *c != json!(false) && !c.is_null())
+            {
+                let id = self.next_pid();
+                if kind != "ingest" {
+                    extra.insert("process_id".into(), json!(id));
+                    pid = Some(id);
+                }
+            }
+            if let Some(k) = b.get("idempotency_key").and_then(Value::as_str) {
+                extra.insert("idempotency_key".into(), json!(k));
+            }
+            i.insert("process".into(), session.process(extra));
+            let i = session.who(Value::Object(i));
+            match kind {
+                "close_period" => self.close_period(&i)?,
+                "reopen_period" => self.reopen_period(&i)?,
+                "match" => self.match_entries(&i)?,
+                "unmatch" => self.unmatch(&i)?,
+                "restate" => self.restate(&i)?,
+                _ => self.ingest(&i)?,
+            }
+        };
+        let (commits, versions) = self.made_since(&before)?;
         let mut body =
             json!({"commits": commits, "versions": versions, "warnings": [], "result": r});
         if let Some(p) = pid {
@@ -782,6 +913,61 @@ impl Engine {
 
     // ---- query (STD-PROTO-011) ----
 
+    /// An aggregate query (STD-PROTO-011, since 1.0-rc9): the groups of STD-ISA-081 as
+    /// `{key, rows, values}`, computed by the query host API of the kernel (DSN-DVM-905),
+    /// which names the aggregated value `path` and answers flat groups.
+    fn aggregate_message(
+        &mut self,
+        session: &mut Session,
+        mut q: Map<String, Value>,
+    ) -> Result<Value, BpaError> {
+        const ROWS: &str = "\u{0}rows";
+        let converted = q.get("convert").is_some_and(|c| !c.is_null());
+        let stored = converted && q["convert"].get("rates").is_none_or(Value::is_null);
+        let group_by: Vec<String> = q
+            .get("group_by")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|g| g.as_str().map(str::to_string))
+            .collect();
+        let mut names = Vec::new();
+        if let Some(Value::Array(aggs)) = q.get_mut("aggregates") {
+            for a in aggs.iter_mut().filter_map(Value::as_object_mut) {
+                if !a.contains_key("path")
+                    && let Some(f) = a.remove("field")
+                {
+                    a.insert("path".into(), f);
+                }
+                if let Some(n) = a.get("as").and_then(Value::as_str) {
+                    names.push(n.to_string());
+                }
+            }
+            aggs.push(json!({"fn": "count", "as": ROWS}));
+        }
+        let r = self.query(&session.who(Value::Object(q)))?;
+        let mut groups = Vec::new();
+        for g in r["groups"].as_array().into_iter().flatten() {
+            let mut key = Map::new();
+            for k in &group_by {
+                key.insert(k.clone(), g.get(k).cloned().unwrap_or(Value::Null));
+            }
+            if !converted && let Some(c) = g.get("currency") {
+                key.insert("currency".into(), c.clone());
+            }
+            let values: Map<String, Value> = names
+                .iter()
+                .map(|n| (n.clone(), g.get(n).cloned().unwrap_or(Value::Null)))
+                .collect();
+            groups.push(json!({"key": key, "rows": g[ROWS], "values": values}));
+        }
+        let mut out = json!({"items": [], "groups": groups, "evaluated_at": r["evaluated_at"]});
+        if stored && let Some(x) = r.get("rates") {
+            out["rates"] = x.clone();
+        }
+        Ok(out)
+    }
+
     /// The branch and the selectors of a query or subscribe body.
     fn coords(b: &Map<String, Value>) -> (String, Map<String, Value>) {
         let branch = b
@@ -859,10 +1045,42 @@ impl Engine {
         let kinds = [
             "read", "query", "view", "explain", "history", "timeline", "diff",
         ];
-        if INTROSPECTION.iter().any(|k| b.contains_key(*k)) {
+        if INTROSPECTION
+            .iter()
+            .chain(LEDGER_QUERIES.iter())
+            .any(|k| b.contains_key(*k))
+        {
             let mut all = kinds.to_vec();
             all.extend(INTROSPECTION);
+            all.extend(LEDGER_QUERIES);
             let k = one_of(b, &all, "query carries exactly one request kind")?;
+            if LEDGER_QUERIES.contains(&k) {
+                // STD-PROTO-015 (1.0-rc9): the reads of the ledger mechanisms, one item each
+                let Some(v) = b.get(k).and_then(Value::as_object) else {
+                    return Err(invalid(&format!("{k} is a map")));
+                };
+                let (branch, sel) = Self::coords(b);
+                let mut i = v.clone();
+                i.insert("branch".into(), json!(branch));
+                i.extend(sel);
+                let i = Value::Object(i);
+                let mut r = match k {
+                    "fx_rate" => self.fx_rate(&i)?,
+                    "convert" => self.convert(&i)?,
+                    "calendar" => self.calendar(&i)?,
+                    "business_day" => self.business_day(&i)?,
+                    "ledger_totals" => self.ledger_totals(&i)?,
+                    "ledger_hierarchy" => self.ledger_hierarchy(&i)?,
+                    "ledger_rollup" => self.ledger_rollup(&i)?,
+                    "balance" => self.balance(&i)?,
+                    _ => self.projections_info(&i)?,
+                };
+                let ev = r
+                    .as_object_mut()
+                    .and_then(|m| m.remove("evaluated_at"))
+                    .unwrap_or(json!({}));
+                return Ok(json!({"items": [r], "evaluated_at": ev}));
+            }
             return self.introspect(b, k);
         }
         let k = one_of(
@@ -947,6 +1165,9 @@ impl Engine {
                 q.insert("branch".into(), json!(branch));
                 for (k, v) in &sel {
                     q.insert(k.clone(), v.clone());
+                }
+                if q.get("aggregates").is_some_and(|a| !a.is_null()) {
+                    return self.aggregate_message(session, q);
                 }
                 let r = self.query(&session.who(Value::Object(q)))?;
                 let mut isel = without_asof(&sel);

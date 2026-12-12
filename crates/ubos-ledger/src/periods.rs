@@ -377,6 +377,20 @@ impl Mode {
     }
 }
 
+/// The entropy seed of a re-run of a restatement (STD-TIME-042, 1.0-rc9, finding L-10), in
+/// hexadecimal: the SHA-256 of `"ubos.restate.v1"`, one zero byte, the 32 bytes of the
+/// recorded seed and the UTF-8 name of the correction branch. The identifiers a re-run
+/// generates therefore differ from those of the original run and are the same in every
+/// implementation.
+pub fn rerun_seed(recorded: &[u8; 32], branch: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(b"ubos.restate.v1\0");
+    h.update(recorded);
+    h.update(branch.as_bytes());
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
 /// STD-TIME-042: a restatement runs on a branch of kind `correction`; the name of the
 /// branch starts with the kind.
 pub fn correction_branch(name: Option<&Value>) -> Result<&str, BpaError> {

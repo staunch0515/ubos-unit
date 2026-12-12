@@ -22,9 +22,9 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use ubos_ledger::posting::{Groups, Hierarchy, NO_UNIT, NodeDecl, Sums};
 use ubos_model::Registry;
+use ubos_types::BpaError;
 use ubos_types::error::invalid;
 use ubos_types::time::parse_date;
-use ubos_types::{BpaError, canonical};
 use ubos_version::{Entry, Repo, State, Tx, at};
 
 /// The genesis class of the nodes of a hierarchy of ledger keys (DSN-DVM-441).
@@ -54,6 +54,16 @@ fn names(ledger: Option<&Map<String, Value>>, member: &str) -> Vec<String> {
 }
 
 /// The key fields of a ledger class that reference nodes of a hierarchy.
+/// The amount fields of a ledger declaration that balance (STD-KIND-024): `balance`,
+/// else `amounts`.
+fn balancing(ledger: Option<&Map<String, Value>>) -> Vec<String> {
+    if ledger.is_some_and(|l| l.get("balance").is_some_and(Value::is_array)) {
+        names(ledger, "balance")
+    } else {
+        names(ledger, "amounts")
+    }
+}
+
 fn node_fields(reg: &Registry, class: &str) -> Vec<String> {
     let Ok(c) = reg.class(class) else {
         return Vec::new();
@@ -72,9 +82,9 @@ fn node_fields(reg: &Registry, class: &str) -> Vec<String> {
 }
 
 /// STD-KIND-024, DSN-DVM-440: the entries appended in a commit to classes with
-/// `double_entry: true` balance per posting group and currency. A group belongs to its
-/// class; an entry without a posting group is a group of its own. The amounts are those
-/// of every declared amount field.
+/// `double_entry: true` balance per posting group, amount field and currency. A group
+/// belongs to its class; an entry without a posting group is a group of its own. The
+/// balancing fields are those of `ledger.balance`, without it every amount field.
 pub(crate) fn check_groups(reg: &Registry, appended: &[Entry]) -> Result<(), BpaError> {
     let mut groups = Groups::new();
     for e in appended {
@@ -83,9 +93,11 @@ pub(crate) fn check_groups(reg: &Registry, appended: &[Entry]) -> Result<(), Bpa
         if !double {
             continue;
         }
-        let sums = groups.group(&e.class, e.posting_group.as_deref().unwrap_or(&e.entry_id));
-        for a in names(c.ledger.as_ref(), "amounts") {
-            sums.add_value(e.body.get(&a).unwrap_or(&Value::Null))?;
+        let group = e.posting_group.as_deref().unwrap_or(&e.entry_id);
+        for a in balancing(c.ledger.as_ref()) {
+            groups
+                .group(&e.class, group, &a)
+                .add_value(e.body.get(&a).unwrap_or(&Value::Null))?;
         }
     }
     groups.check()
@@ -380,7 +392,6 @@ impl Engine {
         let mut out = json!({"node": node, "key_field": field, "totals": totals,
             "entries": counts.values().sum::<usize>(), "nodes": members.len(),
             "leaves": h.leaves(node)?.len(), "hierarchy": hierarchy,
-            "ledger_key": canonical(&Value::Object(fixed))?,
             "asof": asof, "evaluated_at": evaluated_at});
         if i.get("detail") == Some(&json!(true)) {
             let mut rows = Vec::new();

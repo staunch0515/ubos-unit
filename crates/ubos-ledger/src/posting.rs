@@ -121,26 +121,27 @@ pub struct GroupId {
     pub group: String,
 }
 
-/// A group that does not balance, with the sum left per unit.
+/// A group that does not balance, with the sum left per amount field and unit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Imbalance {
     /// The group.
     pub id: GroupId,
-    /// `(unit, difference)` of every unit whose signed amounts do not net to zero.
-    pub differences: Vec<(String, Decimal)>,
+    /// `(field, unit, difference)` of every sum that is not zero, in the order of field
+    /// and unit.
+    pub differences: Vec<(String, String, Decimal)>,
 }
 
 impl Imbalance {
-    /// `{scope, posting_group, differences: [{currency, difference}]}`; an amount without
-    /// a currency has `currency: null`.
+    /// `{scope, posting_group, differences: [{field, currency, difference}]}`; an amount
+    /// without a currency has `currency: null` (STD-KIND-024).
     pub fn to_value(&self) -> Value {
         let differences: Vec<Value> = self
             .differences
             .iter()
-            .map(|(u, d)| {
+            .map(|(f, u, d)| {
                 let unit = if u == NO_UNIT { Value::Null } else { json!(u) };
                 let scale = currency::minor_unit(u).map_or(d.scale(), |m| m.max(d.scale()));
-                json!({"currency": unit, "difference": d.format(Some(scale))})
+                json!({"field": f, "currency": unit, "difference": d.format(Some(scale))})
             })
             .collect();
         json!({"scope": self.id.scope, "posting_group": self.id.group,
@@ -148,9 +149,10 @@ impl Imbalance {
     }
 }
 
-/// The posting groups of one atomic commit (STD-KIND-024).
+/// The posting groups of one atomic commit (STD-KIND-024): each balancing amount field
+/// of a group has its own sums.
 #[derive(Debug, Clone, Default)]
-pub struct Groups(BTreeMap<GroupId, Sums>);
+pub struct Groups(BTreeMap<GroupId, BTreeMap<String, Sums>>);
 
 impl Groups {
     /// No groups.
@@ -158,14 +160,16 @@ impl Groups {
         Groups::default()
     }
 
-    /// The sums of a group, created empty on first use (so that a group without amounts
-    /// is known and balances).
-    pub fn group(&mut self, scope: &str, group: &str) -> &mut Sums {
+    /// The sums of one amount field of a group, created empty on first use (so that a
+    /// group without amounts is known and balances).
+    pub fn group(&mut self, scope: &str, group: &str, field: &str) -> &mut Sums {
         self.0
             .entry(GroupId {
                 scope: scope.to_string(),
                 group: group.to_string(),
             })
+            .or_default()
+            .entry(field.to_string())
             .or_default()
     }
 
@@ -183,20 +187,23 @@ impl Groups {
     pub fn unbalanced(&self) -> Vec<Imbalance> {
         self.0
             .iter()
-            .filter(|(_, s)| !s.is_balanced())
-            .map(|(id, s)| Imbalance {
+            .filter(|(_, fields)| !fields.values().all(Sums::is_balanced))
+            .map(|(id, fields)| Imbalance {
                 id: id.clone(),
-                differences: s
-                    .differences()
-                    .into_iter()
-                    .map(|(u, d)| (u.to_string(), d.clone()))
+                differences: fields
+                    .iter()
+                    .flat_map(|(f, s)| {
+                        s.differences()
+                            .into_iter()
+                            .map(move |(u, d)| (f.clone(), u.to_string(), d.clone()))
+                    })
                     .collect(),
             })
             .collect()
     }
 
     /// `LEDG.UNBALANCED` naming every group that does not balance and its difference per
-    /// unit (DSN-DVM-440 acceptance 1), unless every group balances.
+    /// amount field and unit (DSN-DVM-440 acceptance 1), unless every group balances.
     pub fn check(&self) -> Result<(), BpaError> {
         let bad = self.unbalanced();
         let Some(first) = bad.first() else {
@@ -523,11 +530,19 @@ mod tests {
     #[test]
     fn a_balanced_group_passes() {
         let mut g = Groups::new();
-        g.group("L", "g1").add_value(&usd("100.00")).unwrap();
-        g.group("L", "g1").add_value(&usd("-60.00")).unwrap();
-        g.group("L", "g1").add_value(&usd("-40.00")).unwrap();
+        g.group("L", "g1", "amount")
+            .add_value(&usd("100.00"))
+            .unwrap();
+        g.group("L", "g1", "amount")
+            .add_value(&usd("-60.00"))
+            .unwrap();
+        g.group("L", "g1", "amount")
+            .add_value(&usd("-40.00"))
+            .unwrap();
         // a group without amounts balances
-        g.group("L", "g2").add_value(&Value::Null).unwrap();
+        g.group("L", "g2", "amount")
+            .add_value(&Value::Null)
+            .unwrap();
         assert_eq!(g.len(), 2);
         assert!(g.unbalanced().is_empty());
         g.check().unwrap();
@@ -538,21 +553,33 @@ mod tests {
         // FR-LEDG-051 acceptance 1 (100 against 99) and DSN-DVM-440 acceptance 1 (off by
         // 0.01)
         let mut g = Groups::new();
-        g.group("L", "g1").add_value(&usd("100.00")).unwrap();
-        g.group("L", "g1").add_value(&usd("-99.00")).unwrap();
-        g.group("L", "g2").add_value(&usd("50.00")).unwrap();
-        g.group("L", "g2").add_value(&usd("-49.99")).unwrap();
-        g.group("L", "g3").add_value(&usd("7.00")).unwrap();
-        g.group("L", "g3").add_value(&usd("-7.00")).unwrap();
+        g.group("L", "g1", "amount")
+            .add_value(&usd("100.00"))
+            .unwrap();
+        g.group("L", "g1", "amount")
+            .add_value(&usd("-99.00"))
+            .unwrap();
+        g.group("L", "g2", "amount")
+            .add_value(&usd("50.00"))
+            .unwrap();
+        g.group("L", "g2", "amount")
+            .add_value(&usd("-49.99"))
+            .unwrap();
+        g.group("L", "g3", "amount")
+            .add_value(&usd("7.00"))
+            .unwrap();
+        g.group("L", "g3", "amount")
+            .add_value(&usd("-7.00"))
+            .unwrap();
         let e = g.check().unwrap_err();
         assert_eq!(e.code, "LEDG.UNBALANCED");
         assert_eq!(
             e.details.expect("details")["groups"],
             json!([
                 {"scope": "L", "posting_group": "g1",
-                    "differences": [{"currency": "USD", "difference": "1.00"}]},
+                    "differences": [{"field": "amount", "currency": "USD", "difference": "1.00"}]},
                 {"scope": "L", "posting_group": "g2",
-                    "differences": [{"currency": "USD", "difference": "0.01"}]}
+                    "differences": [{"field": "amount", "currency": "USD", "difference": "0.01"}]}
             ])
         );
         assert!(e.message.contains("g1") && e.message.contains("1.00 USD"));
@@ -562,8 +589,10 @@ mod tests {
     fn groups_balance_per_currency_and_per_scope() {
         // equal numbers of different currencies do not balance
         let mut g = Groups::new();
-        g.group("L", "g").add_value(&usd("100.00")).unwrap();
-        g.group("L", "g")
+        g.group("L", "g", "amount")
+            .add_value(&usd("100.00"))
+            .unwrap();
+        g.group("L", "g", "amount")
             .add_value(&json!({"amount": "-100.00", "currency": "EUR"}))
             .unwrap();
         let bad = g.unbalanced();
@@ -571,28 +600,30 @@ mod tests {
         assert_eq!(
             bad[0].differences,
             vec![
-                ("EUR".to_string(), d("-100.00")),
-                ("USD".to_string(), d("100.00"))
+                ("amount".to_string(), "EUR".to_string(), d("-100.00")),
+                ("amount".to_string(), "USD".to_string(), d("100.00"))
             ]
         );
         // each currency balancing on its own balances the group
-        g.group("L", "g").add_value(&usd("-100.00")).unwrap();
-        g.group("L", "g")
+        g.group("L", "g", "amount")
+            .add_value(&usd("-100.00"))
+            .unwrap();
+        g.group("L", "g", "amount")
             .add_value(&json!({"amount": "100.00", "currency": "EUR"}))
             .unwrap();
         g.check().unwrap();
         // the same identifier in another scope is another group
-        g.group("M", "g").add_value(&json!("3")).unwrap();
+        g.group("M", "g", "amount").add_value(&json!("3")).unwrap();
         let e = g.check().unwrap_err();
         assert_eq!(
             e.details.expect("details")["groups"],
             json!([{"scope": "M", "posting_group": "g",
-                "differences": [{"currency": null, "difference": "3"}]}])
+                "differences": [{"field": "amount", "currency": null, "difference": "3"}]}])
         );
         // amounts are money of a listed currency or decimal texts
-        assert!(g.group("L", "x").add_value(&json!(3)).is_err());
+        assert!(g.group("L", "x", "amount").add_value(&json!(3)).is_err());
         assert!(
-            g.group("L", "x")
+            g.group("L", "x", "amount")
                 .add_value(&json!({"amount": "1", "currency": "XYZ"}))
                 .is_err()
         );
@@ -633,7 +664,7 @@ mod tests {
                 let u = units[rng.below(4) as usize];
                 let a = rng.below(2_000_001) as i64 - 1_000_000;
                 *net.entry(u).or_default() += a;
-                g.group("L", "g")
+                g.group("L", "g", "amount")
                     .add(u, &d(&a.to_string()).mul(&d("0.001")));
             }
             let balanced = net.values().all(|n| *n == 0);
@@ -643,6 +674,7 @@ mod tests {
                 .unbalanced()
                 .into_iter()
                 .flat_map(|i| i.differences)
+                .map(|(_, u, d)| (u, d))
                 .collect();
             for (u, n) in &net {
                 let want = d(&n.to_string()).mul(&d("0.001"));
@@ -653,12 +685,12 @@ mod tests {
             }
             // closing every unit balances the group
             for (u, n) in &net {
-                g.group("L", "g")
+                g.group("L", "g", "amount")
                     .add(u, &d(&(-n).to_string()).mul(&d("0.001")));
             }
             g.check().unwrap();
             // an error of the smallest step in one unit is found
-            g.group("L", "g").add("USD", &d("0.001"));
+            g.group("L", "g", "amount").add("USD", &d("0.001"));
             assert_eq!(g.check().unwrap_err().code, "LEDG.UNBALANCED");
         }
     }

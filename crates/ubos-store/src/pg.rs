@@ -3728,9 +3728,20 @@ impl Store for PgStore {
         if let Some(h) = &p.metering {
             out["metering"] = Value::String(hash_text(h));
         }
+        if let Some(r) = self.meta(&format!("process.restatement:{id}"))? {
+            out["restatement"] = r;
+        }
         Ok(Some(out))
     }
     fn put_process_rec(&mut self, id: &str, rec: &Value) -> Result<(), BpaError> {
+        // the restatement of a `job` process (STD-KIND-026, 1.0-rc9) has no column of
+        // `process_record`; it is written once, before the row, as a meta record
+        if let Some(r) = rec.get("restatement").filter(|r| !r.is_null()) {
+            let name = format!("process.restatement:{id}");
+            if self.meta(&name)?.as_ref() != Some(r) {
+                self.put_meta(&name, r)?;
+            }
+        }
         let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_string);
         let commits: Vec<(String, u64)> = rec
             .get("commits")
@@ -4019,6 +4030,32 @@ impl Store for PgStore {
             rec["expires_at"] = serde_json::json!(e);
         }
         Ok(Some(rec))
+    }
+    fn put_idempotency(
+        &mut self,
+        scope: &str,
+        key: &str,
+        hash: &str,
+        result: &Value,
+        expires_at: Option<&str>,
+        now: &str,
+    ) -> Result<bool, BpaError> {
+        let backend = self.backend.clone();
+        let row = IdempotencyRow {
+            scope: format!("{}:{scope}", self.backend.scope.vae),
+            key: key.to_string(),
+            request_hash: hash_of(hash)?,
+            outcome: Some(bytes(result)?),
+            commit_id: None,
+            expires_at: expires_at.map(str::to_string),
+            now: now.to_string(),
+        };
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            let stored = tx.idempotency_put(&row).await?;
+            tx.commit().await?;
+            Ok(stored)
+        })
     }
     fn sweep_idempotency(&mut self, now: &str) -> Result<u64, BpaError> {
         let prefix = format!("{}:", self.backend.scope.vae);

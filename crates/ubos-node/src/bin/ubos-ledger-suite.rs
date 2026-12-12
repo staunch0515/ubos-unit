@@ -748,7 +748,7 @@ fn periods(env: &Env) -> Result<Value, BpaError> {
             Some("close-1"),
         )?;
         check(
-            st == 200 && r["replayed"] == true && r["cseq"] == closed["cseq"],
+            st == 200 && r == closed,
             format!("the retry on another actor: {st} {r}"),
         )?;
         replayed = r;

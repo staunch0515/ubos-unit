@@ -25,8 +25,10 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// messages and introspection queries of step 18b; DEC-082: the process of a failed mutate
 /// and the replay from the journal's snapshots of step 18d; DEC-083: the revert resolutions
 /// and the timer effects of events subscriptions of step 18d-3a; DEC-084: the sheet checks
-/// at merge and the sheets of the rule binding of step 18d-3b).
-const NEXT_RELEASE: &str = "1.0-rc8";
+/// at merge and the sheets of the rule binding of step 18d-3b; DEC-098: the ledger
+/// mechanisms of PH-2 step 3; DEC-101: their clauses of 1.0-rc9, delegations and approval
+/// requirements of PH-2 step 4).
+const NEXT_RELEASE: &str = "1.0-rc9";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",
@@ -81,6 +83,25 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-TIME-042",
     // the merge validation of 1.0-rc1 (DEC-041), claimed so that VER-CONF-1108 runs
     "STD-VER-055",
+    // BPA 1.0-rc9 (PH-2 step 4e, DEC-101): the ledger mechanisms of PH-2 step 3 as
+    // standardised — double entry per amount field, stored calendars and rates, ledger
+    // hierarchies, statement ingestion, balance projections, composite idempotency
+    "STD-KIND-024",
+    "STD-KIND-029",
+    "STD-KIND-030",
+    "STD-KIND-031",
+    "STD-KIND-032",
+    "STD-KIND-033",
+    "STD-EXPR-005",
+    "STD-TXN-040",
+    "STD-CLS-041",
+    "STD-FND-023",
+    "STD-ERR-002",
+    // BPA 1.0-rc9 (PH-2 steps 4a–4c, DEC-101): delegations and approval requirements
+    "STD-TXN-060",
+    "STD-LGS-041",
+    "STD-LGS-042",
+    "STD-LGS-043",
 ];
 
 /// The clauses a vector verifies.

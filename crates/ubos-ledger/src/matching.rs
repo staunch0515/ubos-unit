@@ -223,8 +223,19 @@ fn add(acc: &mut Sums, v: Option<&Value>) -> Result<(), BpaError> {
     Ok(())
 }
 
-/// Whether the sums of two groups agree within the rule's tolerance in every currency.
+/// True when an entry has a value in an amount field.
+fn has_amount(e: &Candidate, field: &str) -> bool {
+    e.body.get(field).is_some_and(|v| !v.is_null())
+}
+
+/// Whether the sums of two groups agree within the rule's tolerance in every currency. An
+/// entry without a value of the amount field never matches (1.0-rc9, finding L-12).
 fn within(ls: &[&Candidate], rs: &[&Candidate], rule: &Rule) -> Result<bool, BpaError> {
+    if ls.iter().any(|e| !has_amount(e, &rule.amount.0))
+        || rs.iter().any(|e| !has_amount(e, &rule.amount.1))
+    {
+        return Ok(false);
+    }
     let (mut tl, mut tr) = (Sums::new(), Sums::new());
     for e in ls {
         add(&mut tl, e.body.get(&rule.amount.0))?;
@@ -348,10 +359,17 @@ pub fn run(
                     }
                 }
             } else {
+                // the amount field of the searched side: its entries without a value form
+                // no part of a group
+                let field = if one_is_left {
+                    &rule.amount.1
+                } else {
+                    &rule.amount.0
+                };
                 let g: Vec<usize> = bucket
                     .iter()
                     .copied()
-                    .filter(|&y| !many.used[y] && near(y))
+                    .filter(|&y| !many.used[y] && near(y) && has_amount(many.entries[y], field))
                     .collect();
                 let es: Vec<&Candidate> = g.iter().map(|&y| many.entries[y]).collect();
                 let ok = !g.is_empty()
@@ -502,7 +520,29 @@ pub fn record_id(body: &Value) -> Result<String, BpaError> {
     derived_uuid(RECORD_DOMAIN, body)
 }
 
-// ---- idempotent ingestion (DSN-DVM-446) ----
+/// The identifier and body of a new match record among the records of its set
+/// (STD-KIND-028, 1.0-rc9, finding L-12): when the derived identifier is that of a record
+/// already in the set (the same match was recorded and undone), the record carries
+/// `supersedes`, the identifier of the unmatch record that freed its entries, and its
+/// identifier is derived from the body with that member — again after every unmatch.
+pub fn record_among(records: &[Record], mut body: Value) -> Result<(String, Value), BpaError> {
+    let mut id = record_id(&body)?;
+    // every round names a later unmatch record, so the rounds end with the records
+    for _ in 0..=records.len() {
+        if !records.iter().any(|r| r.id == id) {
+            return Ok((id, body));
+        }
+        let freed = records
+            .iter()
+            .find(|r| undoes(r) == Some(id.as_str()))
+            .ok_or_else(|| BpaError::new("TXN.ALREADY_EXISTS", "the match is recorded"))?;
+        body["supersedes"] = json!(freed.id);
+        id = record_id(&body)?;
+    }
+    Err(BpaError::new("TXN.ALREADY_EXISTS", "the match is recorded"))
+}
+
+// ---- idempotent ingestion (STD-KIND-032, DSN-DVM-446) ----
 
 /// The idempotency key of one ingested line, derived from the source, the ledger key the
 /// line is held under, the statement, the line number and the hash of the line's content:

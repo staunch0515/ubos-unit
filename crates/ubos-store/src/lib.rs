@@ -688,6 +688,30 @@ pub trait Store {
     fn idempotency_rec(&mut self, scope: &str, key: &str) -> Result<Option<Value>, BpaError> {
         self.meta(&format!("idem:{scope}:{key}"))
     }
+    /// Store the idempotency record of an operation that is not one commit (a composite
+    /// operation, STD-TXN-040 since 1.0-rc9): `hash` of the request, the `result` of the
+    /// operation and the expiry. False when a record of the key that has not expired at
+    /// `now` exists; nothing is written then.
+    fn put_idempotency(
+        &mut self,
+        scope: &str,
+        key: &str,
+        hash: &str,
+        result: &Value,
+        expires_at: Option<&str>,
+        now: &str,
+    ) -> Result<bool, BpaError> {
+        let name = format!("idem:{scope}:{key}");
+        if self.meta(&name)?.is_some_and(|known| !expired(&known, now)) {
+            return Ok(false);
+        }
+        let mut rec = serde_json::json!({"hash": hash, "result": result});
+        if let Some(e) = expires_at {
+            rec["expires_at"] = serde_json::json!(e);
+        }
+        self.put_meta(&name, &rec)?;
+        Ok(true)
+    }
     /// Remove the idempotency records of this VAE that expired at `now` (DSN-DVM-531);
     /// the number removed.
     fn sweep_idempotency(&mut self, _now: &str) -> Result<u64, BpaError> {
@@ -1753,6 +1777,25 @@ impl Store for Group {
             Some(v) => Ok(Some(v)),
             None => self.inner.idempotency_rec(scope, key),
         }
+    }
+    fn put_idempotency(
+        &mut self,
+        scope: &str,
+        key: &str,
+        hash: &str,
+        result: &Value,
+        expires_at: Option<&str>,
+        now: &str,
+    ) -> Result<bool, BpaError> {
+        if self
+            .overlay
+            .idempotency_rec(scope, key)?
+            .is_some_and(|known| !expired(&known, now))
+        {
+            return Ok(false);
+        }
+        self.inner
+            .put_idempotency(scope, key, hash, result, expires_at, now)
     }
     fn backend(&self) -> &'static str {
         self.inner.backend()

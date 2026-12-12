@@ -46,9 +46,10 @@
 //! initiator is the principal, with the channel `api`, the principal kind, role and
 //! authentication level. An `Idempotency-Key` header makes a mutation repeatable: the
 //! same key with the same request returns the first answer, with another request it is
-//! `TXN.IDEMPOTENCY_MISMATCH`. The answers are kept by the VAE's actor; the key also goes
-//! into the operation's commit, so a retry after a restart of the node answers
-//! `{replayed: true}` with the commit of the first attempt instead of running again.
+//! `TXN.IDEMPOTENCY_MISMATCH`. The answers are kept by the VAE's actor; the key is also
+//! the key of the kernel's composite operation, which keeps an idempotency record of its
+//! own with the result (STD-TXN-040 since 1.0-rc9), so a retry after a restart of the
+//! node returns the first answer instead of running again.
 
 use serde_json::{Map, Value, json};
 use std::cell::RefCell;
@@ -429,9 +430,9 @@ fn checks(op: &str, input: &Value, commits: bool) -> Vec<(&'static str, Resource
     out
 }
 
-/// The answer to a mutation whose commit the kernel already recorded under the request's
-/// idempotency key (a retry the actor no longer remembers): the commit of the first
-/// attempt.
+/// The answer to a mutation the kernel already recorded under the request's idempotency
+/// key (a retry the actor no longer remembers): the result of the first attempt, from the
+/// idempotency record of the composite operation (STD-TXN-040).
 fn recorded(vae: &mut Vae, principal: &str, key: &Value) -> Result<Option<Value>, BpaError> {
     let e = vae.engine_mut();
     let Some(known) = e.store.idempotency_rec(principal, &canonical(key)?)? else {
@@ -440,10 +441,7 @@ fn recorded(vae: &mut Vae, principal: &str, key: &Value) -> Result<Option<Value>
     if ubos_dvm::store::expired(&known, &e.now) {
         return Ok(None);
     }
-    let r = &known["result"];
-    Ok(Some(
-        json!({"replayed": true, "cseq": r["cseq"], "commit_id": r["commit_id"]}),
-    ))
+    Ok(Some(known["result"].clone()))
 }
 
 /// Run one request of the group on the VAE's actor: `{op, input, who, mutating,
@@ -523,7 +521,6 @@ fn run(vae: &mut Vae, request: &Value) -> Result<(Value, bool), BpaError> {
         process["idempotency_key"] = k.clone();
     }
     match op {
-        "restate" => {}
         "close_period" => {
             input["process"] = process;
             input["signer"] = json!(caller.principal);

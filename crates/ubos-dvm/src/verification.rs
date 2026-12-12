@@ -781,7 +781,7 @@ impl Engine {
 }
 
 /// 32 bytes from base64url without padding.
-fn unb64u32(v: &str) -> Result<[u8; 32], BpaError> {
+pub(crate) fn unb64u32(v: &str) -> Result<[u8; 32], BpaError> {
     const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let bad = || {
         BpaError::new(

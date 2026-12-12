@@ -281,6 +281,11 @@ impl Engine {
     /// tag `close-<period slug>-<n>` then names the closing commit. Returns `{cseq,
     /// commit_id, artefact_id, tag, sequence, balances}`.
     pub fn close_period(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("close_period", input, Self::close_period_once)
+    }
+
+    /// `close_period` without the idempotency record of the composite operation (STD-TXN-040).
+    fn close_period_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         let now = self.now.clone();
         Repo::new(self.store.as_mut(), &self.registry).check_active(&branch, &now)?;
@@ -377,6 +382,11 @@ impl Engine {
     /// of the period stay. Returns `{cseq, commit_id, state, reason}` and, as `superseded`,
     /// the close artefact the reopening supersedes (`{artefact_id, tag, sequence}`).
     pub fn reopen_period(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("reopen_period", input, Self::reopen_period_once)
+    }
+
+    /// `reopen_period` without the idempotency record of the composite operation (STD-TXN-040).
+    fn reopen_period_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         let reason = periods::reopen_reason(input.get("reason"))?.to_string();
         let (oid, o, body) = self.period(&branch, input)?;
@@ -456,7 +466,10 @@ impl Engine {
     /// on the correction branch in the order of their first commits, each with its
     /// recorded invocation and the logic versions of the mode; a process without a
     /// recorded invocation is reported in `not_rerun`. The source branch is unchanged.
-    /// Returns `{branch, mode, processes, not_rerun, changes, proposals}`: `processes` are
+    /// Returns `{branch, mode, processes, not_rerun, changes, proposals, process_id}`:
+    /// `process_id` is the restatement's own process of kind `job`, whose record carries
+    /// `restatement: {source, branch, mode}` and whose children the re-runs are; each
+    /// re-run takes the entropy seed `ubos_ledger::periods::rerun_seed`. `processes` are
     /// `{process_id, cseq}` of the original processes and the commits of their re-runs,
     /// `changes` are `{object_id, class, old, new, material?}` of the objects the
     /// correction branch changed, and `proposals` the adjustments that compensate the
@@ -465,6 +478,11 @@ impl Engine {
     /// A re-run that fails stops the restatement with its error; the correction branch
     /// keeps the re-runs before it.
     pub fn restate(&mut self, input: &Value) -> Result<Value, BpaError> {
+        self.composite("restate", input, Self::restate_once)
+    }
+
+    /// `restate` without the idempotency record of the composite operation (STD-TXN-040).
+    fn restate_once(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
         let mode = Mode::parse(input.get("mode"))?;
         let name = periods::correction_branch(input.get("name"))?.to_string();
@@ -517,13 +535,38 @@ impl Engine {
         }
         let plan = periods::plan(&results, |p| journals.contains_key(p));
         let before = self.objects_of(&branch, None)?;
+        // 1.0-rc9 (finding R-6): the restatement is a process of kind `job`, named by the
+        // result and therefore recorded; the re-runs are its children
+        let mut next = self.next_process;
+        let mut p = crate::versioning::process(
+            self.store.as_mut(),
+            input.get("process"),
+            "job",
+            &mut next,
+            &self.principal,
+        )?;
+        self.next_process = next;
+        p.explicit = true;
         self.other("create_branch", &json!({"name": name, "from": branch}))?;
+        crate::versioning::record(self.store.as_mut(), &p, "running", None, 0)?;
+        if let Some(mut rec) = self.store.process_rec(&p.id)? {
+            rec["restatement"] = json!({"source": branch, "branch": name, "mode": mode.as_str()});
+            self.store.put_process_rec(&p.id, &rec)?;
+        }
         let mut processes = Vec::new();
         let (mut original, mut restated) = (Vec::new(), Vec::new());
         for pid in &plan.rerun {
             let j = &journals[pid];
             let mut inv = j["invocation"].clone();
             inv["branch"] = json!(name);
+            self.next_process += 1;
+            let child = format!("00000000-0000-4000-8000-{:012x}", self.next_process);
+            inv["process"] = json!({"process_id": child, "parent_process": p.id,
+                "trigger": {"type": "job", "ref": p.id}});
+            // 1.0-rc9 (finding L-10): the seed of the re-run is derived from the recorded
+            // seed and the correction branch, so that it generates identifiers of its own
+            let recorded = crate::verification::unb64u32(s(j, "entropy_seed").unwrap_or_default())?;
+            inv["entropy_seed"] = json!(periods::rerun_seed(&recorded, &name));
             let date = periods::recomputed_date(
                 inv.get("ctx").and_then(|c| s(c, "asof")),
                 s(&j["context"], "asof"),
@@ -541,7 +584,15 @@ impl Engine {
             });
             let out = self.execute(&inv);
             self.logic_mode = None;
-            let out = out?;
+            // a re-run that fails leaves the correction branch with the re-runs before it
+            // and the restatement failed (finding L-11)
+            let out = match out {
+                Ok(out) => out,
+                Err(e) => {
+                    crate::versioning::record(self.store.as_mut(), &p, "failed", None, 0)?;
+                    return Err(e);
+                }
+            };
             let cseq = out.get("cseq").cloned().unwrap_or(Value::Null);
             // the postings of the original process and of its re-run (DSN-DVM-323)
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
@@ -594,9 +645,11 @@ impl Engine {
         let amounts = self.amount_fields(&classes)?;
         let today = self.now[..10].to_string();
         let proposals = periods::proposals(&original, &restated, &amounts, dating, &today)?;
+        crate::versioning::record(self.store.as_mut(), &p, "committed", None, 0)?;
         Ok(
             json!({"branch": name, "mode": mode.as_str(), "processes": processes,
-                  "not_rerun": plan.not_rerun, "changes": changes, "proposals": proposals}),
+                  "not_rerun": plan.not_rerun, "changes": changes, "proposals": proposals,
+                  "process_id": p.id}),
         )
     }
 }

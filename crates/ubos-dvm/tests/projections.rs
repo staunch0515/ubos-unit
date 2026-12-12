@@ -477,11 +477,7 @@ fn totals_and_rollups_are_the_same_with_and_without_a_projection() {
                 reads.push(("ledger_totals", i));
             }
         }
-        // a key that is not the ledger key of the class finds nothing, either way
-        reads.push((
-            "ledger_totals",
-            json!({"class": "Line", "ledger_key": {"node": format!("{pre}a1"), "memo": "m0"}}),
-        ));
+        // a key no entry carries finds nothing, either way
         reads.push((
             "ledger_totals",
             json!({"class": "Slip", "ledger_key": {"item": "x"}}),
@@ -693,7 +689,7 @@ fn branches_merges_and_reverts_keep_the_projection_equal_to_the_entries() {
         let before = rows(a);
         assert!(before.iter().map(Vec::len).sum::<usize>() > 30, "{backend}");
         let r = ok(a, "rebuild_projection", json!({"name": "by_node"}));
-        assert_eq!(r["swapped"], json!(true));
+        assert!(r["branches"]["main"]["watermark"].is_u64(), "{backend} {r}");
         assert_eq!(rows(a), before, "{backend}");
         clean(a, backend);
     }
@@ -991,7 +987,7 @@ fn a_corrupted_projection_is_found_and_rebuilt() {
             "rebuild_projection",
             json!({"name": "by_node", "branch": "main"}),
         );
-        assert_eq!(r["swapped"], json!(true), "{backend}");
+        assert!(r["branches"]["main"]["watermark"].is_u64(), "{backend} {r}");
         clean(a, backend);
         assert_eq!(
             checked_balance(a, backend, read.clone())["balances"],

@@ -1333,6 +1333,17 @@ impl Engine {
                 added.sort_by(|a, b| {
                     (a.cseq, a.seq, a.entry_id.clone()).cmp(&(b.cseq, b.seq, b.entry_id.clone()))
                 });
+                // STD-KIND-028 (1.0-rc9, finding L-12): a commit that appended match records
+                // is not reverted; its matches are undone by `unmatch`
+                if added
+                    .iter()
+                    .any(|e| e.class == ubos_ledger::matching::RECORD_CLASS)
+                {
+                    return Err(BpaError::new(
+                        "LOGIC.FORBIDDEN_TARGET",
+                        "a match record is undone by unmatch",
+                    ));
+                }
                 for e in added {
                     let Some(new_id) = rev_ids.get(&e.entry_id) else {
                         return Err(BpaError::new(

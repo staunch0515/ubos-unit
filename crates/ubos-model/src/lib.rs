@@ -412,6 +412,8 @@ fn genesis() -> BTreeMap<String, Value> {
                     field("actor", "text", true),
                     field("unmatches", "text", false),
                     field("reason", "text", false),
+                    // 1.0-rc9 (finding L-12): the unmatch record a match made again follows
+                    field("supersedes", "text", false),
                 ],
             );
             d["ledger"] = json!({"key": ["match_set"], "amounts": [], "double_entry": false});
@@ -967,6 +969,93 @@ pub struct Port {
     pub impl_by: Option<String>,
 }
 
+/// The field names of a list member of a ledger declaration.
+fn ledger_names(d: &Value, member: &str) -> Vec<Value> {
+    d.get("ledger")
+        .and_then(|l| l.get(member))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The balance projections a class declares (STD-KIND-033, `DAT-Projection`), checked
+/// against the effective fields of the class and with the defaults filled in: grouped by
+/// the ledger key, summing the amount fields, mode `sync`.
+fn projections_of(
+    class: &str,
+    d: &Value,
+    fields: &BTreeMap<String, Value>,
+) -> Result<Vec<Value>, BpaError> {
+    let Some(ps) = d.get("projections").filter(|p| !p.is_null()) else {
+        return Ok(Vec::new());
+    };
+    if d.get("ledger").is_none_or(|l| !l.is_object()) {
+        return Err(err(
+            "MODEL.INVALID_VALUE",
+            "projections are declared by ledger classes",
+        ));
+    }
+    let list = ps.as_array().ok_or_else(|| {
+        err(
+            "MODEL.INVALID_VALUE",
+            "projections is a list of declarations",
+        )
+    })?;
+    let names = |p: &Value, member: &str, default: &str| -> Result<Vec<Value>, BpaError> {
+        match p.get(member).filter(|v| !v.is_null()) {
+            None => Ok(ledger_names(d, default)),
+            Some(v) => v.as_array().cloned().ok_or_else(|| {
+                err(
+                    "MODEL.INVALID_VALUE",
+                    format!("{member} is a list of field names"),
+                )
+            }),
+        }
+    };
+    let mut out = Vec::new();
+    for p in list {
+        let Some(name) = s(p, "name").filter(|n| !n.is_empty()) else {
+            return Err(err(
+                "MODEL.DECLARATION_INCOMPLETE",
+                "a projection has a name",
+            ));
+        };
+        let mode = match p.get("mode").filter(|m| !m.is_null()) {
+            None => "sync",
+            Some(m) => m
+                .as_str()
+                .filter(|m| ["sync", "async"].contains(m))
+                .ok_or_else(|| err("MODEL.INVALID_VALUE", "mode is sync or async"))?,
+        };
+        let group_by = names(p, "group_by", "key")?;
+        let amounts = names(p, "amounts", "amounts")?;
+        for f in &group_by {
+            if !f.as_str().is_some_and(|f| fields.contains_key(f)) {
+                return Err(err(
+                    "MODEL.INVALID_VALUE",
+                    format!("{class} has no field {f}"),
+                ));
+            }
+        }
+        for f in &amounts {
+            let numeric = f
+                .as_str()
+                .and_then(|f| fields.get(f))
+                .and_then(|f| s(f, "type"))
+                .is_some_and(|t| t == "decimal" || t == "money");
+            if !numeric {
+                return Err(err(
+                    "MODEL.INVALID_VALUE",
+                    format!("{f} is not a decimal or money field of {class}"),
+                ));
+            }
+        }
+        out.push(json!({"name": name, "class": class, "group_by": group_by,
+            "amounts": amounts, "mode": mode}));
+    }
+    Ok(out)
+}
+
 /// The effective definition of a class (STD-CLS-001…030).
 #[derive(Debug, Clone)]
 pub struct Class {
@@ -985,8 +1074,11 @@ pub struct Class {
     pub ports: BTreeMap<String, Port>,
     /// `direct` or `change_set` (STD-VER-012).
     pub write_policy: String,
-    /// Ledger declaration `{key, amounts, double_entry, period_scope}`.
+    /// Ledger declaration `{key, amounts, double_entry, period_scope, balance}`.
     pub ledger: Option<Map<String, Value>>,
+    /// The balance projections the class declares (STD-KIND-033; since 1.0-rc9), each
+    /// `{name, class, group_by, amounts, mode}` with the defaults filled in.
+    pub projections: Vec<Value>,
     /// `schema_version` of the declaration.
     pub schema_version: i64,
     /// Content identifier of the declaration as loaded.
@@ -1343,6 +1435,17 @@ impl Registry {
         for n in names {
             classes.insert(n.clone(), self.effective(&n, extensions)?);
         }
+        // STD-KIND-033: the name of a projection is unique in the VAE
+        let mut seen = BTreeSet::new();
+        for p in classes.values().flat_map(|c: &Class| c.projections.iter()) {
+            let name = s(p, "name").unwrap_or_default();
+            if !seen.insert(name.to_string()) {
+                return Err(err(
+                    "MODEL.INVALID_VALUE",
+                    format!("projection {name} is declared twice"),
+                ));
+            }
+        }
         self.classes = classes;
         Ok(())
     }
@@ -1612,6 +1715,7 @@ impl Registry {
                 "a class with a lifecycle has no field state",
             ));
         }
+        let projections = projections_of(name, d, &fields)?;
         Ok(Class {
             name: name.to_string(),
             kind,
@@ -1621,6 +1725,7 @@ impl Registry {
             ports,
             write_policy: policy,
             ledger: d.get("ledger").and_then(Value::as_object).cloned(),
+            projections,
             schema_version: d.get("schema_version").and_then(Value::as_i64).unwrap_or(1),
             class_version: content_id("ubos.chunk.v1", d)?,
             linearization: lin,

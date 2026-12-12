@@ -26,10 +26,10 @@ use ubos_ledger::calendar::{Calendar, Cutoff, Declaration};
 use ubos_ledger::currency;
 use ubos_ledger::fx::{self, Quote, Rate, Selector};
 use ubos_model::Registry;
+use ubos_types::BpaError;
 use ubos_types::decimal::{Decimal, Rounding};
 use ubos_types::error::invalid;
 use ubos_types::time::{parse_date, parse_instant};
-use ubos_types::{BpaError, canonical};
 use ubos_version::{Repo, State, at};
 
 /// The genesis class of exchange rates (DSN-DVM-410).
@@ -521,7 +521,9 @@ impl Engine {
         currency::currency(to)?;
         let mode = rounding_of(i)?;
         if from == to {
-            return Ok(json!({"amount": currency::money(&amount, to)?, "rate": null}));
+            // no rate is needed; the amount is scaled to the minor unit (STD-FND-023)
+            let rounded = currency::round(&amount, to, mode)?;
+            return Ok(json!({"amount": currency::money(&rounded, to)?, "rate": null}));
         }
         if let Some(vh) = s(i, "rate_version") {
             let well_formed = vh.strip_prefix("sha256:").is_some_and(|h| {
@@ -657,11 +659,22 @@ impl Engine {
             .filter_map(Value::as_str)
             .map(str::to_string)
             .collect();
+        // STD-KIND-031: the ledger key gives exactly the key fields of the class
+        let key: Vec<&str> = ledger
+            .get("key")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        let given = i.get("ledger_key").and_then(Value::as_object);
+        if !given.is_some_and(|g| g.len() == key.len() && key.iter().all(|k| g.contains_key(*k))) {
+            return Err(invalid("ledger key fields"));
+        }
         // from a current projection grouped by the ledger key, else from the entries
         let (balance, evaluated_at) = self.key_balance(i, &amounts)?;
         let totals = balance.totals(&amounts)?;
         Ok(json!({"totals": totals, "entries": balance.entries,
-            "ledger_key": canonical(i.get("ledger_key").unwrap_or(&Value::Null))?,
             "evaluated_at": evaluated_at}))
     }
 

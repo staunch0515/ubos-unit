@@ -2,8 +2,13 @@
 //! FR-LEDG-033, FR-ANL-021; DSN-DVM-420, -421, -423 and the projection part of
 //! DSN-DVM-092.
 //!
-//! A projection is declared over a ledger class (`declare_projection`): the fields that
-//! group the entries and the amount fields that are summed (`ubos_ledger::projection`).
+//! A projection is declared by its ledger class (`projections` of the class declaration,
+//! STD-KIND-033, BPA 1.0-rc9): the fields that group the entries and the amount fields
+//! that are summed (`ubos_ledger::projection`). The declarations of the classes are taken
+//! over whenever the classes are loaded (`sync_class_projections`): a new projection is
+//! built on every branch, one whose class no longer declares it is dropped with its rows.
+//! `declare_projection` and `drop_projection` remain as a host extension for projections
+//! no class declares; `checkpoint_projections` is a host operation as well.
 //!
 //! - A `sync` projection is maintained as delta rows in the flush of every commit that
 //!   appends entries of its class — ordinary commits, merges, reverts, restatements and
@@ -26,8 +31,8 @@
 //! branch from its entries and replaces them in one step; `verify_projections` compares
 //! the stored rows and checkpoints with that recomputation.
 //!
-//! These are kernel host operations, not adapter operations of STD-CONF-005: BPA 1.0-rc8
-//! has no clause on projection declarations (finding P-1 of the step report).
+//! `projections`, `balance`, `rebuild_projection` and `verify_projections` are adapter
+//! operations of STD-CONF-005 since BPA 1.0-rc9 (finding P-1 of PH-2 step 3).
 
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
@@ -63,8 +68,8 @@ fn stale(details: Value) -> BpaError {
     BpaError::with_details("ANL.PROJECTION_STALE", details)
 }
 
-fn unknown(name: &str) -> BpaError {
-    BpaError::new("IAM.NOT_FOUND", format!("no projection {name}"))
+fn unknown(_name: &str) -> BpaError {
+    BpaError::new("IAM.NOT_FOUND", "unknown projection")
 }
 
 /// Where a projection stands on the branches of the VAE.
@@ -81,6 +86,8 @@ pub struct Status {
 pub struct Projections {
     set: Arc<Set>,
     status: BTreeMap<String, Status>,
+    /// The projections declared by classes (the others were declared by the host).
+    by_class: BTreeSet<String>,
 }
 
 impl Projections {
@@ -181,11 +188,137 @@ impl Engine {
                     },
                 );
             }
+            p.by_class = m["by_class"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|n| n.as_str().map(str::to_string))
+                .collect();
             p.set = Arc::new(set);
         }
         self.projections = p;
         self.install_projector();
+        self.sync_class_projections()
+    }
+
+    /// The projections the classes of a registry declare (STD-KIND-033).
+    pub(crate) fn class_projections(
+        registry: &ubos_model::Registry,
+    ) -> Result<Vec<Declaration>, BpaError> {
+        let mut out = Vec::new();
+        for c in registry.classes() {
+            for p in &c.projections {
+                out.push(Declaration::parse(p, &[], &[])?);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The projections of a registry about to be loaded do not take the name of a
+    /// projection the host declared with another content.
+    pub(crate) fn check_class_projections(
+        &self,
+        next: &ubos_model::Registry,
+    ) -> Result<(), BpaError> {
+        for d in Self::class_projections(next)? {
+            if !self.projections.by_class.contains(&d.name)
+                && self.projections.set.get(&d.name).is_some_and(|k| *k != d)
+            {
+                return Err(invalid(format!("projection {} is declared twice", d.name)));
+            }
+        }
         Ok(())
+    }
+
+    /// Take over the projections the loaded classes declare (STD-KIND-033): a projection
+    /// that is new or changed is built from the entries of every branch, so a `sync`
+    /// projection is current and an `async` one reflects the heads at its declaration; a
+    /// projection whose class no longer declares it is dropped with its rows.
+    pub(crate) fn sync_class_projections(&mut self) -> Result<(), BpaError> {
+        let desired = Self::class_projections(&self.registry)?;
+        if desired.is_empty() && self.projections.by_class.is_empty() {
+            return Ok(());
+        }
+        let mut set = (*self.projections.set).clone();
+        let mut changed = false;
+        let gone: Vec<String> = self
+            .projections
+            .by_class
+            .iter()
+            .filter(|n| !desired.iter().any(|d| d.name == **n))
+            .cloned()
+            .collect();
+        for name in gone {
+            set.remove(&name);
+            self.projections.status.remove(&name);
+            self.projections.by_class.remove(&name);
+            self.store.drop_deltas(&name)?;
+            changed = true;
+        }
+        let branches = self.store.branch_names()?;
+        let mut build = Vec::new();
+        for d in desired {
+            match set.get(&d.name) {
+                Some(known) if *known == d => {
+                    changed |= self.projections.by_class.insert(d.name.clone());
+                    continue;
+                }
+                Some(_) => {
+                    self.projections.status.remove(&d.name);
+                    self.store.drop_deltas(&d.name)?;
+                }
+                None => {}
+            }
+            set.put(d.clone());
+            self.projections.by_class.insert(d.name.clone());
+            if d.mode == Mode::Sync {
+                self.projections
+                    .status
+                    .entry(d.name.clone())
+                    .or_default()
+                    .pending = branches.iter().cloned().collect();
+            }
+            build.push(d);
+        }
+        if !changed && build.is_empty() {
+            return Ok(());
+        }
+        self.projections.set = Arc::new(set);
+        // from here on the flush maintains the rows; the existing entries follow
+        self.save_projections()?;
+        if build.is_empty() {
+            return Ok(());
+        }
+        for d in &build {
+            for b in &branches {
+                self.rebuild_branch(d, b)?;
+            }
+        }
+        self.save_projections()
+    }
+
+    /// Take over the projections of the loaded classes without building them: the store
+    /// is empty and is filled next (the import of an archive).
+    pub(crate) fn adopt_class_projections(&mut self) -> Result<(), BpaError> {
+        let mut p = Projections::default();
+        let mut set = Set::new();
+        for d in Self::class_projections(&self.registry)? {
+            p.by_class.insert(d.name.clone());
+            set.put(d);
+        }
+        p.set = Arc::new(set);
+        self.projections = p;
+        self.install_projector();
+        Ok(())
+    }
+
+    /// Record the declarations of an engine whose store was filled since they were taken
+    /// over (`adopt_class_projections`).
+    pub(crate) fn record_projections(&mut self) -> Result<(), BpaError> {
+        if self.projections.set.is_empty() {
+            return Ok(());
+        }
+        self.save_projections()
     }
 
     /// Forget the declarations (a reset store holds none).
@@ -215,7 +348,8 @@ impl Engine {
         }
         self.store.put_meta(
             META,
-            &json!({"declarations": declarations, "status": status}),
+            &json!({"declarations": declarations, "status": status,
+                "by_class": self.projections.by_class}),
         )?;
         self.install_projector();
         Ok(())
@@ -265,6 +399,13 @@ impl Engine {
         cseq: u64,
     ) -> Result<Result<Coverage, Vec<String>>, BpaError> {
         match d.mode {
+            Mode::Sync if self.store.projector().is_none() => {
+                // a store that maintains no rows: the entries answer
+                Ok(Ok(Coverage {
+                    chain: Vec::new(),
+                    cseq,
+                }))
+            }
             Mode::Sync => {
                 let chain = Repo::new(self.store.as_mut(), &self.registry).lineage(branch, cseq)?;
                 let pending: Vec<String> = match self.projections.status.get(&d.name) {
@@ -290,11 +431,12 @@ impl Engine {
                         behind.push(b.clone());
                     }
                 }
-                Ok(if behind.is_empty() {
-                    Ok(Coverage { chain, cseq: at })
-                } else {
-                    Err(behind)
-                })
+                // rows that are behind the commit the projection reflects (a branch forked
+                // past the watermark of its parent) are not read: the entries answer
+                Ok(Ok(Coverage {
+                    chain: if behind.is_empty() { chain } else { Vec::new() },
+                    cseq: at,
+                }))
             }
         }
     }
@@ -375,7 +517,7 @@ impl Engine {
         if d.mode == Mode::Async {
             st.watermarks.insert(branch.to_string(), head);
         }
-        Ok(json!({"cseq": head, "rows": rows.len()}))
+        Ok(json!({"watermark": head}))
     }
 
     /// `declare_projection {name, class, group_by?, amounts?, mode?, build?}`
@@ -404,6 +546,12 @@ impl Engine {
                 .map(str::to_string)
         })?;
         match self.projections.set.get(&d.name) {
+            Some(_) if self.projections.by_class.contains(&d.name) => {
+                return Err(invalid(format!(
+                    "projection {} is declared by its class",
+                    d.name
+                )));
+            }
             Some(known) if *known == d => return self.projections_info(&json!({"name": d.name})),
             Some(_) => {
                 return Err(invalid(format!(
@@ -446,6 +594,11 @@ impl Engine {
     /// `drop_projection {name}`: remove a projection and its rows.
     pub fn drop_projection(&mut self, i: &Value) -> Result<Value, BpaError> {
         let name = s(i, "name").unwrap_or_default();
+        if self.projections.by_class.contains(name) {
+            return Err(invalid(format!(
+                "projection {name} is declared by its class"
+            )));
+        }
         let mut set = (*self.projections.set).clone();
         if !set.remove(name) {
             return Err(unknown(name));
@@ -505,10 +658,11 @@ impl Engine {
         Ok(json!({"projections": out}))
     }
 
-    /// `rebuild_projection {name, branch?}` (DSN-DVM-423, FR-ANL-021): recompute the rows
-    /// of a projection from the ledger entries of a branch (every branch when none is
-    /// named) and replace the stored rows and checkpoints in one step. A pending branch
-    /// becomes current; an `async` projection reflects the head of the branch afterwards.
+    /// `rebuild_projection {name, branch?}` (STD-KIND-033, DSN-DVM-423, FR-ANL-021):
+    /// recompute the rows of a projection from the ledger entries of a branch (every
+    /// branch when none is named) and replace the stored rows and checkpoints in one step.
+    /// A pending branch becomes current; an `async` projection reflects the head of the
+    /// branch afterwards. The result is `{projection, branches: {branch: {watermark}}}`.
     pub fn rebuild_projection(&mut self, i: &Value) -> Result<Value, BpaError> {
         let d = self.declaration(s(i, "name").unwrap_or_default())?;
         let branches = match s(i, "branch") {
@@ -519,14 +673,12 @@ impl Engine {
             None => self.store.branch_names()?,
         };
         let mut rebuilt = Map::new();
-        let mut rows = 0u64;
         for b in branches {
             let r = self.rebuild_branch(&d, &b)?;
-            rows += r["rows"].as_u64().unwrap_or_default();
             rebuilt.insert(b, r);
         }
         self.save_projections()?;
-        Ok(json!({"projection": d.name, "rows": rows, "swapped": true, "branches": rebuilt}))
+        Ok(json!({"projection": d.name, "branches": rebuilt}))
     }
 
     /// `checkpoint_projections {name?, branch?, every?}` (DSN-DVM-420): write a
@@ -619,6 +771,11 @@ impl Engine {
             )
         } else {
             match self.coverage(&d, &branch, read.cseq)? {
+                Ok(c) if c.chain.is_empty() => (
+                    self.scanned(&d, &branch, c.cseq, asof)?,
+                    c.cseq,
+                    "projection",
+                ),
                 Ok(c) => (
                     self.summed(&d.name, &c.chain, key.as_deref(), asof)?,
                     c.cseq,
@@ -686,7 +843,11 @@ impl Engine {
         else {
             return Ok(None);
         };
-        Ok(self.coverage(&d, branch, cseq)?.ok().map(|c| (d, c.chain)))
+        Ok(self
+            .coverage(&d, branch, cseq)?
+            .ok()
+            .filter(|c| !c.chain.is_empty())
+            .map(|c| (d, c.chain)))
     }
 
     /// The balance of one ledger key of a class at the coordinates of a ledger read
@@ -795,7 +956,14 @@ impl Engine {
     /// `verify_projections {name?, branch?}` (DSN-DVM-092, FR-ANL-022): see
     /// [`verify_projections`].
     pub fn verify_projections(&mut self, i: &Value) -> Result<Value, BpaError> {
-        Ok(verify_projections(self, s(i, "name"), s(i, "branch"))?.to_json())
+        if let Some(b) = s(i, "branch") {
+            self.branch_head(b)?;
+        }
+        let report = verify_projections(self, s(i, "name"), s(i, "branch"))?.to_json();
+        Ok(
+            json!({"findings": report["findings"], "checked": report["checked"],
+            "buckets_differing": report["buckets_differing"]}),
+        )
     }
 }
 
