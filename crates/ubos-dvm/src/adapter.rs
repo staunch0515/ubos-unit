@@ -91,6 +91,9 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "close_period",
     "reopen_period",
     "restate",
+    // BPA 1.0-rc9 (PH-2 step 4b, DEC-101): pending changes of deferred commits
+    "pending_change",
+    "approve",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -358,6 +361,13 @@ impl Adapter {
             "close_period" => self.engine.close_period(i)?,
             "reopen_period" => self.engine.reopen_period(i)?,
             "restate" => self.engine.restate(i)?,
+            // STD-TXN-060 (PH-2 step 4b, DEC-101): pending changes; the last three are
+            // kernel operations (DSN-DVM-550, -552), not adapter operations of STD-CONF-005
+            "pending_change" => self.engine.pending_change(i)?,
+            "approve" => self.engine.approve(i)?,
+            "withdraw_pending_change" => self.engine.withdraw_pending_change(i)?,
+            "pending_changes" => self.engine.pending_changes(i)?,
+            "sweep_pending_changes" => self.engine.sweep_pending_changes(i)?,
             "explain_cascade" => self.engine.explain_cascade(i)?,
             "actions" => self.engine.actions(i)?,
             "authorize" => self.engine.authorize_op(i)?,
@@ -537,12 +547,24 @@ impl Adapter {
                 if let Some(n) = i.get("max_scan").and_then(Value::as_u64) {
                     self.engine.max_scan = Some(n);
                 }
+                // `txn.pending_change_expiry_days` (DSN-DVM-552, UBS-SYS-DVM-06)
+                if let Some(v) = i.get("pending_change_expiry_days").filter(|v| !v.is_null()) {
+                    let (lo, hi) = crate::pending::EXPIRY_DAYS_RANGE;
+                    let n = v
+                        .as_u64()
+                        .filter(|n| (lo..=hi).contains(n) && !v.is_boolean())
+                        .ok_or_else(|| {
+                            invalid("pending_change_expiry_days is between 1 and 365")
+                        })?;
+                    self.engine.pending_expiry_days = n;
+                }
                 let mut limits = Map::new();
                 for k in [
                     "max_body_bytes",
                     "max_derivation_inputs",
                     "max_violations",
                     "max_scan",
+                    "pending_change_expiry_days",
                 ] {
                     if let Some(v) = i.get(k).filter(|v| !v.is_null()) {
                         limits.insert(k.into(), v.clone());

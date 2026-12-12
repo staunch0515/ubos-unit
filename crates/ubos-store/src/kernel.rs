@@ -439,6 +439,29 @@ pub struct ChangeSetRow {
     pub merge_commit: Option<Hash>,
 }
 
+/// A pending-change row (`pending_change`; STD-TXN-060, DSN-DVM-550).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingChangeRow {
+    /// The pending change: the process that requested it.
+    pub pending_change_id: String,
+    /// Target branch.
+    pub target_branch: String,
+    /// State of DSN-DVM-550.
+    pub state: String,
+    /// The principal that requested the change.
+    pub initiator: String,
+    /// Expiry (an instant).
+    pub expires_at: String,
+    /// The invalidated pending change this one re-runs.
+    pub supersedes: Option<String>,
+    /// The pending change of the re-run.
+    pub superseded_by: Option<String>,
+    /// Revision after this write.
+    pub revision: u64,
+    /// Content ID of the record chunk.
+    pub record: Hash,
+}
+
 /// One input of a derivation record (`derivation_edge`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DerivationEdge {
@@ -551,6 +574,13 @@ pub trait StoreTx {
     async fn put_process(&mut self, row: &ProcessRow) -> Result<(), BpaError>;
     /// Store or update a change-set record.
     async fn put_change_set(&mut self, row: &ChangeSetRow) -> Result<(), BpaError>;
+    /// Store a pending-change row when the stored revision is `expect` (`None`: the row is
+    /// new); false, writing nothing, otherwise.
+    async fn put_pending_change(
+        &mut self,
+        row: &PendingChangeRow,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError>;
     /// Store derivation edges (idempotent).
     async fn put_derivation_edges(&mut self, rows: &[DerivationEdge]) -> Result<(), BpaError>;
     /// Store timers (idempotent by identifier).
@@ -662,6 +692,13 @@ pub trait StoreRead {
     async fn process_ids(&self) -> Result<Vec<String>, BpaError>;
     /// A change-set record.
     async fn change_set(&self, id: &str) -> Result<Option<ChangeSetRow>, BpaError>;
+    /// The record chunk of a pending change.
+    async fn pending_change(&self, id: &str) -> Result<Option<Hash>, BpaError>;
+    /// Identifiers of the pending changes matching a filter, in order of creation.
+    async fn pending_change_ids(
+        &self,
+        filter: &crate::PendingFilter,
+    ) -> Result<Vec<String>, BpaError>;
     /// The edges of a derivation record.
     async fn derivation_edges(&self, binding_id: &Hash) -> Result<Vec<DerivationEdge>, BpaError>;
     /// Released effects not yet acknowledged, in release order (`payload` bytes).

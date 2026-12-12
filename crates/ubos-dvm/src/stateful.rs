@@ -66,6 +66,12 @@ pub struct Engine {
     /// The process of the `mutate` being handled by the binding, named by its error
     /// (STD-PROTO-010, since BPA 1.0-rc5).
     pub ubtp_pid: Option<String>,
+    /// The expiry of a pending change without `expires_in`, in days
+    /// (`txn.pending_change_expiry_days`, DSN-DVM-552; STD-TXN-060).
+    pub pending_expiry_days: u64,
+    /// Whether the transitions of pending changes are released as events (FR-FLOW-045,
+    /// DSN-DVM-552).
+    pub pending_events: bool,
 }
 
 /// `(class, row name)` of the implicit rows of the field index.
@@ -111,6 +117,8 @@ impl Engine {
             projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
+            pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
+            pending_events: true,
         };
         e.reset()?;
         Ok(e)
@@ -141,6 +149,8 @@ impl Engine {
             projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
+            pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
+            pending_events: true,
         };
         e.load_genesis(classes, None)?;
         e.load_projections()?;
@@ -286,6 +296,8 @@ impl Engine {
             projections: Default::default(),
             ubtp_sessions: BTreeMap::new(),
             ubtp_pid: None,
+            pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
+            pending_events: true,
         };
         if e.store.branch("main")?.is_none() {
             Repo::new(e.store.as_mut(), &e.registry).init()?;

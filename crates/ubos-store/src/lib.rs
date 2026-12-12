@@ -76,6 +76,44 @@ pub struct EntryRow {
     pub entry: Value,
 }
 
+/// A filter over pending changes (`pending_change_ids`): every member given must hold.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PendingFilter {
+    /// The stored state (`pending`, `applying`, `applied`, `rejected`, `expired`,
+    /// `invalidated`, `withdrawn`).
+    pub state: Option<String>,
+    /// The target branch.
+    pub branch: Option<String>,
+    /// The principal that requested the change.
+    pub initiator: Option<String>,
+    /// Expiring at this instant or before.
+    pub due: Option<String>,
+    /// At most this many identifiers.
+    pub limit: Option<usize>,
+}
+
+impl PendingFilter {
+    /// Whether a stored record matches.
+    pub fn matches(&self, rec: &Value) -> bool {
+        let text = |k: &str| rec.get(k).and_then(Value::as_str);
+        self.state
+            .as_deref()
+            .is_none_or(|s| text("state") == Some(s))
+            && self
+                .branch
+                .as_deref()
+                .is_none_or(|b| text("target_branch") == Some(b))
+            && self
+                .initiator
+                .as_deref()
+                .is_none_or(|p| text("initiator") == Some(p))
+            && self
+                .due
+                .as_deref()
+                .is_none_or(|d| text("expires_at").is_some_and(|e| e <= d))
+    }
+}
+
 /// Everything a flush writes in one storage transaction.
 #[derive(Debug, Clone, Default)]
 pub struct Flush {
@@ -423,6 +461,66 @@ pub trait Store {
     /// A derivation record with its inputs (`{record, inputs}`), written by a flush.
     fn derivation_rec(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
         self.meta(&format!("derivation:{id}"))
+    }
+
+    // ---- pending changes (STD-TXN-060, DSN-DVM-550…552; PH-2 step 4b, DEC-101). The
+    // defaults keep them under settings keys; the PostgreSQL adapter keeps the index
+    // columns in `pending_change` and the record as a chunk. ----
+
+    /// A pending-change record with its `revision`.
+    fn pending_change_rec(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
+        self.meta(&format!("pending:{id}"))
+    }
+    /// Store a pending-change record when the stored revision is `expect` (`None`: the
+    /// record is new); the record carries its new `revision`. Returns false, storing
+    /// nothing, when another writer came first: every transition of a pending change is
+    /// such a compare-and-set, so two nodes never both apply or end one (DSN-DVM-551).
+    fn put_pending_change_rec(
+        &mut self,
+        id: &str,
+        rec: &Value,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        let key = format!("pending:{id}");
+        let stored = self
+            .meta(&key)?
+            .map(|r| r["revision"].as_u64().unwrap_or(0));
+        if stored != expect {
+            return Ok(false);
+        }
+        if stored.is_none() {
+            let mut ids: Vec<Value> = self
+                .meta("pendings")?
+                .and_then(|v| v.as_array().cloned())
+                .unwrap_or_default();
+            ids.push(Value::String(id.to_string()));
+            self.put_meta("pendings", &Value::Array(ids))?;
+        }
+        self.put_meta(&key, rec)?;
+        Ok(true)
+    }
+    /// Identifiers of the pending changes that match a filter, in order of creation.
+    fn pending_change_ids(&mut self, filter: &PendingFilter) -> Result<Vec<String>, BpaError> {
+        let ids: Vec<String> = self
+            .meta("pendings")?
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect();
+        let mut out = Vec::new();
+        for id in ids {
+            let Some(rec) = self.meta(&format!("pending:{id}"))? else {
+                continue;
+            };
+            if filter.matches(&rec) {
+                out.push(id);
+                if filter.limit.is_some_and(|n| out.len() >= n) {
+                    break;
+                }
+            }
+        }
+        Ok(out)
     }
     /// A record stored as a chunk under its content ID (journals, metering and
     /// verification records; DSN-DVM-630).
@@ -1557,6 +1655,20 @@ impl Store for Group {
     }
     fn change_set_rec(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
         self.inner.change_set_rec(id)
+    }
+    fn pending_change_rec(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
+        self.inner.pending_change_rec(id)
+    }
+    fn put_pending_change_rec(
+        &mut self,
+        id: &str,
+        rec: &Value,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        self.inner.put_pending_change_rec(id, rec, expect)
+    }
+    fn pending_change_ids(&mut self, filter: &PendingFilter) -> Result<Vec<String>, BpaError> {
+        self.inner.pending_change_ids(filter)
     }
     fn put_change_set_rec(&mut self, id: &str, rec: &Value) -> Result<(), BpaError> {
         self.inner.put_change_set_rec(id, rec)

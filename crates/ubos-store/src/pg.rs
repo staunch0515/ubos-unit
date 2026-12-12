@@ -8,8 +8,8 @@
 use crate::kernel::{
     Allocated, BranchMetaRow, BranchRow, ChangeSetRow, ChunkRow, CommitRow, CounterRow,
     DerivationEdge, EntryFilter, EntryMeta, FieldRow, Hash, HeadRow, IdempotencyRow, IndexRow,
-    LedgerRow, NodeRow, OPEN, ObjectFacts, OutboxRow, Placement, ProcessRow, Scope,
-    SequenceRequest, StoreRead, StoreTx, TagRow, TemporalRow, TimerRow, VersionRow, hash_of,
+    LedgerRow, NodeRow, OPEN, ObjectFacts, OutboxRow, PendingChangeRow, Placement, ProcessRow,
+    Scope, SequenceRequest, StoreRead, StoreTx, TagRow, TemporalRow, TimerRow, VersionRow, hash_of,
     hash_text, kind_code, kind_name,
 };
 use crate::physical::{BlobStore, Chunks, LocalBlobs, Physical};
@@ -30,7 +30,8 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, object_version, \
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
-    blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint";
+    blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
+    pending_change";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -1028,6 +1029,38 @@ impl StoreRead for PgBackend {
             .await?;
         rows.iter().map(|r| r.try_get(0).map_err(db)).collect()
     }
+    async fn pending_change(&self, id: &str) -> Result<Option<Hash>, BpaError> {
+        let r = self
+            .opt(
+                sqlx::query("SELECT record FROM pending_change WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND pending_change_id = $3::uuid")
+                    .bind(&self.scope.tenant)
+                    .bind(&self.scope.vae)
+                    .bind(id),
+            )
+            .await?;
+        r.map(|r| hash_col(r.try_get(0).map_err(db)?)).transpose()
+    }
+    async fn pending_change_ids(
+        &self,
+        filter: &crate::PendingFilter,
+    ) -> Result<Vec<String>, BpaError> {
+        let rows = self
+            .rows(
+                sqlx::query("SELECT pending_change_id::text FROM pending_change WHERE tenant_id = $1::uuid AND vae_id = $2::uuid \
+                     AND ($3::text IS NULL OR state = $3) AND ($4::text IS NULL OR target_branch = $4) \
+                     AND ($5::text IS NULL OR initiator = $5) AND ($6::text IS NULL OR expires_at <= $6::timestamptz) \
+                     ORDER BY seq LIMIT $7")
+                    .bind(&self.scope.tenant)
+                    .bind(&self.scope.vae)
+                    .bind(filter.state.as_deref())
+                    .bind(filter.branch.as_deref())
+                    .bind(filter.initiator.as_deref())
+                    .bind(filter.due.as_deref())
+                    .bind(filter.limit.map(|n| n as i64)),
+            )
+            .await?;
+        rows.iter().map(|r| r.try_get(0).map_err(db)).collect()
+    }
     async fn change_set(&self, id: &str) -> Result<Option<ChangeSetRow>, BpaError> {
         let r = self
             .opt(
@@ -1905,6 +1938,41 @@ impl StoreTx for PgTx {
             .await
             .map_err(db)?;
         Ok(())
+    }
+    async fn put_pending_change(
+        &mut self,
+        row: &PendingChangeRow,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        let q = match expect {
+            None => sqlx::query("INSERT INTO pending_change (tenant_id, vae_id, pending_change_id, target_branch, state, initiator, expires_at, supersedes, superseded_by, revision, record) \
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::timestamptz, $8::uuid, $9::uuid, $10, $11) \
+                 ON CONFLICT (tenant_id, vae_id, pending_change_id) DO NOTHING")
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(&row.pending_change_id)
+                .bind(&row.target_branch)
+                .bind(&row.state)
+                .bind(&row.initiator)
+                .bind(&row.expires_at)
+                .bind(row.supersedes.as_deref())
+                .bind(row.superseded_by.as_deref())
+                .bind(row.revision as i64)
+                .bind(row.record.to_vec()),
+            Some(n) => sqlx::query("UPDATE pending_change SET state = $4, expires_at = $5::timestamptz, superseded_by = $6::uuid, revision = $7, record = $8 \
+                 WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND pending_change_id = $3::uuid AND revision = $9")
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(&row.pending_change_id)
+                .bind(&row.state)
+                .bind(&row.expires_at)
+                .bind(row.superseded_by.as_deref())
+                .bind(row.revision as i64)
+                .bind(row.record.to_vec())
+                .bind(n as i64),
+        };
+        let r = q.execute(&mut *self.tx).await.map_err(db)?;
+        Ok(r.rows_affected() == 1)
     }
     async fn put_derivation_edges(&mut self, rows: &[DerivationEdge]) -> Result<(), BpaError> {
         if rows.is_empty() {
@@ -3754,6 +3822,52 @@ impl Store for PgStore {
             tx.put_change_set(&row).await?;
             tx.commit().await
         })
+    }
+    fn pending_change_rec(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
+        let Some(rid) = self.rt.block_on(self.backend.pending_change(id))? else {
+            return Ok(None);
+        };
+        let Some(row) = self.rt.block_on(self.backend.chunk(&rid))? else {
+            return Err(BpaError::new(
+                "NOD.STORAGE_UNAVAILABLE",
+                "the record of a pending change is missing",
+            ));
+        };
+        json(&self.chunks.read(&row)?).map(Some)
+    }
+    fn put_pending_change_rec(
+        &mut self,
+        id: &str,
+        rec: &Value,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_string);
+        let chunk = self.chunks.prepare(canonical(rec)?.as_bytes())?;
+        let row = PendingChangeRow {
+            pending_change_id: id.to_string(),
+            target_branch: text("target_branch").unwrap_or_default(),
+            state: text("state").unwrap_or_default(),
+            initiator: text("initiator").unwrap_or_default(),
+            expires_at: text("expires_at").unwrap_or_default(),
+            supersedes: text("supersedes"),
+            superseded_by: text("superseded_by"),
+            revision: rec["revision"].as_u64().unwrap_or_default(),
+            record: chunk.content_id,
+        };
+        let backend = self.backend.clone();
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            tx.put_chunks(&[chunk]).await?;
+            let stored = tx.put_pending_change(&row, expect).await?;
+            tx.commit().await?;
+            Ok(stored)
+        })
+    }
+    fn pending_change_ids(
+        &mut self,
+        filter: &crate::PendingFilter,
+    ) -> Result<Vec<String>, BpaError> {
+        self.rt.block_on(self.backend.pending_change_ids(filter))
     }
     fn record(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
         let rid = hash_of(id)?;

@@ -340,6 +340,8 @@ impl Engine {
     /// Emit the `BecameEffective` events whose segment start the clock has reached and
     /// whose segment still starts there with the same version (STD-TIME-050).
     pub fn tick(&mut self) -> Result<(), BpaError> {
+        // DSN-DVM-552: the sweep of the pending changes whose expiry passed
+        self.sweep_pending_changes(&json!({}))?;
         let timers = self.store.timers()?;
         if timers.is_empty() {
             return Ok(());

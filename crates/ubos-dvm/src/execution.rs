@@ -82,6 +82,10 @@ pub struct EngineHost<'a> {
     /// process, resolved when an expression first names one (DSN-DVM-410, -447): the
     /// key is `(pinned commit, asof)`.
     reference: Option<((String, String), std::rc::Rc<crate::money::Snapshot>)>,
+    /// The `require` outcomes of the decisions of this attempt as `(object, port,
+    /// decision result)`, collected instead of stopping the call when the request defers
+    /// (STD-TXN-060, DSN-DVM-550); `None` when it does not.
+    pub(crate) deferring: Option<Vec<crate::pending::Required>>,
 }
 
 impl<'a> EngineHost<'a> {
@@ -96,6 +100,7 @@ impl<'a> EngineHost<'a> {
             policies: None,
             decisions: BTreeMap::new(),
             reference: None,
+            deferring: None,
         }
     }
 
@@ -1557,9 +1562,12 @@ impl<'a> EngineHost<'a> {
             })?;
             match s(&r, "outcome") {
                 Some("deny") => return Err(BpaError::with_details("RULE.DECISION_DENIED", r)),
-                Some("require") => {
-                    return Err(BpaError::with_details("RULE.DECISION_REQUIRES", r));
-                }
+                Some("require") => match self.deferring.as_mut() {
+                    // STD-TXN-060: with `defer` the port runs and its changes are stored
+                    // as a pending change instead of being committed
+                    Some(d) => d.push((oid.clone(), port.clone(), r)),
+                    None => return Err(BpaError::with_details("RULE.DECISION_REQUIRES", r)),
+                },
                 _ => {}
             }
         }
@@ -1919,6 +1927,12 @@ impl Engine {
         {
             return Ok(result);
         }
+        // a repeated request that was deferred answers with its pending change
+        if let Some((scope, key, hash)) = &idem
+            && let Some(result) = self.pending_replay(scope, key, hash)?
+        {
+            return Ok(result);
+        }
         let seed0 = match (
             &self.services,
             i.get("entropy_seed").filter(|v| !v.is_null()),
@@ -1948,6 +1962,15 @@ impl Engine {
             .and_then(Value::as_u64)
             .unwrap_or(MAX_ATTEMPTS);
         let mut attempt = 0u64;
+        // STD-TXN-060: a request that defers stores a pending change when a decision
+        // requires steps; a replay re-runs the port the same way and commits nothing
+        let defer = i.get("defer").is_some_and(crate::pending::truthy);
+        if !defer && i.get("rerun_of").is_some_and(|v| !v.is_null()) {
+            return Err(BpaError::new(
+                "MODEL.CONSTRAINT_VIOLATED",
+                "a re-run of a pending change defers",
+            ));
+        }
         // the process state machine of DSN-DVM-501 (UBS-SYS-DVM-05 §1)
         let mut machine = crate::process::Machine::new();
         let invariant = |e: String| BpaError::new("LOGIC.NOT_AVAILABLE", e);
@@ -1985,12 +2008,36 @@ impl Engine {
                 &p.p["trigger"],
             )?;
             let mut retryable = false;
+            // STD-TXN-060: the pending change this attempt stored instead of committing
+            let mut pending = None;
             let r = (|| -> Result<(Value, Option<u64>), BpaError> {
                 let mut host = EngineHost::new(self);
+                host.deferring = defer.then(Vec::new);
                 let (result, rt) = start(&mut core, &mut host, i)?;
                 let flow = std::mem::take(&mut host.flow);
+                let required = host.deferring.take().unwrap_or_default();
                 retryable = rt;
                 if replay.is_some() {
+                    return Ok((result, None));
+                }
+                if !required.is_empty() {
+                    // staged → deferred (DSN-DVM-501): nothing is committed to the target
+                    let rec = self.pending_record(
+                        &core,
+                        i,
+                        &p,
+                        &required,
+                        &flow,
+                        idem.as_ref(),
+                        &result,
+                    )?;
+                    machine
+                        .fire(crate::process::Event::CommitStaged)
+                        .map_err(invariant)?;
+                    machine
+                        .fire(crate::process::Event::Requires)
+                        .map_err(invariant)?;
+                    pending = Some(self.store_pending(rec)?);
                     return Ok((result, None));
                 }
                 if let Some(changes) = interfere.get(&attempt) {
@@ -2074,7 +2121,22 @@ impl Engine {
                         let j = self.journal_full(&p.id)?;
                         return Engine::compare_replay(&core, &result, &j);
                     }
-                    return self.finish(&core, i, &p, Some(result), cseq, "ok", attempt, &machine);
+                    let held = pending.is_some();
+                    let mut out = self.finish(
+                        &core,
+                        i,
+                        &p,
+                        Some(result),
+                        cseq,
+                        "ok",
+                        attempt,
+                        &machine,
+                        held,
+                    )?;
+                    if let Some(view) = pending {
+                        out["pending"] = view;
+                    }
+                    return Ok(out);
                 }
                 Err(e) => {
                     if replay.is_some() {
@@ -2103,14 +2165,15 @@ impl Engine {
                         "LOGIC.CANCELLED" => "cancelled",
                         _ => "error",
                     };
-                    self.finish(&core, i, &p, None, None, outcome, attempt, &machine)?;
+                    self.finish(&core, i, &p, None, None, outcome, attempt, &machine, false)?;
                     return Err(e);
                 }
             }
         }
     }
 
-    /// Record the process, its effects, the metering record and the journal.
+    /// Record the process, its effects, the metering record and the journal. With `held`
+    /// the process was deferred: its effects are not released.
     #[allow(clippy::too_many_arguments)]
     fn finish(
         &mut self,
@@ -2122,6 +2185,7 @@ impl Engine {
         outcome: &str,
         attempt: u64,
         machine: &crate::process::Machine,
+        held: bool,
     ) -> Result<Value, BpaError> {
         let pid = p.id.clone();
         if outcome == "ok" {
@@ -2134,7 +2198,9 @@ impl Engine {
                     p: pc,
                 };
                 record(self.store.as_mut(), &pr, "committed", None, 0)?;
-                if !core.effects.is_empty() {
+                // the effects of a deferred process are held by its pending change and
+                // released by the commit that applies it (DSN-DVM-551)
+                if !core.effects.is_empty() && !held {
                     let head = {
                         let mut repo = Repo::new(self.store.as_mut(), &self.registry);
                         let h = repo.head(&core.branch)?;
