@@ -482,13 +482,28 @@ impl Engine {
             }
             let pid = self.next_pid();
             extra.insert("process_id".into(), json!(pid));
+            // STD-TXN-060 (PH-2 step 4b): a `require` decision stores the changes of the
+            // process as a pending change; the response names it with its steps
             let mut i = json!({"branch": branch, "target": target, "port": name,
                 "params": p.get("params").cloned().filter(|v| !v.is_null()).unwrap_or_else(|| json!({})),
-                "process": session.process(extra), "ctx": session.ctx()});
+                "process": session.process(extra), "ctx": session.ctx(), "defer": true});
             if let Some(g) = &session.grants {
                 i["grants"] = json!(g);
             }
             match self.execute(&i) {
+                Ok(r) if r.get("pending").is_some_and(|p| !p.is_null()) => {
+                    let pc = &r["pending"];
+                    let mut steps: Vec<Value> = Vec::new();
+                    for req in pc["requirements"].as_array().into_iter().flatten() {
+                        if !steps.contains(&req["step"]) {
+                            steps.push(req["step"].clone());
+                        }
+                    }
+                    json!({"process_id": pid, "pending": {"pending_change_id": pc["pending_change_id"],
+                            "steps": steps, "state": pc["state"], "preview": pc["preview"],
+                            "expires_at": pc["expires_at"]},
+                        "commits": [], "versions": {}, "warnings": [], "result": null})
+                }
                 Ok(r) => {
                     let (mut commits, mut versions) = (Vec::new(), Map::new());
                     if let Some(cseq) = r.get("cseq").and_then(Value::as_u64).filter(|c| *c > 0) {

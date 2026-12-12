@@ -379,6 +379,11 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
                 input["claimed_release"].as_bool().unwrap_or(true),
                 input["auto_tick"].as_bool().unwrap_or(false),
             );
+            // `txn.pending_change_expiry_days` (DSN-DVM-552)
+            if let Some(days) = input["pending_change_expiry_days"].as_u64() {
+                let (lo, hi) = ubos_dvm::pending::EXPIRY_DAYS_RANGE;
+                vae.engine_mut().pending_expiry_days = days.clamp(lo, hi);
+            }
             // the platform classes of step 15b (DEC-076)
             let platform = crate::platform::ensure(vae).err().map(|e| e.to_string());
             Ok(json!({"ok": true, "platform_error": platform}))
@@ -506,6 +511,8 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
         }
         // the ledger host operations of the REST route group (PH-2 step 3f, DEC-098)
         "host.ledger" => crate::ledger::call(vae, input),
+        // the pending changes of deferred commits (PH-2 step 4b, DEC-101)
+        "host.pending" => crate::pending::call(vae, input),
         "host.listeners" => crate::platform::listeners(
             vae,
             input["branch"].as_str().unwrap_or("main"),
@@ -1248,6 +1255,10 @@ impl Server {
                 "/api/v1/ledger/{vae}/{*rest}",
                 axum::routing::any(ledger_api),
             )
+            .route(
+                "/api/v1/pending/{vae}/{*rest}",
+                axum::routing::any(pending_api),
+            )
             .route("/api/v1/admin/{*rest}", axum::routing::any(admin_api))
             .layer(DefaultBodyLimit::max(MAX_FRAME))
             .layer(axum::middleware::from_fn_with_state(self.clone(), cors))
@@ -1315,7 +1326,8 @@ impl Server {
         )?;
         h.call_blocking(
             "host.mode",
-            json!({"claimed_release": true, "auto_tick": held.is_some()}),
+            json!({"claimed_release": true, "auto_tick": held.is_some(),
+                "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")}),
         )?;
         self.leaders.lock().expect("leaders").insert(
             key.clone(),
@@ -1988,7 +2000,8 @@ impl Server {
             let _ = h
                 .call(
                     "host.mode",
-                    json!({"claimed_release": true, "auto_tick": held}),
+                    json!({"claimed_release": true, "auto_tick": held,
+                        "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")}),
                 )
                 .await;
         }
@@ -2876,6 +2889,10 @@ fn facade_response(frames: Vec<Value>) -> Response {
         )
             .into_response();
     }
+    // a `require` decision stored a pending change: accepted, not yet applied (IF-NOD-011)
+    if f["body"].get("pending").is_some_and(|p| !p.is_null()) {
+        return (StatusCode::ACCEPTED, Json(f["body"].clone())).into_response();
+    }
     Json(f["body"].clone()).into_response()
 }
 
@@ -3151,6 +3168,125 @@ async fn ledger_api(
     };
     match s
         .ledger_request(&headers, &peer.ip().to_string(), &vae, route, input)
+        .await
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => problem_response(&e),
+    }
+}
+
+// ---- routes of pending changes (PH-2 step 4b, DEC-101) ----
+
+impl Server {
+    /// One request of the route group of pending changes through the request pipeline
+    /// (DSN-NOD-006), like a request of the ledger route group: the caller's session, the
+    /// re-validation of its credential and its scopes, the request limit, the read-only
+    /// mode, the operation on the VAE's actor as the session's principal, the spans of the
+    /// request and, after a decision, the release of the effects of the applying commit.
+    async fn pending_request(
+        self: &Shared,
+        headers: &HeaderMap,
+        source: &str,
+        vae: &str,
+        action: crate::pending::Action,
+        input: Value,
+    ) -> Result<Value, BpaError> {
+        let key = facade_session(self, headers, vae, source).await?;
+        let (handle, who, principal) = {
+            let sessions = self.sessions.lock().expect("sessions");
+            let e = sessions
+                .get(&key)
+                .filter(|e| e.vae.rsplit('/').next() == Some(vae))
+                .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown session"))?;
+            (
+                e.handle.clone(),
+                e.who.clone().unwrap_or_else(|| json!({})),
+                e.auth
+                    .as_ref()
+                    .map(|a| a.principal.clone())
+                    .unwrap_or_else(|| key.clone()),
+            )
+        };
+        let mutating = action.mutates();
+        let type_ = if mutating { "mutate" } else { "query" };
+        if let Err(e) = self.recheck(&key, type_).await {
+            if e.details.as_ref().and_then(|d| d["reason"].as_str()) != Some("scope_read_only") {
+                self.close_session(&key);
+            }
+            return Err(e);
+        }
+        if !self.allow(&principal) {
+            return Err(BpaError::with_details(
+                "LOGIC.LIMIT_EXCEEDED",
+                json!({"reason": "rate_limited", "requests_per_second": self.config().int("limits.requests_per_second")}),
+            ));
+        }
+        let read_only = self.modes.lock().expect("modes").read_only.clone();
+        if mutating && let Some(reason) = read_only {
+            return Err(BpaError::with_details(
+                "NOD.STORAGE_UNAVAILABLE",
+                json!({"reason": "read_only", "detail": reason,
+                    "message": "the node is read-only: the database does not accept writes; reads work"}),
+            ));
+        }
+        let request = json!({"action": action.name(), "input": input, "who": who});
+        let incoming = header(headers, "traceparent")
+            .as_deref()
+            .and_then(crate::telemetry::Context::parse);
+        let edge = self.tracer.child(incoming.as_ref());
+        let dvm = self.tracer.child(Some(&edge));
+        let t0 = crate::telemetry::now_ns();
+        let (out, phases) = handle.call_traced("host.pending", request).await;
+        let t1 = crate::telemetry::now_ns();
+        let frame = match &out {
+            Ok(_) => json!({"type": "result", "body": {}}),
+            Err(e) => json!({"type": "error", "body": {"code": e.code}}),
+        };
+        self.trace_request(
+            &key,
+            &format!("pending.{}", action.name()),
+            Some(vae),
+            incoming.as_ref(),
+            &edge,
+            &dvm,
+            (t0, t1),
+            &phases,
+            &[frame],
+            action.name(),
+        );
+        // a read can expire or invalidate a pending change, a decision can apply it: the
+        // events and the effects of the applying commit are released either way
+        if out.is_ok() {
+            self.release_now.notify_one();
+            let me = self.clone();
+            tokio::spawn(async move { me.fan_out(Some(&key)).await });
+        }
+        out
+    }
+}
+
+/// The route group of pending changes under `/api/v1/pending/{vae}` (JSON in, JSON out;
+/// RFC 9457 problems): reading, approving, rejecting and withdrawing the pending changes
+/// of deferred commits. The routes and their authorization are documented in
+/// [`crate::pending`].
+async fn pending_api(
+    State(s): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    headers: HeaderMap,
+    Path((vae, rest)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    body: Bytes,
+) -> Response {
+    let Some((action, id)) = crate::pending::find(method.as_str(), &rest) else {
+        return problem_response(&BpaError::new("IAM.NOT_FOUND", "unknown route"));
+    };
+    let input = match crate::pending::input_of(action, id.as_deref(), &q, &body) {
+        Ok(i) => i,
+        Err(e) => return problem_response(&e),
+    };
+    match s
+        .pending_request(&headers, &peer.ip().to_string(), &vae, action, input)
         .await
     {
         Ok(v) => Json(v).into_response(),

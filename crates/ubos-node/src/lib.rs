@@ -28,6 +28,7 @@ pub mod identity;
 pub mod keys;
 pub mod leases;
 pub mod ledger;
+pub mod pending;
 pub mod platform;
 pub mod schedule;
 pub mod server;

@@ -474,6 +474,35 @@ impl Vae {
         self.call("reopen_period", &Self::with_ctx(ctx, input))
     }
 
+    /// `pending_change`: a pending change of a deferred commit as it is now — expired
+    /// when its expiry passed, invalidated when its bases moved (STD-TXN-060; IF-DVM-028).
+    pub fn pending_change(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("pending_change", &input)
+    }
+
+    /// `pending_changes`: the pending changes of a state, a branch or a requester, in
+    /// order of creation (DSN-DVM-550).
+    pub fn pending_changes(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("pending_changes", &input)
+    }
+
+    /// `approve`: record the approval or the rejection of `approver` on a pending change;
+    /// the approval that completes its requirements applies the change in a new process,
+    /// after re-validation at the head of the branch (STD-TXN-060; DSN-DVM-551).
+    pub fn approve(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("approve", &input)
+    }
+
+    /// `withdraw_pending_change`: the requester takes a pending change back
+    /// (UBS-SYS-DVM-05 §2).
+    pub fn withdraw_pending_change(
+        &mut self,
+        ctx: &Context,
+        input: Value,
+    ) -> Result<Value, BpaError> {
+        self.call("withdraw_pending_change", &Self::with_ctx(ctx, input))
+    }
+
     /// `declare_projection`: declare a balance projection of a ledger class — its group-by
     /// fields, its summed amounts and its mode (FR-LEDG-031; DSN-DVM-420; PH-2 step 3e).
     pub fn declare_projection(&mut self, input: Value) -> Result<Value, BpaError> {

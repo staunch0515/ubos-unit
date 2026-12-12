@@ -375,6 +375,47 @@ impl Engine {
         format!("P{}D", self.pending_expiry_days)
     }
 
+    /// Validate the changes of a deferred process as its commit would validate them now,
+    /// without committing (STD-LGS-030): a change that cannot be committed at the request
+    /// is not stored for approval.
+    pub(crate) fn validate_deferred(
+        &mut self,
+        core: &Core,
+        i: &Value,
+        p: &Process,
+        flow: &ubos_flow::Flow,
+    ) -> Result<(), BpaError> {
+        let mut pc = p.p.clone();
+        pc["serializable"] = i.get("serializable").cloned().unwrap_or(json!(false));
+        pc["reads"] = json!(core.reads);
+        pc["effects"] = json!(core.effects);
+        let pr = Process {
+            id: p.id.clone(),
+            explicit: p.explicit,
+            p: pc,
+        };
+        let meta = self.branch_meta(&core.branch)?;
+        let input = json!({"branch": core.branch, "changes": core.uow, "process": pr.p});
+        let refs = self.refs_indexed(&core.branch)?;
+        commit_on(
+            self.store.as_mut(),
+            &self.registry,
+            &self.now,
+            &input,
+            &pr,
+            false,
+            &meta,
+            self.max_inputs,
+            None,
+            true,
+            self.max_violations,
+            &mut self.rules,
+            Some(flow),
+            refs,
+        )
+        .map(|_| ())
+    }
+
     /// The record of the pending change a deferred process stores: its changes with their
     /// bases, the preview, the requirements of its decisions, the expiry and, for a
     /// re-run, the link to the invalidated pending change (checked here, written by

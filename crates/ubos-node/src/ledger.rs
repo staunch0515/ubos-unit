@@ -109,7 +109,7 @@ pub const ROUTES: &[Route] = &[
 ];
 
 /// The members of the execution context, which never come from a request (STD-CTX-002).
-const CONTEXT_MEMBERS: &[&str] = &[
+pub(crate) const CONTEXT_MEMBERS: &[&str] = &[
     "principal",
     "principal_kind",
     "role",
@@ -219,7 +219,7 @@ fn truthy(v: &Value) -> bool {
 // ---- the actor's side ----
 
 /// What a request is authorized on.
-enum Resource {
+pub(crate) enum Resource {
     Branch,
     Class(String),
     Object(String),
@@ -240,16 +240,16 @@ thread_local! {
 
 /// The caller of a request: the session's principal with its kind, role, authentication
 /// level and permissions; the engine's default principal when the session names none.
-struct Caller {
-    principal: String,
-    kind: String,
-    role: Option<String>,
-    auth_level: Option<String>,
-    grants: Option<Vec<String>>,
+pub(crate) struct Caller {
+    pub(crate) principal: String,
+    pub(crate) kind: String,
+    pub(crate) role: Option<String>,
+    pub(crate) auth_level: Option<String>,
+    pub(crate) grants: Option<Vec<String>>,
 }
 
 impl Caller {
-    fn of(vae: &mut Vae, who: &Value) -> Caller {
+    pub(crate) fn of(vae: &mut Vae, who: &Value) -> Caller {
         Caller {
             principal: s(who, "principal")
                 .map(str::to_string)
@@ -267,7 +267,7 @@ impl Caller {
     }
 
     /// The principal on a host input, as the UBTP binding names it (DSN-DVM-804, -807).
-    fn onto(&self, input: &mut Value) {
+    pub(crate) fn onto(&self, input: &mut Value) {
         input["principal"] = json!(self.principal);
         input["principal_kind"] = json!(self.kind);
         if let Some(r) = &self.role {
@@ -308,7 +308,7 @@ impl Caller {
     /// Authorize one action on a resource of a branch: the credential's permissions, then
     /// the policy set of the branch (`IAM.NOT_FOUND` when the caller may not read the
     /// resource, `IAM.DENIED` otherwise; DSN-DVM-804).
-    fn permit(
+    pub(crate) fn permit(
         &self,
         vae: &mut Vae,
         branch: &str,

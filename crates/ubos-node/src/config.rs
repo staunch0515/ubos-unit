@@ -165,6 +165,13 @@ pub const SCHEMA: &[Key] = &[
         "requests per principal per second (0: no limit)",
     ),
     key(
+        "txn.pending_change_expiry_days",
+        Kind::Int(1, 365),
+        Some("30"),
+        true,
+        "the expiry of a pending change whose requirements name none, in days (DSN-DVM-552)",
+    ),
+    key(
         "limits.burst",
         Kind::Int(1, 100_000),
         Some("20"),

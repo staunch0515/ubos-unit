@@ -2021,7 +2021,33 @@ impl Engine {
                     return Ok((result, None));
                 }
                 if !required.is_empty() {
-                    // staged → deferred (DSN-DVM-501): nothing is committed to the target
+                    // staged → deferred (DSN-DVM-501): nothing is committed to the target.
+                    // The changes are validated as the commit would validate them now, so
+                    // that what is stored for approval is a change that could be applied
+                    machine
+                        .fire(crate::process::Event::CommitStaged)
+                        .map_err(invariant)?;
+                    let validated = self.validate_deferred(&core, i, &p, &flow);
+                    {
+                        use crate::process::Event;
+                        let events: Vec<Event> = match &validated {
+                            Ok(()) => Vec::new(),
+                            Err(e) if RETRY_CODES.contains(&e.code) => vec![
+                                Event::Enqueued,
+                                Event::Conflict {
+                                    retry: retryable && attempt < max_attempts,
+                                },
+                            ],
+                            Err(e) if e.code.starts_with("NOD.") => {
+                                vec![Event::Enqueued, Event::StorageFailure]
+                            }
+                            Err(_) => vec![Event::ValidationFailed],
+                        };
+                        for ev in events {
+                            machine.fire(ev).map_err(invariant)?;
+                        }
+                    }
+                    validated?;
                     let rec = self.pending_record(
                         &core,
                         i,
@@ -2031,13 +2057,11 @@ impl Engine {
                         idem.as_ref(),
                         &result,
                     )?;
-                    machine
-                        .fire(crate::process::Event::CommitStaged)
-                        .map_err(invariant)?;
+                    let view = self.store_pending(rec)?;
                     machine
                         .fire(crate::process::Event::Requires)
                         .map_err(invariant)?;
-                    pending = Some(self.store_pending(rec)?);
+                    pending = Some(view);
                     return Ok((result, None));
                 }
                 if let Some(changes) = interfere.get(&attempt) {
