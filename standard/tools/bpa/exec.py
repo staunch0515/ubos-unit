@@ -203,6 +203,7 @@ class Run:
         ev = expr.Evaluator(env, ctx=self.ctx_value(), max_units=self.limits['units'] - self.units,
                             this=expr.from_json(this_t, f.this) if this_t and f.this is not None else None,
                             params=f.params, typed_ref=self.typed_ref)
+        ev.refdata = self.s.reference_data(self.state(), self.context['asof'])   # STD-EXPR-005 (1.0-rc9)
         ev.vars = dict(scope)
         try:
             v = ev.ev(ast)

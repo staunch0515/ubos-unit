@@ -23,6 +23,13 @@ PERMISSIONS = {'create_branch': 'branch.create', 'merge': 'branch.merge', 'rever
 CHANGE_SET_PERMISSIONS = {'approve': 'changeset.approve', 'reject': 'changeset.approve', 'merge': 'branch.merge'}
 # STD-PROTO-015 (1.0-rc4): the introspection requests of `query`
 INTROSPECTION = ('class', 'dispatch', 'commit_info', 'merge_preview', 'ledger', 'process', 'replay')
+# STD-PROTO-014, -015 (1.0-rc9, DEC-101, finding R-1): the ledger operations as request kinds
+LEDGER_MUTATIONS = ('close_period', 'reopen_period', 'match', 'unmatch', 'restate', 'ingest', 'rebuild_projection')
+LEDGER_PERMISSIONS = {'close_period': 'period.close', 'reopen_period': 'period.close', 'match': 'ledger.match',
+                      'unmatch': 'ledger.match', 'restate': 'restate', 'ingest': 'ledger.ingest',
+                      'rebuild_projection': 'projection.rebuild'}
+LEDGER_QUERIES = ('fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals', 'ledger_hierarchy',
+                  'ledger_rollup', 'balance', 'projections')
 
 
 def _err(code, detail=None):
@@ -205,9 +212,11 @@ class Ubtp:
 
     def _mutate(self, s, b):
         branch = b.get('branch', 'main')
-        kinds = [k for k in ('port', 'commit') + VERSIONING if k in b]
-        if any(k in b for k in VERSIONING):
+        kinds = [k for k in ('port', 'commit') + VERSIONING + LEDGER_MUTATIONS if k in b]
+        if any(k in b for k in VERSIONING + LEDGER_MUTATIONS):
             if len(kinds) != 1:
+                # the details text is that of the released vectors (1.0-rc4); since 1.0-rc9 the
+                # request kinds of the ledger mechanisms are further alternatives
                 _err('MODEL.INVALID_VALUE', 'mutate carries exactly one of port, commit, ' + ', '.join(VERSIONING))
         elif ('port' in b) == ('commit' in b):
             _err('MODEL.INVALID_VALUE', 'mutate carries port or commit')
@@ -229,6 +238,8 @@ class Ubtp:
             extra['reason'] = b['reason']
         if kinds[0] in VERSIONING:
             body = self._versioning(s, b, kinds[0], branch, extra)
+        elif kinds[0] in LEDGER_MUTATIONS:
+            body = self._ledger_mutation(s, b, kinds[0], branch, extra)
         elif 'commit' in b:
             c = b['commit']
             if not isinstance(c, dict) or not isinstance(c.get('changes'), list):
@@ -332,6 +343,44 @@ class Ubtp:
             body['process_id'] = pid
         return body
 
+    # -- ledger requests (STD-PROTO-014, since 1.0-rc9) --
+
+    def _ledger_mutation(self, s, b, kind, branch, extra):
+        v = b[kind]
+        if not isinstance(v, dict):
+            _err('MODEL.INVALID_VALUE', '%s is a map' % kind)
+        if b.get('validate_only'):
+            _err('MODEL.INVALID_VALUE', 'validate_only applies to port and commit')
+        if any(k in v for k in ('process', 'principal', 'branch')):
+            _err('MODEL.INVALID_VALUE', 'the process and the branch come from the session and the message')
+        perm = LEDGER_PERMISSIONS[kind]
+        if s.grants is not None and perm not in s.grants:
+            _err('IAM.DENIED', '%s needs the %s permission' % (kind, perm))
+        before = set(self.commits)
+        i = dict(v)
+        pid = None
+        if kind == 'rebuild_projection':
+            if 'all_branches' not in v:
+                i['branch'] = branch
+            i.pop('all_branches', None)
+        else:
+            i['branch'] = branch
+            if kind != 'match' or v.get('commit'):
+                pid = self._ubtp_pid(s)
+            i['process'] = self._ubtp_process(s, dict(extra, **({'process_id': pid} if pid and kind != 'ingest' else {})))
+        r = getattr(self, kind)(i)
+        commits, versions = [], {}
+        for cid in [c for c in self.commits if c not in before]:
+            c = self.commits[cid]
+            commits.append(c['commit_id'])
+            for oid in sorted(c.get('ops') or {}):
+                if oid in c['state']['objects']:
+                    versions[oid] = c['state']['objects'][oid]['head']
+        body = {'commits': commits, 'versions': versions, 'warnings': [], 'result': r}
+        if pid is not None and kind != 'ingest':
+            body['process_id'] = pid
+        return body
+
     # -- query (STD-PROTO-011) --
 
     def _coords(self, b):
@@ -348,10 +397,18 @@ class Ubtp:
 
     def _query(self, s, b):
         kinds = [k for k in ('read', 'query', 'view', 'explain', 'history', 'timeline', 'diff') + INTROSPECTION
-                 if k in b]
-        if any(k in b for k in INTROSPECTION):
+                 + LEDGER_QUERIES if k in b]
+        if any(k in b for k in INTROSPECTION + LEDGER_QUERIES):
             if len(kinds) != 1:
                 _err('MODEL.INVALID_VALUE', 'query carries exactly one request kind')
+            if kinds[0] in LEDGER_QUERIES:
+                # STD-PROTO-015 (1.0-rc9): the reads of the ledger mechanisms, one item each
+                v = b[kinds[0]]
+                if not isinstance(v, dict):
+                    _err('MODEL.INVALID_VALUE', '%s is a map' % kinds[0])
+                branch, sel = self._coords(b)
+                r = dict(getattr(self, kinds[0])(dict(v, branch=branch, **sel)))
+                return {'items': [r], 'evaluated_at': r.pop('evaluated_at', {})}
             return self._introspect(s, b, kinds[0])
         if len(kinds) != 1:
             _err('MODEL.INVALID_VALUE', 'query carries exactly one of read, query, view, explain, history, timeline, diff')
@@ -369,6 +426,19 @@ class Ubtp:
             return {'items': [item], 'evaluated_at': ev}
         if k == 'query':
             q = b['query'] if isinstance(b['query'], dict) else {'text': b['query']}
+            if q.get('aggregates') is not None:
+                # STD-PROTO-011 (1.0-rc9, finding R-4): an aggregate query answers with groups
+                a = {'query': {k: q[k] for k in ('from', 'only', 'where', 'asof') if k in q},
+                     'group_by': q.get('group_by'), 'aggregates': q['aggregates']}
+                if sel.get('asof') is not None:
+                    a['query'].setdefault('asof', sel['asof'])
+                if q.get('convert') is not None:
+                    a['convert'] = q['convert']
+                r = self.aggregate(branch, {k: v for k, v in sel.items() if k != 'asof'}, a, self._viewer_of(s.principal))
+                out = {'items': [], 'groups': r['groups'], 'evaluated_at': r['evaluated_at']}
+                if 'rates' in r:
+                    out['rates'] = r['rates']
+                return out
             r = self.query(dict(q, branch=branch, **sel))
             out = {'items': [self._item(branch, oid, dict(sel, commit=r['evaluated_at'][branch]))
                              for oid in r['objects']], 'evaluated_at': r['evaluated_at']}

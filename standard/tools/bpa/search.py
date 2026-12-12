@@ -90,7 +90,12 @@ class Search:
         conv = a.get('convert')
         if conv is not None and (not isinstance(conv, dict) or conv.get('currency') not in MINOR_UNITS
                                  or not isinstance(conv.get('rates') or {}, dict)):
-            raise _invalid('convert is {currency, rates}')
+            raise _invalid('convert is {currency, rates} or {currency, source, rate_type}')
+        if conv is not None and conv.get('rates') is None:
+            # STD-ISA-081 (1.0-rc9, finding L-4): the stored rates at the coordinates of the query
+            if not all(conv.get(k) is None or isinstance(conv[k], str) for k in ('source', 'rate_type')):
+                raise _invalid('convert is {currency, rates} or {currency, source, rate_type}')
+            conv = dict(conv, stored={}, state=self._state(branch, sel)[0], date=q.get('asof') or self._today())
         ids, ev = self._all_rows(dict(q, branch=branch, **sel, **{'as': viewer}))
         st = self._state(branch, sel)[0]
         fields = self._cls(q['from'])['fields']
@@ -128,12 +133,22 @@ class Search:
             for x in aggs:
                 vals[x['as']] = self._agg(x, g['values'][x['as']], fields.get(x.get('field') or '', {}).get('type'))
             out.append({'key': g['key'], 'rows': g['rows'], 'values': vals})
-        return {'groups': out, 'evaluated_at': ev}
+        res = {'groups': out, 'evaluated_at': ev}
+        if conv is not None and 'stored' in conv:
+            res['rates'] = [conv['stored'][c] for c in sorted(conv['stored'])]
+        return res
 
     def _convert(self, m, conv):
         if m['currency'] == conv['currency']:
             return m
-        rate = (conv.get('rates') or {}).get(m['currency'])
+        if 'stored' in conv:
+            if m['currency'] not in conv['stored']:
+                conv['stored'][m['currency']] = self._select_rate(conv['state'], conv['date'], m['currency'],
+                                                                  conv['currency'], conv.get('source'),
+                                                                  conv.get('rate_type'))
+            rate = conv['stored'][m['currency']]['rate']
+        else:
+            rate = (conv.get('rates') or {}).get(m['currency'])
         if rate is None:
             raise BpaError('MODEL.CURRENCY_MISMATCH', {'no_rate': m['currency']})
         n = MINOR_UNITS[conv['currency']]

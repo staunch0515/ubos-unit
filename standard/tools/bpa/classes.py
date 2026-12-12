@@ -98,8 +98,27 @@ GENESIS = {
     'MatchRecord': {'name': 'MatchRecord', 'kind': 'ledger', 'parent': 'Object', 'abstract': False,
                     'fields': [_f('match_set', 'text', True), _f('left', 'json', True), _f('right', 'json', True),
                                _f('rule', 'text'), _f('rule_ref', 'text'), _f('actor', 'text', True),
-                               _f('unmatches', 'text'), _f('reason', 'text')],
+                               _f('unmatches', 'text'), _f('reason', 'text'), _f('supersedes', 'text')],
                     'ledger': {'key': ['match_set'], 'amounts': [], 'double_entry': False}},
+    # STD-KIND-029…031 (BPA 1.0-rc9, DEC-101, finding L-2): exchange rates, business calendars
+    # and the nodes of hierarchies of ledger keys are Definition objects below DataObject.
+    'FxRate': {'name': 'FxRate', 'kind': 'definition', 'parent': 'DataObject', 'abstract': False,
+               'keys': [['source', 'from', 'to', 'rate_type']],
+               'fields': [_f('source', 'text', True), _f('from', 'text', True), _f('to', 'text', True),
+                          _f('rate_type', 'text', True), _f('rate', 'decimal', True), _f('fixing_time', 'instant')]},
+    'BusinessCalendar': {'name': 'BusinessCalendar', 'kind': 'definition', 'parent': 'DataObject', 'abstract': False,
+                         'fields': [_f('name', 'text', True),
+                                    _f('weekend', 'list', constraints={'item_type': {
+                                        'type': 'integer', 'constraints': {'min': 1, 'max': 7}}}),
+                                    _f('holidays', 'list', constraints={'item_type': {'type': 'date'}}),
+                                    _f('union', 'list', constraints={'item_type': {
+                                        'type': 'reference', 'constraints': {'target_class': 'BusinessCalendar'}}}),
+                                    _f('cutoff_time', 'time'), _f('cutoff_tz', 'text'), _f('description', 'text')]},
+    'LedgerNode': {'name': 'LedgerNode', 'kind': 'definition', 'parent': 'DataObject', 'abstract': False,
+                   'fields': [_f('parent', 'reference', constraints={'target_class': 'LedgerNode'}),
+                              _f('posting', 'boolean'),
+                              _f('currencies', 'list', constraints={'item_type': {'type': 'text'}}),
+                              _f('name', 'text'), _f('description', 'text')]},
     # STD-LGS-040 (BPA 1.0-rc8, DEC-091): decision tables are Definition objects below
     # ConfigAsset; STD-LGS-044: simulation runs are System objects written by simulate.
     'DecisionTable': {'name': 'DecisionTable', 'kind': 'definition', 'parent': 'ConfigAsset', 'abstract': False,

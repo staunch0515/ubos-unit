@@ -188,11 +188,11 @@ STATEFUL = {
     # BPA 1.0-rc3, PH-1 step 12a (DEC-071)
     'actions': lambda s, i: s.actions(i.get('branch', 'main'), i['object_id'], i.get('ctx'), i),
     # BPA 1.0-rc8, PH-2 step 1b (DEC-090): periods, matching and restatement
-    'close_period': lambda s, i: s.close_period(i),
-    'reopen_period': lambda s, i: s.reopen_period(i),
-    'match': lambda s, i: s.match(i),
-    'unmatch': lambda s, i: s.unmatch(i),
-    'restate': lambda s, i: s.restate(i),
+    'close_period': lambda s, i: s._composite('close_period', i, s.close_period),
+    'reopen_period': lambda s, i: s._composite('reopen_period', i, s.reopen_period),
+    'match': lambda s, i: s._composite('match', i, s.match),
+    'unmatch': lambda s, i: s._composite('unmatch', i, s.unmatch),
+    'restate': lambda s, i: s._composite('restate', i, s.restate),
     # BPA 1.0-rc8, PH-2 step 1c (DEC-091): decision tables, deferred commits, approvals, simulation
     'decide_table': lambda s, i: s.decide_table(i),
     'pending_change': lambda s, i: s.pending_change(i),
@@ -230,11 +230,29 @@ STATEFUL = {
     'index_lag': lambda s, i: s.set_index_lag(i),
     # BPA 1.0-rc9, PH-2 step 4a (DEC-101): delegations of the adapter's directory
     'delegation': lambda s, i: s.delegation(i),
+    # BPA 1.0-rc9 (DEC-101, findings L-5, P-1): stored rates, calendars, totals, hierarchies,
+    # ingestion and balance projections
+    'fx_rate': lambda s, i: s.fx_rate(i),
+    'convert': lambda s, i: s.convert(i),
+    'calendar': lambda s, i: s.calendar(i),
+    'business_day': lambda s, i: s.business_day(i),
+    'ledger_totals': lambda s, i: s.ledger_totals(i),
+    'ledger_hierarchy': lambda s, i: s.ledger_hierarchy(i),
+    'ledger_rollup': lambda s, i: s.ledger_rollup(i),
+    'ingest': lambda s, i: s._composite('ingest', i, s.ingest),
+    'projections': lambda s, i: s.projections(i),
+    'balance': lambda s, i: s.balance(i),
+    'rebuild_projection': lambda s, i: s.rebuild_projection(i),
+    'verify_projections': lambda s, i: s.verify_projections(i),
 }
 
 # Members of `ubtp` frames an implementation assigns (process identifiers), stripped like the
 # implementation-dependent members (DEC-068).
 UBTP_STRIPPED = ('process_id', 'pending_change_id')
+# Version identifiers in the results of the ledger operations of 1.0-rc9, stripped likewise.
+LEDGER_STRIPPED = ('version', 'rate_version')
+LEDGER_OPS = ('fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals', 'ledger_hierarchy',
+              'ledger_rollup', 'ingest', 'projections', 'balance', 'rebuild_projection', 'verify_projections')
 
 OPERATIONS = set(PURE) | set(STATEFUL)
 IMPLEMENTATION_DEPENDENT = ('version_hash', 'entry_hash', 'root', 'head', 'versions',

@@ -34,6 +34,7 @@ from .lenses import Lenses
 from .protection import Protection, is_marker
 from .integration import Integration
 from .search import Search
+from .ledger import Ledger
 from . import classes as _classes
 from .values import GRAMMARS, check_name, validate_value, parse_decimal, fmt_decimal, MINOR_UNITS, REFERENCE
 
@@ -131,7 +132,7 @@ def tl_at(tl, asof):
 
 
 class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Approvals, Workflows, Lenses, Protection, Integration,
-            Search):
+            Search, Ledger):
     def __init__(self):
         self.reset()
 
@@ -172,6 +173,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         self._prot_init()
         self._int_init()
         self._search_init()
+        self._ledger_init()
         root = self._new_commit('main', [], {'objects': {}, 'ledger': {}}, 0, tx=False)
         self.branches['main'] = {'head': root, 'kind': 'main', 'created_at': self.now, 'active_at': self.now,
                                  'parent_line': None, 'created_from': root}
@@ -236,12 +238,14 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         for n in list(decls) + ['ChangeSet', 'Release', 'Logic', 'GovernanceSheet', 'PropertyDecl', 'Lifecycle', 'Policy',
                                 'CloseArtefact', 'MatchRecord', 'DecisionTable', 'SimulationRun',
                                 'WorkflowDefinition', 'WorkflowInstance', 'Saga', 'Quarantine', 'QuarantineRelease',
-                                'Lens', 'Connector', 'NotificationTemplate', 'View']:
+                                'Lens', 'Connector', 'NotificationTemplate', 'View',
+                                'FxRate', 'BusinessCalendar', 'LedgerNode']:
             eff[n] = effective_class(list(decls.values()), n)
         for n, e in eff.items():
             old = self.classes.get(n)
             if old and old['kind'] != e['kind'] and self._instances(n):
                 raise BpaError('MODEL.KIND_IMMUTABLE')
+        self._check_projections(decls, eff)             # STD-KIND-033 (1.0-rc9)
         self.decls, self.classes = decls, eff
         return True
 
@@ -729,6 +733,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         self._check_double_entry(appended)
         self._relationships(st, result)
         self._integrity(st, appended)
+        self._check_postings(st, appended)             # STD-CLS-041, STD-KIND-031 (1.0-rc9)
+        self._check_reference_data(st)                  # STD-KIND-029…031 (1.0-rc9)
         self._check_extensions(st)
         self._check_sheets(st)
         self._check_lifecycle_objects(st)
@@ -949,6 +955,9 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             if target is None:
                 raise BpaError('IAM.NOT_FOUND', 'unknown entry')
             cls = target['class']
+            # STD-KIND-028 (1.0-rc9, finding L-12): match records are undone by unmatch only
+            if cls == 'MatchRecord':
+                raise BpaError('LOGIC.FORBIDDEN_TARGET')
             q = st['ledger'][key]
             if op == 'reverse':
                 if target.get('correction_type') == 'reversal':
@@ -1015,19 +1024,29 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                 raise BpaError('LEDG.PERIOD_CLOSED')
 
     def _check_double_entry(self, appended):
+        """STD-KIND-024 (1.0-rc9, findings L-7, L-8): every balancing amount field of a posting
+        group nets to zero per currency; a group belongs to one ledger class."""
         groups = {}
         for e in appended:
-            if not self._decl(e['class']).get('ledger', {}).get('double_entry'):
+            spec = self._decl(e['class']).get('ledger', {})
+            if not spec.get('double_entry'):
                 continue
             g = groups.setdefault((e['class'], e.get('posting_group', e['entry_id'])), {})
-            for a in self._amounts(e['class']):
-                v = e['body'][a]
-                cur = v['currency'] if isinstance(v, dict) else ''
+            for a in spec.get('balance') or self._amounts(e['class']):
+                v = e['body'].get(a)
+                if v is None:
+                    continue
+                cur = v['currency'] if isinstance(v, dict) else None
                 amt = parse_decimal(v['amount'] if isinstance(v, dict) else v)
-                g[cur] = g.get(cur, 0) + amt
-        for totals in groups.values():
-            if any(t != 0 for t in totals.values()):
-                raise BpaError('LEDG.UNBALANCED')
+                g[(a, cur)] = g.get((a, cur), 0) + amt
+        bad = []
+        for (cls, group), totals in sorted(groups.items()):
+            diffs = [{'field': a, 'currency': cur, 'difference': fmt_decimal(t, MINOR_UNITS[cur]) if cur else fmt_decimal(t)}
+                     for (a, cur), t in sorted(totals.items(), key=lambda x: (x[0][0], x[0][1] or '')) if t != 0]
+            if diffs:
+                bad.append({'scope': cls, 'posting_group': group, 'differences': diffs})
+        if bad:
+            raise BpaError('LEDG.UNBALANCED', {'groups': bad})
 
     # ---- extensions (STD-CLS-030) ----
 

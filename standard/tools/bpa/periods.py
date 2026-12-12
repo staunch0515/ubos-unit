@@ -91,7 +91,7 @@ class Periods:
         """{cseq: posting date} of the commits of a branch's lineage (STD-KIND-025: the date
         of the commit's transaction time)."""
         out = {}
-        for x in self._anc(cid):
+        for x in self._first_parents(cid):       # 1.0-rc9 (finding L-11): the branch's own line
             c = self.commits[x]
             if c.get('tx_time'):
                 out.setdefault(c['cseq'], c['tx_time'][:10])
@@ -224,6 +224,9 @@ class Periods:
         def within(ls, rs, rule):
             a, b = rule['amount']
             tl, tr = {}, {}
+            # 1.0-rc9 (finding L-12): an entry without a value of the amount field never matches
+            if any(e['body'].get(a) is None for e in ls) or any(e['body'].get(b) is None for e in rs):
+                return False
             for e in ls:
                 _add(tl, e['body'][a])
             for e in rs:
@@ -257,10 +260,12 @@ class Periods:
                     if x['entry_id'] in used_one:
                         continue
                     if rule['kind'] == 'one_to_many':
-                        group = [y for y in many if y['entry_id'] not in used_many and eq(x, y, rule) and near(x, y, rule)]
+                        group = [y for y in many if y['entry_id'] not in used_many and eq(x, y, rule) and near(x, y, rule)
+                                 and y['body'].get(rule['amount'][1]) is not None]
                         ok = group and within([x], group, rule)
                     else:
-                        group = [y for y in many if y['entry_id'] not in used_many and eq(y, x, rule) and near(y, x, rule)]
+                        group = [y for y in many if y['entry_id'] not in used_many and eq(y, x, rule) and near(y, x, rule)
+                                 and y['body'].get(rule['amount'][0]) is not None]
                         ok = group and within(group, [x], rule)
                     if not ok:
                         continue
@@ -288,7 +293,14 @@ class Periods:
             raise BpaError('MODEL.INVALID_VALUE', 'rule ids are unique')
         st = self._state(branch)[0]
         left, right = self._side(st, i.get('left')), self._side(st, i.get('right'))
-        active, _ = self._active_matches(st, match_set)
+        # 1.0-rc9 (finding L-12): the fields a rule names are fields of the classes of the sides
+        for r in rules:
+            for n, side in ((0, i['left']), (1, i['right'])):
+                fields = self._cls(side['class'])['fields']
+                named = [r['amount'][n]] + [pair[n] for pair in r.get('equal') or []]
+                if any(f not in fields for f in named) or fields[r['amount'][n]]['type'] not in ('decimal', 'money'):
+                    raise BpaError('MODEL.INVALID_VALUE', 'a matching rule names fields of the classes of its sides')
+        active, records = self._active_matches(st, match_set)
         used_l = {x for e in active for x in e['body']['left']}
         used_r = {x for e in active for x in e['body']['right']}
         matches = self._run_rules(rules, left, right, used_l, used_r)
@@ -302,6 +314,12 @@ class Periods:
                 body = {'match_set': match_set, 'left': m['left'], 'right': m['right'], 'rule': m['rule'],
                         'rule_ref': m['rule_ref'], 'actor': actor}
                 eid = derived_uuid('ubos.match.v1', body)
+                # 1.0-rc9 (finding L-12): a match made again after its unmatch names the unmatch
+                # record that freed its entries, so its identifier differs
+                known = {e['entry_id']: e for e in records}
+                while eid in known:
+                    body['supersedes'] = next(e['entry_id'] for e in records if e['body'].get('unmatches') == eid)
+                    eid = derived_uuid('ubos.match.v1', body)
                 m['entry_id'] = eid
                 changes.append({'op': 'append', 'class': MATCH_CLASS, 'entry_id': eid,
                                 'ledger_key': {'match_set': match_set}, 'body': body})
@@ -363,22 +381,44 @@ class Periods:
             for e in q:
                 if e['entry_id'] in imp['entries'] and e.get('provenance_ref'):
                     pids.append(self.derivations[e['provenance_ref']]['process_id'])
-        order = []
+        # 1.0-rc9 (finding L-10): the processes in the order of their first commits on the branch
+        first = {}
+        for x in self._first_parents(self._branch(branch)['head']):
+            c = self.commits[x]
+            if c.get('process_id'):
+                first[c['process_id']] = min(first.get(c['process_id'], c['cseq']), c['cseq'])
+        seen = []
         for p in pids:
-            if p not in order:
-                order.append(p)
+            if p not in seen:
+                seen.append(p)
+        order = sorted(seen, key=lambda p: (first.get(p, float('inf')), seen.index(p)))
         rerun = [p for p in order if p in self.invocations]
         manual = [p for p in order if p not in self.invocations]
+        # 1.0-rc9 (finding R-6): the restatement is a process of kind `job`; the re-runs are its
+        # children. A re-run that fails leaves the correction branch with the earlier re-runs
+        # and the restatement process `failed` (finding L-11).
+        p = self._process(i.get('process'), kind='job')
         self.create_branch(name, branch)
+        rec = self._record(p, 'running')
+        rec['restatement'] = {'source': branch, 'branch': name, 'mode': mode}
         processes = []
         for pid in rerun:
             inv = copy.deepcopy(self.invocations[pid])
             inv['branch'] = name
+            inv['process'] = {'parent_process': p['process_id'], 'trigger': {'type': 'job', 'ref': p['process_id']}}
             j = self.journals[pid]
+            # 1.0-rc9 (finding L-10): the re-run's entropy seed is derived from the recorded seed
+            # and the correction branch, so that it generates identifiers of its own
+            from . import crypto
+            inv['entropy_seed'] = hashlib.sha256(b'ubos.restate.v1\x00' + crypto.unb64u(j['entropy_seed'], 32, 'seed')
+                                                 + name.encode('utf-8')).hexdigest()
             d = (inv.get('ctx') or {}).get('asof') or j['context'].get('asof') or j['context']['now']
             self._logic_mode = {'mode': mode, 'date': d[:10], 'original': list(j['logic'])}
             try:
                 out = self.execute(inv)
+            except BpaError:
+                self._record(p, 'failed')
+                raise
             finally:
                 self._logic_mode = None
             processes.append({'process_id': pid, 'cseq': out.get('cseq')})
@@ -398,4 +438,6 @@ class Periods:
                 c['material'] = bool(eval_expr({'expr': i['materiality'], 'classes': list(self.decls.values()),
                                                 'class': o['class'], 'this': nb, 'old': ob})['value'])
             changes.append(c)
-        return {'branch': name, 'mode': mode, 'processes': processes, 'not_rerun': manual, 'changes': changes}
+        self._record(p, 'committed')
+        return {'branch': name, 'mode': mode, 'processes': processes, 'not_rerun': manual, 'changes': changes,
+                'process_id': p['process_id']}

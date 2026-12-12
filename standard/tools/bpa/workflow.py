@@ -472,6 +472,9 @@ class Workflow:
         before = {e['entry_id'] for q in P['ledger'].values() for e in q}
         added = [e for q in C['state']['ledger'].values() for e in q if e['entry_id'] not in before]
         for e in sorted(added, key=lambda e: (e['cseq'], e['seq'], e['entry_id'])):
+            # STD-KIND-028 (1.0-rc9, finding L-12): match records are undone by unmatch only
+            if e['class'] == 'MatchRecord':
+                raise BpaError('LOGIC.FORBIDDEN_TARGET', 'a commit with match records is not reverted')
             if e['entry_id'] not in rev_ids:
                 raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a reversal id is needed for entry %s' % e['entry_id'])
             self._append(st, {'entry_id': e['entry_id'], 'new_entry_id': rev_ids[e['entry_id']]}, result,

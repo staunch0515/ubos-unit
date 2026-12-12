@@ -799,6 +799,8 @@ class Evaluator:
         self.roots = {'this': this, 'params': params, 'old': old, 'ctx': self.ctx}
         self.vars = {}
         self.typed_ref = typed_ref
+        self._cals, self._rates = {}, {}
+        self.refdata = None        # STD-EXPR-005 (1.0-rc9): stored calendars and rates by URI
 
     def charge(self, n=1):
         self.units += n
@@ -1177,6 +1179,11 @@ class Evaluator:
 
     def f_convert(self, pos, m, cur, rate_ref):
         r = self.rates.get(rate_ref)
+        if r is None and self.refdata is not None:
+            if rate_ref not in self._rates:
+                self.charge(REF_COST)
+                self._rates[rate_ref] = self.refdata['rate'](rate_ref)
+            r = self._rates[rate_ref]
         if r is None:
             raise BpaError('MODEL.REFERENCE_INVALID', 'unknown rate %s' % rate_ref)
         if r.get('from') != m.currency or r.get('to') != cur:
@@ -1263,6 +1270,11 @@ class Evaluator:
     # calendars
     def cal(self, name):
         c = self.calendars.get(name)
+        if c is None and self.refdata is not None:
+            if name not in self._cals:
+                self.charge(REF_COST)
+                self._cals[name] = self.refdata['calendar'](name)
+            c = self._cals[name]
         if c is None:
             raise BpaError('MODEL.REFERENCE_INVALID', 'unknown calendar %s' % name)
         return set(c.get('weekend', [6, 7])), set(c.get('holidays', []))

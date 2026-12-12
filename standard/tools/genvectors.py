@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from bpa.canon import canonical                          # noqa: E402
-from bpa.ops import run_step, pointer, run_vector, strip, UBTP_STRIPPED  # noqa: E402
+from bpa.ops import run_step, pointer, run_vector, strip, UBTP_STRIPPED, LEDGER_STRIPPED, LEDGER_OPS  # noqa: E402
 from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
@@ -49,9 +49,8 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'rest',                                                         # 1.0-rc8 (DEC-094)
             'resolve_view', 'index_lag',                                    # 1.0-rc8 (DEC-095)
             'delegation', 'fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals',
-            'ledger_rollup', 'ledger_hierarchy', 'ingest', 'declare_projection', 'drop_projection',
-            'projections', 'balance', 'checkpoint_projections', 'rebuild_projection',
-            'verify_projections')                                           # 1.0-rc9 (DEC-101)
+            'ledger_rollup', 'ledger_hierarchy', 'ingest', 'projections', 'balance',
+            'rebuild_projection', 'verify_projections')                                           # 1.0-rc9 (DEC-101)
 
 
 # The time-zone vectors use only transitions that are stable in every tz database release
@@ -138,7 +137,10 @@ class Gen:
                     step['expect'] = {'same_as': s['same_as']}
                 elif phase == 'steps' and s.get('check', True):
                     stateful = s['op'] in STRIPPED
-                    res = strip(out[1], UBTP_STRIPPED if s['op'] in ('ubtp', 'rest', 'exchanges') else ()) if stateful else out[1]
+                    extra = UBTP_STRIPPED if s['op'] in ('ubtp', 'rest', 'exchanges') else \
+                        LEDGER_STRIPPED if s['op'] in LEDGER_OPS else ()
+                    extra = tuple(extra) + tuple(s.get('strip', ()))   # members a case names (1.0-rc9)
+                    res = strip(out[1], extra) if stateful else out[1]
                     step['expect'] = {'result': res, 'match': s.get('match', 'subset' if stateful else 'exact')}
                 vec[phase].append(step)
         last = vec['steps'][-1].get('expect', {})

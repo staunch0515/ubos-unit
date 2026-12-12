@@ -255,6 +255,7 @@ class Lang:
             orders.append((ast, o.get('dir', 'asc')))
         asof = spec['asof']
         reader = self._typed_reader(st, asof)
+        refdata = self.reference_data(st, asof)         # STD-EXPR-005 (1.0-rc9)
         # STD-LGS-051, -052 (1.0-rc8): a query made as a viewer filters rows inside the query
         # and refuses fields masked for the viewer
         viewer = self._viewer(i.get('as'))
@@ -276,11 +277,13 @@ class Lang:
             env = expr.Env(this=this_t)
             if where is not None:
                 e = expr.Evaluator(env, this=this, typed_ref=reader)
+                e.refdata = refdata
                 if e.ev(where) is not True:
                     continue
             keys = []
             for ast, d in orders:
                 e = expr.Evaluator(env, this=this, typed_ref=reader)
+                e.refdata = refdata
                 keys.append((e.ev(ast), d))
             rows.append((oid, keys))
 
