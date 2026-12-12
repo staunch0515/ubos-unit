@@ -335,6 +335,10 @@ export class QryNotFoundAtTime extends UbosError {
 export class QryClassificationNotEmbeddable extends UbosError {
   static override readonly code = "QRY.CLASSIFICATION_NOT_EMBEDDABLE";
 }
+/** `ANL.PROJECTION_STALE`: a balance read asks for a commit that the projection does not reflect yet (since 1.0-rc9). */
+export class AnlProjectionStale extends UbosError {
+  static override readonly code = "ANL.PROJECTION_STALE";
+}
 /** `IAM.DENIED`: authorization denied (visible resource). */
 export class IamDenied extends UbosError {
   static override readonly code = "IAM.DENIED";
@@ -537,6 +541,7 @@ export const CLASSES: Readonly<Record<string, typeof UbosError>> = {
   "QRY.INVALID_QUERY": QryInvalidQuery,
   "QRY.NOT_FOUND_AT_TIME": QryNotFoundAtTime,
   "QRY.CLASSIFICATION_NOT_EMBEDDABLE": QryClassificationNotEmbeddable,
+  "ANL.PROJECTION_STALE": AnlProjectionStale,
   "IAM.DENIED": IamDenied,
   "IAM.NOT_FOUND": IamNotFound,
   "IAM.DELEGATION_EXPIRED": IamDelegationExpired,

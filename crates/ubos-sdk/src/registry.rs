@@ -10,6 +10,8 @@ pub enum Area {
     Addr,
     /// `AI`.
     Ai,
+    /// `ANL`.
+    Anl,
     /// `AUD`.
     Aud,
     /// `BILL`.
@@ -221,6 +223,8 @@ pub enum Code {
     QryNotFoundAtTime,
     /// `QRY.CLASSIFICATION_NOT_EMBEDDABLE`: vector index on sensitive data.
     QryClassificationNotEmbeddable,
+    /// `ANL.PROJECTION_STALE`: a balance read asks for a commit that the projection does not reflect yet (since 1.0-rc9).
+    AnlProjectionStale,
     /// `IAM.DENIED`: authorization denied (visible resource).
     IamDenied,
     /// `IAM.NOT_FOUND`: resource invisible or missing.
@@ -946,6 +950,14 @@ pub const REGISTRY: &[(Code, &str, Area, bool, bool, u16)] = &[
         false,
         true,
         422,
+    ),
+    (
+        Code::AnlProjectionStale,
+        "ANL.PROJECTION_STALE",
+        Area::Anl,
+        true,
+        true,
+        409,
     ),
     (Code::IamDenied, "IAM.DENIED", Area::Iam, false, true, 403),
     (
