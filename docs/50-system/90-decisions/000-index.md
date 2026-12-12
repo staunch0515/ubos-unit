@@ -24,6 +24,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-098 | PH-2 step 3: money and periods in the kernel in parts 3a–3f — crate `ubos-ledger` (pure library, no finance vocabulary), FX and calendars (new DSN-DVM-447), posting groups, periods and restatement, matching, balance projections; the conformance test claims the 1.0-rc8 clauses as each part implements them; rates entered as data until the connectors of step 12 | Accepted |
 | DEC-099 | Dispositions after PH-2 step 3a–3d: findings L-1…L-12 and design items D-1…D-5 go into the next release candidate (1.0-rc9) with the A-* and S-* findings of DEC-097; `FxRate` is a genesis class and the scenario documents no longer list it as a Buk class; the currency table is checked against ISO 4217 before step 9; development paused after 3a–3d | Accepted |
 | DEC-100 | PH-2 step 3 complete: balance projections (3e), Server routes IF-NOD-025 and the principal-context fix R-2 (3f), all 1,747 claimed vectors pass on PostgreSQL; findings P-1…P-7 and R-1, R-3…R-6 go into 1.0-rc9 or the named steps | Accepted |
+| DEC-101 | PH-2 step 4 (approvals and work) in parts 4a–4e: BPA 1.0-rc9 opened on 1.0-rc8 with the fixes of findings A-1…A-8, L-1…L-12, P-1…P-7 and R-1, R-4…R-6 as proposed (4a); deferred commits and pending changes (4b); approval requirements, separation of duties re-checked when applied, evidence (4c); tasks, work queues, SLAs, escalation, delegation (4d); claims, PostgreSQL run, report (4e) | Accepted |
 
 ---
 
@@ -350,3 +351,19 @@ DEC-090 on follow.
   - Adding UBTP request kinds now was rejected: 1.0-rc8 is frozen (DEC-096).
   - Leaving R-2 to step 8 was rejected: without it the kernel denies these commits under role-based policies.
 - **Affects:** FR-LEDG-031, FR-LEDG-033, FR-ANL-021, DSN-DVM-420, DSN-DVM-421, DSN-DVM-423, IF-NOD-025, DEC-087, DEC-098, DEC-099
+
+### DEC-101 — Approvals and work (PH-2 step 4) and BPA 1.0-rc9
+- **Date:** 2026-12-12 · **Status:** Accepted
+- **Context:** PH-2 step 4 (UBS-PH-2 §11) builds approvals and work in the kernel: deferred commits for `require` decisions, approvals and segregation of duties, tasks and work queues, SLAs and escalation, delegation (CAP-FLOW-04, -05, -08, -09). The formal model of step 2 (DEC-097) and parts 3a–3f (DEC-099, DEC-100) found clauses of the frozen BPA 1.0-rc8 that are ambiguous, inconsistent or unsafe as worded. The owner confirmed the plan with the default suggestions on 2026-12-12, which take the proposed fixes of the reports as the semantic choices.
+- **Decision:**
+  1. **Parts.** 4a: BPA 1.0-rc9 opened on 1.0-rc8 by the scope rule of DEC-089 (`{base: 1.0-rc8, phase: PH-2}`), with the clause changes, reference model and vectors for findings A-1…A-8 (`verify/models/reports/README.md` §6), L-1…L-12 (`verify/reports/ph2-3/` §3), P-1…P-7 (`verify/reports/ph2-3e/` §4) and R-1, R-4…R-6 (`verify/reports/ph2-3/` §3), each as its report proposes; the design items D-1…D-5, P-5 and those named by A-* are revised with them; superseded vectors are listed (STD-CONF-030). 4b: deferred commits and pending changes in the kernel (STD-TXN-060, DSN-DVM-550…552). 4c: approval requirements, separation of duties re-checked when a pending change is applied, approval evidence (STD-LGS-041…043, DSN-DVM-740…746). 4d: tasks, work queues, SLAs and escalation, delegation (CAP-FLOW-04, -05, -08, -09). 4e: the conformance test claims the clauses, the PostgreSQL run, report `verify/reports/ph2-4/` and records.
+  2. **Saga findings.** S-1…S-6 (DEC-097) go into the release candidate of step 6, not into 1.0-rc9.
+  3. **Release.** 1.0-rc9 is released at the end of part 4a with notes; the owner signs the tag `bpa-v1.0.0-rc9` on its merge, and the kernel parts 4b–4e implement the frozen text. Defects found in 4b–4e are errata or go into the next candidate.
+  4. **Execution.** One AI session writes 4a; then 4b and 4c in sequence and 4d in parallel with them, merged by the coordinating session; each part is committed after `regen_all.sh`, `cargo fmt`, `clippy` and `check_deps.py` pass.
+- **Consequences:**
+  - The kernel of steps 4–8 implements the corrected clauses; the conformance test takes 1.0-rc9 as the release in implementation.
+  - R-3 (policy enforcement of ledger reads) stays with step 8 (DEC-100).
+- **Alternatives considered:**
+  - Implementing step 4 on the frozen 1.0-rc8 wording and correcting later was rejected: A-1, A-4 and A-5 change the behaviour of deferred commits.
+  - One candidate per finding area was rejected: each candidate needs notes and a signed tag.
+- **Affects:** STD-TXN-060, STD-VER-021, STD-LGS-041, STD-LGS-042, STD-LGS-043, DSN-DVM-550, DSN-DVM-551, DSN-DVM-552, DSN-DVM-746, EXIT-2-01, DEC-089, DEC-096, DEC-097, DEC-099, DEC-100

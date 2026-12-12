@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (100)
+## DEC (101)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -194,4 +194,5 @@ depends_on: [UBS-IDX-00]
 | DEC-098 | Money and periods in the kernel (PH-2 step 3) | `90-decisions/000-index.md` |
 | DEC-099 | Dispositions after PH-2 step 3, parts 3a–3d | `90-decisions/000-index.md` |
 | DEC-100 | Completion of PH-2 step 3 (parts 3e and 3f) | `90-decisions/000-index.md` |
+| DEC-101 | Approvals and work (PH-2 step 4) and BPA 1.0-rc9 | `90-decisions/000-index.md` |
 
