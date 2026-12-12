@@ -9,6 +9,8 @@
 //! * [`identity`]: local identity (step 14c): principals, Argon2id and TOTP credentials,
 //!   sessions, API keys and scopes, principal keys, the node's security log
 //!   (DSN-NOD-101, -105, -106, -108…-111, -150, -153).
+//! * [`ledger`]: the REST routes of the kernel's ledger host operations (PH-2 step 3f,
+//!   IF-NOD-025).
 //! * [`services`]: the blob service, connectors with an allow-list, the event log that
 //!   receives released effects, jobs with leases and retries, telemetry without business
 //!   data (DSN-NOD-201, -202, -220, -221, -223, -301, -320, -610, -611).
@@ -25,6 +27,7 @@ pub mod genesis;
 pub mod identity;
 pub mod keys;
 pub mod leases;
+pub mod ledger;
 pub mod platform;
 pub mod schedule;
 pub mod server;

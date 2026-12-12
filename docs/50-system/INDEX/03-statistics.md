@@ -27,7 +27,7 @@ depends_on: [UBS-IDX-00]
 | EXIT | 85 |
 | FR | 800 |
 | GL | 146 |
-| IF | 118 |
+| IF | 119 |
 | IMP | 12 |
 | IN | 6 |
 | MET | 65 |

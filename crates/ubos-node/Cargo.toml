@@ -33,6 +33,10 @@ name = "ubos-iso-suite"
 path = "src/bin/ubos-iso-suite.rs"
 
 [[bin]]
+name = "ubos-ledger-suite"
+path = "src/bin/ubos-ledger-suite.rs"
+
+[[bin]]
 name = "ubos-edge-bench"
 path = "src/bin/ubos-edge-bench.rs"
 

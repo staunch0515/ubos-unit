@@ -145,6 +145,17 @@ node behaviour.
 - **Authorization:** connector signature scheme.
 - **Satisfies:** FR-INT-032
 
+### IF-NOD-025 — Ledger host operation endpoints
+- **Kind:** HTTP endpoint
+- **Phase note:** Addition of PH-2 step 3, part 3f (DEC-098): the kernel's host operations of parts 3a–3d on the Server. BPA 1.0-rc8 has no UBTP request kind for them (STD-PROTO-010, -011, -014, -015), so they are a route group of the REST facade until the Protocol carries them.
+- **Caller → Callee:** external client → NOD
+- **Request:** under `/api/v1/ledger/{vae}`: `GET currencies`, `GET rates`, `POST rates/convert`, `GET calendars`, `POST calendars/business-day`, `POST totals`, `POST rollup`, `GET hierarchy`, `POST aggregates` (reads); `POST periods/close`, `POST periods/reopen`, `POST restatements`, `POST matching/run` (a mutation with `commit`), `POST matching/undo`, `POST ingestion` (mutations). The input of the host operation is the query string of a `GET` and the JSON body of a `POST`, with the coordinates `branch`, `time`, `asof`; the members of the execution context are refused (STD-CTX-002).
+- **Response:** the result of the host operation as JSON
+- **Errors:** RFC 9457 problem details with `code` and `explanation` (for example `LEDG.UNBALANCED` with the differences per group, `LEDG.PERIOD_CLOSED`, `MODEL.CURRENCY_MISMATCH`); `IAM.NOT_FOUND` for a read the caller may not make, `IAM.DENIED` for a mutation.
+- **Idempotency:** `Idempotency-Key` on the mutations: the same key and request return the first answer, another request under the key is `TXN.IDEMPOTENCY_MISMATCH`; the key is recorded with the commit of the operation (FR-TXN-031). Ingestion is idempotent per line without a key (FR-LEDG-074).
+- **Authorization:** as IF-NOD-020: the session's principal, the scopes of the credential ∩ the principal's permissions, then the policy set of the branch decided by the kernel (default deny). A read is decided on the class it reads, a mutation on what its commit writes (DSN-DVM-807); a restatement needs `branch.create` and `execute` on the branch. A mutation is a recorded process of the principal (channel `api`).
+- **Satisfies:** FR-LOC-021, FR-LOC-022, FR-LOC-041, FR-LOC-042, FR-QRY-042, FR-LEDG-052, FR-LEDG-053, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-073, FR-LEDG-074
+
 ## Identity endpoints
 
 ### IF-NOD-030 — OIDC and SAML

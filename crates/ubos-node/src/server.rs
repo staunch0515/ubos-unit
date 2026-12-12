@@ -35,6 +35,11 @@
 //! `Authorization: Bearer <token>`; the identity API lives under `/api/v1/identity`
 //! ([`identity_api`]). The node's security log receives the kernel's decision and
 //! security logs once a second (DSN-NOD-111).
+//!
+//! The ledger routes (PH-2 step 3f, DEC-098; [`crate::ledger`], IF-NOD-025): the kernel's
+//! host operations for reference data, totals and roll-ups, periods, matching and
+//! ingestion under `/api/v1/ledger/{vae}`, which the Protocol has no request kind for.
+//! They run through the same pipeline on the VAE's actor as the session's principal.
 
 use crate::config::Config;
 use crate::identity::{Authenticated, Identity};
@@ -499,6 +504,8 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
             let specs = input["specs"].as_array().cloned().unwrap_or_default();
             crate::platform::create_jobs(vae, &specs).map(|n| json!({"created": n}))
         }
+        // the ledger host operations of the REST route group (PH-2 step 3f, DEC-098)
+        "host.ledger" => crate::ledger::call(vae, input),
         "host.listeners" => crate::platform::listeners(
             vae,
             input["branch"].as_str().unwrap_or("main"),
@@ -818,6 +825,9 @@ struct SessionEntry {
     /// Frames the Server produced itself (errors before the binding), numbered apart.
     own: u64,
     auth: Option<Auth>,
+    /// The principal the binding opened the session for (`principal`, `principal_kind`,
+    /// `role`, `auth_level`, `grants`): the caller of the ledger routes.
+    who: Option<Value>,
 }
 
 /// The degraded modes of a node (DSN-NOD-616): read-only when the database refuses
@@ -1234,6 +1244,10 @@ impl Server {
                     .layer(DefaultBodyLimit::max(UPLOAD_PATCH_MAX)),
             )
             .route("/api/v1/identity/{*rest}", axum::routing::any(identity_api))
+            .route(
+                "/api/v1/ledger/{vae}/{*rest}",
+                axum::routing::any(ledger_api),
+            )
             .route("/api/v1/admin/{*rest}", axum::routing::any(admin_api))
             .layer(DefaultBodyLimit::max(MAX_FRAME))
             .layer(axum::middleware::from_fn_with_state(self.clone(), cors))
@@ -2042,6 +2056,7 @@ impl Server {
                 push: None,
                 own: 0,
                 auth: None,
+                who: None,
             },
         );
         Ok((key, handle))
@@ -2194,6 +2209,19 @@ impl Server {
             self.close_session(&key);
             return (key.clone(), vec![self.own_error(&key, &e, rid.as_deref())]);
         }
+        // the principal the binding opens the session for, kept when the handshake succeeds
+        let who = if is_handshake {
+            message
+                .get("body")
+                .and_then(Value::as_object)
+                .and_then(|b| ubos_proto::negotiate(b).ok())
+                .map(|c| {
+                    json!({"principal": c.principal, "principal_kind": c.kind, "role": c.role,
+                        "auth_level": c.auth_level, "grants": c.grants})
+                })
+        } else {
+            None
+        };
         // the request limit per principal (DSN-NOD-604): the session's principal, else
         // the session
         let principal = self
@@ -2257,8 +2285,15 @@ impl Server {
             (t0, t1),
             &phases,
             &frames,
+            "ubtp",
         );
         self.banner_for(&key, &mut frames);
+        if let Some(w) = who
+            && frames.first().is_some_and(|f| f["type"] == json!("result"))
+            && let Some(e) = self.sessions.lock().expect("sessions").get_mut(&key)
+        {
+            e.who = Some(w);
+        }
         if let Some(t) = signed_in {
             match frames.first_mut() {
                 Some(f) if f["type"] == json!("result") => f["body"]["credentials"] = t,
@@ -2983,6 +3018,144 @@ async fn rest_mutate(
         b,
     )
     .await
+}
+
+// ---- ledger routes (PH-2 step 3f, DEC-098) ----
+
+impl Server {
+    /// One request of the ledger route group through the request pipeline (DSN-NOD-006):
+    /// the caller's session, the re-validation of its credential and its scopes, the
+    /// request limit, the read-only mode, the operation on the VAE's actor as the
+    /// session's principal, the spans of the request and, after a mutation, the release
+    /// of its effects and the emits of the other sessions.
+    async fn ledger_request(
+        self: &Shared,
+        headers: &HeaderMap,
+        source: &str,
+        vae: &str,
+        route: &'static crate::ledger::Route,
+        input: Value,
+    ) -> Result<Value, BpaError> {
+        let key = facade_session(self, headers, vae, source).await?;
+        let (handle, tenant, who, principal) = {
+            let sessions = self.sessions.lock().expect("sessions");
+            let e = sessions
+                .get(&key)
+                .filter(|e| e.vae.rsplit('/').next() == Some(vae))
+                .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown session"))?;
+            (
+                e.handle.clone(),
+                e.tenant.clone(),
+                e.who.clone().unwrap_or_else(|| json!({})),
+                e.auth
+                    .as_ref()
+                    .map(|a| a.principal.clone())
+                    .unwrap_or_else(|| key.clone()),
+            )
+        };
+        let mutating = crate::ledger::mutates(route, &input);
+        let type_ = if mutating { "mutate" } else { "query" };
+        if let Err(e) = self.recheck(&key, type_).await {
+            if e.details.as_ref().and_then(|d| d["reason"].as_str()) != Some("scope_read_only") {
+                self.close_session(&key);
+            }
+            return Err(e);
+        }
+        if !self.allow(&principal) {
+            return Err(BpaError::with_details(
+                "LOGIC.LIMIT_EXCEEDED",
+                json!({"reason": "rate_limited", "requests_per_second": self.config().int("limits.requests_per_second")}),
+            ));
+        }
+        let read_only = self.modes.lock().expect("modes").read_only.clone();
+        if mutating && let Some(reason) = read_only {
+            return Err(BpaError::with_details(
+                "NOD.STORAGE_UNAVAILABLE",
+                json!({"reason": "read_only", "detail": reason,
+                    "message": "the node is read-only: the database does not accept writes; reads work"}),
+            ));
+        }
+        // a restatement makes no commit of its own on the corrected branch: its entry in the
+        // tenant's security log names who asked for it
+        let restated = (route.op == "restate").then(|| {
+            json!({"by": who["principal"], "vae": vae, "branch": input.get("branch"),
+                "time": input.get("time"), "name": input.get("name"), "mode": input.get("mode")})
+        });
+        let mut request = json!({"op": route.op, "input": input, "who": who, "mutating": mutating});
+        if mutating && let Some(k) = header(headers, "idempotency-key") {
+            request["idempotency_key"] = json!(k);
+        }
+        let incoming = header(headers, "traceparent")
+            .as_deref()
+            .and_then(crate::telemetry::Context::parse);
+        let edge = self.tracer.child(incoming.as_ref());
+        let dvm = self.tracer.child(Some(&edge));
+        let t0 = crate::telemetry::now_ns();
+        let (out, phases) = handle.call_traced("host.ledger", request).await;
+        let t1 = crate::telemetry::now_ns();
+        // the answer of an earlier attempt under the same idempotency key has no effect
+        let fresh = out.as_ref().is_ok_and(|v| v["replayed"] != json!(true));
+        let out = out.map(|v| v["answer"].clone());
+        let frame = match &out {
+            Ok(_) => json!({"type": "result", "body": {}}),
+            Err(e) => json!({"type": "error", "body": {"code": e.code}}),
+        };
+        self.trace_request(
+            &key,
+            &format!("ledger.{}", route.op),
+            Some(vae),
+            incoming.as_ref(),
+            &edge,
+            &dvm,
+            (t0, t1),
+            &phases,
+            &[frame],
+            route.op,
+        );
+        if mutating && fresh {
+            if let Some(record) = restated
+                && let Ok(id) = self.identity_async(&tenant).await
+            {
+                let logged = blocking(move || id.log("ledger.restate", record)).await;
+                if let Err(e) = logged {
+                    self.log_error("ledger.restate", "security log".into(), &e);
+                }
+            }
+            self.release_now.notify_one();
+            let me = self.clone();
+            tokio::spawn(async move { me.fan_out(Some(&key)).await });
+        }
+        out
+    }
+}
+
+/// The ledger route group under `/api/v1/ledger/{vae}` (JSON in, JSON out; RFC 9457
+/// problems): the kernel's host operations for reference data, totals and roll-ups,
+/// periods, matching and ingestion. The routes, their authorization and the idempotency
+/// of the mutations are documented in [`crate::ledger`].
+async fn ledger_api(
+    State(s): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    headers: HeaderMap,
+    Path((vae, rest)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    body: Bytes,
+) -> Response {
+    let Some(route) = crate::ledger::find(method.as_str(), &rest) else {
+        return problem_response(&BpaError::new("IAM.NOT_FOUND", "unknown route"));
+    };
+    let input = match crate::ledger::input_of(route, &q, &body) {
+        Ok(i) => i,
+        Err(e) => return problem_response(&e),
+    };
+    match s
+        .ledger_request(&headers, &peer.ip().to_string(), &vae, route, input)
+        .await
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => problem_response(&e),
+    }
 }
 
 // ---- identity helpers and API (step 14c) ----
@@ -4084,6 +4257,7 @@ impl Server {
         (t0, t1): (u64, u64),
         phases: &[ubos_dvm::types::trace::Phase],
         frames: &[Value],
+        op: &str,
     ) {
         let first = frames.first().cloned().unwrap_or(Value::Null);
         let pid = first["body"]["process_id"].as_str().map(str::to_string);
@@ -4112,11 +4286,11 @@ impl Server {
         }
         let end = crate::telemetry::now_ns();
         let mut d = a.clone();
-        d.insert("ubos.op".into(), json!("ubtp"));
+        d.insert("ubos.op".into(), json!(op));
         self.tracer.record(
             dvm,
             Some(&edge.span_id),
-            "dvm.ubtp",
+            &format!("dvm.{op}"),
             t0,
             t1,
             &d,
@@ -4137,7 +4311,11 @@ impl Server {
         self.tracer.record(
             edge,
             incoming.map(|c| c.span_id.as_str()),
-            &format!("ubtp.{type_}"),
+            &if op == "ubtp" {
+                format!("ubtp.{type_}")
+            } else {
+                format!("rest.{type_}")
+            },
             t0.saturating_sub(1),
             end,
             &a,

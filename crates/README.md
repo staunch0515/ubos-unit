@@ -212,6 +212,18 @@ Files of step 17a (`ubos-node/src/files.rs`): tus uploads at `/files/v1/{vae}`, 
 with FastCDC and sealed per tenant, `blob` references, signed download links at
 `/files/v1/download/{token}`.
 
+The ledger routes of PH-2 step 3, part 3f (`ubos-node/src/ledger.rs`, IF-NOD-025): the
+kernel's host operations of parts 3a–3d under `/api/v1/ledger/{vae}` — `GET currencies`,
+`GET rates`, `POST rates/convert`, `GET calendars`, `POST calendars/business-day`, `POST
+totals`, `POST rollup`, `GET hierarchy`, `POST aggregates`, and the mutations `POST
+periods/close`, `POST periods/reopen`, `POST restatements`, `POST matching/run` (with
+`commit`), `POST matching/undo` and `POST ingestion`. Each request runs on the VAE's actor
+as the session's principal: the scopes of the credential, then the policy set of the branch
+decided by the kernel; a mutation is a recorded process of the principal and repeatable
+under an `Idempotency-Key`; errors are RFC 9457 problems. BPA 1.0-rc8 has no UBTP request
+kind for these operations. `ubos-ledger-suite` covers every route on memory or, with
+`--database`, PostgreSQL, and is a test body of `cargo test -p ubos-node`.
+
 The Rust SDK of step 17b (`ubos-sdk`, Apache-2.0): `Client::connect(Config::new(url, vae,
 auth))`, then `read`, `query`, `commit`, `invoke`, `subscribe`, `upload`, `download`; the
 example `tour` (`cargo run -p ubos-sdk --example tour -- URL VAE USER PASSWORD ws`) shows
