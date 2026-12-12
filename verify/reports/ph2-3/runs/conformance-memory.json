@@ -1,0 +1,8595 @@
+{
+  "standard_version": "0.1.0",
+  "implementation": {
+    "name": "ubos-dvm prototype",
+    "vendor": "UBOS",
+    "version": "0.0.0",
+    "build_hash": "",
+    "backends": [
+      "memory"
+    ]
+  },
+  "profiles_claimed": [
+    "Core",
+    "Bitemporal",
+    "Ledger",
+    "Proof",
+    "Governance",
+    "Protocol"
+  ],
+  "results": [
+    {
+      "vector": "VER-CONF-1700",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1701",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1702",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1715",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1716",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1717",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1725",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1726",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1727",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1728",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1729",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1730",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1731",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1732",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1733",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1734",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1735",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1736",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1737",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1775",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1776",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1777",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1778",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1779",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1780",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1800",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1801",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1802",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1810",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1811",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1812",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1813",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1814",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1815",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1816",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1817",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1825",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1826",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1827",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1828",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1850",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1851",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1852",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1853",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1854",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1860",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1861",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1862",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1863",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1864",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1875",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1876",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1877",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1878",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1879",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1885",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1886",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1887",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1888",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1900",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1901",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1902",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1903",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1904",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1905",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1910",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1911",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1912",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1913",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0002",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0003",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0004",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0005",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0006",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0007",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0008",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0009",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0010",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0011",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0012",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0013",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0014",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0015",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0016",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0017",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0018",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0019",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0020",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0021",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0022",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0023",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0024",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0025",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0026",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0027",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0028",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0029",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0032",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0033",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0034",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0035",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0040",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0041",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0042",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0043",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0044",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0045",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0046",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0047",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0048",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0049",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0050",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0051",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0052",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0053",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0054",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0055",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0056",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0057",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0058",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0059",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0060",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0061",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0062",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0063",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0064",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0065",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0066",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0067",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0068",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0069",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0070",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0071",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0072",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0073",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0074",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0075",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0076",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0077",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0078",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0079",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0080",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0081",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0082",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0083",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0084",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0085",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0086",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0087",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0088",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0089",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0090",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0091",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0092",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0093",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0094",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0095",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0096",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0097",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0098",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0099",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0100",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0101",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0102",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0103",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0104",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0105",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0106",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0107",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0108",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0109",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0110",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0111",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0112",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0113",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0114",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0115",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0116",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0117",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0118",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0119",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0120",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0121",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0122",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0123",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0124",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0125",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0126",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0127",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0128",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0129",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0130",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0131",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0132",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0133",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0134",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0135",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0136",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0137",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0138",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0139",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0140",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0150",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0151",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0152",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0153",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0160",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0161",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0162",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0163",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0164",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0165",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0166",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0167",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0168",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0169",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0170",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0171",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0172",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0173",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0174",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0175",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0176",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0177",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0178",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0179",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0180",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0181",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0182",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0183",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0184",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0185",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0186",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0187",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0188",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0189",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0190",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0191",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0192",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0193",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0200",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0201",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0202",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0203",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0204",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0205",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0206",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0207",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0215",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0216",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0217",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0218",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0219",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0220",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0221",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0222",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0223",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0224",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0225",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0226",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0227",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0228",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0240",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0241",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0242",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0243",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0244",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0245",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0246",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0247",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0260",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0261",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0262",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0263",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0264",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0265",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0266",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0267",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0268",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0269",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0270",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0271",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0272",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0273",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0274",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0275",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0276",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0277",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0300",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0301",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0302",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0303",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0305",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0306",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0307",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0308",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0309",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0310",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0311",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0312",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0313",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0314",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0315",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0316",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0317",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0318",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0319",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0330",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0331",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0332",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0340",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0341",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0342",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0345",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0346",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0347",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0348",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0349",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0360",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0361",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0375",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0376",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0377",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0378",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0379",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0380",
+      "outcome": "not_applicable",
+      "detail": "s1: operation stored_form is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0381",
+      "outcome": "not_applicable",
+      "detail": "s1: operation stored_form is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0382",
+      "outcome": "not_applicable",
+      "detail": "x: operation disclose is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0383",
+      "outcome": "not_applicable",
+      "detail": "s1: operation subject_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0384",
+      "outcome": "not_applicable",
+      "detail": "s2: operation stored_form is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0385",
+      "outcome": "not_applicable",
+      "detail": "s2: operation stored_form is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0386",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.CONSTRAINT_VIOLATED, got result {\"cseq\":2,\"versions\":{\"01890a5d-ac96-7020-8000-000000000020\":\"sha256:b14bf70c25d0dc4f7a17adbdb2c4f215deb3db3f36e97a016bc79b5be57ce17d\"},\"entries\":{},\"retroactive\":[],\"commit_id\":\"sha256:c7f81f85d85785a961728172fa596a4c0cfd1f191df61956f96c9e379a0221f8\",\"tx_time\":\"2026-03-15T10:00:00.000001Z\"}"
+    },
+    {
+      "vector": "VER-CONF-0387",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.INVALID_VALUE, got result true"
+    },
+    {
+      "vector": "VER-CONF-0388",
+      "outcome": "not_applicable",
+      "detail": "s1: operation disclose is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0389",
+      "outcome": "not_applicable",
+      "detail": "s: operation stored_form is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0400",
+      "outcome": "not_applicable",
+      "detail": "s1: operation erase_subject is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0401",
+      "outcome": "not_applicable",
+      "detail": "s1: operation erase_subject is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0402",
+      "outcome": "not_applicable",
+      "detail": "s2: operation erase_subject is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0403",
+      "outcome": "not_applicable",
+      "detail": "s1: operation erase_subject is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0404",
+      "outcome": "not_applicable",
+      "detail": "s1: operation key_availability is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0405",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0406",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0407",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0408",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0409",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0500",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0501",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0502",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0503",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0504",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0505",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0506",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0507",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0508",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0509",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0510",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0511",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0512",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0513",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0514",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0515",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0530",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0531",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0532",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0533",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0534",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0535",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0536",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0537",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0538",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0539",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0540",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0541",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0542",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0543",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0544",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0545",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0546",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0547",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0548",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0549",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0550",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0551",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0552",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0553",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0554",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0560",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0561",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0562",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0563",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0564",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0565",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0566",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0567",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0568",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0569",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0570",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0571",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0572",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0573",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0574",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0575",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0576",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0577",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0578",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0579",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0580",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0581",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0582",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0583",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0584",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0585",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0586",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0587",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0588",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0589",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0590",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0591",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0592",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0593",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0594",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0595",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0596",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0597",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0598",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0599",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0600",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0601",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0602",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0603",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0604",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0605",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0606",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0607",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0608",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0609",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0610",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0611",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0612",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0613",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0614",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0615",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0630",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0631",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0632",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0633",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0650",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0651",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0652",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0653",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0654",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0655",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0656",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0657",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0658",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0659",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0660",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0661",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0662",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0663",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0664",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0665",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0666",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0667",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0668",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0669",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0670",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0671",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0672",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0673",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0674",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0700",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0701",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0702",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0703",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0704",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0705",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0706",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0707",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0708",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0710",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0711",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0720",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0721",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0722",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0723",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0724",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0725",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0726",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0727",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0728",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0729",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0730",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0740",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0741",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0742",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0743",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0744",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0745",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0746",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0747",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0748",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0749",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0755",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0756",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0757",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0758",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0759",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0760",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0761",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0762",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0763",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0764",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0765",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0766",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0770",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0771",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0772",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0773",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0774",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0775",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0776",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-0780",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0781",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0782",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0783",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0784",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0785",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0786",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0787",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0788",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0789",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0790",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0791",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0792",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0793",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0794",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0800",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0801",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0802",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0803",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0804",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0805",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0806",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0807",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0808",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0809",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0810",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0811",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0812",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0813",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0814",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0815",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0816",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0817",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0818",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0819",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0820",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0821",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0822",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0823",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0824",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0825",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0826",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0827",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0840",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0841",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0842",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0843",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0844",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0845",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0846",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0847",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0848",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0849",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0850",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0851",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0852",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0860",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0861",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0862",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0863",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0864",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0865",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0866",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0867",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0868",
+      "outcome": "not_applicable",
+      "detail": "s1: operation classify_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0869",
+      "outcome": "not_applicable",
+      "detail": "s1: operation classify_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0870",
+      "outcome": "not_applicable",
+      "detail": "s1: operation classify_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0871",
+      "outcome": "not_applicable",
+      "detail": "s1: operation classify_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0872",
+      "outcome": "not_applicable",
+      "detail": "s1: operation classify_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0880",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0881",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0882",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0883",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0884",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0885",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0886",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0887",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0888",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0889",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0890",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0891",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0892",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0893",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0894",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0895",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0896",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0897",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0898",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0899",
+      "outcome": "not_applicable",
+      "detail": "s1: operation apply_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0900",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.DECLARATION_INCOMPLETE, got MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0920",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0921",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0922",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0923",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0924",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0925",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0926",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0927",
+      "outcome": "not_applicable",
+      "detail": "s1: operation change_class is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0928",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0929",
+      "outcome": "fail",
+      "detail": "s2: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0930",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-0940",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0941",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0942",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0943",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0944",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_lens is not implemented"
+    },
+    {
+      "vector": "VER-CONF-0945",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class Lens"
+    },
+    {
+      "vector": "VER-CONF-1000",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1002",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1003",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1120",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1121",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1140",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1141",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1142",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1160",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1161",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1200",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1201",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1202",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1203",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1204",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1205",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1206",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1207",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1208",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1220",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1221",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1222",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1225",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1226",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1227",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1230",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1231",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1232",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1233",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1234",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1235",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1250",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1251",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1252",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1253",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1254",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1255",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1256",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1257",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1258",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1259",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1260",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1261",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1262",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1263",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1264",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1265",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1280",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1281",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1282",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1283",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1284",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1285",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1286",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1287",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1288",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1289",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1290",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1291",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1292",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1293",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1294",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1295",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1296",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1297",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1298",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1299",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1300",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1301",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1302",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1303",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1304",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1305",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1306",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1307",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1308",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1309",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1310",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1311",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1312",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1313",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1314",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1315",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1330",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1331",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1332",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1333",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1334",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1350",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1351",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1352",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1353",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1354",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1355",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1356",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1357",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1358",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1380",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1381",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1382",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1400",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1401",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1402",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1403",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1404",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1415",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1416",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1417",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1418",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1419",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1420",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1421",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1422",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1423",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1424",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1425",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1426",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1427",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1428",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1429",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1460",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1461",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1490",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1491",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1492",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1493",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1500",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1501",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1525",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1526",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1527",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1528",
+      "outcome": "not_applicable",
+      "detail": "superseded by a later release"
+    },
+    {
+      "vector": "VER-CONF-1529",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1530",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1531",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1545",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1546",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1547",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1548",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1550",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1551",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1552",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1553",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1554",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1555",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1560",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1561",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1562",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1563",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1564",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1565",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1566",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1567",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1568",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1569",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1570",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1575",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1576",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1577",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1578",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1579",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1580",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1581",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1582",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1583",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1584",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1585",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1586",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1587",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1588",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1589",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1590",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1591",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1592",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1593",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1605",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1606",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1607",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1608",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1609",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1615",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1616",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1617",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1618",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1619",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1620",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1621",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1622",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1623",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1624",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1625",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1626",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1627",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1628",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1645",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1646",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1647",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1648",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1650",
+      "outcome": "not_applicable",
+      "detail": "s5: operation upstream_changes is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1651",
+      "outcome": "not_applicable",
+      "detail": "s3: operation upstream_changes is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1652",
+      "outcome": "not_applicable",
+      "detail": "s3: operation upstream_changes is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1653",
+      "outcome": "not_applicable",
+      "detail": "s5: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1654",
+      "outcome": "not_applicable",
+      "detail": "s5: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1655",
+      "outcome": "not_applicable",
+      "detail": "s5: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1656",
+      "outcome": "not_applicable",
+      "detail": "s5: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1657",
+      "outcome": "not_applicable",
+      "detail": "s5: operation upstream_changes is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1658",
+      "outcome": "not_applicable",
+      "detail": "s3: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1659",
+      "outcome": "not_applicable",
+      "detail": "s5: operation resolve_upstream is not implemented"
+    },
+    {
+      "vector": "VER-CONF-1660",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1661",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1662",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1663",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1664",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1665",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1666",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1667",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1668",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2000",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2015",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2016",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2032",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2045",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2060",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2061",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2062",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2070",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2071",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2072",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2073",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2074",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2090",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2091",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2092",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2100",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2101",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2102",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2103",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2120",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2121",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2122",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2123",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2124",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2125",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2126",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2127",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2135",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2136",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2137",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2138",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2139",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2140",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2141",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2150",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2151",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2152",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2153",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2154",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2155",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2165",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2166",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2167",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2168",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2169",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2170",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2171",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2180",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2181",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2182",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2183",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2184",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2215",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2216",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2217",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2218",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2219",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2220",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2225",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2226",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2227",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2228",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2229",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2230",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2231",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2232",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2233",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2234",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2235",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2236",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2237",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2245",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2246",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2247",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2248",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2249",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2250",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2251",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2252",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2253",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2254",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2255",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2256",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2257",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2258",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2259",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2260",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2261",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2262",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2265",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2266",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2267",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2268",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2269",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2270",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2271",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2272",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2273",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2274",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2275",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2276",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2277",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2278",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2285",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2286",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2287",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2288",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2289",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2290",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-2600",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2601",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2602",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2603",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2610",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2611",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2612",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2613",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2625",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2626",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2627",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2628",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2629",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2630",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2635",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2636",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2637",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2650",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2651",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2652",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2660",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2661",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2662",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2663",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2664",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2665",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3000",
+      "outcome": "not_applicable",
+      "detail": "superseded by a later release"
+    },
+    {
+      "vector": "VER-CONF-3001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3002",
+      "outcome": "not_applicable",
+      "detail": "superseded by a later release"
+    },
+    {
+      "vector": "VER-CONF-3003",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3010",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3011",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3012",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3013",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3014",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3032",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3040",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3041",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3042",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3043",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3044",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3045",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3050",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3051",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3052",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3053",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3054",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3060",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3061",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3100",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3101",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3102",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3103",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3104",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3105",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3120",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3121",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3122",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3123",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3124",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3150",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3165",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3215",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3216",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3230",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3231",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3232",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3233",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3234",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3235",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3236",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3237",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3238",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3239",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3240",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3241",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3242",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3243",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3244",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3300",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3301",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3302",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3303",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3330",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3340",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3350",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3360",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3361",
+      "outcome": "not_applicable",
+      "detail": "superseded by a later release"
+    },
+    {
+      "vector": "VER-CONF-3370",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3371",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3372",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3373",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3374",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3375",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3380",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3381",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3382",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3383",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3384",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3385",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3386",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3387",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3388",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3389",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3400",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3401",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3402",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3403",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3404",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3405",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3406",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3407",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3408",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3409",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3410",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3411",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3412",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3430",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3431",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3440",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3441",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3450",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-3451",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-3452",
+      "outcome": "fail",
+      "detail": "s2: expected IAM.NOT_FOUND, got LOGIC.NOT_AVAILABLE: run.decision is not available in BPA 1.0-rc1"
+    },
+    {
+      "vector": "VER-CONF-3470",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3471",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3472",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3480",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3515",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3516",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3517",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3518",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3600",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3601",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3602",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3603",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3604",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3605",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3640",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3641",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3642",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3643",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3644",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3645",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3646",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3647",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3648",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3649",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3650",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3651",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3652",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3660",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3661",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3662",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3663",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3664",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3665",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3666",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3667",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3668",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3670",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3671",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3672",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3673",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3674",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3675",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3676",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3677",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class View"
+    },
+    {
+      "vector": "VER-CONF-3700",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3701",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3702",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3703",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3704",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3705",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3706",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3707",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3708",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3709",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3710",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3711",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3712",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3713",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3714",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3715",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3716",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-3717",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-4000",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4002",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4003",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4004",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4005",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4020",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4021",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4022",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4032",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4033",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4034",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4035",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4036",
+      "outcome": "not_applicable",
+      "detail": "superseded by a later release"
+    },
+    {
+      "vector": "VER-CONF-4050",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4051",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4052",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4053",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4054",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4055",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4056",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4057",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4058",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4059",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4060",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4080",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4081",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4082",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4083",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4100",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4101",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4102",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4120",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4121",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4122",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4123",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4124",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4150",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4151",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4152",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4165",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4166",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4167",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4168",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4169",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4170",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4200",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4201",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4202",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4203",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4204",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4205",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4206",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4270",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4271",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4272",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4273",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4274",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4275",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4276",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4285",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4286",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4287",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4288",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4289",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4290",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4291",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4292",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4305",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4306",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4307",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4308",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4309",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4310",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4311",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4312",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4345",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4346",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4355",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4356",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4357",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4358",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4359",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4360",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4361",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4362",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4363",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4364",
+      "outcome": "fail",
+      "detail": "d: unexpected error MODEL.REFERENCE_INVALID: unknown class WorkflowDefinition"
+    },
+    {
+      "vector": "VER-CONF-4400",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4401",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4402",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4403",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4404",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4405",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4406",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4407",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4408",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4409",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4410",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4411",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4412",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4413",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4414",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4415",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4416",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4417",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4418",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4419",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4420",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4421",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4422",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4460",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4461",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4462",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4463",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4464",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4465",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4466",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4467",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4468",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4469",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4470",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4471",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4472",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4473",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4474",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4475",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4476",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4477",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4478",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4479",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4480",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4500",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4501",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4502",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4503",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4504",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4505",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4506",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4507",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4508",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4509",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4510",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4511",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4512",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4513",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4514",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4515",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4520",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4521",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4522",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4523",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4524",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4525",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4526",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4527",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4528",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4529",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4530",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4540",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4541",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4542",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4543",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4544",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4545",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4546",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4547",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4548",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4549",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4550",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4551",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4552",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4553",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4554",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4555",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4556",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4557",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4558",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4559",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4560",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4561",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4562",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4563",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4564",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4565",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4566",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4567",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4568",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4569",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4570",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4571",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4572",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4573",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4574",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4575",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4576",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4577",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4578",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4579",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4580",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4581",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4582",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4583",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4584",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4585",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4586",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4587",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4700",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4701",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4702",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4703",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4704",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4705",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4706",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4707",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4708",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4709",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4710",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4711",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4712",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4713",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4714",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4715",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4716",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4750",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4751",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4752",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4753",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4754",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4755",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4756",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4757",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4758",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4759",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4760",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5200",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5201",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5202",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5203",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5204",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5205",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5206",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5207",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5208",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5209",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5210",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5211",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5212",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5213",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5214",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5215",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5240",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5241",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5242",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5243",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5244",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5245",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5246",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5255",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5256",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5257",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5258",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5259",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5265",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5266",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5267",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5268",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5269",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5270",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5271",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5272",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5273",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5280",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5281",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5282",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5283",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5284",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5285",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5286",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5287",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5288",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5289",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5290",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6000",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6010",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6011",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6012",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6013",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6014",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6015",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6016",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6017",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6200",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6201",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6202",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6203",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6204",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6205",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6206",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6207",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6208",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2190",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-2191",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-2192",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-2193",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-2194",
+      "outcome": "fail",
+      "detail": "s2: unexpected error MODEL.INVALID_VALUE: undeclared member"
+    },
+    {
+      "vector": "VER-CONF-2195",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-2196",
+      "outcome": "not_applicable",
+      "detail": "s2: operation pending_change is not implemented"
+    },
+    {
+      "vector": "VER-CONF-2197",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4800",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4801",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4802",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4803",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4804",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4805",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4806",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4807",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4808",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4809",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4810",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4811",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4812",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4813",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4814",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4815",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4816",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4817",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4818",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4819",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4820",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4821",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4822",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4823",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4824",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4825",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4826",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4827",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4828",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4829",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4830",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4850",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4851",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4852",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4853",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4854",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4855",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4856",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4857",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4865",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4866",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4867",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4868",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4869",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4870",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4871",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4872",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4873",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4874",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4880",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4881",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4882",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4883",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4884",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4885",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4886",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4887",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4888",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4889",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4890",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4891",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4892",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4893",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4894",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4895",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4896",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4897",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4898",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4899",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4900",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4901",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4902",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4903",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4904",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4905",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4906",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4907",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4908",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4909",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4910",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4911",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4912",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4940",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4941",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4942",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4943",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4944",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4945",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4946",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4947",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4948",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4949",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4950",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4951",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4952",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4953",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4954",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4955",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4956",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4957",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4958",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4959",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4960",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4961",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4962",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4963",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4964",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4965",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4966",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4967",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4970",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4971",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4972",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4973",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4974",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4975",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4976",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4977",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4978",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4979",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4980",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4981",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4985",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4986",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4987",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4988",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4989",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4990",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4991",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4992",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4993",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4994",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4995",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4996",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4997",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4998",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-4999",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5000",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5001",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5002",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5003",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5004",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5005",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5006",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5007",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5008",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5009",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5010",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5011",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5012",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5013",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5014",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5015",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5025",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5026",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5027",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5028",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5029",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5035",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5036",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5037",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5038",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5039",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5040",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5041",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5042",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5043",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5044",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5045",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5046",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5047",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5048",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5049",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5050",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5051",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5052",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5053",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5054",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5055",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5056",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5057",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5058",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5059",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5060",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5061",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5062",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5063",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5065",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5066",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5067",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5068",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5069",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5070",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5071",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5072",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5073",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5074",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5075",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5076",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5077",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5078",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5079",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5080",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5081",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5082",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5083",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5084",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5090",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5091",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5092",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5093",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5094",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5095",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5096",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5097",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5098",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5099",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5100",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5101",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5102",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5103",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5104",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.CONSTRAINT_VIOLATED, got MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5105",
+      "outcome": "fail",
+      "detail": "s1: unexpected error MODEL.REFERENCE_INVALID: unknown class DecisionTable"
+    },
+    {
+      "vector": "VER-CONF-5106",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5107",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5108",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5109",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5110",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5111",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_table is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5130",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5131",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5132",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5133",
+      "outcome": "fail",
+      "detail": "s2: unexpected error MODEL.INVALID_VALUE: undeclared member"
+    },
+    {
+      "vector": "VER-CONF-5134",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5150",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5151",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5152",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5153",
+      "outcome": "fail",
+      "detail": "s3: unexpected error MODEL.INVALID_VALUE: undeclared member"
+    },
+    {
+      "vector": "VER-CONF-5165",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5166",
+      "outcome": "fail",
+      "detail": "e: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5167",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5168",
+      "outcome": "fail",
+      "detail": "s3: unexpected error RULE.DECISION_REQUIRES: "
+    },
+    {
+      "vector": "VER-CONF-5169",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5180",
+      "outcome": "not_applicable",
+      "detail": "s8: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5181",
+      "outcome": "not_applicable",
+      "detail": "s8: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5182",
+      "outcome": "not_applicable",
+      "detail": "s8: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5183",
+      "outcome": "not_applicable",
+      "detail": "s8: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5184",
+      "outcome": "not_applicable",
+      "detail": "s9: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5185",
+      "outcome": "not_applicable",
+      "detail": "s8: operation simulate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5310",
+      "outcome": "not_applicable",
+      "detail": "s1: operation relations is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5311",
+      "outcome": "not_applicable",
+      "detail": "s1: operation relations is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5312",
+      "outcome": "not_applicable",
+      "detail": "s3: operation relations is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5313",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.INVALID_VALUE, got result true"
+    },
+    {
+      "vector": "VER-CONF-5314",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.INVALID_VALUE, got result true"
+    },
+    {
+      "vector": "VER-CONF-5315",
+      "outcome": "not_applicable",
+      "detail": "s1: operation relations is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5330",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5331",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5332",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5333",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5334",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5335",
+      "outcome": "not_applicable",
+      "detail": "s1: operation check_access is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5336",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5337",
+      "outcome": "fail",
+      "detail": "s1: expected RULE.PARSE_ERROR, got RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5338",
+      "outcome": "fail",
+      "detail": "s1: expected RULE.PARSE_ERROR, got RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5339",
+      "outcome": "fail",
+      "detail": "s1: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5340",
+      "outcome": "fail",
+      "detail": "s2: unexpected error RULE.UNKNOWN_PROPERTY: access"
+    },
+    {
+      "vector": "VER-CONF-5355",
+      "outcome": "not_applicable",
+      "detail": "s1: operation lookup_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5356",
+      "outcome": "not_applicable",
+      "detail": "s1: operation lookup_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5357",
+      "outcome": "not_applicable",
+      "detail": "s1: operation lookup_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5358",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5359",
+      "outcome": "not_applicable",
+      "detail": "s1: operation lookup_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5360",
+      "outcome": "not_applicable",
+      "detail": "s1: operation lookup_key is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5361",
+      "outcome": "fail",
+      "detail": "s1: expected QRY.INVALID_QUERY, got result {\"objects\":[\"01890a5d-ac96-7001-8000-000000000001\"],\"evaluated_at\":{\"feature/sec\":\"sha256:cb150aa1a9f174812cbde27b9ecb4db94833939d2b486cd19ac67eab542af3ee\"}}"
+    },
+    {
+      "vector": "VER-CONF-5362",
+      "outcome": "fail",
+      "detail": "s1: expected QRY.INVALID_QUERY, got result {\"objects\":[\"01890a5d-ac96-7002-8000-000000000002\",\"01890a5d-ac96-7003-8000-000000000003\",\"01890a5d-ac96-7004-8000-000000000004\",\"01890a5d-ac96-7001-8000-000000000001\"],\"evaluated_at\":{\"feature/sec\":\"sha256:cb150aa1a9f174812cbde27b9ecb4db94833939d2b486cd19ac67eab542af3ee\"}}"
+    },
+    {
+      "vector": "VER-CONF-5363",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5364",
+      "outcome": "not_applicable",
+      "detail": "s1: operation erase_subject is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5365",
+      "outcome": "fail",
+      "detail": "s1: expected MODEL.INVALID_VALUE, got result {\"version_hash\":\"sha256:4a2e6be34b41750ec2dff66ba198a2b9e1002b0295bcbbef1127d3d0cf6f3c71\",\"body\":{\"did\":\"did:ubos:acme:01900000-0000-7000-8000-0000000000a1\",\"email\":\"alice@example.com\",\"manager\":\"ubos://acme/Person/bob\",\"name\":\"Alice\",\"region\":\"east\",\"salary\":\"5000\",\"tax_id\":\"123-45-6789\"},\"slug\":\"alice\",\"valid\":{\"from\":\"2026-03-15\",\"to\":null},\"evaluated_at\":{\"feature/sec\":\"sha256:cb150aa1a9f174812cbde27b9ecb4db94833939d2b486cd19ac67eab542af3ee\"}}"
+    },
+    {
+      "vector": "VER-CONF-1020",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1021",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1022",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1023",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1024",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1025",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1026",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1027",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1028",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1029",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1030",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1031",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1032",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1040",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1041",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1042",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1043",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1050",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1051",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1052",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1053",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1054",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1055",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1070",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1071",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1072",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1073",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1074",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1085",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1086",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1087",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1088",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1089",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1095",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1096",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1097",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1098",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1099",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1100",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1101",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1102",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1103",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1104",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1105",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1106",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1107",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1108",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1110",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1111",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1112",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1113",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1114",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1115",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1116",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1117",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1165",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1166",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1167",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1168",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1169",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1170",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1171",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1172",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1173",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1174",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1175",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1176",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1177",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1185",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1186",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1187",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1188",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1189",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1190",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1191",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1505",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1506",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1507",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1508",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1509",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1510",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1511",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1830",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1831",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1832",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1833",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-1834",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2110",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2111",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3170",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3195",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-3196",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2300",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2301",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2302",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2303",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2304",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2305",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2306",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2307",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2308",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2309",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2310",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2340",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2341",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2342",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2350",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2351",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2360",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2361",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2362",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2363",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2364",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2365",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2366",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2367",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2368",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2369",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2370",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2375",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2376",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2377",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2378",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2379",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2380",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2381",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2382",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2383",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2390",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2391",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2392",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2393",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2394",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2395",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2396",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2397",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2398",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2399",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2400",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2401",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2402",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2410",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2411",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2412",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2413",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2414",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2415",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2416",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2417",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2418",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2420",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2421",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2422",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2423",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2510",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2511",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2512",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2513",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2514",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2515",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2516",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2517",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2518",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2519",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-2520",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5400",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5401",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5402",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5403",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5404",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5405",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5406",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5407",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5408",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5409",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5410",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5411",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5412",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5413",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5414",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5420",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5421",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5422",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5423",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5424",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5425",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5426",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5427",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5428",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5429",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5430",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5431",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5440",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5441",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5442",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5443",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5444",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5445",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5446",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5447",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5448",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5449",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5450",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5451",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5452",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5453",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5454",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5455",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5456",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5457",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5458",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5459",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5460",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5470",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5471",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5472",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5473",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5474",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5475",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5476",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5477",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5478",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5479",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5480",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5481",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5482",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5483",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5484",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5500",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5501",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5502",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5503",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5504",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5505",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5506",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5507",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5508",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5509",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5510",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5511",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5512",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5513",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5514",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5515",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5516",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5517",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5530",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5531",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5532",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5533",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5534",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5535",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5536",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5545",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5546",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5547",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5548",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5549",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5580",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5581",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5582",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5583",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5584",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5585",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5586",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5587",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5588",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5589",
+      "outcome": "not_applicable",
+      "detail": "s4: operation egress_allow is not implemented"
+    },
+    {
+      "vector": "VER-CONF-5600",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5601",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5602",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5603",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5604",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5605",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5606",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5607",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5608",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5609",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5610",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5611",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5612",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5613",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5614",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5615",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5616",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5617",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5618",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5619",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5620",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5621",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5622",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5623",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5624",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5625",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5626",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5627",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5628",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5629",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5630",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5650",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5651",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5652",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5653",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5654",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5655",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5656",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5657",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5658",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5659",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5660",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5661",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5662",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5663",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5664",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5665",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-5666",
+      "outcome": "pass"
+    }
+  ],
+  "summary": {
+    "Bitemporal": {
+      "pass": 69
+    },
+    "Core": {
+      "fail": 116,
+      "not_applicable": 107,
+      "pass": 1163
+    },
+    "Governance": {
+      "fail": 50,
+      "not_applicable": 24,
+      "pass": 213
+    },
+    "Ledger": {
+      "pass": 92
+    },
+    "Proof": {
+      "pass": 73
+    },
+    "Protocol": {
+      "not_applicable": 10,
+      "pass": 141
+    }
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key": "eeec99321e3a09e1f5566eebc1757365be0e41f386c4601748d570ccf2293b41",
+    "sig": "694d9beaeaa2d1bb839742f143efcd4a7a852124e13cecd3acec7f24f91829cfe481c563bbda4c51f8a203ec16f2a8d597e879be31dc00bd50c9a92428487b09"
+  }
+}

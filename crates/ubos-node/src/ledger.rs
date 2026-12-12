@@ -512,10 +512,13 @@ fn run(vae: &mut Vae, request: &Value) -> Result<(Value, bool), BpaError> {
             return Ok((answer, true));
         }
     }
-    // the identity of the mutation is its recorded process: the kernel's period and
-    // matching operations pass a `principal` on to their commit without its role, kind
-    // and authentication level, so the policies are decided above with all of them
+    // the policies are decided above with the whole principal; the kernel's period,
+    // matching and ingestion operations forward the same principal context to their
+    // commit (finding R-2), so the commit's own enforcement is a second line
     let mut process = caller.process(vae, &input, op);
+    if op != "restate" {
+        caller.onto(&mut input);
+    }
     if let Some(k) = &kernel_key {
         process["idempotency_key"] = k.clone();
     }

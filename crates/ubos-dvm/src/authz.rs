@@ -177,6 +177,19 @@ impl Engine {
         Ok(d)
     }
 
+    /// The members of a host or adapter input that carry its principal context; an
+    /// operation that commits on the caller's behalf forwards them to the commit, so the
+    /// commit is authorized and recorded with the whole principal (finding R-2, DEC-098).
+    pub(crate) const PRINCIPAL_CONTEXT: [&'static str; 7] = [
+        "principal",
+        "on_behalf_of",
+        "principal_kind",
+        "role",
+        "roles",
+        "auth_level",
+        "channel",
+    ];
+
     /// The principal of a host or adapter input (`principal`, `principal_kind`, `role`
     /// or `roles`, `auth_level`), or none when the input names no principal.
     pub(crate) fn principal_of(input: &Value) -> Option<Principal> {

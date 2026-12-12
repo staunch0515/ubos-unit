@@ -23,6 +23,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-097 | PH-2 step 2: extended formal models — approvals and deferred commits (`approval.tla`, VER-FORM-0100) and sagas (`saga.tla`, VER-FORM-0101) checked with 0 violations; liveness in separate modules; findings A-1…A-8 and S-1…S-6 taken up by the clause and design changes of steps 4 and 6; EXIT-2-02 met | Accepted |
 | DEC-098 | PH-2 step 3: money and periods in the kernel in parts 3a–3f — crate `ubos-ledger` (pure library, no finance vocabulary), FX and calendars (new DSN-DVM-447), posting groups, periods and restatement, matching, balance projections; the conformance test claims the 1.0-rc8 clauses as each part implements them; rates entered as data until the connectors of step 12 | Accepted |
 | DEC-099 | Dispositions after PH-2 step 3a–3d: findings L-1…L-12 and design items D-1…D-5 go into the next release candidate (1.0-rc9) with the A-* and S-* findings of DEC-097; `FxRate` is a genesis class and the scenario documents no longer list it as a Buk class; the currency table is checked against ISO 4217 before step 9; development paused after 3a–3d | Accepted |
+| DEC-100 | PH-2 step 3 complete: balance projections (3e), Server routes IF-NOD-025 and the principal-context fix R-2 (3f), all 1,747 claimed vectors pass on PostgreSQL; findings P-1…P-7 and R-1, R-3…R-6 go into 1.0-rc9 or the named steps | Accepted |
 
 ---
 
@@ -332,3 +333,20 @@ DEC-090 on follow.
 - **Alternatives considered:**
   - Revising the design items D-1…D-5 now was rejected: they depend on the clause wording of 1.0-rc9.
 - **Affects:** DEC-097, DEC-098, DSN-DVM-410, DSN-DVM-440, DSN-DVM-441, DSN-DVM-442, DSN-DVM-444, DSN-DVM-445, DSN-DVM-446, SCN-501, SCN-101
+
+### DEC-100 — Completion of PH-2 step 3 (parts 3e and 3f)
+- **Date:** 2026-12-12 · **Status:** Accepted
+- **Context:** The owner resumed development with part 3e on 2026-12-12 (DEC-099 item 4). Parts 3e and 3f of DEC-098 ran as two AI sessions in parallel worktrees, merged and checked by the coordinating session.
+- **Decision:**
+  1. **Projections (3e).** Declared balance projections are kernel host API (`declare_projection`, `drop_projection`, `projections`, `balance`, `checkpoint_projections`, `rebuild_projection`, `verify_projections`), maintained as deltas in the flush of the entries per branch, with freshness reported on every read and a verifier against the entries (migration 0017). `ledger_totals`, `ledger_rollup` and the close balances use a projection grouped by the ledger key when one is current; results are unchanged.
+  2. **Routes (3f).** IF-NOD-025 (new) defines the Server's `/api/v1/ledger/{vae}/…` routes for the host operations of parts 3a–3d. They run as the session's principal through the request pipeline, with idempotency keys and RFC 9457 problems. The Protocol has no request kinds for them until 1.0-rc9 (R-1).
+  3. **Principal context (R-2).** Kernel operations that commit on the caller's behalf (matching, ingestion, close, reopen) forward the whole principal context to their commit, so the commit's policy enforcement applies.
+  4. **Findings.** P-1…P-7 (projections) and R-1, R-4…R-6 go into 1.0-rc9 with those of DEC-097 and DEC-099; R-3 (policy enforcement of the ledger reads in the kernel) is taken up by step 8 (protection).
+- **Consequences:**
+  - Step 3 is complete: FR-LEDG-031, -033 and FR-ANL-021 carried over by DEC-087 are built; every claimed vector passes in memory and on PostgreSQL (`verify/reports/ph2-3/`).
+  - The benchmark (`verify/reports/ph2-3e/`) shows reads over all keys 4.5–20 times faster with projections and no gain for a single indexed key; the reference run waits for P-6 (appends read their whole ledger key).
+  - Next is step 4 (approvals and work), which opens 1.0-rc9 with the findings; its plan goes to the owner first.
+- **Alternatives considered:**
+  - Adding UBTP request kinds now was rejected: 1.0-rc8 is frozen (DEC-096).
+  - Leaving R-2 to step 8 was rejected: without it the kernel denies these commits under role-based policies.
+- **Affects:** FR-LEDG-031, FR-LEDG-033, FR-ANL-021, DSN-DVM-420, DSN-DVM-421, DSN-DVM-423, IF-NOD-025, DEC-087, DEC-098, DEC-099

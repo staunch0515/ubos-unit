@@ -250,7 +250,7 @@ impl Engine {
         if let Some(p) = process {
             commit["process"] = p;
         }
-        for k in ["principal", "on_behalf_of"] {
+        for k in Self::PRINCIPAL_CONTEXT {
             if let Some(v) = input.get(k).filter(|v| !v.is_null()) {
                 commit[k] = v.clone();
             }

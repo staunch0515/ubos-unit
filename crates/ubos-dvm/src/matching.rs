@@ -116,7 +116,7 @@ impl Engine {
             })
             .collect();
         let mut commit = json!({"branch": branch, "changes": changes});
-        for k in ["process", "principal", "on_behalf_of"] {
+        for k in std::iter::once("process").chain(Self::PRINCIPAL_CONTEXT) {
             if let Some(v) = input.get(k).filter(|v| !v.is_null()) {
                 commit[k] = v.clone();
             }
@@ -242,7 +242,7 @@ impl Engine {
             let mut p = process.clone();
             p["idempotency_key"] = json!(key);
             let mut commit = json!({"branch": branch, "changes": [change], "process": p});
-            for k in ["principal", "on_behalf_of"] {
+            for k in Self::PRINCIPAL_CONTEXT {
                 if let Some(v) = input.get(k).filter(|v| !v.is_null()) {
                     commit[k] = v.clone();
                 }
