@@ -1,0 +1,27 @@
+{
+  "$id": "DAT-Projection",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "amounts": {
+      "description": "decimal or money fields to sum; default: the amount fields of the class",
+      "type": "array"
+    },
+    "group_by": {
+      "description": "fields of the ledger key or of the body; default: the ledger key",
+      "type": "array"
+    },
+    "mode": {
+      "description": "sync | async; default sync",
+      "type": "string"
+    },
+    "name": {
+      "description": "name, unique in the VAE",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "DAT-Projection",
+  "type": "object"
+}

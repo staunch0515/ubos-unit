@@ -1,0 +1,29 @@
+{
+  "$id": "DAT-LedgerNode",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "currencies": {
+      "description": "ISO 4217 codes the entries of the node may carry; empty or absent: any",
+      "type": "array"
+    },
+    "description": {
+      "description": "free text",
+      "type": "string"
+    },
+    "name": {
+      "description": "display name",
+      "type": "string"
+    },
+    "parent": {
+      "description": "the node above; absent for a root",
+      "type": "string"
+    },
+    "posting": {
+      "description": "false: no entries are posted to the node even while it is a leaf",
+      "type": "boolean"
+    }
+  },
+  "required": [],
+  "title": "DAT-LedgerNode",
+  "type": "object"
+}

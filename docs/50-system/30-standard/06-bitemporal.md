@@ -156,8 +156,10 @@ DAT-RuleBinding:
 - **Notes:**
   - The correction branch is merged into the source branch through the ordinary merge (STD-VER-050) once the restatement is accepted.
   - A branch name outside the kind `correction` fails with `MODEL.INVALID_VALUE`.
-  - A correction branch is protected (STD-VER-012), so the logic it runs is verified.
   - Since 1.0-rc8 (DEC-090).
+  - Since 1.0-rc9 (DEC-101, finding L-10): **order and seed.** "The order of the processes' first commits" is the order of their first commits on the source branch's first-parent line; processes are not ordered by identifier. A re-run takes the recorded invocation with a new entropy seed, the SHA-256 of `"ubos.restate.v1"`, one zero byte, the 32 bytes of the recorded seed and the UTF-8 name of the correction branch, so that the identifiers it generates differ from those of the original run and are the same in every implementation. The earlier note that a correction branch is protected is withdrawn: the kinds that are protected are those of STD-VER-012, and a restatement runs the logic versions of its mode whether or not they are verified there.
+  - **Process (finding R-6).** A restatement is itself a process of kind `job` whose record carries `restatement: {source, branch, mode}`; the result names it as `process_id`. Every re-run is a child of it (`parent_process`, trigger `job`), so the lineage of a restated result leads to the restatement and to the original process.
+  - **Failure (finding L-11).** A restatement is not atomic. When a re-run fails, the restatement fails with that error, its process is recorded as `failed`, and the correction branch keeps the commits of the re-runs before it. The source branch is unchanged; the branch is abandoned or the restatement repeated under another branch name (an existing name fails with `TXN.ALREADY_EXISTS`).
 
 ## 6. Became-effective events
 

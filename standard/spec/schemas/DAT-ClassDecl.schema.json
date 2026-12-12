@@ -42,7 +42,7 @@
       "type": "string"
     },
     "ledger": {
-      "description": "Ledger kind only: {key: [field], amounts: [field], double_entry: boolean, period_scope: text}",
+      "description": "Ledger kind only: {key: [field], amounts: [field], double_entry: boolean, period_scope: text, balance: [field]}; balance names the amount fields that balance (STD-KIND-024; since 1.0-rc9)",
       "type": "object"
     },
     "lens": {
@@ -78,7 +78,7 @@
       "type": "array"
     },
     "projections": {
-      "description": "projection declaration URIs",
+      "description": "Ledger kind only: DAT-Projection items, the balance projections of the class (STD-KIND-033; since 1.0-rc9)",
       "type": "array"
     },
     "schema_version": {

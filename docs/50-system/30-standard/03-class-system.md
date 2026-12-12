@@ -34,7 +34,7 @@ DAT-ClassDecl:
   lifecycle: { type: reference, required: false, description: "lifecycle object URI" }
   views: { type: list, required: false, description: "view object URIs by mode" }
   knowledge: { type: list, required: false, description: "knowledge object URIs" }
-  projections: { type: list, required: false, description: "projection declaration URIs" }
+  projections: { type: list, required: false, description: "Ledger kind only: DAT-Projection items, the balance projections of the class (STD-KIND-033; since 1.0-rc9)" }
   write_policy: { type: enum, required: false, description: "direct | change_set (default direct for Ledger, change_set for classes in ConfigAsset, else direct)" }
   merge: { type: map, required: false, description: "per-field merge strategies (STD-VER-051)" }
   valid_time: { type: enum, required: false, description: "date | instant (Definition kind; default date)" }
@@ -42,7 +42,7 @@ DAT-ClassDecl:
   classification_default: { type: enum, required: false, description: "default classification for fields" }
   overlay_policy: { type: map, required: false, description: "per member: overridable | extend_only | locked" }
   lens: { type: reference, required: false, description: "lens from the previous schema version (STD-CLS-060)" }
-  ledger: { type: composite, required: false, description: "Ledger kind only: {key: [field], amounts: [field], double_entry: boolean, period_scope: text}" }
+  ledger: { type: composite, required: false, description: "Ledger kind only: {key: [field], amounts: [field], double_entry: boolean, period_scope: text, balance: [field]}; balance names the amount fields that balance (STD-KIND-024; since 1.0-rc9)" }
 ```
 
 ### STD-CLS-002 — Field declaration schema
@@ -288,7 +288,7 @@ DAT-ClassExtension:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-0840…0859
 - **Satisfies:** FR-MODEL-063
-- **Notes:** A later retroactive ending of a target does not invalidate committed versions. It is reported by impact analysis instead.
+- **Notes:** A later retroactive ending of a target does not invalidate committed versions. It is reported by impact analysis instead. Since 1.0-rc9 (DEC-101, finding L-9): the references of a ledger entry include those in its ledger key: a ledger-key field of type `reference` MUST resolve at the entry's valid time like a reference in its body (`MODEL.REFERENCE_INVALID`). The further checks of a key that names a node of a hierarchy are those of STD-KIND-031.
 
 ## 6. Schema evolution
 

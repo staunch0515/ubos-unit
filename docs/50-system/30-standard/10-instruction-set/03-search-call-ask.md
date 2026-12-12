@@ -44,6 +44,7 @@ depends_on: [UBS-STD-10]
   - **Parameters.** They are declared in 1.0-rc8; the descriptor vector of 1.0-rc3 is superseded (STD-CONF-030).
   - **Aggregates.** `aggregates` are `{fn, field, as, p}`; `count` without `field` counts rows. `group_by` names fields of the queried class. Rows are all rows of the query, subclasses included, that the principal may read (STD-LGS-051).
   - **Money.** Without `convert`, money is grouped by currency as well (`key.currency`). `convert: {currency, rates}` converts each amount by its rate, rounded half-even to the target's minor units; a currency without a rate fails with `MODEL.CURRENCY_MISMATCH`.
+  - **Stored rates.** Since 1.0-rc9 (DEC-101, finding L-4): `convert` MAY be `{currency, source?, rate_type?}` without `rates`. Each source currency is then converted by the rate that STD-KIND-029 selects at the coordinates of the query (its branch, commit and valid date) for `source` and `rate_type`, and the result carries `rates`, the rate references (`DAT-RateReference`) used, in the order of the source currencies. A currency without a rate in force fails with `MODEL.CURRENCY_MISMATCH`. The rows of the parameter table are unchanged: `rates` becomes optional.
   - **Results.**
     - `sum` keeps the largest input scale.
     - `avg` adds four digits to it (money: minor units), rounded half-even.

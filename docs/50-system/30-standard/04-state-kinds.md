@@ -75,8 +75,12 @@ DAT-LedgerEntry:
 - **Clause:** For ledger classes with `double_entry: true`, all entries sharing a `posting_group` within one commit MUST balance (the sum of signed amounts is zero per currency). Otherwise the commit MUST fail with `LEDG.UNBALANCED`.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-1085…1094
-- **Satisfies:** FR-LEDG-051
-- **Notes:** —
+- **Satisfies:** FR-LEDG-051, DSN-DVM-440
+- **Notes:** Since 1.0-rc9 (DEC-101, finding L-7, L-8): 
+  - **Fields.** Each balancing amount field balances on its own: for every such field, the signed amounts of the group sum to zero per currency (a decimal field has one sum). The balancing fields are those named by `ledger.balance` of the class, a subset of its `amounts`; without `balance`, all amount fields. An entry without a value in a field adds nothing to it.
+  - **Scope.** A posting group belongs to one ledger class: entries of different classes with the same `posting_group` are different groups. An entry without a `posting_group` is a group of its own.
+  - **Reversals.** A reversal entry has the `posting_group` `<group>/reversal` of the entry it reverses, so the reversals of a whole group in one commit balance, and the reversal of a part of a group fails.
+  - **Details.** The error carries `details.groups`, a list of `{scope, posting_group, differences}` in the order of class and group; `scope` is the class, and `differences` lists `{field, currency, difference}` for every sum that is not zero, in the order of field and currency (`currency` is null for a decimal field; `difference` is the sum, at the minor units of the currency for money).
 
 ### STD-KIND-025 — Periods
 - **Clause:** A ledger class MAY declare a `period_scope`. Period objects with states `open`, `closing` and `closed` then govern the entries whose posting date falls in them. Appends with a posting date in a `closed` period MUST fail with `LEDG.PERIOD_CLOSED`. The posting date is the date of the commit's transaction time in the VAE business time zone, unless the class declares a posting-date field.
@@ -108,6 +112,8 @@ DAT-LedgerEntry:
   - Balances are ordered by class and canonical ledger key. A decimal amount sums to a decimal. A money amount sums to a list of money values, one per currency in currency order, each at the minor units of its currency.
   - Closing a period not in `closing` fails with `MODEL.CONSTRAINT_VIOLATED`; naming an object of a class that no ledger class scopes fails with `MODEL.INVALID_VALUE`.
   - The seal of STD-PROOF-055 is added when that clause is released (PH-5); until then the signed tag binds the closing commit. Since 1.0-rc8 (DEC-090).
+  - Since 1.0-rc9 (DEC-101, finding L-11): **failure.** The tag name is checked before the closing commit: when a tag of that name exists (also a deleted one), the close fails with `VER.TAG_IMMUTABLE` and nothing is committed. The closing commit and the tag are two steps and not one atomic change: when the tag cannot be created after the commit, the period is closed, the artefact names the tag, and creating the missing signed tag (STD-VER-060) completes the close.
+  - **Posting dates.** The posting date of an entry is the date of the commit on the branch's first-parent line that brought the entry to the branch. An entry merged from another branch is therefore posted on the date of the merge commit, not on the date of the commit that appended it on the source branch (finding L-11).
 
 ```yaml
 DAT-CloseArtefact:
@@ -144,6 +150,7 @@ DAT-CloseArtefact:
   - A group is formed only from entries whose `equal` fields are identical. Matching does not search for a subset of entries that sums to the amount, so its cost grows with the number of entries rather than exponentially.
   - A rule without an `id` or a `kind`, or without `amount`, fails with `MODEL.DECLARATION_INCOMPLETE`; duplicate rule ids, a negative tolerance or window fail with `MODEL.INVALID_VALUE`.
   - Since 1.0-rc8 (DEC-090).
+  - Since 1.0-rc9 (DEC-101, finding L-12): an entry without a value in the rule's amount field never matches under that rule and stays a break. The fields named by `equal` and `amount` MUST be fields of the class of their side (body or ledger key), and the amount fields decimal or money; otherwise the run fails with `MODEL.INVALID_VALUE`.
 
 ```yaml
 DAT-MatchingRule:
@@ -172,6 +179,8 @@ DAT-MatchingRule:
 - **Notes:**
   - The derived `entry_id` is the UUID (version 8, RFC 9562) whose hexadecimal digits are the first 32 digits of the SHA-256 of the canonical JSON `["ubos.match.v1", body]`, with the version and variant bits set. The same match in the same set therefore has the same identifier.
   - Since 1.0-rc8 (DEC-090).
+  - Since 1.0-rc9 (DEC-101, finding L-12): **matching again.** When the derived identifier of a new match record is that of a record already in the set (the same match was recorded and undone), the record carries `supersedes`, the identifier of the unmatch record that freed its entries, and its identifier is derived from the body with that member. A match can therefore be recorded again after every unmatch.
+  - **No other writes.** Match records are written only by `match` and `unmatch`: `append`, `reverse` and `adjust` of a match record in a commit fail with `LOGIC.FORBIDDEN_TARGET`, and so does a revert (STD-VER-070) of a commit that appended match records; a match is undone by `unmatch` (finding L-12).
 
 ### STD-KIND-029 — Exchange rates and conversion
 - **Clause:** Exchange rates are objects of the genesis Definition class `FxRate` (`DAT-FxRate`), or of a class below it. One object holds one series `(source, from, to, rate_type)`; its valid time is the rate date, and a version says that one unit of `from` is `rate` units of `to` from its valid-from date until the next version. On commit, `from` and `to` MUST be different ISO 4217 codes and `rate` MUST be greater than zero (`MODEL.INVALID_VALUE`).

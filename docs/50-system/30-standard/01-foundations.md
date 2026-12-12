@@ -135,7 +135,7 @@ depends_on: [UBS-STD-00]
 - **Grammar / Schema:** ISO 4217
 - **Conformance vectors:** VER-CONF-0200…0214
 - **Satisfies:** FR-QRY-042, FR-LEDG-053, FR-LOC-021
-- **Notes:** —
+- **Notes:** Since 1.0-rc9 (DEC-101, finding L-3): the currencies and their minor units are those of ISO 4217:2015 as amended by the maintenance agency's list one (current currencies and funds) in force on 2026-01-01; a code outside the list is `MODEL.INVALID_VALUE`. The explicit conversion is `convert` (STD-EXPR-005) or the conversion of STD-KIND-029, and an FX-rate object is an object of the class `FxRate`. The vectors use ten currencies of the list (the reference model holds only these); the full table is checked against the published list before 1.0 is released.
 
 ### STD-FND-024 — Time values
 - **Clause:** Instants MUST be stored in UTC with microsecond precision. Dates MUST carry no time zone. Conversions between local times and instants MUST use a named IANA time zone and the tz database version recorded in the execution journal. Non-existent local times (spring forward) MUST resolve to the first instant after the gap, that is, the transition instant (DEC-032). Repeated local times (fall back) MUST resolve to the earlier instant, unless a disambiguation is given.

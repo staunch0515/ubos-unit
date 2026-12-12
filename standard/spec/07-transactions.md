@@ -130,7 +130,7 @@ DAT-Derivation:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2150…2164
 - **Satisfies:** FR-TXN-031, FR-TXN-032, FR-TXN-033
-- **Notes:** —
+- **Notes:** Since 1.0-rc9 (DEC-101, finding R-5): an operation that makes more than one commit, or a commit together with another step, under one request (closing and reopening a period, a committed matching run, an unmatch, a restatement, an ingestion) is a composite operation. Given an idempotency key, it MUST store one record of its own under (tenant, VAE, initiator principal, key): the payload hash is the content ID of `{operation, input}`, the input without its process, and the stored result is the result of the operation. A repeated request with an equal hash returns the stored result without effect, also after a restart; another payload fails with `TXN.IDEMPOTENCY_MISMATCH`. The record is stored when the operation has succeeded; the commits inside it carry no key of their own, except the lines of an ingestion, which are idempotent by their ingestion keys (STD-KIND-032).
 
 ### STD-TXN-050 — Effects after commit
 - **Clause:** Effects (events, job enqueues, notifications, deferred connector calls) requested by a process MUST be written to the outbox in the flush, with stable effect IDs. They are released only after the commit is durable, delivered at least once, and ordered per object by commit order. Aborted processes MUST release nothing. Effect IDs are `<process_id>/<n>`, numbered from 1 in request order within the process; delivery follows commit order, and an effect is delivered again until it is acknowledged (DEC-041).

@@ -6,13 +6,13 @@
 
 | Profile | MUST clauses with a range | Covered | Coverage | Vectors | Prototype vectors |
 |---|---|---|---|---|---|
-| Core | 140 | 140 | 100% | 1381 | 355 |
-| Bitemporal | 12 | 12 | 100% | 69 | 30 |
-| Ledger | 12 | 12 | 100% | 92 | 52 |
+| Core | 140 | 140 | 100% | 1396 | 355 |
+| Bitemporal | 12 | 12 | 100% | 73 | 30 |
+| Ledger | 17 | 17 | 100% | 159 | 52 |
 | Proof | 9 | 9 | 100% | 73 | 16 |
 | Governance | 18 | 18 | 100% | 306 | 0 |
-| Protocol | 9 | 9 | 100% | 151 | 0 |
-| **All** | **200** | **200** | **100%** | **2072** | **453** |
+| Protocol | 9 | 9 | 100% | 161 | 0 |
+| **All** | **205** | **205** | **100%** | **2168** | **453** |
 
 ## Clauses
 
@@ -28,7 +28,7 @@
 | STD-FND-020 | Core | yes | 61 (VER-CONF-0080…VER-CONF-0140) |
 | STD-FND-021 | Core | yes | 4 (VER-CONF-0150…VER-CONF-0153) |
 | STD-FND-022 | Core | yes | 34 (VER-CONF-0160…VER-CONF-0193) |
-| STD-FND-023 | Core | yes | 8 (VER-CONF-0200…VER-CONF-0207) |
+| STD-FND-023 | Core | yes | 9 (VER-CONF-0200…VER-CONF-0208) |
 | STD-FND-024 | Core | yes | 14 (VER-CONF-0215…VER-CONF-0228) |
 | STD-FND-025 | Core | yes | 8 (VER-CONF-0240…VER-CONF-0247) |
 | STD-FND-026 | Core | yes | 10 (VER-CONF-0260…VER-CONF-0269) |
@@ -60,7 +60,7 @@
 | STD-CLS-030 | Core | yes | 15 (VER-CONF-0780…VER-CONF-0794) |
 | STD-CLS-031 | Core | yes | 10 (VER-CONF-0800…VER-CONF-0809) |
 | STD-CLS-040 | Core | yes | 18 (VER-CONF-0810…VER-CONF-0827) |
-| STD-CLS-041 | Core | yes | 13 (VER-CONF-0840…VER-CONF-0852) |
+| STD-CLS-041 | Core | yes | 15 (VER-CONF-0840…VER-CONF-0854) |
 | STD-CLS-050 | Core | yes | 13 (VER-CONF-0860…VER-CONF-0872) |
 | STD-CLS-060 | Core | yes | 21 (VER-CONF-0880…VER-CONF-0900) |
 | STD-CLS-061 | Core | yes | 11 (VER-CONF-0920…VER-CONF-0930) |
@@ -70,11 +70,16 @@
 | STD-KIND-021 | Ledger | yes | 4 (VER-CONF-1040…VER-CONF-1043) |
 | STD-KIND-022 | Ledger | yes | 6 (VER-CONF-1050…VER-CONF-1055) |
 | STD-KIND-023 | Ledger | yes | 5 (VER-CONF-1070…VER-CONF-1074) |
-| STD-KIND-024 | Ledger | yes | 5 (VER-CONF-1085…VER-CONF-1089) |
+| STD-KIND-024 | Ledger | yes | 10 (VER-CONF-1085…VER-CONF-1094) |
 | STD-KIND-025 | Ledger | yes | 14 (VER-CONF-1095…VER-CONF-1108) |
-| STD-KIND-026 | Ledger | yes | 8 (VER-CONF-1110…VER-CONF-1117) |
-| STD-KIND-027 | Ledger | yes | 13 (VER-CONF-1165…VER-CONF-1177) |
-| STD-KIND-028 | Ledger | yes | 7 (VER-CONF-1185…VER-CONF-1191) |
+| STD-KIND-026 | Ledger | yes | 10 (VER-CONF-1110…VER-CONF-1119) |
+| STD-KIND-027 | Ledger | yes | 15 (VER-CONF-1165…VER-CONF-1179) |
+| STD-KIND-028 | Ledger | yes | 11 (VER-CONF-1185…VER-CONF-1195) |
+| STD-KIND-029 | Ledger | yes | 13 (VER-CONF-2700…VER-CONF-2712) |
+| STD-KIND-030 | Ledger | yes | 8 (VER-CONF-2725…VER-CONF-2732) |
+| STD-KIND-031 | Ledger | yes | 13 (VER-CONF-2745…VER-CONF-2757) |
+| STD-KIND-032 | Ledger | yes | 7 (VER-CONF-2770…VER-CONF-2776) |
+| STD-KIND-033 | Ledger | yes | 13 (VER-CONF-2785…VER-CONF-2797) |
 | STD-KIND-040 | Core | yes | 2 (VER-CONF-1120…VER-CONF-1121) |
 | STD-KIND-060 | Core | yes | 3 (VER-CONF-1140…VER-CONF-1142) |
 | STD-KIND-080 | Core | yes | 2 (VER-CONF-1160…VER-CONF-1161) |
@@ -119,7 +124,7 @@
 | STD-TIME-031 | Bitemporal | yes | 5 (VER-CONF-1860…VER-CONF-1864) |
 | STD-TIME-040 | Bitemporal | yes | 6 (VER-CONF-1875…VER-CONF-5063) |
 | STD-TIME-041 | Bitemporal | yes | 4 (VER-CONF-1885…VER-CONF-1888) |
-| STD-TIME-042 | Bitemporal | yes | 4 (VER-CONF-1910…VER-CONF-1913) |
+| STD-TIME-042 | Bitemporal | yes | 8 (VER-CONF-1910…VER-CONF-1917) |
 | STD-TIME-050 | Bitemporal | yes | 7 (VER-CONF-1900…VER-CONF-5515) |
 | STD-TXN-001 | Core | yes | 2 (VER-CONF-2000…VER-CONF-2001) |
 | STD-TXN-002 | Core | yes | 2 (VER-CONF-2015…VER-CONF-2016) |
@@ -132,7 +137,7 @@
 | STD-TXN-024 | Ledger | yes | 2 (VER-CONF-2110…VER-CONF-2111) |
 | STD-TXN-030 | Core | yes | 8 (VER-CONF-2120…VER-CONF-2127) |
 | STD-TXN-031 | Core | yes | 7 (VER-CONF-2135…VER-CONF-2141) |
-| STD-TXN-040 | Core | yes | 6 (VER-CONF-2150…VER-CONF-2155) |
+| STD-TXN-040 | Core | yes | 10 (VER-CONF-2150…VER-CONF-2159) |
 | STD-TXN-050 | Core | yes | 7 (VER-CONF-2165…VER-CONF-2171) |
 | STD-TXN-051 | Core | yes | 5 (VER-CONF-2180…VER-CONF-2184) |
 | STD-TXN-060 | Governance | yes | 16 (VER-CONF-2190…VER-CONF-5167) |
@@ -187,7 +192,7 @@
 | STD-ISA-070 | Core | no | **none** |
 | STD-ISA-071 | Core | no | 4 (VER-CONF-3515…VER-CONF-3518) |
 | STD-ISA-080 | Core | no | 6 (VER-CONF-3600…VER-CONF-3605) |
-| STD-ISA-081 | Core | no | 13 (VER-CONF-3640…VER-CONF-3652) |
+| STD-ISA-081 | Core | no | 16 (VER-CONF-3640…VER-CONF-3655) |
 | STD-ISA-082 | Core | no | 9 (VER-CONF-3660…VER-CONF-3668) |
 | STD-ISA-083 | Core | yes | 8 (VER-CONF-3670…VER-CONF-3677) |
 | STD-ISA-090 | Core | no | 18 (VER-CONF-3700…VER-CONF-3717) |
@@ -210,7 +215,7 @@
 | STD-EXPR-002 | Core | yes | 21 (VER-CONF-4460…VER-CONF-4480) |
 | STD-EXPR-003 | Core | yes | 16 (VER-CONF-4500…VER-CONF-4515) |
 | STD-EXPR-004 | Core | yes | 11 (VER-CONF-4520…VER-CONF-4530) |
-| STD-EXPR-005 | Core | yes | 48 (VER-CONF-4540…VER-CONF-4587) |
+| STD-EXPR-005 | Core | yes | 53 (VER-CONF-4540…VER-CONF-4592) |
 | STD-EXPR-010 | Core | yes | 17 (VER-CONF-4700…VER-CONF-4716) |
 | STD-EXPR-011 | Core | yes | 11 (VER-CONF-4750…VER-CONF-4760) |
 | STD-ADDR-001 | Core | yes | 16 (VER-CONF-5200…VER-CONF-5215) |
@@ -219,7 +224,7 @@
 | STD-ADDR-004 | Core | yes | 9 (VER-CONF-5265…VER-CONF-5273) |
 | STD-ADDR-010 | Core | yes | 11 (VER-CONF-5280…VER-CONF-5290) |
 | STD-ERR-001 | Core | yes | 2 (VER-CONF-6000…VER-CONF-6001) |
-| STD-ERR-002 | Core | yes | 8 (VER-CONF-6010…VER-CONF-6017) |
+| STD-ERR-002 | Core | yes | 9 (VER-CONF-6010…VER-CONF-2791) |
 | STD-CONF-001 | Core | yes | no range |
 | STD-CONF-002 | Core | yes | no range |
 | STD-CONF-003 | Core | yes | no range |
@@ -248,11 +253,11 @@
 | STD-LGS-052 | Governance | yes | 11 (VER-CONF-5355…VER-CONF-5365) |
 | STD-PROTO-001 | Protocol | yes | 15 (VER-CONF-5400…VER-CONF-5414) |
 | STD-PROTO-002 | Protocol | yes | 12 (VER-CONF-5420…VER-CONF-5431) |
-| STD-PROTO-010 | Protocol | yes | 21 (VER-CONF-5440…VER-CONF-5460) |
-| STD-PROTO-011 | Protocol | no | 15 (VER-CONF-5470…VER-CONF-5484) |
+| STD-PROTO-010 | Protocol | yes | 22 (VER-CONF-5440…VER-CONF-5461) |
+| STD-PROTO-011 | Protocol | no | 16 (VER-CONF-5470…VER-CONF-5485) |
 | STD-PROTO-012 | Protocol | yes | 18 (VER-CONF-5500…VER-CONF-5517) |
 | STD-PROTO-013 | Protocol | yes | 7 (VER-CONF-5530…VER-CONF-5536) |
-| STD-PROTO-014 | Protocol | yes | 31 (VER-CONF-5600…VER-CONF-5630) |
-| STD-PROTO-015 | Protocol | yes | 17 (VER-CONF-5650…VER-CONF-5666) |
+| STD-PROTO-014 | Protocol | yes | 35 (VER-CONF-5600…VER-CONF-5634) |
+| STD-PROTO-015 | Protocol | yes | 21 (VER-CONF-5650…VER-CONF-5670) |
 | STD-PROTO-020 | Protocol | yes | 5 (VER-CONF-5545…VER-CONF-5549) |
 | STD-PROTO-021 | Protocol | yes | 10 (VER-CONF-5580…VER-CONF-5589) |

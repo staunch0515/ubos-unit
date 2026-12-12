@@ -1,0 +1,59 @@
+{
+  "$id": "DAT-RateReference",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "fixing_time": {
+      "description": "fixing time of the version, when recorded",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    },
+    "from": {
+      "description": "currency converted from",
+      "type": "string"
+    },
+    "object_id": {
+      "description": "object that holds the series",
+      "type": "string"
+    },
+    "rate": {
+      "description": "the rate used",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "type": "string"
+    },
+    "rate_type": {
+      "description": "rate type of the series",
+      "type": "string"
+    },
+    "source": {
+      "description": "source of the series",
+      "type": "string"
+    },
+    "to": {
+      "description": "currency converted to",
+      "type": "string"
+    },
+    "uri": {
+      "description": "canonical URI of the object at the coordinates",
+      "type": "string"
+    },
+    "valid": {
+      "description": "{from, to} of the version's valid-time segment",
+      "type": "object"
+    },
+    "version": {
+      "description": "version that holds the rate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rate",
+    "from",
+    "to",
+    "source",
+    "rate_type",
+    "object_id",
+    "version"
+  ],
+  "title": "DAT-RateReference",
+  "type": "object"
+}

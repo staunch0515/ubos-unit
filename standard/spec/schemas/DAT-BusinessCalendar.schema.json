@@ -1,0 +1,38 @@
+{
+  "$id": "DAT-BusinessCalendar",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "cutoff_time": {
+      "description": "cut-off time of a business day"
+    },
+    "cutoff_tz": {
+      "description": "IANA time zone of the cut-off",
+      "type": "string"
+    },
+    "description": {
+      "description": "free text",
+      "type": "string"
+    },
+    "holidays": {
+      "description": "dates that are not business days",
+      "type": "array"
+    },
+    "name": {
+      "description": "display name",
+      "type": "string"
+    },
+    "union": {
+      "description": "references of the calendars whose days are included",
+      "type": "array"
+    },
+    "weekend": {
+      "description": "ISO weekdays 1\u20267 that are not business days; default [6, 7] unless the calendar is a union",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "DAT-BusinessCalendar",
+  "type": "object"
+}

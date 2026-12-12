@@ -1,0 +1,41 @@
+{
+  "$id": "DAT-FxRate",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "fixing_time": {
+      "description": "when the rate was fixed",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    },
+    "from": {
+      "description": "ISO 4217 code of the currency converted from",
+      "type": "string"
+    },
+    "rate": {
+      "description": "units of `to` per unit of `from`; greater than zero",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "type": "string"
+    },
+    "rate_type": {
+      "description": "kind of rate, for example spot or month_end",
+      "type": "string"
+    },
+    "source": {
+      "description": "who publishes the series",
+      "type": "string"
+    },
+    "to": {
+      "description": "ISO 4217 code of the currency converted to",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "from",
+    "to",
+    "rate_type",
+    "rate"
+  ],
+  "title": "DAT-FxRate",
+  "type": "object"
+}
