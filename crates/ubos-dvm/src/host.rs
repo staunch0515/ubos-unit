@@ -551,6 +551,25 @@ impl Vae {
         self.call("restate", &Self::with_ctx(ctx, input))
     }
 
+    /// `simulate`: re-run the historical port calls of a window on sandbox branches with
+    /// the candidate rules of a source branch, within a budget, and store the run
+    /// (STD-LGS-044; DSN-DVM-760…762). No effect is released and no connector is called.
+    pub fn simulate(&mut self, ctx: &Context, input: Value) -> Result<Value, BpaError> {
+        self.call("simulate", &Self::with_ctx(ctx, input))
+    }
+
+    /// `simulation_diff`: the objects and entries the re-runs of a stored simulation run
+    /// wrote differently from the historical processes (DSN-DVM-761).
+    pub fn simulation_diff(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("simulation_diff", &input)
+    }
+
+    /// `rule_impact`: the number of current objects, by class, whose effective
+    /// declarations the candidate rules of a branch would change (DSN-DVM-763).
+    pub fn rule_impact(&mut self, input: Value) -> Result<Value, BpaError> {
+        self.call("rule_impact", &input)
+    }
+
     /// `merge`.
     pub fn merge(&mut self, ctx: &Context, input: Value) -> Result<Value, BpaError> {
         self.call("merge", &Self::with_ctx(ctx, input))

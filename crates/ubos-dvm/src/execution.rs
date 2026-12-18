@@ -1852,13 +1852,19 @@ impl EngineHost<'_> {
         d: &Instruction,
         a: &Map<String, Value>,
     ) -> Result<Value, BpaError> {
+        let args = Value::Object(a.clone());
+        if core.recorded.is_some() {
+            // FR-DEV-042: a simulation serves the recorded response and calls no host
+            return program::journaled(core, &d.name, &args, |c| {
+                c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
+            });
+        }
         let Some(sv) = self.e.services.clone() else {
             return Err(BpaError::new(
                 "LOGIC.NOT_AVAILABLE",
                 format!("{} needs a host", d.name),
             ));
         };
-        let args = Value::Object(a.clone());
         program::journaled(core, &d.name, &args, |_| {
             if d.name == "ask.model" {
                 return sv.models.ask(&args);
@@ -2032,6 +2038,9 @@ impl Engine {
             if let Some(r) = &replay {
                 core.pins = r.pins.clone();
             }
+            if let Some(sim) = &self.simulation {
+                core.recorded = Some(sim.records.clone());
+            }
             let today = self.now[..10].to_string();
             core.build_context(
                 i,
@@ -2113,7 +2122,12 @@ impl Engine {
                     let mut pc = p.p.clone();
                     pc["serializable"] = i.get("serializable").cloned().unwrap_or(json!(false));
                     pc["reads"] = json!(core.reads);
-                    pc["effects"] = json!(core.effects);
+                    // a simulation re-run releases nothing (STD-LGS-044, DSN-DVM-760): its
+                    // effects stay captured in its journal
+                    pc["effects"] = match self.simulation {
+                        Some(_) => json!([]),
+                        None => json!(core.effects),
+                    };
                     let pr = Process {
                         id: p.id.clone(),
                         explicit: p.explicit,
@@ -2263,7 +2277,7 @@ impl Engine {
                 record(self.store.as_mut(), &pr, "committed", None, 0)?;
                 // the effects of a deferred process are held by its pending change and
                 // released by the commit that applies it (DSN-DVM-551)
-                if !core.effects.is_empty() && !held {
+                if !core.effects.is_empty() && !held && self.simulation.is_none() {
                     let head = {
                         let mut repo = Repo::new(self.store.as_mut(), &self.registry);
                         let h = repo.head(&core.branch)?;

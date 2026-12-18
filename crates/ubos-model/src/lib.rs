@@ -458,6 +458,25 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("balances", "json", true),
             ],
         ),
+        // STD-LGS-044 (BPA 1.0-rc8, DEC-091; PH-2 step 5c, DEC-103): simulation runs are
+        // System objects written by `simulate` only.
+        g(
+            "SimulationRun",
+            Some("system"),
+            Some("SystemObject"),
+            false,
+            vec![
+                field("source", "text", true),
+                field("target", "text", true),
+                field("window", "json", true),
+                field("budget", "json", true),
+                field("rule_versions", "json", true),
+                field("coverage", "json", true),
+                field("results", "json", true),
+                field("changed", "integer", true),
+                field("change_set", "text", false),
+            ],
+        ),
     ];
     list.into_iter()
         .map(|d| (s(&d, "name").unwrap_or_default().to_string(), d))
@@ -488,6 +507,7 @@ pub fn is_genesis(name: &str) -> bool {
             | "Release"
             | "MatchRecord"
             | "CloseArtefact"
+            | "SimulationRun"
     )
 }
 
