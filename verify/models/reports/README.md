@@ -387,3 +387,32 @@ VER-CONF-2225 (8 commits for 2 steps); `completed` keeps the completed steps whi
 - Liveness holds under weak fairness: a coordinator that is up keeps working, a crashed
   one restarts, an invocation in flight is eventually executed. It is exhaustive at the
   two reduced bounds of §7.1 only.
+
+### 7.6 Update for BPA 1.0-rc10 (PH-2 step 6a, DEC-105)
+
+BPA 1.0-rc10 takes the proposed fixes of S-1…S-6 as the clause STD-TXN-081 (outcomes,
+timeouts, concurrent executions) with `DAT-Saga` members `timeout` and `on_timeout` and the
+status `escalated`. `saga.tla` was aligned with the text on 2026-12-18:
+
+| Finding | Change of the model |
+|---|---|
+| S-1, S-2, S-5 | No change of behaviour: the fence, the write-once outcome of a failed attempt and the compare-and-set are now required by STD-TXN-081. The outcome of a timeout is named `timed_out` (was `cancelled`). |
+| S-4 | The timeout actions are those of `on_timeout`: `fail` (was `compensate`; the timed-out attempt is handled as a failed one under the recovery of the saga) and `escalate`. |
+| S-6 | The timeout of a step also applies to each attempt of its compensation, with the same fence (`Timeout` no longer excludes the phase `compensate`). A compensation that fails or times out is attempted again under a new attempt until `MaxAttempts` are used; then the saga ends `failed`. A compensation that times out on a step with `on_timeout: escalate` ends the saga `escalated`. `EndJustified` and `CompensationFailed` read the outcomes of every attempt. The new mutation `comp_no_retry` restores the behaviour of 1.0-rc9 (failed at the first failure). |
+| S-3 | Wording of DSN-DVM-566 and VER-FORM-0101 only. |
+
+Runs (TLC 2.19, 4 workers; the stated bounds of §7.1 were not repeated):
+
+| Run | Generated states | Distinct states | Depth | Result |
+|---|---|---|---|---|
+| Safety, CI bounds (`saga.ci.cfg`) | 22,538,736 | 4,703,256 | 46 | no property violated |
+| Liveness, CI bounds (`saga_live.ci.cfg`) | 4,353,680 | 866,680 | 46 | no property violated |
+| Safety with retries: 2 steps, 2 coordinators, 2 attempts, 1 crash, 1 lost invocation, every declaration | 3,866,528 | 837,700 | 37 | no property violated |
+| Mutation `comp_no_retry` at the bounds of the row above, against `EndJustified` | — | — | 19 | violated, as required |
+
+Before the change the CI bounds gave 18,192,240 generated and 3,846,168 distinct states
+(safety); the growth is the timeouts of compensations. The CI bounds have one attempt, so
+the retries of compensations are covered by the third run only. Open: the exhaustive runs at
+the stated bounds of VER-FORM-0101 (`saga.cfg`, `saga_live.cfg`) with the updated model, and
+the mutation table of §7.3 with it. The scope limit "Compensations have no timeout" of §7.5
+no longer applies.

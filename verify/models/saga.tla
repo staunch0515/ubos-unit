@@ -2,7 +2,8 @@
 (***************************************************************************)
 (* The saga protocol (VER-FORM-0101, EXIT-2-02).                           *)
 (*                                                                         *)
-(* Verifies: STD-TXN-080, DSN-DVM-564, DSN-DVM-565, DSN-DVM-566,           *)
+(* Verifies: STD-TXN-080, STD-TXN-081 (BPA 1.0-rc10), DSN-DVM-564,         *)
+(*           DSN-DVM-565, DSN-DVM-566,                                     *)
 (*           DSN-DVM-750 (idempotency by (instance, step, attempt)),       *)
 (*           FR-TXN-061, FR-TXN-062, FR-TXN-063.                            *)
 (*                                                                         *)
@@ -12,10 +13,14 @@
 (* is the loop of the executable reference model                           *)
 (* (standard/tools/bpa/workflows.py, _saga_loop): pending -> running ->    *)
 (* completed; on a failure under backward recovery running ->              *)
-(* compensating -> compensated; a failed compensation, or forward recovery *)
-(* that has used MaxAttempts attempts, ends the saga failed. The model     *)
-(* adds the step timeout of DSN-DVM-565 with its declared action           *)
-(* ("compensate" or "escalate") and the terminal state "escalated".        *)
+(* compensating -> compensated; a compensation, or forward recovery, that  *)
+(* has used MaxAttempts attempts ends the saga failed. The step timeout    *)
+(* of STD-TXN-081 has the declared action on_timeout: "fail" (the          *)
+(* timed-out attempt is handled as a failed one under the recovery of the  *)
+(* saga) or "escalate" (the saga ends in the terminal state "escalated").  *)
+(* The timeout of a step also applies to each attempt of its compensation, *)
+(* and a failed or timed-out compensation is attempted again under a new   *)
+(* attempt until MaxAttempts attempts are used (finding S-6).              *)
 (*                                                                         *)
 (* Coordinators run in the host (DSN-DVM-564). A coordinator holds only a  *)
 (* volatile view of the saga object; it can crash at any point and         *)
@@ -31,9 +36,9 @@
 (* be executed late, be lost (bounded by MaxLost) and be repeated.         *)
 (*                                                                         *)
 (* Outcomes are write-once records under the key: "ok", "error" (a failed  *)
-(* process) and "cancelled". A coordinator acts only on a recorded         *)
+(* process) and "timed_out". A coordinator acts only on a recorded         *)
 (* outcome. On a timeout it does not decide by itself: it commits the      *)
-(* outcome "cancelled" under the key of the attempt, on the branch of the  *)
+(* outcome "timed_out" under the key of the attempt, on the branch of the  *)
 (* step, if no outcome is recorded yet. This fences the attempt: a step    *)
 (* that would still commit after its timeout finds the key taken and does  *)
 (* nothing. If the step committed first, the timeout finds "ok" and the    *)
@@ -57,7 +62,7 @@ CONSTANTS N,              \* number of steps
           Coords,         \* coordinators (host nodes that may run the saga)
           MaxAttempts,    \* max_attempts of forward recovery
           Recoveries,     \* subset of {"backward", "forward"} to choose the declaration from
-          TimeoutActions, \* subset of {"none", "compensate", "escalate"} per step
+          TimeoutActions, \* subset of {"none", "fail", "escalate"} per step (on_timeout)
           CompChoices,    \* subset of BOOLEAN: a step has a compensation
           CompCanFail,    \* a compensation process may fail
           MaxCrashes,     \* bound on coordinator crashes
@@ -66,7 +71,7 @@ CONSTANTS N,              \* number of steps
 
 ASSUME Mutation \in {"none", "no_dedupe", "rerun_failed", "no_fence", "timeout_as_ok",
                      "comp_forward_order", "comp_failed_step", "comp_error_skipped",
-                     "no_cas", "no_reinvoke"}
+                     "no_cas", "no_reinvoke", "comp_no_retry"}
 
 Steps == 1..N
 Keys == [step : Steps, attempt : 1..MaxAttempts, phase : {"forward", "compensate"}]
@@ -172,7 +177,7 @@ Trans(v, r) ==
                    ELSE (CASE r = "none" -> v
                            [] r = "ok" -> done
                            [] r = "error" -> Fail(v, s, "error")
-                           [] r = "cancelled" ->
+                           [] r = "timed_out" ->
                                 IF Mutation = "timeout_as_ok" THEN done
                                 ELSE IF decl.onTimeout[s] = "escalate"
                                 THEN [v EXCEPT !.status = "escalated", !.cur = NoCur,
@@ -189,8 +194,13 @@ Trans(v, r) ==
                    THEN [v EXCEPT !.cur = Key(u, 1, "compensate")]
                    ELSE (CASE r = "none" -> v
                            [] r = "ok" -> undone
-                           [] OTHER ->
+                           [] OTHER ->  \* the compensation failed or timed out (STD-TXN-081)
                                 IF Mutation = "comp_error_skipped" THEN undone
+                                ELSE IF r = "timed_out" /\ decl.onTimeout[u] = "escalate"
+                                THEN [v EXCEPT !.status = "escalated", !.cur = NoCur,
+                                               !.err = [step |-> u, why |-> "timeout"]]
+                                ELSE IF v.cur.attempt < MaxAttempts /\ Mutation # "comp_no_retry"
+                                THEN [v EXCEPT !.cur.attempt = @ + 1]
                                 ELSE [v EXCEPT !.status = "failed", !.cur = NoCur,
                                                !.err = [step |-> u, why |-> "compensation"]])
       [] OTHER -> v
@@ -235,20 +245,20 @@ Invoke(c) ==
     /\ invoked' = IF Mutation = "no_reinvoke" THEN invoked \cup {cview[c].cur} ELSE invoked
     /\ UNCHANGED <<decl, saga, results, fx, ux, cst, cview, crashes, lost, okFwd, okUndo, okTerminal>>
 
-\* The timeout of a forward step passes (DSN-DVM-565). The coordinator fences the attempt:
-\* a process on the branch of the step records "cancelled" under the key, if the key is free.
+\* The timeout of an attempt of a step or of its compensation passes (STD-TXN-081). The
+\* coordinator fences the attempt: a process on the branch of the step records "timed_out"
+\* under the key, if the key is free.
 Timeout(c) ==
     /\ cst[c] = "loaded"
     /\ LET v == cview[c]
        IN /\ InCall(v)
-          /\ v.cur.phase = "forward"
           /\ decl.onTimeout[v.cur.step] # "none"
           /\ results[v.cur] = "none"
           /\ IF Mutation = "no_fence"
              THEN \* wrong: the coordinator decides alone and records it in the saga object only
-                  /\ Commit(c, v, Trans(v, "cancelled"))
+                  /\ Commit(c, v, Trans(v, "timed_out"))
                   /\ UNCHANGED results
-             ELSE /\ results' = [results EXCEPT ![v.cur] = "cancelled"]
+             ELSE /\ results' = [results EXCEPT ![v.cur] = "timed_out"]
                   /\ UNCHANGED <<saga, cst, cview, okTerminal>>
     /\ UNCHANGED <<decl, fx, ux, inflight, crashes, lost, invoked, okFwd, okUndo>>
 
@@ -330,7 +340,7 @@ SagaType == [ver : Nat,
 
 TypeOK == /\ decl \in Decls
           /\ saga \in SagaType
-          /\ results \in [Keys -> {"none", "ok", "error", "cancelled"}]
+          /\ results \in [Keys -> {"none", "ok", "error", "timed_out"}]
           /\ fx \in Seq(Steps) /\ ux \in Seq(Steps)
           /\ inflight \subseteq Keys
           /\ cst \in [Coords -> {"down", "idle", "loaded"}]
@@ -391,24 +401,29 @@ EndJustified ==
     /\ saga.status = "escalated" =>
            /\ saga.err.step \in Steps
            /\ decl.onTimeout[saga.err.step] = "escalate"
-           /\ \E a \in 1..MaxAttempts : results[Key(saga.err.step, a, "forward")] = "cancelled"
+           /\ \E a \in 1..MaxAttempts, p \in {"forward", "compensate"} :
+                  results[Key(saga.err.step, a, p)] = "timed_out"
     /\ saga.status = "failed" =>
            /\ saga.err.step \in Steps
-           /\ \/ results[Key(saga.err.step, 1, "compensate")] = "error"
+           /\ \/ /\ saga.err.why = "compensation"
+                 /\ \A a \in 1..MaxAttempts :
+                        results[Key(saga.err.step, a, "compensate")] \in {"error", "timed_out"}
               \/ /\ decl.recovery = "forward"
                  /\ \A a \in 1..MaxAttempts :
-                        results[Key(saga.err.step, a, "forward")] \in {"error", "cancelled"}
+                        results[Key(saga.err.step, a, "forward")] \in {"error", "timed_out"}
 
 \* Liveness: every saga ends.
 Terminates == <>(saga.status \in End)
 
-\* The saga ended failed because a compensation process failed (STD-TXN-080 "States").
+\* The saga ended failed because the compensation of a step failed or timed out in every
+\* attempt (STD-TXN-081).
 CompensationFailed ==
     /\ saga.status = "failed"
-    /\ \E s \in Steps : results[Key(s, 1, "compensate")] = "error"
+    /\ \E s \in Steps : \A a \in 1..MaxAttempts :
+           results[Key(s, a, "compensate")] \in {"error", "timed_out"}
 
 \* DSN-DVM-566: under backward recovery without escalation every saga ends completed or
-\* compensated, unless a compensation fails (never, where CompCanFail is FALSE).
+\* compensated, unless a compensation fails or times out in every attempt.
 EndsCompletedOrCompensated ==
     (decl.recovery = "backward" /\ \A s \in Steps : decl.onTimeout[s] # "escalate")
     => <>(saga.status \in {"completed", "compensated"} \/ CompensationFailed)
