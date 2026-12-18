@@ -125,6 +125,64 @@ pub(crate) fn is_test_class(class: &str) -> bool {
     class == TEST_CLASS || class == CALL_TEST_CLASS
 }
 
+/// The check of the rule tests a commit writes (STD-LGS-047): a known kind, `given` and
+/// `expect` maps and a list `rules` that is not empty (`MODEL.INVALID_VALUE`), naming
+/// governance sheets, decision tables or attachments of the state
+/// (`MODEL.REFERENCE_INVALID`).
+pub(crate) fn check_written(
+    repo: &mut Repo<'_>,
+    tx: &mut ubos_version::Tx,
+    written: &[(String, String)],
+) -> Result<(), BpaError> {
+    for (oid, vh) in written {
+        let Some(class) = tx.state.objects.get(oid).map(|o| o.class.clone()) else {
+            continue;
+        };
+        if !is_test_class(&class) {
+            continue;
+        }
+        let v = repo.version_in(tx, vh)?;
+        if v["tombstone"] == json!(true) {
+            continue;
+        }
+        let b = &v["body"];
+        let kind = s(b, "kind").unwrap_or_default();
+        let known = match class.as_str() {
+            CALL_TEST_CLASS => kind == CALL_KIND,
+            _ => KINDS.contains(&kind),
+        };
+        if !known {
+            return Err(invalid("kind is declarations, decision, validation or table"));
+        }
+        if !b["given"].is_object() || !b["expect"].is_object() {
+            return Err(invalid("given and expect are maps"));
+        }
+        let rules = b["rules"].as_array().filter(|r| !r.is_empty());
+        let Some(rules) = rules else {
+            return Err(invalid("rules lists the rules the test is attached to"));
+        };
+        for r in rules {
+            let found = match r.as_str() {
+                Some(id) => repo.obj(tx, id)?,
+                None => None,
+            };
+            let is_rule = found.is_some_and(|o| {
+                o.class == SHEET_CLASS
+                    || o.class == ATTACHMENT_CLASS
+                    || crate::tables::is_table_class(repo.reg, &o.class)
+            });
+            if !is_rule {
+                return Err(BpaError::with_details(
+                    "MODEL.REFERENCE_INVALID",
+                    json!({"object_id": oid, "field": "rules", "rule": r,
+                        "message": "rules names governance sheets, decision tables or attachments of the branch"}),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The name of the sandbox branch of a run: 0 is the merged base, `n` the branch of its
 /// `n`-th test.
 pub fn sandbox_branch(run_id: &str, n: usize) -> String {
@@ -355,7 +413,7 @@ impl Engine {
             Err(_) => return Ok(None),
         };
         // the rule objects the merge changes on the target
-        let merged = self.objects_below(s(&report, "branch").unwrap_or(target), &roots, true)?;
+        let merged = self.objects_below(s(&report, "base").unwrap_or(target), &roots, true)?;
         let changed = merged.iter().any(|(id, o)| {
             on_target
                 .get(id)
@@ -375,13 +433,13 @@ impl Engine {
                 .collect();
             return Err(BpaError::with_details(
                 "RULE.TESTS_FAILED",
-                json!({"run_id": report["run_id"], "branch": report["branch"],
+                json!({"run_id": report["run_id"], "branch": report["base"],
                     "tests": count, "passed": report["passed"], "failed": failed}),
             ));
         }
         Ok(Some((
             json!({"tests": count, "passed": report["passed"]}),
-            json!({"run_id": report["run_id"], "branch": report["branch"],
+            json!({"run_id": report["run_id"], "branch": report["base"],
                 "coverage": report["coverage"]["summary"]}),
         )))
     }
@@ -478,8 +536,10 @@ impl Engine {
         };
         crate::versioning::record(self.store.as_mut(), &p, "committed", None, 0)?;
         let passed = items.iter().filter(|t| t["passed"] == json!(true)).count();
-        let mut report = json!({"run_id": run_id, "process_id": p.id, "branch": base,
-            "tests": items, "passed": passed, "coverage": coverage});
+        // `branch` is the branch the run is about (STD-LGS-047); `base` is where the tests
+        // ran: the branch itself, or the sandbox with the merged state
+        let mut report = json!({"run_id": run_id, "process_id": p.id, "branch": target,
+            "base": base, "tests": items, "passed": passed, "coverage": coverage});
         report["failed"] = json!(report["tests"].as_array().map_or(0, Vec::len) - passed);
         if let Some(src) = source {
             report["source"] = json!(src);

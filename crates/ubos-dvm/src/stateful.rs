@@ -1804,6 +1804,8 @@ pub(crate) fn commit_on(
         table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;
         // FR-RULE-061…063 (PH-2 step 5b): the attachments written name a rule and a scope
         crate::attachments::check_written(&mut repo, &mut tx, &written)?;
+        // STD-LGS-047: the rule tests written name their kind, their rules and their maps
+        crate::rule_tests::check_written(&mut repo, &mut tx, &written)?;
         // STD-ISA-090, -071 (PH-2 step 6b): the connectors and templates written
         crate::integration::check_written(&mut repo, &tx, &written)?;
         // STD-TXN-090, DSN-DVM-751, -752 (PH-2 step 6d): workflow definitions, and the
