@@ -2350,7 +2350,12 @@ impl Engine {
                         idem.as_ref(),
                         &result,
                     )?;
-                    let view = self.store_pending(rec)?;
+                    // a simulation re-run stores no pending change (STD-LGS-044,
+                    // 1.0-rc10): its outcome is `pending`, and nothing waits for approval
+                    let view = match self.simulation {
+                        Some(_) => crate::pending::view(&rec),
+                        None => self.store_pending(rec)?,
+                    };
                     machine
                         .fire(crate::process::Event::Requires)
                         .map_err(invariant)?;
@@ -2472,6 +2477,7 @@ impl Engine {
                         attempt,
                         &machine,
                         held,
+                        None,
                     )?;
                     if called_connectors(&core) {
                         // the process ended: nothing more is compensated; the
@@ -2525,7 +2531,19 @@ impl Engine {
                         "LOGIC.CANCELLED" => "cancelled",
                         _ => "error",
                     };
-                    self.finish(&core, i, &p, None, None, outcome, attempt, &machine, false)?;
+                    // 1.0-rc10 (finding S5-1): the journal keeps the error code
+                    self.finish(
+                        &core,
+                        i,
+                        &p,
+                        None,
+                        None,
+                        outcome,
+                        attempt,
+                        &machine,
+                        false,
+                        Some(e.code),
+                    )?;
                     if called {
                         self.compensate_calls(&p.id, true)?;
                     }
@@ -2549,6 +2567,7 @@ impl Engine {
         attempt: u64,
         machine: &crate::process::Machine,
         held: bool,
+        error: Option<&str>,
     ) -> Result<Value, BpaError> {
         let pid = p.id.clone();
         if outcome == "ok" {
@@ -2610,6 +2629,9 @@ impl Engine {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         let mut journal = journal;
+        if let Some(code) = error {
+            journal["outputs"]["error"] = json!(code);
+        }
         journal["invocation"] = Value::Object(invocation);
         let journal_id = self.store.put_record(&journal)?;
         let metering_id = self.store.put_record(&m)?;
