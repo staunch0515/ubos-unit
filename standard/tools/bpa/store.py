@@ -133,6 +133,7 @@ def tl_at(tl, asof):
 
 class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Approvals, Workflows, Lenses, Protection, Integration,
             Search, Ledger):
+    DEFAULT_PRINCIPAL = PRINCIPAL
     def __init__(self):
         self.reset()
 
@@ -212,6 +213,10 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         rec = {'vae': TENANT, 'branch': branch, 'parents': [self.commits[p]['commit_id'] for p in parents],
                'cseq': cseq, 'tx_time': tx_time, 'root': tree_root(self.state_entries(state))}
         cid = next(self.ids) if self.commits else 0
+        # STD-LGS-043 (1.0-rc10, findings C-2, C-3): the approval evidence is part of the
+        # commit record, so the commit identifier covers it
+        if meta.get('approvals'):
+            rec['approvals'] = copy.deepcopy(meta['approvals'])
         commit_id = content_id('ubos.commit.v1', rec)
         rec['signatures'] = [self._node_sign(commit_id)]
         c = {'parents': list(parents), 'state': state, 'cseq': cseq, 'branch': branch, 'tx_time': tx_time,
@@ -683,7 +688,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         state = {'objects': own, 'ledger': st['ledger']}
         cid = self._new_commit(branch, [br['head']], state, cseq, ops=self._ops, hidden=sorted(self._inherit['hidden']),
                                process_id=p['process_id'] if p['explicit'] else None, rule_binding=binding,
-                               derived=self._derived, retroactive=result['retroactive'], appended=appended)
+                               derived=self._derived, retroactive=result['retroactive'], appended=appended,
+                               author=p['initiator'], approvals=self._flow.get('approvals'))
         self._advance(branch, cid)
         self._schedule(branch, cid, st, result)
         result['commit_id'] = self.commits[cid]['commit_id']
@@ -1382,6 +1388,11 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
 
     # ---- merge (STD-VER-040…056, DEC-032) ----
 
+    def _authors_ahead(self, source, target):
+        """The authors of the commits a merge of `source` into `target` brings (STD-LGS-042)."""
+        ahead = self._anc(self._branch(source)['head']) - self._anc(self._branch(target)['head'])
+        return sorted({self.commits[c]['author'] for c in ahead if self.commits[c].get('author')})
+
     def _anc(self, cid):
         seen, stack = set(), [cid]
         while stack:
@@ -1623,7 +1634,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                 out.append(c)
         return out
 
-    def merge(self, source, target, resolutions=None, process=None, _change_set=None):
+    def merge(self, source, target, resolutions=None, process=None, _change_set=None, _evidence=None):
         self._branch(source)
         self._check_active(target)
         self._merge_allowed(source, target, _change_set is not None)
@@ -1660,7 +1671,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         ops = {oid: [{'kind': 'merge'}] for oid in objs}
         cid = self._new_commit(target, [t, s], st, cseq, ops=ops, rule_binding=binding, resolutions=used,
                                change_set=_change_set, process_id=p['process_id'] if p['explicit'] else None,
-                               appended=[e['entry_id'] for e in entries])
+                               appended=[e['entry_id'] for e in entries], author=p['initiator'], approvals=_evidence)
         self._advance(target, cid)
         self._record(p, 'committed', (target, cid))
         self._effects(p, target, cid)

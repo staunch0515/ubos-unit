@@ -57,7 +57,14 @@ class Approvals:
             {k: v for k, v in c.items() if k != 'derivation'} for c in changes]})
         rec = {'pending_change_id': pid, 'target_branch': run.branch, 'changes': changes, 'preview': preview,
                'requirements': reqs, 'approvals': [], 'state': 'pending',
-               'initiator': run.context['principal'], 'process_id': pid}
+               'initiator': run.context['principal'], 'process_id': pid,
+               # 1.0-rc10 (findings B-2, B-4, T-7): what the applying commit needs beyond the
+               # changes — the transitions and guard evaluations of the process, the decision
+               # table versions it evaluated and the effects it emitted, which are released
+               # with the applying commit and not at the request
+               'flow': {'transitions': copy.deepcopy(run.transitions), 'guards': copy.deepcopy(run.guards),
+                        'tables': copy.deepcopy(run.tables)},
+               'effects': copy.deepcopy(run.effects)}
         # 1.0-rc9 (A-4): every pending change expires; without `expires_in` after the default
         exp = [r['expires_in'] for r in reqs if r.get('expires_in')] or [DEFAULT_EXPIRY]
         rec['expires_at'] = min(_plus(self.now, e) for e in exp)
@@ -78,15 +85,28 @@ class Approvals:
             rec['expires_at'] = min(rec['expires_at'], old['expires_at'])
             old['superseded_by'] = pid
         self.pending_changes[pid] = rec
-        out = self._finish(run, i, p, result, None, 'ok', attempt)
+        out = self._finish(run, i, p, result, None, 'ok', attempt, hold_effects=True)
+        self._pc_event(rec, 'PendingChangeRequested')
         out['pending'] = self._pc_view(rec)
         return out
+
+    def _pc_event(self, rec, kind):
+        """STD-TXN-060 (1.0-rc10, finding B-7): every transition of a pending change emits an
+        event with the identifiers and the principals concerned, never the changes."""
+        payload = {'pending_change_id': rec['pending_change_id'], 'state': rec['state'],
+                   'initiator': rec['initiator'], 'expires_at': rec['expires_at'],
+                   'approvers': [a['approver'] for a in rec['approvals'] + (rec.get('voided') or [])]}
+        for k in ('invalid_reason', 'supersedes', 'superseded_by', 'cseq'):
+            if rec.get(k) is not None:
+                payload[k] = rec[k]
+        self.outbox.append({'effect_id': 'pending-change/%s/%s' % (rec['pending_change_id'], kind), 'type': kind,
+                            'branch': rec['target_branch'], 'payload': payload})
 
     def _pc_view(self, rec):
         out = {k: copy.deepcopy(rec[k]) for k in ('pending_change_id', 'target_branch', 'preview', 'requirements',
                                                   'approvals', 'state') if k in rec}
         for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'invalid_details', 'cseq',
-                  'supersedes', 'superseded_by'):
+                  'supersedes', 'superseded_by', 'withdrawn_by', 'withdraw_reason'):
             if rec.get(k) is not None:
                 out[k] = copy.deepcopy(rec[k])
         return out
@@ -107,11 +127,13 @@ class Approvals:
         if rec['approvals']:
             rec['voided'] = rec['approvals']
             rec['approvals'] = []
+        self._pc_event(rec, 'PendingChangeInvalidated')
 
     def _pc_refresh(self, rec):
         """FR-FLOW-045: expiry, and invalidation when a subject changed since the request."""
         if rec.get('expires_at') and self.now >= rec['expires_at']:
             rec['state'] = 'expired'
+            self._pc_event(rec, 'PendingChangeExpired')
             return
         st = self._state(rec['target_branch'])[0]
         changed = []
@@ -131,6 +153,24 @@ class Approvals:
     def pending_change(self, i):
         return self._pc_view(self._pc(i.get('pending_change_id')))
 
+    def withdraw_pending_change(self, i):
+        """STD-TXN-060 (1.0-rc10, finding B-7): the requester takes a pending change back."""
+        rec = self._pc(i.get('pending_change_id'))
+        who = i.get('principal')
+        if rec['initiator'] != who:
+            raise BpaError('IAM.DENIED', {'withdraw': 'requester_only', 'principal': who})
+        if rec['state'] != 'pending':
+            return self._pc_view(rec)
+        rec['state'] = 'withdrawn'
+        rec['withdrawn_by'] = who
+        if i.get('reason'):
+            rec['withdraw_reason'] = i['reason']
+        if rec['approvals']:
+            rec['voided'] = rec['approvals']
+            rec['approvals'] = []
+        self._pc_event(rec, 'PendingChangeWithdrawn')
+        return self._pc_view(rec)
+
     # ---- delegations (STD-LGS-041, 1.0-rc9) ----
 
     def delegation(self, i):
@@ -149,6 +189,13 @@ class Approvals:
             raise BpaError('MODEL.INVALID_VALUE', 'a delegation ends after it starts')
         if not hasattr(self, 'delegations'):
             self.delegations = {}
+        # 1.0-rc10 (finding C-11): `revoke` ends the delegation of the pair now
+        if i.get('revoke'):
+            item = self.delegations.get((d, g))
+            if item is None:
+                raise BpaError('IAM.NOT_FOUND', 'no delegation of the pair')
+            item.setdefault('revoked_at', self.now)
+            return dict(item)
         self.delegations[(d, g)] = item
         return dict(item)
 
@@ -158,9 +205,11 @@ class Approvals:
         if item is None or ('from' in item and self.now < item['from']):
             raise BpaError('IAM.DENIED', {'approval': 'no_delegation', 'principal': delegate,
                                           'on_behalf_of': delegator})
-        if 'until' in item and self.now >= item['until']:
+        ended = min(x for x in (item.get('until'), item.get('revoked_at')) if x) \
+            if item.get('until') or item.get('revoked_at') else None
+        if ended is not None and self.now >= ended:
             raise BpaError('IAM.DELEGATION_EXPIRED', {'principal': delegate, 'on_behalf_of': delegator,
-                                                      'until': item['until']})
+                                                      'until': ended})
 
     # ---- approvals (STD-LGS-041…043) ----
 
@@ -168,21 +217,51 @@ class Approvals:
         """STD-LGS-042 `incompatible_duty` over the incompatible duties of all requirements:
         the details of the first violation, or None."""
         for req in rec['requirements']:
+            # for a change set the duty is checked on the objects its preview changes (1.0-rc10)
+            objects = rec['objects'] if rec.get('objects') is not None else [req['object_id']]
             for port in req.get('incompatible') or []:
                 for pid, inv in getattr(self, 'invocations', {}).items():
                     prec = self.processes.get(pid)
                     if inv.get('port') == port and prec and prec['state'] == 'committed' and \
-                            self._target_oid(inv) == req['object_id'] and prec['initiator'] in actors:
+                            self._target_oid(inv) in objects and prec['initiator'] in actors:
                         return {'sod': 'incompatible_duty', 'duty': port, 'principal': prec['initiator']}
         return None
+
+    def _approvals_hold(self, rec):
+        """The commit-time checks on the approvals (STD-TXN-060): separation of duties, and
+        since 1.0-rc10 (finding C-11) the delegations of the approvals given on behalf.
+        Returns the error that voids the approvals, or None."""
+        actors = [x for a in rec['approvals'] for x in (a['approver'], a.get('on_behalf_of')) if x]
+        duty = self._duty(rec, actors)
+        if duty:
+            return BpaError('IAM.DENIED', duty)
+        for a in rec['approvals']:
+            if a.get('on_behalf_of'):
+                try:
+                    self._delegated(a['on_behalf_of'], a['approver'])
+                except BpaError as e:
+                    return e
+        return None
+
+    def _evidence(self, key, rec):
+        """STD-LGS-043 (1.0-rc10, findings C-2, C-3, C-7): the approval evidence of a commit made
+        on approvals — what was approved, its preview, the approvers and their decisions."""
+        approvals = [a for a in rec['approvals'] if a['decision'] == 'approve']
+        return [{key: rec['pending_change_id'], 'preview': rec['preview'],
+                 'approvers': [a['approver'] for a in approvals],
+                 'decisions': [{k: copy.deepcopy(a[k]) for k in ('approver', 'on_behalf_of', 'decision', 'at',
+                                                                 'auth_level', 'comment', 'signature', 'step')
+                                if a.get(k) is not None} for a in approvals]}]
 
     def _eligible(self, rec, i, approver):
         """STD-LGS-041 eligibility and STD-LGS-042 separation of duties. Returns the positions
         of the `approval` requirements the approval counts for."""
         obo = i.get('on_behalf_of')
         actors = [approver] + ([obo] if obo else [])
-        if rec['initiator'] in actors:
-            raise BpaError('IAM.DENIED', {'sod': 'maker_checker', 'principal': rec['initiator']})
+        makers = rec.get('makers') or [rec['initiator']]      # a change set has several (1.0-rc10)
+        for a in actors:
+            if a in makers:
+                raise BpaError('IAM.DENIED', {'sod': 'maker_checker', 'principal': a})
         done = {a['approver'] for a in rec['approvals']} | {a['on_behalf_of'] for a in rec['approvals']
                                                             if a.get('on_behalf_of')}
         for a in actors:
@@ -236,12 +315,9 @@ class Approvals:
                 return False
         return True
 
-    def approve(self, i):
-        """STD-LGS-043: record an approval or a rejection of a pending change; the final
-        approval applies the change in a new process (STD-TXN-060)."""
-        rec = self._pc(i.get('pending_change_id'))
-        if rec['state'] != 'pending':
-            return self._pc_view(rec)
+    def _approval_item(self, rec, i):
+        """The `DAT-Approval` item of a decision on a pending change or a change set, after
+        the checks of STD-LGS-041…043."""
         approver = i.get('approver')
         decision = i.get('decision', 'approve')
         if not isinstance(approver, str) or not approver:
@@ -262,9 +338,19 @@ class Approvals:
         for k in ('on_behalf_of', 'comment', 'signature'):
             if i.get(k) is not None:
                 a[k] = i[k]
+        return a
+
+    def approve(self, i):
+        """STD-LGS-043: record an approval or a rejection of a pending change; the final
+        approval applies the change in a new process (STD-TXN-060)."""
+        rec = self._pc(i.get('pending_change_id'))
+        if rec['state'] != 'pending':
+            return self._pc_view(rec)
+        a = self._approval_item(rec, i)
         rec['approvals'].append(a)
-        if decision == 'reject':
+        if a['decision'] == 'reject':
             rec['state'] = 'rejected'
+            self._pc_event(rec, 'PendingChangeRejected')
             return self._pc_view(rec)
         if self._satisfied(rec):
             self._apply(rec)
@@ -272,28 +358,35 @@ class Approvals:
 
     def _apply(self, rec):
         """Final approval: a new process re-validates and commits the changes with the
-        approvals referenced, or the pending change becomes invalidated."""
+        approval evidence, or the pending change becomes invalidated."""
         # 1.0-rc9 (A-5): separation of duties holds at the commit; an approver or a principal
-        # acted for who performed an incompatible duty since its decision voids the approvals
-        actors = [x for a in rec['approvals'] for x in (a['approver'], a.get('on_behalf_of')) if x]
-        duty = self._duty(rec, actors)
-        if duty:
-            self._pc_void(rec, 'IAM.DENIED', duty)
+        # acted for who performed an incompatible duty since its decision voids the approvals.
+        # 1.0-rc10 (C-11): so does a delegation that is no longer in force
+        problem = self._approvals_hold(rec)
+        if problem is not None:
+            self._pc_void(rec, problem.code, problem.detail)
             return
+        # 1.0-rc10 (B-2, B-4, C-2, T-7): the applying commit applies the transitions of the
+        # deferring process, lists its guard evaluations and table versions in the rule
+        # binding, carries the approval evidence and releases the effects held since the request
+        p = self._process({'kind': 'action', 'initiator': rec['initiator']})
+        flow = dict(copy.deepcopy(rec.get('flow') or {}), approvals=self._evidence('pending_change_id', rec))
         try:
-            res = self.commit(rec['target_branch'], copy.deepcopy(rec['changes']),
-                              {'kind': 'action', 'initiator': rec['initiator']})
+            self._check_active(rec['target_branch'])
+            res, cid = self._do_commit(rec['target_branch'], copy.deepcopy(rec['changes']), p, flow=flow)
         except BpaError as e:
+            self._record(p, 'failed')
             if e.code == 'TXN.HEAD_MOVED':
                 self._pc_refresh(rec)
             if rec['state'] != 'invalidated':
                 self._pc_void(rec, e.code)
             return
-        cid = self.branches[rec['target_branch']]['head']
-        self.commits[cid]['approvals'] = [{'pending_change_id': rec['pending_change_id'],
-                                           'preview': rec['preview'], 'approvers': [a['approver'] for a in rec['approvals']]}]
+        self._record(p, 'committed', (rec['target_branch'], cid))
+        p['effects'] = copy.deepcopy(rec.get('effects') or [])
+        self._effects(p, rec['target_branch'], cid)
         rec['state'] = 'applied'
         rec['cseq'] = res['cseq']
+        self._pc_event(rec, 'PendingChangeApplied')
 
     # ---- simulation (STD-LGS-044) ----
 

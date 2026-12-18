@@ -54,6 +54,23 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'rebuild_projection', 'verify_projections')                                           # 1.0-rc9 (DEC-101)
 
 
+# Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and
+# description: they keep their identifier and their released content and are left out of the
+# release; the replacement of each is in cases/rc10.py.
+SUPERSEDED = {
+    ('STD-VER-020', 'a rejected change set cannot be merged'):
+        'the rejection of a change set is recorded as an approval item since BPA 1.0-rc10 '
+        '(STD-LGS-043, DEC-105, finding G-1)',
+}
+_CS_CLASS = ('the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, '
+             'finding G-3), so the commits that write a change set have other identifiers')
+for _d in ('a change set is opened, submitted, approved by the session principal and merged',
+           'get returns the state of a change set',
+           'approving a change set needs the changeset.approve permission when the credentials carry grants',
+           'a change set action out of its state is rejected'):
+    SUPERSEDED[('STD-PROTO-014', _d)] = _CS_CLASS
+
+
 # The time-zone vectors use only transitions that are stable in every tz database release
 # since 2024; this is the release they were generated and checked with.
 TZDB = '2025b'
@@ -88,6 +105,7 @@ class Gen:
         """`superseded` is the reason a later release supersedes this released vector
         (STD-CONF-030): the vector keeps its identifier and its released content, and the
         oracle is not consulted."""
+        superseded = superseded or SUPERSEDED.get((clause, description))
         cl = self.catalogue[clause]
         lo, hi = cl['range']
         n = self.next.get(clause, lo)
@@ -164,7 +182,10 @@ class Gen:
                 def requests(v):
                     return [[{k: x for k, x in s.items() if k != 'expect'} for s in v[ph]] for ph in ('setup', 'steps')]
                 if requests(old) != requests(vec) or run_vector(old):
-                    raise SystemExit('%s is released in %s and would change: supersede it' % (vec['id'], BASE_RELEASE))
+                    msg = '%s is released in %s and would change: supersede it' % (vec['id'], BASE_RELEASE)
+                    if not os.environ.get('BPA_LIST_CHANGED'):    # list them all while a release is written
+                        raise SystemExit(msg)
+                    print(msg, '|', clause, '|', description)
                 vec = old
                 self.kept += 1
         self.vectors.append(vec)

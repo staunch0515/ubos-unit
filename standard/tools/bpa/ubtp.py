@@ -310,6 +310,12 @@ class Ubtp:
                 i.setdefault('target', branch)
             if i.get('action') in ('approve', 'reject'):
                 i['approver'] = s.principal
+                # 1.0-rc10 (STD-LGS-043): what the request says of the decision
+                i.update({k: v[k] for k in ('preview', 'comment', 'on_behalf_of', 'signature') if k in v})
+                if s.role is not None:
+                    i['roles'] = [s.role]
+            if i.get('action') in ('open', 'submit'):
+                i['principal'] = s.principal          # a maker of the change set (1.0-rc10)
             r = self.change_set(i)
         elif kind == 'merge':
             pid = self._ubtp_pid(s)

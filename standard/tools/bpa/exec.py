@@ -1159,13 +1159,15 @@ class Exec:
         fn = ((asset.get('source') or {}).get('functions') or {}).get(i.get('function') or found['impl'].partition('#')[2])
         return res, bool(fn and fn.get('retryable'))
 
-    def _finish(self, run, i, p, result, cid, outcome, attempt):
+    def _finish(self, run, i, p, result, cid, outcome, attempt, hold_effects=False):
         pid = p['process_id']
         state = 'committed' if outcome == 'ok' else 'failed'
         if outcome == 'ok':
             p['effects'] = run.effects
             self._record(p, state, (run.branch, cid) if cid is not None else None)
-            if run.effects:
+            # STD-TXN-060 (1.0-rc10, finding B-2): the effects of a deferred process are held
+            # with the pending change and released by the applying commit
+            if run.effects and not hold_effects:
                 self._effects(p, run.branch, cid if cid is not None else self.branches[run.branch]['head'])
         else:
             self._record(p, state)

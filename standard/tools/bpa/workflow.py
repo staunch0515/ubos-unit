@@ -8,6 +8,7 @@ import copy
 import re
 
 from . import BpaError
+from .approvals import _plus
 from .canon import canonical, content_id
 from .values import GRAMMARS, check_name, validate_value
 
@@ -208,7 +209,7 @@ class Workflow:
         out = {'branch': c['branch'], 'cseq': c['cseq'], 'commit_id': c['commit_id'], 'tx_time': c['tx_time'],
                'parents': [self.commits[p]['commit_id'] for p in c['parents']],
                'rule_binding': c.get('rule_binding') or {'classes': []}}
-        for k in ('process_id', 'resolutions', 'change_set', 'reverts'):
+        for k in ('process_id', 'resolutions', 'change_set', 'reverts', 'approvals'):   # approvals: 1.0-rc10
             if c.get(k):
                 out[k] = c[k]
         return out
@@ -357,14 +358,68 @@ class Workflow:
         o = self._state(cs['target'])[0]['objects'][oid]
         self.commit(cs['target'], [{'op': 'update', 'object_id': oid, 'base': o['head'], 'body': body}])
 
+    PROTECTED_TARGETS = ('main', 'release', 'overlay')   # STD-VER-012
+
+    def _cs_requirements(self, oid, target):
+        """The approval requirements of a change set (STD-VER-021 since 1.0-rc10): the steps the
+        sheets of the target declare for the change set object, as the requirements of a
+        pending change are made from a decision (STD-LGS-041). Without a declaration a
+        protected target requires one approval; another target requires none."""
+        from .approvals import requirements
+        from .rules import STEP_OF
+        eff = self.cascade(target, oid)['properties']
+        steps, explanations = [], []
+        for prop, step in STEP_OF.items():
+            v = eff.get(prop)
+            if v is True or (isinstance(v, dict) and v.get('count', 0) > 0):
+                steps.append(step)
+                explanations.append({'name': prop, 'value': v})
+        if not steps:
+            if self.branches[target]['kind'] not in self.PROTECTED_TARGETS:
+                return []
+            steps = ['approval']
+        return requirements([(oid, 'merge', {'steps': steps, 'explanations': explanations})])
+
+    def _cs_rec(self, oid, body):
+        """A change set as the approval path reads a pending change (STD-LGS-043: one item,
+        one mechanism)."""
+        return {'pending_change_id': oid, 'target_branch': body['target'], 'preview': body.get('preview'),
+                'requirements': body.get('requirements') or [], 'approvals': list(body.get('approvals') or []),
+                'initiator': None, 'makers': list(body.get('makers') or []), 'state': 'pending',
+                'objects': sorted({c['object_id'] for c in self.merge_preview(body['source'], body['target'])['changes']
+                                   if c.get('object_id')}) if body.get('requirements') else []}
+
+    def _cs_fix(self, oid, body, preview, by=None):
+        """Fix the requirements and the makers of a change set for a preview: the approvals
+        given so far are void."""
+        cs = self.change_sets[oid]
+        if by is not None:
+            cs['submitted_by'] = by
+        reqs = self._cs_requirements(oid, body['target'])
+        body.update(state='submitted', preview=preview['preview'], approvals=[])
+        for k in ('requirements', 'makers'):
+            body.pop(k, None)
+        if reqs:
+            makers = set(self._authors_ahead(body['source'], body['target']))
+            makers |= {x for x in (cs.get('opened_by'), cs.get('submitted_by')) if x}
+            body.update(requirements=reqs, makers=sorted(makers))
+
     def _cs_refresh(self, oid):
-        """STD-VER-021: a changed preview invalidates every approval."""
+        """STD-VER-021: a changed preview invalidates every approval. Since 1.0-rc10 so do
+        changed requirements and an approval older than `expires_in`."""
         cs, _, body = self._cs(oid)
         if body['state'] not in ('submitted', 'approved'):
             return body
-        preview = self.merge_preview(body['source'], body['target'])['preview']
-        if preview != body.get('preview'):
-            body.update(state='submitted', preview=preview, approvals=[])
+        preview = self.merge_preview(body['source'], body['target'])
+        stale = preview['preview'] != body.get('preview')
+        if not stale and (body.get('requirements') or []) != self._cs_requirements(oid, body['target']):
+            stale = True
+        exp = [r['expires_in'] for r in body.get('requirements') or [] if r.get('expires_in')]
+        if not stale and exp and any(self.now >= min(_plus(a['at'], e) for e in exp)
+                                     for a in body.get('approvals') or []):
+            stale = True
+        if stale:
+            self._cs_fix(oid, body, preview)
             self._cs_write(oid, body)
         return body
 
@@ -373,8 +428,17 @@ class Workflow:
         for k in ('preview', 'approvals', 'merged_commit'):
             if body.get(k) is not None:
                 out[k] = body[k]
+        if body.get('requirements'):        # 1.0-rc10: the requirements the approvals are counted against
+            out['requirements'] = body['requirements']
         out.update(extra or {})
         return out
+
+    def _cs_void(self, oid, body, error):
+        """A commit-time check of the approvals failed at the merge (STD-LGS-042, -041 since
+        1.0-rc10): the approvals are void, the change set returns to `submitted`."""
+        self._cs_fix(oid, body, self.merge_preview(body['source'], body['target']))
+        self._cs_write(oid, body)
+        raise error
 
     def change_set(self, i):
         action, oid = i.get('action'), i.get('id')
@@ -392,7 +456,7 @@ class Workflow:
                 body['description'] = i['description']
             self.commit(target, [{'op': 'create', 'object_id': oid, 'class': 'ChangeSet', 'slug': 'cs-' + oid,
                                   'body': body}])
-            self.change_sets[oid] = {'target': target, 'merge': None}
+            self.change_sets[oid] = {'target': target, 'merge': None, 'opened_by': i.get('principal') or self.DEFAULT_PRINCIPAL}
             return self._cs_result(body)
         if action == 'get':
             return self._cs_result(self._cs_refresh(oid))
@@ -409,20 +473,44 @@ class Workflow:
                 raise BpaError('VER.MERGE_CONFLICT', {'conflicts': p['conflicts']})
             if p['validation']:
                 raise BpaError(p['validation'][0]['code'], 'the merge preview does not validate')
-            body.update(state='submitted', preview=p['preview'], approvals=[])
+            self._cs_fix(oid, body, p, i.get('principal') or self.DEFAULT_PRINCIPAL)
         elif action in ('approve', 'reject'):
             if not i.get('approver'):
                 raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'an approval names its approver')
-            if action == 'reject':
-                body['state'] = 'rejected'
+            if not body.get('requirements'):
+                # an unprotected target without a declaration: one approval by any principal
+                # is final, and a rejection ends the change set (as in 1.0-rc9)
+                if action == 'reject':
+                    body['state'] = 'rejected'
+                else:
+                    a = {'approver': i['approver'], 'decision': 'approve', 'preview': body['preview'], 'at': self.now}
+                    for k in ('auth_level', 'comment', 'on_behalf_of', 'signature'):
+                        if i.get(k) is not None:
+                            a[k] = i[k]
+                    body['approvals'] = list(body.get('approvals') or []) + [a]
+                    body['state'] = 'approved'
             else:
-                body['approvals'] = list(body.get('approvals') or []) + [
-                    {'approver': i['approver'], 'decision': 'approve', 'preview': body['preview'], 'at': self.now}]
-                body['state'] = 'approved'
+                # 1.0-rc10 (DEC-104, G-1): the approval path of pending changes, with the
+                # makers of the change set in place of the requester
+                rec = self._cs_rec(oid, body)
+                a = self._approval_item(rec, dict(i, decision=action))
+                body['approvals'] = rec['approvals'] + [a]
+                if action == 'reject':
+                    body['state'] = 'rejected'
+                elif self._satisfied(dict(rec, approvals=body['approvals'])):
+                    body['state'] = 'approved'
         elif action == 'abandon':
             body['state'] = 'abandoned'
         else:
-            res = self.merge(body['source'], body['target'], i.get('resolutions'), _change_set=oid)
+            rec = self._cs_rec(oid, body)
+            if rec['requirements']:
+                # the commit-time checks of STD-TXN-060 hold for the merge as well
+                problem = self._approvals_hold(rec)
+                if problem is not None:
+                    self._cs_void(oid, body, problem)
+            evidence = self._evidence('change_set_id', rec)
+            res = self.merge(body['source'], body['target'], i.get('resolutions'), _change_set=oid,
+                             _evidence=evidence)
             self.change_sets[oid]['merge'] = self.branches[body['target']]['head']
             body.update(state='merged', merged_commit=res.get('commit_id') or
                         self.commits[self.branches[body['target']]['head']]['commit_id'])

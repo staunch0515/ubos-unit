@@ -49,7 +49,9 @@ GENESIS = {
                              _f('state', 'enum', True, constraints={'allowed_values': [
                                  'open', 'submitted', 'approved', 'rejected', 'merged', 'abandoned']}),
                              _f('preview', 'text'), _f('approvals', 'json'), _f('simulations', 'json'),
-                             _f('selection', 'json'), _f('merged_commit', 'text')]},
+                             _f('selection', 'json'), _f('merged_commit', 'text'),
+                             # since 1.0-rc10 (STD-VER-021, findings G-1, G-3)
+                             _f('requirements', 'json'), _f('makers', 'json')]},
     # STD-CTX-022 (BPA 1.0-rc1, DEC-044): logic assets are objects of this class (DAT-LogicAsset).
     'Logic': {'name': 'Logic', 'kind': 'definition', 'parent': 'LogicAsset', 'abstract': False,
               'fields': [_f('name', 'text', True),
