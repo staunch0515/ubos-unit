@@ -289,6 +289,8 @@ pub fn effects_of(
                 item[k] = v.clone();
             }
         }
+        // FR-EVT-073 (PH-2 step 6e): the effects of a replayed delivery are marked
+        crate::replay::mark_effect(&mut item, &p.p["trigger"]);
         out.push(item);
     }
     Ok(out)

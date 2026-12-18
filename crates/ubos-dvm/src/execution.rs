@@ -1899,6 +1899,12 @@ impl EngineHost<'_> {
                 c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
             });
         }
+        if d.name == "call.connector" && crate::replay::suppresses(core) {
+            // FR-EVT-073 (PH-2 step 6e): a replayed delivery calls no connector
+            return program::journaled(core, &d.name, &args, |_| {
+                Ok(crate::replay::suppressed())
+            });
+        }
         let Some(sv) = self.e.services.clone() else {
             return Err(BpaError::new(
                 "LOGIC.NOT_AVAILABLE",
@@ -1996,6 +2002,14 @@ impl EngineHost<'_> {
             ));
         }
         let key = a.get("idempotency_key").filter(|k| !k.is_null()).cloned();
+        // FR-EVT-073 (PH-2 step 6e): the checks of the call were made; a replayed
+        // delivery writes no effect and makes no exchange
+        let suppress = crate::replay::suppresses(core);
+        if when == "after_commit" && suppress {
+            let mut r = crate::replay::suppressed();
+            r["effect_id"] = Value::Null;
+            return Ok(r);
+        }
         if when == "after_commit" {
             let mut payload = json!({"operation": operation, "request": request});
             if let Some(k) = &key {
@@ -2029,7 +2043,9 @@ impl EngineHost<'_> {
         }
         // a replay and a simulation serve the journaled response and call nothing
         let live = core.replay.is_none() && core.recorded.is_none();
-        let val = if !live {
+        let val = if suppress {
+            program::journaled(core, &d.name, &args, |_| Ok(crate::replay::suppressed()))?
+        } else if !live {
             program::journaled(core, &d.name, &args, |c| {
                 c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
             })?

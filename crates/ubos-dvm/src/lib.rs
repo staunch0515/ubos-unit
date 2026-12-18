@@ -27,6 +27,7 @@ pub mod process;
 pub mod projections;
 pub mod proofs;
 pub mod relations;
+pub mod replay;
 pub mod rule_tests;
 pub mod rules;
 pub mod sheets;

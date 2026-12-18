@@ -467,6 +467,19 @@ impl Engine {
         let seed = unb64u32(s(&j, "entropy_seed").unwrap_or_default())?;
         inv["entropy_seed"] = json!(seed.iter().map(|b| format!("{b:02x}")).collect::<String>());
         inv["process"] = json!({"process_id": process_id});
+        // FR-EVT-073 (PH-2 step 6e): a replayed delivery made no connector calls, and its
+        // journal replay runs under the same trigger
+        if crate::replay::is_replayed(&j["context"]["trigger"]) {
+            inv["process"]["trigger"] = j["context"]["trigger"].clone();
+            if let Some(parent) = self
+                .store
+                .process_rec(process_id)?
+                .and_then(|r| r.get("parent_process").cloned())
+                .filter(|p| !p.is_null())
+            {
+                inv["process"]["parent_process"] = parent;
+            }
+        }
         let saved_now = std::mem::replace(
             &mut self.now,
             s(&j["context"], "now").unwrap_or_default().to_string(),

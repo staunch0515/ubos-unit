@@ -3623,6 +3623,50 @@ impl Store for PgStore {
             tx.commit().await
         })
     }
+    fn put_deltas_range(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        after: u64,
+        upto: u64,
+        rows: &[(u64, crate::DeltaRow)],
+    ) -> Result<(), BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Err(db(format!("unknown branch {branch}")));
+        };
+        let backend = self.backend.clone();
+        let rows: Vec<(u64, &crate::DeltaRow)> = rows.iter().map(|(c, r)| (*c, r)).collect();
+        // one transaction: the rows of the range are the old ones or the new ones
+        // (FR-EVT-072; PH-2 step 6e)
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            const SCOPE: &str = "tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND projection = $4 AND cseq > $5";
+            sqlx::query(const_format(
+                "DELETE FROM balance_delta WHERE ",
+                const_format(SCOPE, " AND cseq <= $6"),
+            ))
+            .bind(&backend.scope.tenant)
+            .bind(&backend.scope.vae)
+            .bind(bid)
+            .bind(projection)
+            .bind(int(after))
+            .bind(int(upto))
+            .execute(&mut *tx.tx)
+            .await
+            .map_err(db)?;
+            sqlx::query(const_format("DELETE FROM balance_checkpoint WHERE ", SCOPE))
+                .bind(&backend.scope.tenant)
+                .bind(&backend.scope.vae)
+                .bind(bid)
+                .bind(projection)
+                .bind(int(after))
+                .execute(&mut *tx.tx)
+                .await
+                .map_err(db)?;
+            insert_deltas(&mut tx.tx, &backend.scope, bid, &rows, true).await?;
+            tx.commit().await
+        })
+    }
     fn checkpoint_deltas(
         &mut self,
         branch: &str,
@@ -3703,6 +3747,31 @@ impl Store for PgStore {
         };
         let rows = self.rt.block_on(self.backend.entries(bid, cseq, &filter))?;
         rows.iter().map(|b| json(b)).collect()
+    }
+    fn entries_between(
+        &mut self,
+        branch: &str,
+        after: u64,
+        upto: u64,
+    ) -> Result<Vec<Value>, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(Vec::new());
+        };
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT body FROM ledger_entry WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND cseq > $4 AND cseq <= $5 ORDER BY cseq, idx")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(bid)
+                    .bind(int(after))
+                    .bind(int(upto))
+                    .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| json(&r.try_get::<Vec<u8>, _>(0).map_err(db)?))
+            .collect()
     }
     fn node(&mut self, hash: &str) -> Result<Value, BpaError> {
         if let Some(v) = self.nodes.get(hash) {
@@ -4082,6 +4151,33 @@ impl Store for PgStore {
             .rt
             .block_on(self.backend.outbox_of_commit(bid, cseq as i64))?;
         rows.iter().map(|b| json(b)).collect()
+    }
+    fn outbox_between(
+        &mut self,
+        branch: &str,
+        from: u64,
+        to: u64,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Ok(Vec::new());
+        };
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT payload FROM outbox WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND cseq >= $4 AND cseq <= $5 ORDER BY cseq, id LIMIT $6")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(bid)
+                    .bind(int(from))
+                    .bind(int(to))
+                    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+                    .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| json(&r.try_get::<Vec<u8>, _>(0).map_err(db)?))
+            .collect()
     }
     fn outbox_push(&mut self, items: &[Value]) -> Result<(), BpaError> {
         let mut by_branch: BTreeMap<i64, Vec<OutboxRow>> = BTreeMap::new();
