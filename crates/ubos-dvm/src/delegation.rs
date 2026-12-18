@@ -200,10 +200,11 @@ fn entry(rec: &Value) -> Value {
 }
 
 impl Engine {
-    /// `delegation {delegator, delegate, from?, until?, scope?}` (STD-CONF-005 since BPA
-    /// 1.0-rc9, STD-LGS-041): register a delegation in the directory; a later entry for the
-    /// same pair replaces the earlier one. Returns the entry `{delegator, delegate, from?,
-    /// until?, scope?}`.
+    /// `delegation {delegator, delegate, from?, until?, scope?, revoke?}` (STD-CONF-005
+    /// since BPA 1.0-rc9, STD-LGS-041): register a delegation in the directory; a later
+    /// entry for the same pair replaces the earlier one. With `revoke` (since 1.0-rc10) the
+    /// delegation of the pair ends now ([`Engine::revoke_delegation`]). Returns the entry
+    /// `{delegator, delegate, from?, until?, scope?, revoked_at?}`.
     pub fn delegation(&mut self, i: &Value) -> Result<Value, BpaError> {
         let (d, g) = match (s(i, "delegator"), s(i, "delegate")) {
             (Some(d), Some(g)) if !d.is_empty() && !g.is_empty() => (d, g),
@@ -216,6 +217,11 @@ impl Engine {
         };
         if d == g {
             return Err(invalid("a principal does not delegate to itself"));
+        }
+        // STD-LGS-041 since BPA 1.0-rc10 (finding C-11): `revoke` ends the delegation of
+        // the pair now
+        if i.get("revoke").is_some_and(crate::pending::truthy) {
+            return self.revoke_delegation(i);
         }
         let mut rec = json!({"delegator": d, "delegate": g});
         for k in ["from", "until"] {

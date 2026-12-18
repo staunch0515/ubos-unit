@@ -59,10 +59,8 @@ use ubos_types::time::parse_date;
 use ubos_types::{BpaError, canonical};
 use ubos_version::{ObjectState, Repo, Segment, State, Tx, at};
 
-/// The platform class of rule attachments.
+/// The genesis class of rule attachments (STD-LGS-046).
 pub const ATTACHMENT_CLASS: &str = "RuleAttachment";
-/// The namespace of the class.
-pub const NAMESPACE: &str = "ubos.platform";
 /// The event emitted when the period of an attachment ends (FR-RULE-062).
 pub const ENDED_EVENT: &str = "RuleAttachmentEnded";
 /// The class of governance sheets.
@@ -87,31 +85,10 @@ fn present(v: &Value, k: &str) -> bool {
     v.get(k).is_some_and(|x| !x.is_null())
 }
 
-/// The declaration of the platform class `RuleAttachment`.
-pub fn classes() -> Value {
-    let field = |name: &str, ty: &str, required: bool| {
-        json!({"name": name, "label": name.replace('_', " "),
-            "description": name.replace('_', " "), "type": ty, "required": required})
-    };
-    json!([{
-        "name": ATTACHMENT_CLASS, "label": ATTACHMENT_CLASS, "namespace": NAMESPACE,
-        "description": "The attachment of a governance sheet or of a decision table to a scope for a valid-time period (FR-RULE-061…063)",
-        "parent": "ConfigAsset", "kind": "definition", "schema_version": 1,
-        "emit_became_effective": true,
-        "fields": [
-            field("rule", "text", true),
-            field("scope", "json", false),
-            field("version", "text", false),
-            field("priority", "integer", false),
-            field("description", "text", false),
-        ],
-    }])
-}
-
-/// True when the registry declares the platform class.
+/// True when the registry declares the class: always, since it is a genesis class
+/// (STD-LGS-046, BPA 1.0-rc10).
 pub(crate) fn declared(reg: &Registry) -> bool {
-    reg.decl(ATTACHMENT_CLASS)
-        .is_ok_and(|d| d["namespace"] == json!(NAMESPACE))
+    reg.decl(ATTACHMENT_CLASS).is_ok()
 }
 
 /// The version of an attachment as recorded among the table versions of a process.
@@ -586,19 +563,6 @@ fn branch_of(i: &Value) -> String {
 }
 
 impl Engine {
-    /// Declare the platform class `RuleAttachment` in a VAE that lacks it. A class of the
-    /// same name in another namespace is left alone, and attachments are refused there.
-    pub fn ensure_attachment_class(&mut self) -> Result<(), BpaError> {
-        match self.registry.decl(ATTACHMENT_CLASS) {
-            Ok(c) if c["namespace"] == json!(NAMESPACE) => Ok(()),
-            Ok(_) => Err(BpaError::new(
-                "MODEL.DECLARATION_INCOMPLETE",
-                "a class RuleAttachment of another namespace exists; attachments are off in this VAE",
-            )),
-            Err(_) => self.load_genesis(&classes(), None).map(|_| ()),
-        }
-    }
-
     /// The attachment objects at the coordinates of a read (`branch` with `time`,
     /// `commit`, `tag` or `tx_time`).
     pub(crate) fn attachments_at(
@@ -702,7 +666,6 @@ impl Engine {
     /// (`change_set`, `process` and the other members of a commit input pass through).
     /// Returns `{attachment, version, rule, valid_from, valid_to, cseq, commit_id}`.
     pub fn attach_rule(&mut self, i: &Value) -> Result<Value, BpaError> {
-        self.ensure_attachment_class()?;
         let branch = branch_of(i);
         let (rule, _) = self.rule_object(&branch, &json!({}), i.get("rule"))?;
         let from = date(i.get("from"), "from")?.unwrap_or_else(|| self.today());

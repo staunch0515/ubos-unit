@@ -78,6 +78,9 @@ pub struct Engine {
     /// Whether a pending change has one task per requirement (DSN-DVM-743, PH-2 step 4c).
     /// Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub approval_tasks: bool,
+    /// Set while a run of rule tests merges its trial state (STD-LGS-047): the merge of a
+    /// run is not gated by the rule tests itself.
+    pub(crate) rule_test_trial: bool,
     /// Whether a waiting human-task step of a workflow has a task (DSN-DVM-750, PH-2 step
     /// 6d). Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub workflow_tasks: bool,
@@ -130,6 +133,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         e.reset()?;
@@ -165,6 +169,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         e.load_genesis(classes, None)?;
@@ -318,6 +323,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         if e.store.branch("main")?.is_none() {
