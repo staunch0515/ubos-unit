@@ -26,6 +26,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-100 | PH-2 step 3 complete: balance projections (3e), Server routes IF-NOD-025 and the principal-context fix R-2 (3f), all 1,747 claimed vectors pass on PostgreSQL; findings P-1…P-7 and R-1, R-3…R-6 go into 1.0-rc9 or the named steps | Accepted |
 | DEC-101 | PH-2 step 4 (approvals and work) in parts 4a–4e: BPA 1.0-rc9 opened on 1.0-rc8 with the fixes of findings A-1…A-8, L-1…L-12, P-1…P-7 and R-1, R-4…R-6 as proposed (4a); deferred commits and pending changes (4b); approval requirements, separation of duties re-checked when applied, evidence (4c); tasks, work queues, SLAs, escalation, delegation (4d); claims, PostgreSQL run, report (4e) | Accepted |
 | DEC-102 | PH-2 step 4 complete: pending changes and delegations are kernel records (B-1, W-1); dispositions of findings B-6, C-1…C-4, C-8, C-11; UBTP permission names and the rewording of FR-LEDG-052 accepted | Accepted |
+| DEC-103 | PH-2 step 5 (decision tables and rule operations) in parts 5a–5e on the frozen BPA 1.0-rc9: decision tables (5a), attachments with effective periods (5b), simulation and `forge simulate` (5c), rule tests and coverage with one approval mechanism for change sets (5d, C-8), claims and records (5e); DSN-DVM-724 (DMN) moved to PH-3 | Accepted |
 
 ---
 
@@ -389,3 +390,15 @@ DEC-090 on follow.
   - Pending changes as System-kind objects on a branch of their own were rejected: they add commits to an internal branch for every request and give no property the record lacks.
   - Changing the kernel to match the rc9 wording of B-6 was rejected: a UBTP client could then not start an approval.
 - **Affects:** DSN-DVM-550, DSN-DVM-745, DSN-DVM-740, DSN-DVM-741, FR-FLOW-046, FR-LEDG-052, STD-TXN-060, STD-LGS-041, STD-LGS-043, STD-PROTO-014, DEC-099, DEC-101
+
+### DEC-103 — Decision tables and rule operations (PH-2 step 5)
+- **Date:** 2026-12-18 · **Status:** Accepted
+- **Context:** PH-2 step 5 (UBS-PH-2 §11) builds CAP-RULE-04, -06, -07, -08 and CAP-DEV-04. The kernel's rule crate `ubos-rules` evaluates sheets only; there is no decision table, attachment with effective periods, simulation or rule-test code, and `forge simulate` is not implemented. BPA 1.0-rc9 has STD-LGS-040 (decision tables) and STD-LGS-044 (simulation) unclaimed. DEC-102 assigned finding C-8 (change-set approvals on a separate path) to this step. The owner confirmed the plan with the default suggestions on 2026-12-18.
+- **Decision:**
+  1. **Parts.** 5a: decision tables — compiler, hit policies, no-match and multiple-match outcomes, gap and overlap checks, versions recorded in the rule binding (STD-LGS-040, DSN-DVM-722, DSN-DVM-723, FR-RULE-041…043). 5b: attach and detach with effective periods, time-boxed and scoped attachments (FR-RULE-061…063). 5c: simulation branches, historical simulation, budgets, runs as evidence, live impact, `forge simulate` (STD-LGS-044, DSN-DVM-760…763, FR-RULE-071…074, FR-DEV-041, FR-DEV-042). 5d: rule tests and coverage gating merges (DSN-DVM-764, FR-RULE-081…083), and change-set approvals moved onto the approval path of step 4c (C-8, DSN-DVM-740, FR-FLOW-046). 5e: the conformance test claims STD-LGS-040 and STD-LGS-044, the PostgreSQL run, report `verify/reports/ph2-5/` and records.
+  2. **Release.** No new release candidate: the step implements the frozen 1.0-rc9; clause defects found go into the candidate of step 6.
+  3. **Scope.** DSN-DVM-724 (DMN interchange) moves to PH-3 with its requirement FR-RULE-044. STD-LGS-050…052 stay with step 8 (protection).
+  4. **Execution.** 5a first; then 5b and 5c in parallel AI sessions, 5d after 5b; merged and checked by the coordinating session.
+- **Consequences:** The kernel gains the rule operations PH-2 needs for the finance Buks of step 9 (approval thresholds and posting rules as tables).
+- **Alternatives considered:** Keeping DMN in PH-2 was rejected: its requirement is a PH-3 Could, and no PH-2 scenario needs it.
+- **Affects:** DSN-DVM-722, DSN-DVM-723, DSN-DVM-724, DSN-DVM-740, DSN-DVM-760, DSN-DVM-761, DSN-DVM-762, DSN-DVM-763, DSN-DVM-764, FR-RULE-044, FR-FLOW-046, STD-LGS-040, STD-LGS-044, DEC-102

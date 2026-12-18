@@ -164,12 +164,13 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 ### DSN-DVM-724 — DMN interchange
 - **Statement:** Decision tables MUST be importable from and exportable to DMN 1.4 decision tables for the supported subset; unsupported constructs MUST be reported, not dropped.
 - **Rationale:** FR-RULE-044.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, BRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, BRG
 - **Personas:** PER-BusinessAnalyst
 - **Acceptance:**
   1. Given a DMN table in the subset, when imported and exported, then it is semantically equivalent.
 - **Verification:** CONF
 - **Origin:** FR-RULE-044
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-103 (PH-2 step 5): its requirement FR-RULE-044 is PH-3 (Could).
 
 ### DSN-DVM-725 — Declaration requirements
 - **Statement:** Required declarations (for example "every fund must have a valuation policy") MUST be checked at commit time and raise `RULE.DECLARATION_UNSATISFIED`.
