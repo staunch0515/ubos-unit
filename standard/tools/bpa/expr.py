@@ -561,7 +561,18 @@ def _plain_coll(ts, pos, name):
     terr(pos, '%s needs a lambda' % name)
 
 
+def _decide_sig(ts, pos, name):
+    if not ts or ts[0] not in ('text', 'any'):
+        terr(pos, 'decide takes a decision table URI and its inputs')
+    return 'any'
+
+
+# STD-LGS-040 (1.0-rc10, DEC-104 item 2, finding T-11): the readers of decision tables of the
+# evaluations in progress; `decide` is available where an evaluation has a state
+DECIDE = []
+
 FUNCTIONS = {
+    'decide': _decide_sig,
     'len': _sig(('text',), result=INT), 'lower': _sig(TEXT, result=TEXT), 'upper': _sig(TEXT, result=TEXT),
     'trim': _sig(TEXT, result=TEXT),
     'substr': lambda ts, pos, n: (_sig(TEXT, INT, result=TEXT) if len(ts) == 2 else
@@ -1333,6 +1344,25 @@ class Evaluator:
         if not isinstance(uri, str) or not REFERENCE.match(uri):
             raise BpaError('MODEL.INVALID_VALUE', 'a reference is a canonical URI')
         return self.typed_ref(uri) if self.typed_ref else self.objects.get(uri)
+
+    def f_decide(self, pos, table, *inputs):
+        """STD-LGS-040 (1.0-rc10): the outputs of a decision table for positional inputs, in
+        the order the table declares them."""
+        from .tables import evaluate
+        if not DECIDE:
+            raise BpaError('LOGIC.NOT_AVAILABLE', 'decide needs the state of an object')
+        body = DECIDE[-1](table)
+        self.charge(REF_COST + len(body.get('rows') or []))
+        decl = body['inputs']
+        if len(inputs) != len(decl):
+            raise BpaError('MODEL.INVALID_VALUE', 'decide takes the %d inputs of the table' % len(decl))
+        out = evaluate(body, {f['name']: to_json(v) for f, v in zip(decl, inputs)})['outputs']
+        if isinstance(out, list):
+            t = ('obj', {f['name']: field_type(f) for f in body['outputs']})
+            return [from_json(t, x) for x in out]
+        if set(out) == {'count'} and body.get('aggregator') == 'count':
+            return from_json(('obj', {'count': 'integer'}), out)
+        return from_json(('obj', {f['name']: field_type(f) for f in body['outputs']}), out)
 
     def f_ref(self, pos, uri):
         v = self.lookup(uri, pos)

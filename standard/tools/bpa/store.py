@@ -651,6 +651,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         """`flow` carries what a process's transitions produced (STD-ISA-017, 1.0-rc3): the new
         state per object and the guard evaluations to record in the rule binding."""
         self._flow = flow or {}
+        self._tables_seen = []
         br = self._branch(branch)
         head = self.commits[br['head']]
         view, prov, _ = self._view(branch, br['head'])
@@ -673,6 +674,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             appended = self._commit(st, cseq, result, changes)
             warnings = self._enforce(branch, st, view, result, p, via_change_set)
             warnings = warnings + self._saga_warnings(st)       # STD-TXN-081 (1.0-rc10)
+            warnings = warnings + self._table_warnings(st)      # STD-LGS-040 (1.0-rc10)
             if warnings:
                 result['warnings'] = warnings
             self._write_policy(branch, st, result, via_change_set)
@@ -804,7 +806,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         if lg:
             out['logic'] = lg
         # STD-TIME-040, STD-ISA-053 (1.0-rc8): the decision table versions a process evaluated
-        tables = (getattr(self, '_flow', None) or {}).get('tables') or []
+        tables = set((getattr(self, '_flow', None) or {}).get('tables') or []) | \
+            set(getattr(self, '_tables_seen', None) or [])     # 1.0-rc10: also those `decide` read
         if tables:
             out['tables'] = sorted(tables)
         guards = (getattr(self, '_flow', None) or {}).get('guards') or []

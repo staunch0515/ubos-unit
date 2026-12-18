@@ -1,0 +1,1 @@
+{"clauses":["STD-LGS-045"],"description":"decide is not available to an expression evaluated without a state","id":"VER-CONF-5391","polarity":"negative","profile":"Governance","setup":[],"steps":[{"expect":{"error_code":"LOGIC.NOT_AVAILABLE"},"input":{"expr":"decide(\"ubos://acme/DecisionTable/approval-limits\", 5).count"},"op":"eval_expr"}]}

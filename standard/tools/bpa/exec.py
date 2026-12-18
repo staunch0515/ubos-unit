@@ -105,6 +105,7 @@ class Run:
         # STD-ISA-017 (1.0-rc3): the transitions of this process by object and the guards passed
         self.transitions, self.guards = {}, []
         self.tables = []                        # STD-ISA-053 (1.0-rc8): decision table versions
+        store._run_tables = self.tables         # 1.0-rc10: also those the cascade and guards consult
         self.connector_calls = []               # STD-TXN-051 (1.0-rc8): pre-commit calls made
         self.connector_n = 0                    # STD-ISA-090 (1.0-rc8): calls counted by metering
         self.notifications = []                 # STD-ISA-071 (1.0-rc8): notifications requested
@@ -693,8 +694,9 @@ class Run:
         body = self.pending[oid]['body'] if oid in self.pending else self.s.versions[self.state()['objects'][oid]['head']]['body']
         # STD-ISA-050 (1.0-rc3): the port's guards, L1 booleans over this, params and ctx
         ptypes = {q['name']: q for q in port.get('params') or []}
-        failed = [g for g in port.get('guards') or []
-                  if not guard_ok(list(self.s.decls.values()), cls, g, body, ptypes, a.get('params') or {}, self.decision_ctx())]
+        with self.s._deciding(self.state(), self.context['asof'], self.tables):
+            failed = [g for g in port.get('guards') or []
+                      if not guard_ok(list(self.s.decls.values()), cls, g, body, ptypes, a.get('params') or {}, self.decision_ctx())]
         if failed:
             raise BpaError('FLOW.GUARD_FAILED', {'port': a['port'], 'failed': [{'guard': g} for g in failed]})
         for i, g in enumerate(port.get('guards') or []):
@@ -734,8 +736,9 @@ class Run:
         classes = list(self.s.decls.values())
         ptypes = {q['name']: q for q in decl.get('params') or []}
         params, ctx = frame.args or {}, self.decision_ctx()
-        failed = [{'name': g['name'], 'message': g.get('message', g['name'])} for g in tr.get('guards') or []
-                  if not guard_ok(classes, cls, g['rule'], body, ptypes, params, ctx)]
+        with self.s._deciding(self.state(), self.context['asof'], self.tables):
+            failed = [{'name': g['name'], 'message': g.get('message', g['name'])} for g in tr.get('guards') or []
+                      if not guard_ok(classes, cls, g['rule'], body, ptypes, params, ctx)]
         if failed:
             raise BpaError('FLOW.GUARD_FAILED', {'transition': name, 'failed': failed})
         sets = {}

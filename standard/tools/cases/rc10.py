@@ -359,7 +359,126 @@ def ubtp(g):
       needs() + [U([hs(), query(1, pending_change={'pending_change_id': uid(999)})])])
 
 
+def tables(g):
+    from . import approvals as ap, flow
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET
+    from .sheets import sheet
+    from .common import cls, field
+    from .execution import asset, fn, SEED
+    table, f, commit, ex, approve, pending = ap.table, ap.f, ap.commit, ap.ex, ap.approve, ap.pending
+    SETUP = [{'op': 'set_now', 'input': {'now': NOW}}]
+
+    def S(clause, desc, steps, classes=None, also=()):
+        g.vector(clause, desc, setup=SETUP + [{'op': 'load_genesis', 'input': {'classes': classes or RULE_CLASSES}}, FB],
+                 steps=steps, prototype=False, also=also)
+
+    def bad(desc, rows, error, **kw):
+        S('STD-LGS-040', desc, [commit([table(uid(71), 'broken', [f('amount', 'integer')], [f('tier', 'text')], rows, **kw)],
+                                       error=error)])
+    # ---- STD-LGS-040: the declaration check at the commit (T-1) ----
+    bad('a table whose condition does not parse is refused at the commit',
+        [{'when': {'amount': 'params.amount <'}, 'then': {'tier': 'a'}}], 'LOGIC.TYPE_ERROR')
+    bad('a condition over a name that is not an input is refused at the commit',
+        [{'when': {'amount': 'params.total > 1'}, 'then': {'tier': 'a'}}], 'LOGIC.TYPE_ERROR')
+    bad('a condition that is not a boolean is refused at the commit',
+        [{'when': {'amount': 'params.amount + 1'}, 'then': {'tier': 'a'}}], 'LOGIC.TYPE_ERROR')
+    bad('a row that does not give every output is refused at the commit',
+        [{'when': {'amount': 'params.amount > 1'}, 'then': {}}], 'MODEL.INVALID_VALUE')
+    bad('an aggregator with a hit policy other than collect is refused at the commit',
+        [{'when': {}, 'then': {'tier': 'a'}}], 'MODEL.INVALID_VALUE', hit_policy='first', aggregator='count')
+    # ---- the warnings of the authoring check (T-2, T-13) ----
+    gap = table(uid(77), 'credit', [f('exposure', 'decimal')], [f('approver', 'text')],
+                [{'when': {'exposure': 'params.exposure < 1000000'}, 'then': {'approver': 'manager'}},
+                 {'when': {'exposure': 'params.exposure >= 2000000'}, 'then': {'approver': 'board'}}])
+    over = table(uid(72), 'overlap', [f('rating', 'integer')], [f('limit', 'decimal')],
+                 [{'when': {'rating': 'params.rating >= 3'}, 'then': {'limit': '1'}},
+                  {'when': {'rating': 'params.rating >= 4'}, 'then': {'limit': '2'}}])
+    S('STD-LGS-040', 'the commit of a table with a gap returns a warning with the combinations no row matches',
+      [commit([gap])])
+    S('STD-LGS-040', 'the commit of a unique table with overlapping rows returns a warning with the combinations and their rows',
+      [commit([over]), op('decide_table', None, 'RULE.MULTIPLE_MATCH', branch=BR, table=uid(72), inputs={'rating': 5})])
+    S('STD-LGS-040', 'an authoring check that fails on a representative value is a warning; the table is committed unchecked',
+      [commit([table(uid(73), 'ratio', [f('amount', 'integer')], [f('tier', 'text')],
+                     [{'when': {'amount': 'params.amount < 0'}, 'then': {'tier': 'negative'}},
+                      {'when': {'amount': 'div(10, params.amount, 0, "half_even") > 1'}, 'then': {'tier': 'small'}},
+                      {'when': {}, 'then': {'tier': 'other'}}], hit_policy='first')]),
+       op('decide_table', None, None, branch=BR, table=uid(73), inputs={'amount': 2})])
+    # ---- the representative points of dates (T-5, T-6) ----
+    g.pure('STD-LGS-040', 'for a date input the authoring check takes each date literal, the day before and the day after',
+           'check_table', {'table': table(uid(74), 'seasons', [f('day', 'date')], [f('season', 'text')],
+                                          [{'when': {'day': 'params.day < date(2026, 1, 1)'}, 'then': {'season': 'old'}},
+                                           {'when': {'day': 'params.day >= date(2026, 7, 1)'}, 'then': {'season': 'new'}}])['body']},
+           prototype=False)
+    # ---- classes below DecisionTable (T-8), other tenants (T-9) ----
+    S('STD-LGS-040', 'an object of a class below DecisionTable is a decision table',
+      [commit([dict(ap.FEE, **{'class': 'RateTable'})]),
+       op('decide_table', None, None, branch=BR, table=uid(70), inputs={'amount': '2500'})],
+      classes=RULE_CLASSES + [cls('RateTable', [field('owner', 'text')], parent='DecisionTable')])
+    S('STD-LGS-040', 'a table URI of another tenant names no table',
+      [commit([ap.FEE]), op('decide_table', None, 'IAM.NOT_FOUND', branch=BR,
+                            table='ubos://other/DecisionTable/fee-tiers', inputs={'amount': '2500'})])
+
+    # ---- tables consulted by sheets and guards (T-11, DEC-104 item 2) ----
+    LIMITS = table(uid(75), 'approval-limits', [f('balance', 'decimal')], [f('count', 'integer')],
+                   [{'when': {'balance': 'params.balance < 1000'}, 'then': {'count': 1}},
+                    {'when': {}, 'then': {'count': 2}}], hit_policy='first')
+    URI = 'ubos://acme/DecisionTable/approval-limits'
+    acc = lambda bal: create(uid(1), 'Account', 'a-1', {'name': 'Acme', 'balance': bal, 'status': 'open'})  # noqa: E731
+    by_table = 'Account { approvals: decide("%s", this.balance); }' % URI
+    head = op('commit_info', None, None, branch=BR)
+    S('STD-LGS-045', 'a sheet declares a property as the outputs of a decision table for the object',
+      [commit([ap.ACCT, acc('100'), LIMITS]), commit([sheet(SHEET, 'd', by_table)]),
+       op('cascade', None, None, branch=BR, object_id=uid(1)), ex(), pending()], also=('STD-LGS-041', 'STD-LGS-040'))
+    S('STD-LGS-045', 'the table decides per object: a larger balance needs two approvals, and the applying commit binds the table version',
+      [commit([ap.ACCT, acc('5000'), LIMITS]), commit([sheet(SHEET, 'd', by_table)]),
+       ex(), approve(), approve(ap.CHECKER2), head], also=('STD-LGS-041', 'STD-LGS-040', 'STD-TIME-040'))
+    S('STD-LGS-045', 'a member of the outputs gives a scalar property value',
+      [commit([ap.ACCT, acc('5000'), LIMITS]),
+       commit([sheet(SHEET, 'd', 'Account { approvals: decide("%s", this.balance).count; }' % URI)]),
+       op('explain_cascade', None, None, branch=BR, object_id=uid(1), property='approvals')])
+    S('STD-LGS-045', 'a sheet that consults a table that does not exist fails where the property is evaluated',
+      [commit([ap.ACCT, acc('100')]), commit([sheet(SHEET, 'd', by_table)]),
+       op('cascade', None, 'IAM.NOT_FOUND', branch=BR, object_id=uid(1))])
+    S('STD-LGS-045', 'a table output that does not fit the schema of the property is refused where it is evaluated',
+      [commit([ap.ACCT, acc('100'), table(uid(75), 'approval-limits', [f('balance', 'decimal')], [f('count', 'text')],
+                                          [{'when': {}, 'then': {'count': 'many'}}], hit_policy='first')]),
+       commit([sheet(SHEET, 'd', by_table)]),
+       op('cascade', None, 'MODEL.INVALID_VALUE', branch=BR, object_id=uid(1))])
+    S('STD-LGS-045', 'a computed declaration is type-checked against the class of its selector',
+      [commit([LIMITS]), commit([sheet(SHEET, 'd', 'Account { approvals: decide("%s", this.total); }' % URI)],
+                                error='LOGIC.TYPE_ERROR')])
+    g.pure('STD-LGS-045', 'decide is not available to an expression evaluated without a state', 'eval_expr',
+           {'expr': 'decide("%s", 5).count' % URI}, error='LOGIC.NOT_AVAILABLE', prototype=False)
+    DISC = table(uid(76), 'discounts', [f('amount', 'decimal')], [f('allowed', 'boolean')],
+                 [{'when': {'amount': 'params.amount >= 100'}, 'then': {'allowed': True}},
+                  {'when': {}, 'then': {'allowed': False}}], hit_policy='first')
+    order = cls('Invoice', flow.FIELDS, ports=[flow.p(
+        'discount', 'acme.inv#discount', guards=['decide("ubos://acme/DecisionTable/discounts", this.amount).allowed'],
+        params=[field('pct', 'integer', True)])])
+    for amount, error in (('250', None), ('50', 'FLOW.GUARD_FAILED')):
+        S('STD-LGS-045', 'a guard consults a decision table: %s' % (
+            'it fails where the table says so' if error else 'it holds, and the commit binds the table version'),
+          [commit([flow.ASSET, flow.inv(amount=amount), DISC]),
+           flow.ex('discount', {'pct': 5}, branch=BR, error=error)] + ([] if error else [head]),
+          classes=[order], also=('STD-ISA-050',))
+
+    # ---- STD-ISA-053: failures of run.decision (T-10) ----
+    def R(desc, inputs, tables_, error, tbl='"ubos://acme/DecisionTable/overlap"'):
+        prog = asset(85, 'acme.fees', {'main': fn([
+            {'do': 'run.decision', 'args': {'table': tbl, 'inputs': inputs}, 'as': 'o'}, {'return': 'o'}], [])},
+            caps=('run', 'read'))
+        S('STD-ISA-053', desc, [commit([prog] + tables_),
+                                op('execute', None, error, branch=BR, asset='acme.fees', function='main', args=[],
+                                   process={'process_id': uid(600)}, entropy_seed=SEED)])
+    R('run.decision fails when several rows of a unique table match', {'rating': '5'}, [over], 'RULE.MULTIPLE_MATCH')
+    R('run.decision fails on an input outside its declared type', {'rating': '"high"'}, [over], 'MODEL.INVALID_VALUE')
+    R('run.decision fails without a declared input', {}, [over], 'MODEL.DECLARATION_INCOMPLETE')
+    R('run.decision fails on an input the table does not declare', {'rating': '5', 'region': '"EU"'}, [over],
+      'MODEL.INVALID_VALUE')
+
+
 def cases(g):
     sagas(g)
     approvals(g)
     ubtp(g)
+    tables(g)

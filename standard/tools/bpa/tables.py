@@ -1,6 +1,7 @@
 """Decision tables of BPA 1.0-rc8 (PH-2 step 1c, DEC-091): evaluation under the hit policies
 (STD-LGS-040, STD-ISA-053) and the authoring check for gaps and overlaps. Mixed into the
 reference store; `check_table` is a pure operation."""
+import contextlib
 import datetime
 import itertools
 from decimal import Decimal
@@ -52,6 +53,20 @@ def check_decl(t):
             validate_value(outs[k]['type'], outs[k].get('constraints'), v)
         if t['hit_policy'] == 'priority' and not isinstance(r.get('priority'), int):
             raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'rows of a priority table have a priority')
+
+
+def check_cells(t):
+    """STD-LGS-040 (1.0-rc10, finding T-1): every condition cell is an L1 boolean over the
+    inputs; the first cell that is not fails."""
+    from .expr import check_expr
+    for r in t['rows']:
+        for cell in (r.get('when') or {}).values():
+            if cell is None or cell == ANY:
+                continue
+            if not isinstance(cell, str):
+                raise BpaError('MODEL.INVALID_VALUE', 'a condition is an L1 expression or -')
+            if check_expr({'expr': cell, 'params_types': _ptypes(t)})['type'] not in ('boolean', 'any'):
+                raise BpaError('LOGIC.TYPE_ERROR', {'position': 0, 'message': 'a condition is an L1 boolean'})
 
 
 def _ptypes(t):
@@ -169,8 +184,13 @@ def _literals(node, name, out):
 def _lit(node):
     if node[0] == 'lit':
         return node[2]
-    if node[0] == 'call' and node[2] == 'date' and len(node[3]) == 1 and node[3][0][0] == 'lit':
-        return node[3][0][2]
+    # 1.0-rc10 (findings T-5, T-6): a date literal is `date(y, m, d)` with integer literals
+    if node[0] == 'call' and node[2] == 'date' and len(node[3]) == 3 and \
+            all(x[0] == 'lit' and isinstance(x[2], int) and not isinstance(x[2], bool) for x in node[3]):
+        try:
+            return datetime.date(*[x[2] for x in node[3]]).isoformat()
+        except ValueError:
+            return None
     if node[0] == 'neg' and node[2][0] == 'lit' and not isinstance(node[2][2], str):
         return -node[2][2]
     return None
@@ -196,7 +216,7 @@ def _points(t, f):
         ds = sorted({datetime.date.fromisoformat(str(x)) for x in lits})
         if not ds:
             return ['2000-01-01']
-        pts = {ds[0] - datetime.timedelta(days=1)}
+        pts = set()
         for d in ds:
             pts |= {d - datetime.timedelta(days=1), d, d + datetime.timedelta(days=1)}
         return [d.isoformat() for d in sorted(pts)]
@@ -256,17 +276,79 @@ def check_table(t):
 
 class Tables:
 
+    def _is_table(self, cls):
+        """1.0-rc10 (finding T-8): the class of decision tables and the classes below it."""
+        try:
+            return TABLE_CLASS in self._cls(cls)['linearization']
+        except BpaError:
+            return False
+
     def _table(self, st, ref):
-        """(object id, version hash, body) of a decision table by object id or URI."""
+        """(object id, object) of a decision table by object id or canonical URI; a URI of
+        another tenant names no table (1.0-rc10, finding T-9)."""
         oid = ref
         if isinstance(ref, str) and ref.startswith('ubos://'):
-            parts = ref.split('/')
-            oid = next((k for k, o in sorted(st['objects'].items())
-                        if o['class'] == parts[3] and o['slug'] == parts[4]), None)
-        o = st['objects'].get(oid)
-        if o is None or o['class'] != TABLE_CLASS:
+            oid = self._resolve(st, ref)
+        o = st['objects'].get(oid) if isinstance(oid, str) else None
+        if o is None or not self._is_table(o['class']):
             raise BpaError('IAM.NOT_FOUND', 'unknown decision table')
         return oid, o
+
+    def _table_warnings(self, st):
+        """STD-LGS-040 (1.0-rc10, findings T-1, T-2, T-13): the declaration check of the
+        decision tables a commit writes — a malformed table fails the commit — and the gaps
+        and overlaps of the authoring check as warnings; a failure of the authoring check
+        itself is a warning and leaves the table unchecked."""
+        out = []
+        for oid, vh in self._written:
+            v = self.versions[vh]
+            if v['tombstone'] or not self._is_table(v['class']):
+                continue
+            t = v['body']
+            check_decl(t)
+            check_cells(t)
+            w = {'object_id': oid, 'name': t.get('name'), 'severity': 'warning'}
+            try:
+                c = check_table(t)
+            except BpaError as e:
+                w = dict(w, code=e.code, message='the authoring check of the table failed')
+                if e.detail is not None:
+                    w['details'] = e.detail
+                out.append(w)
+                continue
+            if c['gaps']:
+                out.append(dict(w, code='RULE.NO_MATCH', message='no row matches some input combinations',
+                                details={'gaps': c['gaps']}))
+            if c['overlaps']:
+                out.append(dict(w, code='RULE.MULTIPLE_MATCH',
+                                message='several rows match some input combinations against the hit policy',
+                                details={'overlaps': c['overlaps']}))
+        return out
+
+    @contextlib.contextmanager
+    def _deciding(self, st, asof, sink=None):
+        """STD-LGS-040 (1.0-rc10, finding T-11): while the block runs, the L1 function `decide`
+        reads the decision tables of `st` in their versions valid at `asof`; the versions
+        consulted are added to `sink` and to the tables of the commit in progress."""
+        from . import expr
+        from .store import tl_at
+
+        def reader(ref):
+            if not isinstance(ref, str) or not ref.startswith('ubos://'):
+                raise BpaError('MODEL.INVALID_VALUE', 'decide names its table by a canonical URI')
+            _, o = self._table(st, ref)
+            seg = tl_at(o['timeline'], asof)
+            if seg is None:
+                raise BpaError('QRY.NOT_FOUND_AT_TIME', 'no version of the table at asof')
+            for s in (sink, getattr(self, '_tables_seen', None), getattr(self, '_run_tables', None)):
+                if s is not None and seg[2] not in s:
+                    s.append(seg[2])
+            return self.versions[seg[2]]['body']
+        expr.DECIDE.append(reader)
+        try:
+            yield
+        finally:
+            expr.DECIDE.pop()
 
     def decide_table(self, i):
         """STD-LGS-040: evaluate a decision table at `asof` (default today)."""

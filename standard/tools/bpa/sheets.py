@@ -170,6 +170,13 @@ class _Scanner:
         return self.i >= len(self.s)
 
 
+DECIDE = '$decide'      # the member of a declaration value computed from a decision table
+
+
+def computed(value):
+    return isinstance(value, dict) and set(value) == {DECIDE}
+
+
 def _expr_text(text, where):
     """An L1 expression kept as text; it must parse (STD-EXPR-001)."""
     if not text:
@@ -310,7 +317,17 @@ def parse(source):
         while not sc.peek('}'):
             prop = sc.word(r'[a-z][a-z0-9_]{0,63}(\.[a-z][a-z0-9_]{0,63})*', 'property')
             sc.eat(':')
-            value = _const(sc)
+            sc.ws()
+            if sc.s.startswith('decide(', sc.i):
+                # 1.0-rc10 (finding T-11): a value computed from a decision table
+                start = sc.i
+                sc.i += len('decide')
+                sc.bracketed('(', ')')
+                m = re.compile(r'(\.[a-z][a-z0-9_]{0,63})*').match(sc.s, sc.i)
+                sc.i = m.end()
+                value = {DECIDE: _expr_text(sc.s[start:sc.i], start)}
+            else:
+                value = _const(sc)
             d = {'property': prop, 'value': value}
             if sc.peek('!locked'):
                 sc.eat('!locked')
@@ -340,6 +357,8 @@ def _lit(v):
     if isinstance(v, list):
         return '[' + ', '.join(_lit(x) for x in v) + ']'
     if isinstance(v, dict):
+        if computed(v):
+            return v[DECIDE]
         if set(v) == {'amount', 'currency'} and isinstance(v['amount'], str):
             return '%s%s' % (v['amount'], v['currency'])
         return '{' + ', '.join('%s: %s' % (k, _lit(x)) for k, x in v.items()) + '}'
@@ -447,6 +466,17 @@ def check_sheet(ast, classes, properties=(), reg=None):
                     _check_expr(classes, target, q['expr'], where)
         for d in b['declarations']:
             _check_declaration(reg, d)
+            if computed(d['value']):
+                for sel in b['selectors']:
+                    cls = _class_of(creg, classes, sel['type'])
+                    try:
+                        _expr.check(_expr.parse(d['value'][DECIDE]),
+                                    _expr.Env(this=_expr._class_type(classes, cls) if cls != 'Object' else None))
+                    except BpaError as e:
+                        if e.code == 'LOGIC.TYPE_ERROR':
+                            raise BpaError('LOGIC.TYPE_ERROR', {'selector': _sel_text(sel), 'message': e.detail.get('message')
+                                           if isinstance(e.detail, dict) else e.detail})
+                        raise
     return reg
 
 
@@ -465,6 +495,8 @@ def _check_declaration(reg, d):
     root, rest = split_path(reg, d['property'])
     p = reg[root]
     schema = p['schema']
+    if computed(d['value']):
+        return d['value']       # validated against the schema when it is evaluated (1.0-rc10)
     if rest:
         if schema['type'] != 'map':
             raise BpaError('MODEL.INVALID_VALUE', 'a dotted path names one key of a map property')
@@ -485,6 +517,8 @@ def _normalise(reg, d):
     one pair per key (DEC-066 item 3)."""
     root, rest = split_path(reg, d['property'])
     value = _check_declaration(reg, d)
+    if computed(value):
+        return [(d['property'], value)]
     if not rest and reg[root]['schema']['type'] == 'map':
         return [('%s.%s' % (root, k), v) for k, v in value.items()]
     return [(d['property'], value)]
@@ -795,6 +829,12 @@ class Sheets:
                     continue
                 best = max(hits, key=lambda s: specificity(classes, s))
                 for di, d in enumerate(b['declarations']):
+                    if computed(d['value']):
+                        # 1.0-rc10 (finding T-11): the outputs of a decision table for this object
+                        with self._deciding(st, asof):
+                            v = _expr.eval_expr({'expr': d['value'][DECIDE], 'classes': classes, 'class': o['class'],
+                                                 'this': body, 'ctx': ctx}, typed_ref=lambda uri: None)['value']
+                        d = dict(d, value=v)
                     for path, value in _normalise(reg, d):
                         cands.setdefault(path, []).append({
                             'sheet': self._uri(st['objects'][sid]), 'sheet_version': vh, 'block': bi,

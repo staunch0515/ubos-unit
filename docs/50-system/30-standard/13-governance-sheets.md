@@ -219,6 +219,15 @@ DAT-DecisionResult:
 
     Other inputs, or more combinations, are reported as `unchecked`.
 
+  Since 1.0-rc10 (DEC-105, findings T-1, T-2, T-5, T-6, T-7, T-8, T-9, T-13 of PH-2 step 5):
+  - **Declaration check at the commit (T-1).** A commit that writes a decision table MUST check its declaration and fail otherwise: the members of `DAT-DecisionTable` (`MODEL.DECLARATION_INCOMPLETE`, `MODEL.INVALID_VALUE`), and every condition cell, which is an L1 boolean over the inputs (`LOGIC.TYPE_ERROR` for a cell that does not parse, names something other than an input or is not a boolean). A malformed table is therefore never evaluated.
+  - **Warnings (T-2).** The same commit runs the authoring check and returns its findings as warnings of the commit (`DAT-TableWarning`): one with the code `RULE.NO_MATCH` and `details.gaps` when there are gaps, and one with `RULE.MULTIPLE_MATCH` and `details.overlaps` (`{point, rows}` items) when there are overlaps. Warnings do not fail the commit.
+  - **A failing check (T-13).** When the authoring check itself fails on a representative value (a division by zero in a cell, say), the commit succeeds with one warning that carries the code and details of the failure, and the table stays unchecked.
+  - **Dates (T-5, T-6).** A date literal is `date(y, m, d)` with integer literals. The representative points of a `date` input are every date literal the conditions compare the input with, the day before it and the day after it; there are no midpoints for dates, and without a literal the one point is `2000-01-01`. For `integer` and `decimal` inputs the midpoints stay as stated above.
+  - **Deferred commits (T-7).** The table versions a process evaluated stay with its pending change and are listed in the rule binding of the applying commit (STD-TXN-060, STD-TIME-040).
+  - **Classes (T-8).** An object of a class below `DecisionTable` is a decision table.
+  - **Naming (T-9).** A table is named by its object identifier or by its canonical URI; a URI of another tenant names no table (`IAM.NOT_FOUND`).
+
 ```yaml
 DAT-DecisionTable:
   name: { type: text, required: true, description: "table name" }
@@ -228,7 +237,31 @@ DAT-DecisionTable:
   hit_policy: { type: enum, required: true, description: "unique | first | priority | collect" }
   aggregator: { type: enum, required: false, description: "sum | min | max | count (collect only)" }
   description: { type: text, required: true, description: "description" }
+
+DAT-TableWarning:
+  code: { type: text, required: true, description: "RULE.NO_MATCH (gaps), RULE.MULTIPLE_MATCH (overlaps), or the code of a failed authoring check" }
+  object_id: { type: uuid, required: true, description: "the decision table" }
+  name: { type: text, required: true, description: "its name" }
+  severity: { type: enum, required: true, description: "warning" }
+  message: { type: text, required: true, description: "what was found" }
+  details: { type: json, required: false, description: "{gaps} | {overlaps: [{point, rows}]} | the details of the failure" }
 ```
+
+### STD-LGS-045 — Decision tables in sheets and guards
+- **Clause:** The L1 function `decide(table, v1, …, vn)` MUST evaluate the decision table named by the canonical URI `table`, in its version valid at the date of the evaluation, on the inputs `v1…vn` taken in the order the table declares them, and return its outputs as under STD-LGS-040: a map with one member per output, or a list of such maps for `collect` without an aggregator. A number of values other than the number of declared inputs MUST fail with `MODEL.INVALID_VALUE`, and the failures of the table (`RULE.NO_MATCH`, `RULE.MULTIPLE_MATCH`, `IAM.NOT_FOUND`, `QRY.NOT_FOUND_AT_TIME`) are the failures of the expression. The function MUST be available:
+  - in the guards of ports and of lifecycle transitions (STD-ISA-050, STD-CLS-004);
+  - as the value of a declaration of a governance sheet, written `property: decide(…);` or `property: decide(…).member;`, an expression over `this`, the object the cascade is computed for.
+
+  An expression evaluated without the state of an object MUST fail with `LOGIC.NOT_AVAILABLE`. A computed declaration takes part in the cascade (STD-LGS-021, -022) like a constant one; its value MUST be evaluated when the cascade of an object is computed and MUST then validate against the schema of the property (STD-LGS-010). Every table version consulted for a process MUST be listed in the `tables` of the rule binding of its commit (STD-TIME-040).
+- **Grammar / Schema:** —
+- **Conformance vectors:** VER-CONF-5385…5399
+- **Satisfies:** FR-RULE-041, FR-RULE-043, FR-FLOW-041
+- **Notes:** Since 1.0-rc10 (DEC-104 item 2, DEC-105, finding T-11 of PH-2 step 5), so that thresholds — approval counts by amount, say — are declared as tables and not coded in logic.
+  - **Sheets.** A computed declaration is checked when its sheet is committed: the expression parses and type-checks against the class of each selector of its block (`LOGIC.TYPE_ERROR`); the table need not exist yet. The static checks of STD-LGS-022 compare a computed declaration by its text, so two blocks of equal rank that may overlap and are not the same text are ambiguous. The canonical text of a sheet (STD-LGS-002) holds the expression with single spaces. A whole-map property takes the output map as its value; `approvals` takes the map or, with `.member`, a count.
+  - **Failures.** The evaluation of a computed declaration fails the operation that needs the cascade: a commit, a decision or a `cascade` request. A guard that fails to evaluate with `LOGIC.TYPE_ERROR` or `LOGIC.NULL_ACCESS` is a failed guard as before; the failures of a table are not caught.
+  - **Result type.** The static type of `decide(…)` is `any`; the members take the declared types of the outputs.
+  - **Cost.** `decide` is charged like a reference read plus one unit per row.
+  - **Not available.** Qualifiers of selectors, validations, derived fields and the cells of decision tables do not consult tables in BPA 1.0.
 
 ### STD-LGS-041 — Approval requirements
 - **Clause:** The steps of a `require` outcome (STD-LGS-031) MUST become the requirements of the pending change (STD-TXN-060). The kernel property `approvals` specifies the approval step:
