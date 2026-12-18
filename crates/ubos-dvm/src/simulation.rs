@@ -17,10 +17,10 @@
 //!   observations, connector calls and model calls are served from the recorded responses
 //!   and never performed (`ubos_runtime::program::Core::take_recorded`).
 //! - **Evidence** (DSN-DVM-762): the sandbox branches stay; the simulation is a process of
-//!   kind `job` whose record carries `simulation: {run_id, source, target}`, and the
-//!   re-runs are its children, each with its journal and metering record. Every result
-//!   names its sandbox `branch` and its `rerun` process, from which `simulation_diff`
-//!   reports what the re-run wrote differently (DSN-DVM-761).
+//!   kind `job`, named by the result of `simulate`, and the re-runs are its children,
+//!   each with its journal and metering record. Every result names its sandbox `branch`
+//!   and its `rerun` process (whose `parent_process` is the simulation), from which
+//!   `simulation_diff` reports what the re-run wrote differently (DSN-DVM-761).
 //! - **`rule_impact`** counts, by class, the current objects of the target whose effective
 //!   declarations differ under the rules of the source branch (DSN-DVM-763), over the
 //!   classes the selectors of the changed sheets name.
@@ -402,9 +402,9 @@ impl Engine {
     /// The window is `from <= day < to` over the days of the calls. `budget.processes`
     /// bounds the calls re-run; `budget.units`, when given, stops the run once the re-runs
     /// have metered that many units. Returns the stored run without `rule_versions`, with
-    /// `run_id`: `{source, target, window, budget, coverage: {processes, selected,
-    /// complete, from?, to?}, results: [{process_id, date, actual, simulated, changed,
-    /// branch, rerun}], changed, change_set?}`.
+    /// `run_id` and the `process_id` of the simulation: `{source, target, window, budget,
+    /// coverage: {processes, selected, complete, from?, to?}, results: [{process_id, date,
+    /// actual, simulated, changed, branch, rerun}], changed, change_set?}`.
     ///
     /// A candidate rule that cannot be committed on a sandbox branch, or a storage
     /// failure, stops the simulation with its error; nothing is stored then, and the
@@ -464,10 +464,6 @@ impl Engine {
         self.next_process = next;
         p.explicit = true;
         crate::versioning::record(self.store.as_mut(), &p, "running", None, 0)?;
-        if let Some(mut rec) = self.store.process_rec(&p.id)? {
-            rec["simulation"] = json!({"run_id": run_id, "source": source, "target": target});
-            self.store.put_process_rec(&p.id, &rec)?;
-        }
 
         let mut results = Vec::new();
         let mut units = 0u64;
@@ -532,6 +528,7 @@ impl Engine {
         if let Some(m) = body.as_object_mut() {
             m.remove("rule_versions");
             m.insert("run_id".into(), json!(run_id));
+            m.insert("process_id".into(), json!(p.id));
         }
         Ok(body)
     }
