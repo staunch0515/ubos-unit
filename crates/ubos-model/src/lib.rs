@@ -1178,6 +1178,10 @@ fn projections_of(
                 "a projection has a name",
             ));
         };
+        // BPA 1.0-rc10: the name of a projection is a slug
+        if !names::matches("slug", name) {
+            return Err(err("MODEL.INVALID_NAME", "a projection name is a slug"));
+        }
         let mode = match p.get("mode").filter(|m| !m.is_null()) {
             None => "sync",
             Some(m) => m

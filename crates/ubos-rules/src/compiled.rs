@@ -214,6 +214,10 @@ pub struct Cache {
     /// The collector of a rule-test run: evaluations record what they exercise while it
     /// is set. It survives [`Cache::clear`].
     pub hits: Option<Hits>,
+    /// The decision table versions that computed declarations and guards consulted
+    /// through `decide` (STD-LGS-040, 1.0-rc10) since the kernel last took them for the
+    /// rule binding of a commit. It survives [`Cache::clear`].
+    pub consulted: std::collections::BTreeSet<String>,
 }
 
 impl Cache {

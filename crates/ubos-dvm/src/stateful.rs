@@ -1437,6 +1437,8 @@ pub(crate) fn commit_on(
     refs_indexed: bool,
 ) -> Result<(Value, Vec<String>, u32), BpaError> {
     let flow = flow.cloned().unwrap_or_default();
+    // STD-LGS-040 (1.0-rc10): the table versions the checks of this commit consult
+    cache.consulted.clear();
     let changes = input
         .get("changes")
         .and_then(Value::as_array)
@@ -1880,6 +1882,7 @@ pub(crate) fn commit_on(
         &lcs,
         &flow,
         &sheets_bound,
+        &std::mem::take(&mut cache.consulted),
     )?;
     tx.extra.insert("rule_binding".into(), binding);
     if dry {
@@ -1990,6 +1993,7 @@ fn rule_binding_of(
     lcs: &crate::flow::Lifecycles,
     flow: &ubos_flow::Flow,
     sheets: &BTreeSet<String>,
+    consulted: &BTreeSet<String>,
 ) -> Result<Value, BpaError> {
     let mut names: BTreeSet<String> = BTreeSet::new();
     for oid in versions.as_object().map(|m| m.keys()).into_iter().flatten() {
@@ -2039,16 +2043,16 @@ fn rule_binding_of(
         out["logic"] = json!(logic);
     }
     // STD-TIME-040, STD-ISA-053 (1.0-rc8): the decision table versions the process evaluated
-    if !flow.tables.is_empty() {
-        let mut tables: Vec<String> = flow
-            .tables
-            .iter()
-            .filter(|t| crate::attachments::marked(t).is_none())
-            .cloned()
-            .collect();
-        tables.sort();
+    // 1.0-rc10: and those the computed declarations and the guards consulted (`decide`)
+    let evaluated: BTreeSet<String> = flow.tables.iter().chain(consulted).cloned().collect();
+    let tables: Vec<&String> = evaluated
+        .iter()
+        .filter(|t| crate::attachments::marked(t).is_none())
+        .collect();
+    if !tables.is_empty() {
         out["tables"] = json!(tables);
     }
+    let evaluated: Vec<String> = evaluated.into_iter().collect();
     if !flow.guards.is_empty() {
         out["guards"] = json!(flow.guards);
     }
@@ -2073,7 +2077,7 @@ fn rule_binding_of(
     }
     // PH-2 step 5b (FR-RULE-061…063): the attachments in force the sheets and the tables
     // of the commit applied through
-    let attachments = crate::attachments::bound(repo, tx, &rest, &flow.tables)?;
+    let attachments = crate::attachments::bound(repo, tx, &rest, &evaluated)?;
     if !attachments.is_empty() {
         out["attachments"] = json!(attachments);
     }

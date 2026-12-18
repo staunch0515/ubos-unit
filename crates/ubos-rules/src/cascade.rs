@@ -182,6 +182,15 @@ pub trait Matcher {
     /// `:rel(member)[expr]`: true when any referenced object (resolved at the same
     /// coordinate) satisfies `expr`.
     fn rel(&mut self, member: &str, expr: &CompiledExpr, body: &Value) -> Result<bool, BpaError>;
+    /// The value of a declaration computed from a decision table for the object `body`
+    /// (STD-LGS-040, 1.0-rc10): the L1 expression `decide(…)[.member]` over `this` and
+    /// `ctx`. `LOGIC.NOT_AVAILABLE` where the matcher has no state.
+    fn computed(&mut self, _expr: &str, _body: &Value) -> Result<Value, BpaError> {
+        Err(BpaError::new(
+            "LOGIC.NOT_AVAILABLE",
+            "decide needs the state of an object",
+        ))
+    }
 }
 
 /// The scope of a sheet includes the context and the object's linearization (STD-LGS-020).
@@ -307,7 +316,16 @@ pub fn cascade(
         let Some(sel) = best else { continue };
         let norm = sh.sheet.normalised(reg)?;
         for (di, d) in sh.sheet.sheet.blocks[bi].declarations.iter().enumerate() {
-            for (path, value) in &norm[bi][di] {
+            // a computed value is evaluated for this object and validated here
+            let evaluated;
+            let pairs = match d.value.computed() {
+                Some(expr) => {
+                    evaluated = reg.normalise_value(&d.property, &m.computed(expr, body)?)?;
+                    &evaluated
+                }
+                None => &norm[bi][di],
+            };
+            for (path, value) in pairs {
                 cands.entry(path.clone()).or_default().push(Candidate {
                     sheet: sh.uri.clone(),
                     sheet_version: sh.version.clone(),

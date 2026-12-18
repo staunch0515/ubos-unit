@@ -226,9 +226,27 @@ impl Engine {
         } else {
             None
         };
+        // guards may consult decision tables at today's date (STD-LGS-040, 1.0-rc10)
+        let consults = eff
+            .ports
+            .values()
+            .any(|p| ubos_expr::mentions_decide(&p.decl.to_string()))
+            || lc
+                .as_ref()
+                .is_some_and(|l| ubos_expr::mentions_decide(&l.2.to_string()));
+        let deciding = if consults {
+            let today = self.today();
+            Some(self.deciding_in(st, lazy.clone(), &today, ctx, stored.clone())?)
+        } else {
+            None
+        };
         let mut decide =
             |port: &str| self.decide_in(st, branch, oid, port, &empty, ctx, lazy.clone());
-        crate::money::scoped(&stored, || {
+        let scope = |f: &mut dyn FnMut() -> Result<Value, BpaError>| match &deciding {
+            Some(d) => ubos_expr::with_reference(d.clone(), f),
+            None => crate::money::scoped(&stored, f),
+        };
+        scope(&mut || {
             ubos_flow::actions(
                 &reg,
                 &o.class,

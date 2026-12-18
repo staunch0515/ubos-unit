@@ -11,6 +11,7 @@ pub mod approvals;
 pub mod attachments;
 pub mod audit;
 pub mod authz;
+pub mod deciding;
 pub mod delegation;
 pub mod execution;
 pub mod expressions;

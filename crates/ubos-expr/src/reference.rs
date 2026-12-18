@@ -10,6 +10,7 @@
 use serde_json::Value;
 use std::cell::RefCell;
 use std::rc::Rc;
+use crate::value::{Ty, Val};
 use ubos_model::types::BpaError;
 
 /// Calendars and rate objects by name at the coordinates of an evaluation.
@@ -18,6 +19,18 @@ pub trait ReferenceData {
     fn calendar(&self, name: &str) -> Result<Option<Value>, BpaError>;
     /// The rate object `{from, to, rate}` named `rate_ref`, or `None`.
     fn rate(&self, rate_ref: &str) -> Result<Option<Value>, BpaError>;
+    /// STD-LGS-040 (1.0-rc10): the outputs of the decision table `table` names for the
+    /// positional `inputs`, with the static type to read them with; `rows` is told the
+    /// number of rows of the table (the cost of the evaluation). `None` where the
+    /// evaluation has no state to read tables from (`LOGIC.NOT_AVAILABLE`).
+    fn decide(
+        &self,
+        _table: &Val,
+        _inputs: &[Value],
+        _rows: &mut dyn FnMut(u64),
+    ) -> Result<Option<(Value, Ty)>, BpaError> {
+        Ok(None)
+    }
 }
 
 thread_local! {
@@ -55,6 +68,11 @@ pub fn mentions_reference(text: &str) -> bool {
     ["business_day", "cutoff", "convert"]
         .iter()
         .any(|f| text.contains(f))
+}
+
+/// True when the text may call `decide` (STD-LGS-040); never misses a call.
+pub fn mentions_decide(text: &str) -> bool {
+    text.contains("decide")
 }
 
 #[cfg(test)]
