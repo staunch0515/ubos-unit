@@ -78,6 +78,9 @@ pub struct Engine {
     /// Whether a pending change has one task per requirement (DSN-DVM-743, PH-2 step 4c).
     /// Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub approval_tasks: bool,
+    /// Set while a run of rule tests merges its trial state (STD-LGS-047): the merge of a
+    /// run is not gated by the rule tests itself.
+    pub(crate) rule_test_trial: bool,
     /// Whether a waiting human-task step of a workflow has a task (DSN-DVM-750, PH-2 step
     /// 6d). Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub workflow_tasks: bool,
@@ -130,6 +133,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         e.reset()?;
@@ -165,6 +169,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         e.load_genesis(classes, None)?;
@@ -318,6 +323,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            rule_test_trial: false,
             workflow_tasks: false,
         };
         if e.store.branch("main")?.is_none() {
@@ -1435,6 +1441,8 @@ pub(crate) fn commit_on(
     refs_indexed: bool,
 ) -> Result<(Value, Vec<String>, u32), BpaError> {
     let flow = flow.cloned().unwrap_or_default();
+    // STD-LGS-040 (1.0-rc10): the table versions the checks of this commit consult
+    cache.consulted.clear();
     let changes = input
         .get("changes")
         .and_then(Value::as_array)
@@ -1571,6 +1579,8 @@ pub(crate) fn commit_on(
             json!({"objects": stale}),
         ));
     }
+    // the versions of the creates with a closed period (their heads are the ends)
+    let mut closed: Vec<(String, String)> = Vec::new();
     for ch in &changes {
         let deriv = derivation_of(&mut repo, &tx, ch, &process.id, max_inputs)?;
         let rid = deriv.as_ref().map(|d| d.id.as_str());
@@ -1611,6 +1621,33 @@ pub(crate) fn commit_on(
                     .map(|x| x.from.clone());
                 if a.is_some() {
                     Repo::op(&mut tx, oid, "create", from.as_deref(), None);
+                }
+                // BPA 1.0-rc10 (finding M-7): a create with a closed period is the create
+                // and the end of the object at `to` in one change
+                if let Some(to) = ch.get("valid").and_then(|v| s(v, "to")) {
+                    if from.as_deref().is_none_or(|a| a >= to) {
+                        return Err(BpaError::new("MODEL.INVALID_VALUE", "empty period"));
+                    }
+                    let created = result["versions"][oid].clone();
+                    closed.push((
+                        oid.to_string(),
+                        created.as_str().unwrap_or_default().to_string(),
+                    ));
+                    let end = json!({"op": "end", "object_id": oid, "base": created,
+                        "valid": {"from": to}});
+                    ended.push((oid.to_string(), to.to_string()));
+                    update(
+                        &mut repo,
+                        &mut tx,
+                        &end,
+                        "end",
+                        &default_valid,
+                        &mut result,
+                        None,
+                        &lcs,
+                        &flow,
+                    )?;
+                    Repo::op(&mut tx, oid, "end", Some(to), None);
                 }
             }
             op @ ("hide" | "unhide") => {
@@ -1798,11 +1835,14 @@ pub(crate) fn commit_on(
             })
             .unwrap_or_default();
         crate::keys::check(&mut repo, &mut tx, reg, &written, refs_indexed)?;
+        let written: Vec<(String, String)> = written.into_iter().chain(closed.clone()).collect();
         // STD-LGS-040, DSN-DVM-722: the declarations of the decision tables written, with
         // their gaps and overlaps as warnings (FR-RULE-042)
         table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;
         // FR-RULE-061…063 (PH-2 step 5b): the attachments written name a rule and a scope
         crate::attachments::check_written(&mut repo, &mut tx, &written)?;
+        // STD-LGS-047: the rule tests written name their kind, their rules and their maps
+        crate::rule_tests::check_written(&mut repo, &mut tx, &written)?;
         // STD-ISA-090, -071 (PH-2 step 6b): the connectors and templates written
         crate::integration::check_written(&mut repo, &tx, &written)?;
         // STD-TXN-090, DSN-DVM-751, -752 (PH-2 step 6d): workflow definitions, and the
@@ -1885,6 +1925,7 @@ pub(crate) fn commit_on(
         &lcs,
         &flow,
         &sheets_bound,
+        &std::mem::take(&mut cache.consulted),
     )?;
     tx.extra.insert("rule_binding".into(), binding);
     if dry {
@@ -1995,6 +2036,7 @@ fn rule_binding_of(
     lcs: &crate::flow::Lifecycles,
     flow: &ubos_flow::Flow,
     sheets: &BTreeSet<String>,
+    consulted: &BTreeSet<String>,
 ) -> Result<Value, BpaError> {
     let mut names: BTreeSet<String> = BTreeSet::new();
     for oid in versions.as_object().map(|m| m.keys()).into_iter().flatten() {
@@ -2044,16 +2086,16 @@ fn rule_binding_of(
         out["logic"] = json!(logic);
     }
     // STD-TIME-040, STD-ISA-053 (1.0-rc8): the decision table versions the process evaluated
-    if !flow.tables.is_empty() {
-        let mut tables: Vec<String> = flow
-            .tables
-            .iter()
-            .filter(|t| crate::attachments::marked(t).is_none())
-            .cloned()
-            .collect();
-        tables.sort();
+    // 1.0-rc10: and those the computed declarations and the guards consulted (`decide`)
+    let evaluated: BTreeSet<String> = flow.tables.iter().chain(consulted).cloned().collect();
+    let tables: Vec<&String> = evaluated
+        .iter()
+        .filter(|t| crate::attachments::marked(t).is_none())
+        .collect();
+    if !tables.is_empty() {
         out["tables"] = json!(tables);
     }
+    let evaluated: Vec<String> = evaluated.into_iter().collect();
     if !flow.guards.is_empty() {
         out["guards"] = json!(flow.guards);
     }
@@ -2078,7 +2120,7 @@ fn rule_binding_of(
     }
     // PH-2 step 5b (FR-RULE-061…063): the attachments in force the sheets and the tables
     // of the commit applied through
-    let attachments = crate::attachments::bound(repo, tx, &rest, &flow.tables)?;
+    let attachments = crate::attachments::bound(repo, tx, &rest, &evaluated)?;
     if !attachments.is_empty() {
         out["attachments"] = json!(attachments);
     }

@@ -61,7 +61,21 @@ fn quote(s: &str) -> String {
     out
 }
 
+/// The member of a declaration value computed from a decision table (STD-LGS-040,
+/// 1.0-rc10): `{"$decide": "<L1 expression>"}`.
+pub const DECIDE: &str = "$decide";
+
 impl SheetValue {
+    /// The L1 expression of a computed value `decide(…)[.member]`, when the value is one.
+    pub fn computed(&self) -> Option<&str> {
+        match self {
+            SheetValue::Map(members) if members.len() == 1 && members[0].0 == DECIDE => {
+                members[0].1.as_text()
+            }
+            _ => None,
+        }
+    }
+
     /// The canonical JSON of the value (`DAT-Sheet.ast`).
     pub fn to_json(&self) -> Value {
         match self {
@@ -124,6 +138,9 @@ impl SheetValue {
                 )
             }
             SheetValue::Map(members) => {
+                if let Some(expr) = self.computed() {
+                    return expr.to_string();
+                }
                 if members.len() == 2
                     && let Some((_, SheetValue::Text(amount))) =
                         members.iter().find(|(k, _)| k == "amount")

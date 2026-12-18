@@ -526,6 +526,12 @@ impl Repo<'_> {
                 "objects".into(),
                 serde_json::to_value(&objects).map_err(storage)?,
             );
+            // the evidence of the commit is content of its record (STD-VER-001)
+            for k in crate::state::EVIDENCE_MEMBERS {
+                if let Some(v) = rec.get(*k).filter(|v| crate::state::evidence_present(v)) {
+                    extra.insert((*k).to_string(), v.clone());
+                }
+            }
             let record = CommitRecord {
                 parents,
                 cseq,

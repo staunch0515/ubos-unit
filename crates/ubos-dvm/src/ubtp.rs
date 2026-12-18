@@ -177,8 +177,34 @@ const LEDGER_MUTATIONS: [&str; 7] = [
     "rebuild_projection",
 ];
 
-/// The workflow operations as request kinds of `mutate` (STD-PROTO-014, since 1.0-rc10).
-const WORKFLOW_MUTATIONS: [&str; 3] = ["start_workflow", "deliver_event", "complete_task"];
+/// The approvals, delegations, workflow operations and rule tests as request kinds of
+/// `mutate` (STD-PROTO-014, since 1.0-rc10, DEC-105).
+const WORKFLOW_MUTATIONS: [&str; 7] = [
+    "approve",
+    "withdraw",
+    "delegation",
+    "start_workflow",
+    "deliver_event",
+    "complete_task",
+    "rule_tests",
+];
+
+/// The permission a request kind of [`WORKFLOW_MUTATIONS`] needs under grants, if any.
+fn work_permission(kind: &str) -> Option<&'static str> {
+    match kind {
+        "approve" => Some("change.approve"),
+        "delegation" => Some("delegation.give"),
+        "start_workflow" => Some("workflow.start"),
+        "deliver_event" => Some("event.deliver"),
+        "complete_task" => Some("task.complete"),
+        "rule_tests" => Some("rule.test"),
+        _ => None,
+    }
+}
+
+/// The reads of pending changes as request kinds of `query` (STD-PROTO-015, since
+/// 1.0-rc10).
+const WORK_QUERIES: [&str; 1] = ["pending_change"];
 
 /// The reads of the ledger mechanisms as request kinds of `query` (STD-PROTO-015, since
 /// 1.0-rc9).
@@ -803,12 +829,8 @@ impl Engine {
                 "the principal and the branch come from the session and the message",
             ));
         }
-        let perm = match kind {
-            "start_workflow" => "workflow.start",
-            "deliver_event" => "event.deliver",
-            _ => "task.complete",
-        };
         if let Some(g) = &session.grants
+            && let Some(perm) = work_permission(kind)
             && !g.iter().any(|x| x == perm)
         {
             return Err(err(
@@ -818,15 +840,40 @@ impl Engine {
         }
         let before = self.branch_heads()?;
         let mut i = v.clone();
-        i.insert("branch".into(), json!(branch));
-        let r = if kind == "complete_task" {
-            i.insert("principal".into(), json!(session.principal));
-            self.complete_task(&Value::Object(i))?
-        } else {
-            i.insert("process".into(), session.process(extra));
-            match kind {
-                "start_workflow" => self.start_workflow(&Value::Object(i))?,
-                _ => self.deliver_event(&Value::Object(i))?,
+        let who = json!(session.principal);
+        let r = match kind {
+            // the principal of a decision is the session's, never the body's
+            "approve" => {
+                i.insert("approver".into(), who);
+                if let Some(role) = &session.role {
+                    i.insert("roles".into(), json!([role]));
+                }
+                self.approve(&Value::Object(i))?
+            }
+            "withdraw" => {
+                i.insert("principal".into(), who);
+                self.withdraw_pending_change(&Value::Object(i))?
+            }
+            "delegation" => {
+                i.insert("delegator".into(), who);
+                self.delegation(&Value::Object(i))?
+            }
+            "complete_task" => {
+                i.insert("branch".into(), json!(branch));
+                i.insert("principal".into(), who);
+                self.complete_task(&Value::Object(i))?
+            }
+            "rule_tests" => {
+                i.insert("branch".into(), json!(branch));
+                self.rule_tests(&Value::Object(i))?
+            }
+            _ => {
+                i.insert("branch".into(), json!(branch));
+                i.insert("process".into(), session.process(extra));
+                match kind {
+                    "start_workflow" => self.start_workflow(&Value::Object(i))?,
+                    _ => self.deliver_event(&Value::Object(i))?,
+                }
             }
         };
         // the commits on the branch of the message only
@@ -1152,12 +1199,26 @@ impl Engine {
         if INTROSPECTION
             .iter()
             .chain(LEDGER_QUERIES.iter())
+            .chain(WORK_QUERIES.iter())
             .any(|k| b.contains_key(*k))
         {
             let mut all = kinds.to_vec();
             all.extend(INTROSPECTION);
             all.extend(LEDGER_QUERIES);
+            all.extend(WORK_QUERIES);
             let k = one_of(b, &all, "query carries exactly one request kind")?;
+            if k == "pending_change" {
+                // STD-PROTO-015 (1.0-rc10): the item is the stored pending change, with
+                // the steps its requirements name
+                let Some(v) = b.get(k).and_then(Value::as_object) else {
+                    return Err(invalid("pending_change is a map"));
+                };
+                let id = v
+                    .get("pending_change_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                return Ok(json!({"items": [self.ubtp_pending(id)?], "evaluated_at": {}}));
+            }
             if LEDGER_QUERIES.contains(&k) {
                 // STD-PROTO-015 (1.0-rc9): the reads of the ledger mechanisms, one item each
                 let Some(v) = b.get(k).and_then(Value::as_object) else {

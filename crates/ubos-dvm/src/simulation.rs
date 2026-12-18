@@ -7,8 +7,14 @@
 //!   just before the call's commit, with the candidate rules of the source branch written
 //!   to it: its objects of `GovernanceSheet`, `PropertyDecl`, `DecisionTable` and of the
 //!   classes below them, with the rule attachments of the source when the VAE has them,
-//!   each with the valid-time segments it has on the source (an ended rule included). The simulated outcome (`committed` with the result hash, or
-//!   `failed` with the error code) is compared with the actual one. The run is stored as
+//!   each with the valid-time segments it has on the source (an ended rule included).
+//!   Since BPA 1.0-rc10 a call is re-run with its recorded request (`defer` included) at
+//!   its recorded `now`, twice: once without the candidates on a `…-control` sandbox (the
+//!   control) and once with them. The outcomes (`committed` with the result hash,
+//!   `pending`, or `failed` with the error code) of the actual call, the control and the
+//!   simulation are reported; `changed` compares the simulation with the control, so that
+//!   a difference that comes from the re-run itself is not counted. A re-run that would be
+//!   deferred stores no pending change. The run is stored as
 //!   an object of the genesis System class `SimulationRun` on the target branch and, when
 //!   a change set is named, linked from the change set's `simulations`.
 //! - **No effect leaves a simulation** (DSN-DVM-760, FR-DEV-042): while a re-run executes,
@@ -39,7 +45,12 @@ pub const RUN_CLASS: &str = "SimulationRun";
 
 /// The classes whose objects are rules: the candidates of a simulation are the objects of
 /// these classes, and of the classes below them, on the source branch.
-pub const RULE_CLASSES: &[&str] = &["GovernanceSheet", "PropertyDecl", "DecisionTable"];
+pub const RULE_CLASSES: &[&str] = &[
+    "GovernanceSheet",
+    "PropertyDecl",
+    "DecisionTable",
+    "RuleAttachment",
+];
 
 /// The largest number of objects `rule_impact` evaluates when no budget is given.
 pub const IMPACT_OBJECTS: u64 = 10_000;
@@ -308,10 +319,20 @@ impl Engine {
                     .metering_record(&pid)
                     .is_ok_and(|m| s(&m, "outcome") == Some("ok")),
             };
+            // 1.0-rc10: a deferred call is `pending` with its result, and a failed call
+            // carries the error code its journal kept (finding S5-1)
             let actual = if committed {
-                json!({"outcome": "committed", "result_hash": journal["outputs"]["result_hash"]})
+                let outcome = match self.store.pending_change_rec(&pid)? {
+                    Some(_) => "pending",
+                    None => "committed",
+                };
+                json!({"outcome": outcome, "result_hash": journal["outputs"]["result_hash"]})
             } else {
-                json!({"outcome": "failed"})
+                let mut out = json!({"outcome": "failed"});
+                if let Some(e) = journal["outputs"].get("error").filter(|e| !e.is_null()) {
+                    out["error"] = e.clone();
+                }
+                out
             };
             calls.push(Call {
                 date,
@@ -422,9 +443,9 @@ impl Engine {
             .unwrap_or_default();
         ctx.insert("profile".into(), json!("simulation"));
         if let Some(m) = inv.as_object_mut() {
-            // a simulated call commits or fails: a decision that requires steps is the
-            // failure `RULE.DECISION_REQUIRES`, and no pending change is stored
-            m.remove("defer");
+            // the recorded request, `defer` included (1.0-rc10, finding S5-14): a deferred
+            // call is `pending` again, and the engine stores no pending change for a
+            // simulation
             m.remove("rerun_of");
         }
         let mut process = json!({"process_id": child, "parent_process": job,
@@ -488,7 +509,11 @@ impl Engine {
         let source = s(input, "source").unwrap_or_default().to_string();
         let target = s(input, "target").unwrap_or("main").to_string();
         self.branch_meta(&source)?;
-        self.branch_meta(&target)?;
+        // 1.0-rc10 (finding S5-12): the run is stored on the target, which is active
+        let meta = self.branch_meta(&target)?;
+        if ubos_version::expires_of(&meta)?.is_some_and(|exp| self.now >= exp) {
+            return Err(BpaError::new("VER.BRANCH_ARCHIVED", target));
+        }
         let from = bound(input, "from")?;
         let to = bound(input, "to")?;
         let budget_in = input.get("budget").filter(|b| b.is_object());
@@ -507,7 +532,15 @@ impl Engine {
                 let id = v
                     .as_str()
                     .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown change set"))?;
-                self.cs_body(id)?;
+                // 1.0-rc10 (finding S5-8), before anything runs: the change set is one
+                // of the source and the target of the simulation
+                let (cs_target, _, cbody) = self.cs_body(id)?;
+                if cs_target != target || cbody.get("source") != Some(&json!(source)) {
+                    return Err(BpaError::with_details(
+                        "MODEL.INVALID_VALUE",
+                        json!({"change_set": id}),
+                    ));
+                }
                 Some(id.to_string())
             }
         };
@@ -522,11 +555,6 @@ impl Engine {
         // the candidates: the rules of the source and, when asked for, its objects of
         // further classes (changed logic, FR-DEV-041)
         let mut roots: Vec<&str> = RULE_CLASSES.to_vec();
-        // the attachments of the source bring its rules into force (PH-2 step 5b): they
-        // are candidates with the rules they name
-        if crate::attachments::declared(&self.registry) {
-            roots.push(crate::attachments::ATTACHMENT_CLASS);
-        }
         for c in input["candidates"].as_array().into_iter().flatten() {
             let name = c.as_str().unwrap_or_default();
             let kind = self.registry.class(name)?.kind.clone();
@@ -654,8 +682,9 @@ impl Engine {
         Ok(())
     }
 
-    /// Re-run one historical call on a sandbox branch of its own; returns the result item
-    /// and the units the re-run metered.
+    /// Re-run one historical call twice, each on a sandbox branch of its own: the control
+    /// without the candidates and the simulation with them (1.0-rc10, finding S5-4);
+    /// returns the result item and the units the re-runs metered.
     fn rerun(
         &mut self,
         call: &Call,
@@ -666,6 +695,43 @@ impl Engine {
         job: &str,
     ) -> Result<(Value, u64), BpaError> {
         let sandbox = sandbox_branch(run_id, n);
+        let control_branch = format!("{sandbox}-control");
+        let (control, _, used_control) = self.rerun_on(
+            call,
+            &control_branch,
+            process_of(&format!("{run_id}/control"), n),
+            target,
+            None,
+            job,
+        )?;
+        let (simulated, child, used) = self.rerun_on(
+            call,
+            &sandbox,
+            process_of(run_id, n),
+            target,
+            Some(candidates),
+            job,
+        )?;
+        let changed = control != simulated;
+        Ok((
+            json!({"process_id": call.process_id, "date": call.date, "actual": call.actual,
+                   "control": control, "simulated": simulated, "changed": changed,
+                   "branch": sandbox, "rerun": child}),
+            used.saturating_add(used_control),
+        ))
+    }
+
+    /// One re-run of a historical call on a new sandbox branch, with the candidate rules
+    /// or without any, at the recorded `now` of the call: `(outcome, process, units)`.
+    fn rerun_on(
+        &mut self,
+        call: &Call,
+        sandbox: &str,
+        child: String,
+        target: &str,
+        candidates: Option<&BTreeMap<String, ObjectState>>,
+        job: &str,
+    ) -> Result<(Value, String, u64), BpaError> {
         // the target as of just before the call's commit; a call that committed nothing
         // is re-run on the head
         let at = match call.cseq {
@@ -676,38 +742,48 @@ impl Engine {
             "create_branch",
             &json!({"name": sandbox, "from": target, "time": at}),
         )?;
-        self.write_candidates(&sandbox, candidates)?;
-        let (inv, child) = self.rerun_invocation(call, &sandbox, job, process_of(run_id, n))?;
+        if let Some(candidates) = candidates {
+            self.write_candidates(sandbox, candidates)?;
+        }
+        let (inv, child) = self.rerun_invocation(call, sandbox, job, child)?;
         self.simulation = Some(Recorded {
             records: call.journal["records"]
                 .as_array()
                 .cloned()
                 .unwrap_or_default(),
         });
+        // the re-run takes the recorded `now` (1.0-rc10, finding S5-2)
+        let now = match s(&call.journal["context"], "now") {
+            Some(recorded) => std::mem::replace(&mut self.now, recorded.to_string()),
+            None => self.now.clone(),
+        };
         let out = self.execute(&inv);
+        self.now = now;
         self.simulation = None;
-        let (simulated, used) = match out {
-            Ok(out) => (
-                json!({"outcome": "committed",
+        Ok(match out {
+            Ok(out) => {
+                let outcome = match out.get("pending").filter(|p| !p.is_null()) {
+                    Some(_) => "pending",
+                    None => "committed",
+                };
+                (
+                    json!({"outcome": outcome,
                        "result_hash": content_id("ubos.chunk.v1", out.get("result").unwrap_or(&Value::Null))?}),
-                out["metering"]["units"].as_u64().unwrap_or_default(),
-            ),
+                    child,
+                    out["metering"]["units"].as_u64().unwrap_or_default(),
+                )
+            }
             // the store failing is not an outcome of the call
             Err(e) if e.code.starts_with("NOD.") => return Err(e),
-            Err(e) => (
-                json!({"outcome": "failed", "error": e.code}),
-                self.metering_record(&child)
+            Err(e) => {
+                let used = self
+                    .metering_record(&child)
                     .ok()
                     .and_then(|m| m["units"].as_u64())
-                    .unwrap_or_default(),
-            ),
-        };
-        let changed = call.actual != simulated;
-        Ok((
-            json!({"process_id": call.process_id, "date": call.date, "actual": call.actual,
-                   "simulated": simulated, "changed": changed, "branch": sandbox, "rerun": child}),
-            used,
-        ))
+                    .unwrap_or_default();
+                (json!({"outcome": "failed", "error": e.code}), child, used)
+            }
+        })
     }
 
     /// The body of a stored simulation run.

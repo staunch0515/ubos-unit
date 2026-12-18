@@ -8,7 +8,7 @@ import { withRetry } from "./retry.js";
 import { type ConnectOptions, Session, type Update } from "./session.js";
 import { Files } from "./files.js";
 import { type TraceContext, uuid7 } from "./util.js";
-import { Branches, ChangeSets, Inspect } from "./versioning.js";
+import { Branches, ChangeSets, Inspect, Work } from "./versioning.js";
 
 /** The coordinates of a read (DSN-SDK-006, STD-ADDR-002); at most one of `time` and
  * `commit`. */
@@ -226,6 +226,8 @@ export class Client extends Session {
   readonly changeSets: ChangeSets = new ChangeSets(this);
   /** Introspection queries (STD-PROTO-015). */
   readonly inspect: Inspect = new Inspect(this);
+  /** Approvals, delegations, workflows and rule tests (BPA 1.0-rc10). */
+  readonly work: Work = new Work(this);
   #nextSub = 1;
 
   #deadline(ms?: number): number {

@@ -114,11 +114,30 @@ pub fn commit_identity(
     parent_ids: &[String],
     authority: &str,
 ) -> Result<String, BpaError> {
-    content_id(
-        "ubos.commit.v1",
-        &json!({"vae": authority, "branch": rec.branch, "parents": parent_ids, "cseq": rec.cseq,
-                "tx_time": rec.tx_time, "root": rec.root}),
-    )
+    let mut hashed = json!({"vae": authority, "branch": rec.branch, "parents": parent_ids,
+        "cseq": rec.cseq, "tx_time": rec.tx_time, "root": rec.root});
+    // STD-VER-001 since BPA 1.0-rc10 (findings C-2, C-3): the approval evidence and the
+    // rule-test summary of a commit are content of its record, so the identifier covers
+    // them; a commit without them has the identifier it had before
+    for k in EVIDENCE_MEMBERS {
+        if let Some(v) = rec.extra.get(*k).filter(|v| evidence_present(v)) {
+            hashed[*k] = v.clone();
+        }
+    }
+    content_id("ubos.commit.v1", &hashed)
+}
+
+/// The members of a commit record that are evidence of the commit and part of its hashed
+/// content when present (STD-VER-001, STD-LGS-043, STD-LGS-047).
+pub const EVIDENCE_MEMBERS: &[&str] = &["approvals", "rule_tests"];
+
+/// Whether an evidence member is present: a list or a map that is not empty.
+pub fn evidence_present(v: &Value) -> bool {
+    match v {
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(m) => !m.is_empty(),
+        _ => false,
+    }
 }
 
 /// The state of a branch at a commit.

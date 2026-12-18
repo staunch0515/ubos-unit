@@ -503,6 +503,16 @@ impl Repo<'_> {
                 out[k] = v.clone();
             }
         }
+        // the evidence of the commit (STD-LGS-043, STD-LGS-047 since BPA 1.0-rc10)
+        for k in crate::state::EVIDENCE_MEMBERS {
+            if let Some(v) = c
+                .extra
+                .get(*k)
+                .filter(|v| crate::state::evidence_present(v))
+            {
+                out[*k] = v.clone();
+            }
+        }
         Ok(out)
     }
 
@@ -516,12 +526,23 @@ impl Repo<'_> {
             .iter()
             .map(|p| self.commit(*p).map(|x| x.commit_id))
             .collect::<Result<_, _>>()?;
-        Ok(json!({
+        let mut out = json!({
             "vae": self.store.authority(), "branch": c.branch, "parents": parents, "cseq": c.cseq,
             "tx_time": c.tx_time, "root": c.root,
             "signatures": c.extra.get("signatures").cloned().unwrap_or_else(|| json!([])),
             "commit_id": c.commit_id,
-        }))
+        });
+        // the evidence is content of the record (STD-VER-001 since BPA 1.0-rc10)
+        for k in crate::state::EVIDENCE_MEMBERS {
+            if let Some(v) = c
+                .extra
+                .get(*k)
+                .filter(|v| crate::state::evidence_present(v))
+            {
+                out[*k] = v.clone();
+            }
+        }
+        Ok(out)
     }
 
     /// Entries of the state tree whose values differ between two views (STD-VER-031).

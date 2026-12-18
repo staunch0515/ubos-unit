@@ -122,6 +122,11 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "migrate_workflow",
     // BPA 1.0-rc10 (PH-2 step 6c, DEC-105): sagas (STD-TXN-080, -081)
     "run_saga",
+    // BPA 1.0-rc10 (PH-2 step 6f, DEC-105): STD-TXN-060, STD-LGS-046, -047
+    "withdraw_pending_change",
+    "attachments",
+    "rule_scope",
+    "rule_tests",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[

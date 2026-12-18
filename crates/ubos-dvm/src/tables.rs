@@ -75,11 +75,15 @@ pub(crate) fn check_written(
         let check = match table.check() {
             Ok(c) => c,
             Err(e) => {
-                warnings.push(json!({
+                let mut w = json!({
                     "code": e.code, "object_id": oid, "name": name, "severity": "warning",
                     "message": "the authoring check of the table failed",
-                    "details": e.details,
-                }));
+                });
+                let details = json!(e.details);
+                if !details.is_null() {
+                    w["details"] = details;
+                }
+                warnings.push(w);
                 continue;
             }
         };

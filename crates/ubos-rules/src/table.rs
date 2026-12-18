@@ -355,7 +355,13 @@ impl DecisionTable {
             .get_or_init(|| {
                 let ast = ubos_expr::parse(&cell.text)?;
                 let mut env = Env::new(None, Some(self.params.clone()), None, None);
-                ubos_expr::check(&ast, &mut env)?;
+                let ty = ubos_expr::check(&ast, &mut env)?;
+                if !matches!(ty, ubos_expr::Ty::Boolean | ubos_expr::Ty::Any) {
+                    return Err(BpaError::with_details(
+                        "LOGIC.TYPE_ERROR",
+                        json!({"position": 0, "message": "a condition is an L1 boolean"}),
+                    ));
+                }
                 Ok((ast, env))
             })
             .as_ref()
@@ -712,14 +718,21 @@ fn truncated(d: &Decimal) -> String {
     if int == "-0" { "0".into() } else { int.into() }
 }
 
-/// The literal of a node: a literal, `date("…")` or a negated numeric literal.
+/// The literal of a node: a literal, `date(y, m, d)` with integer literals (BPA 1.0-rc10)
+/// or a negated numeric literal.
 fn literal(node: &Node) -> Option<Val> {
     match node {
         Node::Lit(_, v, _) if !v.is_null() => Some(v.clone()),
-        Node::Call(_, name, args) if name == "date" && args.len() == 1 => match &args[0] {
-            Node::Lit(_, v, _) if !v.is_null() => Some(v.clone()),
-            _ => None,
-        },
+        Node::Call(_, name, args) if name == "date" && args.len() == 3 => {
+            let part = |n: &Node| match n {
+                Node::Lit(_, Val::Int(v), _) => Some(*v),
+                _ => None,
+            };
+            let (y, m, d) = (part(&args[0])?, part(&args[1])?, part(&args[2])?);
+            parse_date(&format!("{y:04}-{m:02}-{d:02}"))
+                .ok()
+                .map(Val::Date)
+        }
         Node::Neg(_, x) => match x.as_ref() {
             Node::Lit(_, Val::Int(n), _) => Some(Val::Int(-n)),
             Node::Lit(_, Val::Dec(d), _) => Some(Val::Dec(d.neg())),
@@ -1084,8 +1097,8 @@ mod tests {
         let table = DecisionTable::compile(&t).unwrap();
         // every cell is checked by the declaration check of a commit
         assert!(table.check_cells().is_err());
-        // a condition that is not a boolean
-        assert_eq!(code(&t, json!({"a": 1, "b": 1})), "RULE.PARSE_ERROR");
+        // a condition that is not a boolean (LOGIC.TYPE_ERROR since BPA 1.0-rc10)
+        assert_eq!(code(&t, json!({"a": 1, "b": 1})), "LOGIC.TYPE_ERROR");
         let mut ok = t.clone();
         ok["rows"][1]["when"]["a"] = json!("params.a > 5");
         // the second cell of the first row is not reached when the first does not hold

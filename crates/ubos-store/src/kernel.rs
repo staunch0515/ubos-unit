@@ -437,6 +437,10 @@ pub struct ChangeSetRow {
     pub target: String,
     /// Merge commit once merged.
     pub merge_commit: Option<Hash>,
+    /// The principal that opened the change set (STD-VER-021 since BPA 1.0-rc10).
+    pub opened_by: Option<String>,
+    /// The principal that last submitted it.
+    pub submitted_by: Option<String>,
 }
 
 /// A pending-change row (`pending_change`; STD-TXN-060, DSN-DVM-550).

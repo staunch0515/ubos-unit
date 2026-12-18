@@ -134,7 +134,38 @@ pub fn check_sheet(sheet: &Sheet, classes: &Classes, reg: &Registry) -> Result<(
             }
         }
         for d in &b.declarations {
-            reg.check_declaration(&d.property, &d.value.to_json())?;
+            let Some(expr) = d.value.computed() else {
+                reg.check_declaration(&d.property, &d.value.to_json())?;
+                continue;
+            };
+            // STD-LGS-040 (1.0-rc10): a computed value is type-checked per selector class
+            // and validated against the property where it is evaluated
+            reg.split_path(&d.property)?;
+            for sel in &b.selectors {
+                let cls = class_of(classes, &sel.type_name)?;
+                let this = if cls == "Object" {
+                    None
+                } else {
+                    Some(ubos_expr::class_type(classes, cls)?)
+                };
+                let ast = ubos_expr::parse(&Value::String(expr.to_string()))?;
+                let mut env = Env::new(this, None, None, None);
+                if let Err(e) = ubos_expr::check(&ast, &mut env) {
+                    if e.code != "LOGIC.TYPE_ERROR" {
+                        return Err(e);
+                    }
+                    let message = e
+                        .details
+                        .as_ref()
+                        .and_then(|d| d.get("message"))
+                        .cloned()
+                        .unwrap_or_else(|| Value::String(e.message.clone()));
+                    return Err(BpaError::with_details(
+                        "LOGIC.TYPE_ERROR",
+                        json!({"selector": sel.text(), "message": message}),
+                    ));
+                }
+            }
         }
     }
     Ok(())

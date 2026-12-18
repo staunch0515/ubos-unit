@@ -1073,6 +1073,19 @@ impl<'a> Evaluator<'a> {
                     },
                 )
             }
+            // STD-LGS-040 (1.0-rc10): the outputs of a decision table of the state in
+            // scope, for positional inputs in the order the table declares them
+            "decide" => {
+                let unavailable =
+                    || BpaError::new("LOGIC.NOT_AVAILABLE", "decide needs the state of an object");
+                let data = crate::reference::in_scope().ok_or_else(unavailable)?;
+                let inputs = a[1..].iter().map(to_json).collect::<Result<Vec<_>, _>>()?;
+                let mut units = 0u64;
+                let decided = data.decide(&a[0], &inputs, &mut |n| units += n);
+                self.charge(REF_COST + units)?;
+                let (value, ty) = decided?.ok_or_else(unavailable)?;
+                from_json(&ty, &value)
+            }
             // references
             "ref" => {
                 let uri = text(0)?.to_string();

@@ -118,12 +118,14 @@ fn candidates_of(
 /// STD-LGS-022 at commit: over the live sheets, when the sheets `written` are committed,
 /// a locked declaration overlapped by a higher-layer declaration of the same path is
 /// `RULE.LOCKED_OVERRIDE`, and two candidates of equal rank from different sheets with
-/// different values of an `override` property are `RULE.AMBIGUOUS_CASCADE`.
+/// different values of an `override` property are `RULE.AMBIGUOUS_CASCADE`. `together`
+/// tells whether two sheets (by identifier) can apply together at all (STD-LGS-046).
 pub fn check_set(
     reg: &Registry,
     classes: &Classes,
     sheets: &[SheetRef],
     written: &BTreeSet<String>,
+    together: &dyn Fn(&str, &str) -> bool,
 ) -> Result<(), BpaError> {
     let mut by_path: BTreeMap<String, Vec<(usize, usize, usize, Candidate)>> = BTreeMap::new();
     for (i, sh) in sheets.iter().enumerate() {
@@ -148,6 +150,10 @@ pub fn check_set(
                 if !types.types(classes, &x.type_name, &y.type_name)?
                     || !qualifiers_may_overlap(x, y)?
                 {
+                    continue;
+                }
+                // 1.0-rc10 (finding M-11): sheets their attachments keep apart never meet
+                if !together(&a.sheet, &b.sheet) {
                     continue;
                 }
                 for (lo, hi) in [(a, b), (b, a)] {
@@ -182,6 +188,15 @@ pub trait Matcher {
     /// `:rel(member)[expr]`: true when any referenced object (resolved at the same
     /// coordinate) satisfies `expr`.
     fn rel(&mut self, member: &str, expr: &CompiledExpr, body: &Value) -> Result<bool, BpaError>;
+    /// The value of a declaration computed from a decision table for the object `body`
+    /// (STD-LGS-040, 1.0-rc10): the L1 expression `decide(…)[.member]` over `this` and
+    /// `ctx`. `LOGIC.NOT_AVAILABLE` where the matcher has no state.
+    fn computed(&mut self, _expr: &str, _body: &Value) -> Result<Value, BpaError> {
+        Err(BpaError::new(
+            "LOGIC.NOT_AVAILABLE",
+            "decide needs the state of an object",
+        ))
+    }
 }
 
 /// The scope of a sheet includes the context and the object's linearization (STD-LGS-020).
@@ -307,7 +322,16 @@ pub fn cascade(
         let Some(sel) = best else { continue };
         let norm = sh.sheet.normalised(reg)?;
         for (di, d) in sh.sheet.sheet.blocks[bi].declarations.iter().enumerate() {
-            for (path, value) in &norm[bi][di] {
+            // a computed value is evaluated for this object and validated here
+            let evaluated;
+            let pairs = match d.value.computed() {
+                Some(expr) => {
+                    evaluated = reg.normalise_value(&d.property, &m.computed(expr, body)?)?;
+                    &evaluated
+                }
+                None => &norm[bi][di],
+            };
+            for (path, value) in pairs {
                 cands.entry(path.clone()).or_default().push(Candidate {
                     sheet: sh.uri.clone(),
                     sheet_version: sh.version.clone(),

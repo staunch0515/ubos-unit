@@ -111,6 +111,57 @@ impl Client {
         self.mutate(json!({"bulk": spec}), o).await
     }
 
+    /// A decision of the session's principal on a pending change
+    /// (`{pending_change_id, decision, reason?, on_behalf_of?}`; `change.approve`, BPA
+    /// 1.0-rc10, STD-TXN-060).
+    pub async fn approve(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"approve": spec}), o).await
+    }
+
+    /// Withdraw a pending change the session's principal requested
+    /// (`{pending_change_id, reason?}`).
+    pub async fn withdraw(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"withdraw": spec}), o).await
+    }
+
+    /// Give or revoke a delegation of the session's principal (`delegation.give`,
+    /// STD-LGS-042).
+    pub async fn delegation(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"delegation": spec}), o).await
+    }
+
+    /// Start a workflow on the branch of the call options (`workflow.start`, STD-TXN-090).
+    pub async fn start_workflow(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"start_workflow": spec}), o).await
+    }
+
+    /// Deliver an event to the workflows waiting for it (`event.deliver`, STD-TXN-090).
+    pub async fn deliver_event(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"deliver_event": spec}), o).await
+    }
+
+    /// Complete a task of a workflow as the session's principal (`task.complete`,
+    /// STD-TXN-091).
+    pub async fn complete_task(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"complete_task": spec}), o).await
+    }
+
+    /// Run the rule tests of the branch of the call options (`rule.test`, STD-LGS-047).
+    pub async fn rule_tests(&self, spec: Value, o: &CallOptions) -> Result<MutateResult> {
+        self.mutate(json!({"rule_tests": spec}), o).await
+    }
+
+    /// The stored pending change `id`, with the steps of its approval (BPA 1.0-rc10,
+    /// STD-PROTO-015).
+    pub async fn pending_change(&self, id: &str) -> Result<Value> {
+        self.inspect_one(
+            "pending_change",
+            json!({"pending_change_id": id}),
+            &Selectors::default(),
+        )
+        .await
+    }
+
     async fn inspect(&self, kind: &str, request: Value, sel: &Selectors) -> Result<Value> {
         let mut b = self.body(json!({ kind: request }));
         sel.apply(&mut b);

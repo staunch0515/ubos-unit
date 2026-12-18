@@ -257,7 +257,7 @@ pub fn preview_of(branch: &str, changes: &[Value]) -> Result<String, BpaError> {
 }
 
 /// An instant plus a duration of days, hours, minutes and seconds.
-fn plus(now: &str, duration: &str) -> Result<String, BpaError> {
+pub(crate) fn plus(now: &str, duration: &str) -> Result<String, BpaError> {
     let us = ubos_expr::value::parse_duration(duration)?;
     let us = i64::try_from(us)
         .map_err(|_| BpaError::new("MODEL.INVALID_VALUE", "the duration is too long"))?;
@@ -267,8 +267,9 @@ fn plus(now: &str, duration: &str) -> Result<String, BpaError> {
     Ok(ubos_types::time::format_instant(&t))
 }
 
-/// The process identifier of the application of a pending change: derived from the
-/// pending change, so that a resumed application is the same process.
+/// The process identifier of the application of a pending change that names none (a
+/// record written before 1.0-rc10): derived from the pending change, so that a resumed
+/// application is the same process.
 fn applying_process(id: &str) -> String {
     let mut h = Sha256::new();
     h.update(b"ubos.pending-change.apply.v1\0");
@@ -864,18 +865,28 @@ impl Engine {
         rec: &Value,
         actors: &[String],
     ) -> Result<Option<Value>, BpaError> {
+        // for a change set the duty is checked on the objects its preview changes
+        // (STD-LGS-042 since BPA 1.0-rc10)
+        let objects: Option<Vec<String>> = rec.get("objects").and_then(Value::as_array).map(|l| {
+            l.iter()
+                .filter_map(|o| o.as_str().map(str::to_string))
+                .collect()
+        });
         let wanted: Vec<(String, String)> = rec["requirements"]
             .as_array()
             .into_iter()
             .flatten()
             .flat_map(|r| {
-                let oid = s(r, "object_id").unwrap_or_default().to_string();
+                let on = match &objects {
+                    Some(o) => o.clone(),
+                    None => vec![s(r, "object_id").unwrap_or_default().to_string()],
+                };
                 r["incompatible"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter_map(Value::as_str)
-                    .map(move |port| (oid.clone(), port.to_string()))
+                    .flat_map(|port| on.iter().map(move |o| (o.clone(), port.to_string())))
                     .collect::<Vec<_>>()
             })
             .collect();
@@ -984,6 +995,13 @@ impl Engine {
                 // the application window opens with the final approval (DSN-DVM-551)
                 fire(&mut rec, Event::FinalApproval)?;
                 rec["applying_until"] = json!(self.lease()?);
+                // the final approval applies the change in a new process (STD-TXN-060);
+                // its identifier is kept so that a resumed application is the same process
+                if rec.get("applying_process").is_none() {
+                    self.next_process += 1;
+                    rec["applying_process"] =
+                        json!(crate::versioning::process_id(self.next_process));
+                }
                 if self.put_pending(&mut rec)? {
                     return Ok(view(&self.apply_pending(rec)?));
                 }
@@ -1052,13 +1070,16 @@ impl Engine {
         let branch = s(&rec, "target_branch").unwrap_or_default().to_string();
         // separation of duties holds at the commit, for every approver and every principal
         // acted for (STD-TXN-060 since 1.0-rc9, STD-LGS-042)
-        if let Some(details) = self.approvals_hold(&rec)? {
-            self.void(&mut rec, "IAM.DENIED", Some(details))?;
+        if let Some(problem) = self.approvals_hold(&rec)? {
+            self.void(&mut rec, problem.code, problem.details)?;
             return self.end_application(rec, "PendingChangeInvalidated");
         }
         let initiator = s(&rec, "initiator").unwrap_or_default().to_string();
         let mut process = rec["requester"].as_object().cloned().unwrap_or_default();
-        process.insert("process_id".into(), json!(applying_process(&id)));
+        let applying = s(&rec, "applying_process")
+            .map(str::to_string)
+            .unwrap_or_else(|| applying_process(&id));
+        process.insert("process_id".into(), json!(applying));
         process.insert("initiator".into(), json!(initiator));
         process.insert("kind".into(), json!("action"));
         process.insert("effects".into(), rec["effects"].clone());
@@ -1074,7 +1095,7 @@ impl Engine {
                 if let Some(c) = r.get("commit_id").filter(|c| !c.is_null()) {
                     rec["commit_id"] = c.clone();
                 }
-                rec["applied_by"] = json!(applying_process(&id));
+                rec["applied_by"] = json!(applying);
                 rec["ended_at"] = json!(self.now);
                 if let Some(m) = rec.as_object_mut() {
                     m.remove("applying_until");

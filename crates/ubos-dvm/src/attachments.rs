@@ -1,22 +1,23 @@
 //! Rule attachments with effective periods (PH-2 step 5b, DEC-103; CAP-RULE-06;
 //! FR-RULE-061…063; DSN-DVM-710).
 //!
-//! BPA 1.0-rc9 knows one way to bring a rule into force: the rule object itself is live.
-//! A governance sheet applies where its own `scope` includes the context and while its
-//! valid time covers `asof` (STD-LGS-002, -020); a decision table is evaluated in its
-//! version valid at `asof` (STD-LGS-040). The standard has no clause for an attachment
-//! as a record of its own, for detaching, for the event at the end of a period or for the
-//! query of the effective scope: what follows is a kernel extension built to the
-//! requirements and to DSN-DVM-710, and it changes nothing for a VAE without attachments.
+//! BPA 1.0-rc10 has the attachment as a record of its own (STD-LGS-046): the object, its
+//! period, detaching, the event at the end of a period and the query of the effective
+//! scope. Nothing changes for a VAE without attachments.
 //!
-//! - **Object.** An attachment is a Definition object of the platform class
-//!   `RuleAttachment` (namespace `ubos.platform`, outside BPA 1.0) below `ConfigAsset`,
-//!   declared in a VAE the first time [`Engine::attach_rule`] runs
-//!   ([`Engine::ensure_attachment_class`]). Its body is `{rule, scope?, version?,
-//!   priority?, description?}`: `rule` is the object identifier of a governance sheet or
-//!   of a decision table and never changes. Being a `ConfigAsset`, an attachment is
-//!   written on a protected branch through a change set (STD-VER-012), is versioned,
-//!   branches and merges like every object, and is not itself subject to sheets.
+//! - **Object.** An attachment is a Definition object of the genesis class
+//!   `RuleAttachment` below `ConfigAsset` (a platform class of the same name until
+//!   1.0-rc9). Its body is `{rule, scope?, version?, priority?, description?}`: `rule` is
+//!   the object identifier of a governance sheet or of a decision table and never
+//!   changes. Being a `ConfigAsset`, an attachment is written on a protected branch
+//!   through a change set (STD-VER-012), is versioned, branches and merges like every
+//!   object, and is not itself subject to sheets. A create may state a closed period
+//!   `valid: {from, to}`. The attachments of one rule that are in force together are part
+//!   of the authoring check M-11 of the sheets they name ([`together`]).
+//! - **End of a period.** The effect `RuleAttachmentEnded {rule, valid_to}` is released
+//!   with the identifier `attachment-ended/{branch}/{object}/{to}`; when the same end is
+//!   written again later the commit sequence number is appended, since an effect
+//!   identifier is released once.
 //! - **Period (FR-RULE-061, -062).** The period of an attachment is the valid time of the
 //!   object, at date granularity like the sheets: the segment `[from, to)` of its
 //!   timeline. An attachment is *in force* at a coordinate `(asof, time)` when the object
@@ -49,6 +50,7 @@
 //!   that [`Engine::tick`](crate::stateful::Engine) fires at the end, if the period still
 //!   ends there.
 
+use crate::sheets::version_of;
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -59,10 +61,8 @@ use ubos_types::time::parse_date;
 use ubos_types::{BpaError, canonical};
 use ubos_version::{ObjectState, Repo, Segment, State, Tx, at};
 
-/// The platform class of rule attachments.
+/// The genesis class of rule attachments (STD-LGS-046).
 pub const ATTACHMENT_CLASS: &str = "RuleAttachment";
-/// The namespace of the class.
-pub const NAMESPACE: &str = "ubos.platform";
 /// The event emitted when the period of an attachment ends (FR-RULE-062).
 pub const ENDED_EVENT: &str = "RuleAttachmentEnded";
 /// The class of governance sheets.
@@ -87,31 +87,10 @@ fn present(v: &Value, k: &str) -> bool {
     v.get(k).is_some_and(|x| !x.is_null())
 }
 
-/// The declaration of the platform class `RuleAttachment`.
-pub fn classes() -> Value {
-    let field = |name: &str, ty: &str, required: bool| {
-        json!({"name": name, "label": name.replace('_', " "),
-            "description": name.replace('_', " "), "type": ty, "required": required})
-    };
-    json!([{
-        "name": ATTACHMENT_CLASS, "label": ATTACHMENT_CLASS, "namespace": NAMESPACE,
-        "description": "The attachment of a governance sheet or of a decision table to a scope for a valid-time period (FR-RULE-061…063)",
-        "parent": "ConfigAsset", "kind": "definition", "schema_version": 1,
-        "emit_became_effective": true,
-        "fields": [
-            field("rule", "text", true),
-            field("scope", "json", false),
-            field("version", "text", false),
-            field("priority", "integer", false),
-            field("description", "text", false),
-        ],
-    }])
-}
-
-/// True when the registry declares the platform class.
+/// True when the registry declares the class: always, since it is a genesis class
+/// (STD-LGS-046, BPA 1.0-rc10).
 pub(crate) fn declared(reg: &Registry) -> bool {
-    reg.decl(ATTACHMENT_CLASS)
-        .is_ok_and(|d| d["namespace"] == json!(NAMESPACE))
+    reg.decl(ATTACHMENT_CLASS).is_ok()
 }
 
 /// The version of an attachment as recorded among the table versions of a process.
@@ -348,6 +327,80 @@ pub(crate) fn bound(
     Ok(out.into_iter().collect())
 }
 
+/// A period of an attachment: `(from, to, scope)`.
+type Period = (String, Option<String>, Value);
+
+/// The periods of the attachments of a state by the rule they name; a rule with an
+/// attachment and no period (every period taken back) has an empty list.
+pub(crate) fn periods(
+    repo: &mut Repo<'_>,
+    tx: Option<&Tx>,
+    attached: &[(String, ObjectState)],
+) -> Result<BTreeMap<String, Vec<Period>>, BpaError> {
+    let mut out: BTreeMap<String, Vec<Period>> = BTreeMap::new();
+    for (_, o) in attached {
+        let Some(head) = rec(repo, tx, &o.head)? else {
+            continue;
+        };
+        let list = out.entry(head.rule.clone()).or_default();
+        for seg in &o.timeline {
+            let scope = rec(repo, tx, &seg.version)?
+                .and_then(|r| r.scope.clone())
+                .unwrap_or_else(|| json!({}));
+            list.push((seg.from.clone(), seg.to.clone(), scope));
+        }
+    }
+    Ok(out)
+}
+
+/// The rule a version of an attachment names.
+pub(crate) fn rule_of(
+    repo: &mut Repo<'_>,
+    tx: Option<&Tx>,
+    vh: &str,
+) -> Result<Option<String>, BpaError> {
+    Ok(rec(repo, tx, vh)?.map(|r| r.rule.clone()))
+}
+
+/// STD-LGS-022 since 1.0-rc10 (finding M-11): two sheets can apply together unless their
+/// attachments keep them apart — an attached sheet without a period never applies, and
+/// two attached sheets apply together only where two of their periods overlap with scopes
+/// that do not exclude each other.
+pub(crate) fn together(periods: &BTreeMap<String, Vec<Period>>, a: &str, b: &str) -> bool {
+    let (pa, pb) = (periods.get(a), periods.get(b));
+    if pa.is_none() && pb.is_none() {
+        return true;
+    }
+    if pa.is_some_and(Vec::is_empty) || pb.is_some_and(Vec::is_empty) {
+        return false;
+    }
+    let (Some(pa), Some(pb)) = (pa, pb) else {
+        return true;
+    };
+    let lt = |x: &str, y: &Option<String>| y.as_deref().is_none_or(|y| x < y);
+    let names = |s: &Value, k: &str| -> Vec<String> {
+        s.get(k)
+            .and_then(Value::as_array)
+            .map(|l| {
+                l.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    pa.iter().any(|(fa, ta, sa)| {
+        pb.iter().any(|(fb, tb, sb)| {
+            lt(fa, tb)
+                && lt(fb, ta)
+                && ["vaes", "branch_kinds"].iter().all(|k| {
+                    let (x, y) = (names(sa, k), names(sb, k));
+                    x.is_empty() || y.is_empty() || x.iter().any(|n| y.contains(n))
+                })
+        })
+    })
+}
+
 fn scope_check(reg: &Registry, scope: &Value, table: bool) -> Result<(), BpaError> {
     let Some(m) = scope.as_object() else {
         return Err(invalid("scope is {vaes?, branch_kinds?, classes?}"));
@@ -459,12 +512,44 @@ fn ends(tl: &[Segment]) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The event of the end of a period (STD-LGS-046, 1.0-rc10): its identifier is
+/// `attachment-ended/{branch}/{object}/{to}` (`withdrawn` for a period taken back), its
+/// payload `{rule, valid_to}` (no `valid_to` for a period taken back).
 fn ended(branch: &str, oid: &str, rule: &str, to: Option<&str>, tail: &str) -> Value {
+    let mut payload = json!({"rule": rule});
+    if let Some(to) = to {
+        payload["valid_to"] = json!(to);
+    }
     json!({
         "effect_id": format!("attachment-ended/{branch}/{oid}/{tail}"),
         "type": ENDED_EVENT, "branch": branch, "object_id": oid,
-        "payload": {"rule": rule, "valid_to": to},
+        "payload": payload,
     })
+}
+
+/// True when an earlier version of the object already ended it at `to`: the event of
+/// that end may have been released, and an effect identifier is released once.
+fn ended_before(
+    repo: &mut Repo<'_>,
+    tx: &Tx,
+    head: &str,
+    to: Option<&str>,
+) -> Result<bool, BpaError> {
+    let mut next = version_of(repo, Some(tx), head)?
+        .get("predecessor")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    while let Some(vh) = next {
+        let v = version_of(repo, Some(tx), &vh)?;
+        if v["tombstone"] == json!(true) && to.is_none_or(|to| s(&v["valid"], "from") == Some(to)) {
+            return Ok(true);
+        }
+        next = v
+            .get("predecessor")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+    }
+    Ok(false)
 }
 
 /// The ends the attachments written by a commit gained (FR-RULE-062): `(timers, events)`.
@@ -498,7 +583,11 @@ pub(crate) fn period_ends(
             .map(|r| r.rule.clone())
             .unwrap_or_default();
         if o.timeline.is_empty() && !before.is_empty() {
-            let mut e = ended(branch, oid, &rule, None, &format!("withdrawn/{}", tx.cseq));
+            let tail = match ended_before(repo, tx, &o.head, None)? {
+                true => format!("withdrawn/{}", tx.cseq),
+                false => "withdrawn".to_string(),
+            };
+            let mut e = ended(branch, oid, &rule, None, &tail);
             e["cseq"] = json!(tx.cseq);
             events.push(e);
             continue;
@@ -509,7 +598,11 @@ pub(crate) fn period_ends(
                 continue;
             }
             if to.as_str() <= today {
-                let mut e = ended(branch, oid, &rule, Some(&to), &format!("{to}/{}", tx.cseq));
+                let tail = match ended_before(repo, tx, &o.head, Some(&to))? {
+                    true => format!("{to}/{}", tx.cseq),
+                    false => to.clone(),
+                };
+                let mut e = ended(branch, oid, &rule, Some(&to), &tail);
                 e["cseq"] = json!(tx.cseq);
                 events.push(e);
             } else {
@@ -586,19 +679,6 @@ fn branch_of(i: &Value) -> String {
 }
 
 impl Engine {
-    /// Declare the platform class `RuleAttachment` in a VAE that lacks it. A class of the
-    /// same name in another namespace is left alone, and attachments are refused there.
-    pub fn ensure_attachment_class(&mut self) -> Result<(), BpaError> {
-        match self.registry.decl(ATTACHMENT_CLASS) {
-            Ok(c) if c["namespace"] == json!(NAMESPACE) => Ok(()),
-            Ok(_) => Err(BpaError::new(
-                "MODEL.DECLARATION_INCOMPLETE",
-                "a class RuleAttachment of another namespace exists; attachments are off in this VAE",
-            )),
-            Err(_) => self.load_genesis(&classes(), None).map(|_| ()),
-        }
-    }
-
     /// The attachment objects at the coordinates of a read (`branch` with `time`,
     /// `commit`, `tag` or `tx_time`).
     pub(crate) fn attachments_at(
@@ -702,7 +782,6 @@ impl Engine {
     /// (`change_set`, `process` and the other members of a commit input pass through).
     /// Returns `{attachment, version, rule, valid_from, valid_to, cseq, commit_id}`.
     pub fn attach_rule(&mut self, i: &Value) -> Result<Value, BpaError> {
-        self.ensure_attachment_class()?;
         let branch = branch_of(i);
         let (rule, _) = self.rule_object(&branch, &json!({}), i.get("rule"))?;
         let from = date(i.get("from"), "from")?.unwrap_or_else(|| self.today());

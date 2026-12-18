@@ -339,8 +339,22 @@ impl Registry {
     /// The `(path, value)` pairs a declaration contributes: a whole-map declaration
     /// contributes one pair per key (DEC-066 item 3).
     pub fn normalise(&self, d: &Declaration) -> Result<Vec<(String, Value)>, BpaError> {
-        let (root, key) = self.split_path(&d.property)?;
-        let value = self.check_declaration(&d.property, &d.value.to_json())?;
+        // a value computed from a decision table is validated where it is evaluated
+        if d.value.computed().is_some() {
+            self.split_path(&d.property)?;
+            return Ok(vec![(d.property.clone(), d.value.to_json())]);
+        }
+        self.normalise_value(&d.property, &d.value.to_json())
+    }
+
+    /// The `(path, value)` pairs of a value declared for a property (see `normalise`).
+    pub fn normalise_value(
+        &self,
+        property: &str,
+        value: &Value,
+    ) -> Result<Vec<(String, Value)>, BpaError> {
+        let (root, key) = self.split_path(property)?;
+        let value = self.check_declaration(property, value)?;
         let is_map = self.props[root].schema.get("type").and_then(Value::as_str) == Some("map");
         if key.is_none() && is_map {
             return Ok(value
@@ -350,7 +364,7 @@ impl Registry {
                 .map(|(k, v)| (format!("{root}.{k}"), v.clone()))
                 .collect());
         }
-        Ok(vec![(d.property.clone(), value)])
+        Ok(vec![(property.to_string(), value)])
     }
 
     /// The combined value of a combinable property over the candidate values in position

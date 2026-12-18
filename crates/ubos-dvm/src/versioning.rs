@@ -430,7 +430,6 @@ impl Engine {
             })
             .cloned()
             .collect();
-        crate::sheets::check_sheets(&mut repo, tx, &sheets, &mut self.rules)?;
         // finding M-8 of step 5b: the attachments the merge or revert brings name a rule of
         // the result, keep it, and are well formed, as at a commit
         let attachments: Vec<(String, String)> = changed
@@ -442,6 +441,22 @@ impl Engine {
                     .map(|o| (oid.clone(), o.head.clone()))
             })
             .collect();
+        // 1.0-rc10 (finding M-11): with the sheets the attachments it brings name
+        let sheets: Vec<(String, String)> = sheets
+            .into_iter()
+            .chain(
+                attachments
+                    .iter()
+                    .filter(|(oid, _)| {
+                        tx.state
+                            .objects
+                            .get(oid)
+                            .is_some_and(|o| o.class == crate::attachments::ATTACHMENT_CLASS)
+                    })
+                    .cloned(),
+            )
+            .collect();
+        crate::sheets::check_sheets(&mut repo, tx, &sheets, &mut self.rules)?;
         crate::attachments::check_written(&mut repo, tx, &attachments)?;
         Ok(())
     }
@@ -641,15 +656,12 @@ impl Engine {
         }
         if let Some((cs, evidence)) = &change_set {
             tx.extra.insert("change_set".into(), json!(cs));
-            if evidence[0]["approvers"]
-                .as_array()
-                .is_some_and(|a| !a.is_empty())
-            {
-                tx.extra.insert("approvals".into(), evidence.clone());
-            }
+            // STD-LGS-043: the evidence is content of the hashed commit record
+            tx.extra.insert("approvals".into(), evidence.clone());
         }
-        if let Some(t) = &rule_tests {
-            tx.extra.insert("rule_tests".into(), t.clone());
+        if let Some((summary, _)) = &rule_tests {
+            // STD-LGS-047: the summary is content of the hashed commit record
+            tx.extra.insert("rule_tests".into(), summary.clone());
         }
         // FR-RULE-062 (finding M-8 of step 5b): the ends of the attachment periods the
         // merge brings, as events of the commit or as timers
@@ -695,7 +707,13 @@ impl Engine {
         )?;
         self.instances.extend(classes);
         let mut out = json!({"cseq": cseq, "merged": true, "appended": plan.appended, "commit_id": commit_id, "tx_time": tx_time});
-        if let Some(t) = rule_tests {
+        if let Some((summary, run)) = rule_tests {
+            // the summary of the commit record with the run of the kernel (`run_id`,
+            // `branch`, `coverage`)
+            let mut t = summary;
+            for (k, v) in run.as_object().into_iter().flatten() {
+                t[k] = v.clone();
+            }
             out["rule_tests"] = t;
         }
         if !plan.resolutions.is_empty() {
@@ -844,7 +862,9 @@ impl Engine {
         Ok(())
     }
 
-    /// STD-VER-021: a changed preview invalidates every approval.
+    /// STD-VER-021: a changed preview invalidates every approval. Since BPA 1.0-rc10 so do
+    /// changed requirements and an approval older than `expires_in` (findings G-2, G-4):
+    /// the requirements and the makers are fixed again for the preview.
     fn cs_refresh(&mut self, oid: &str) -> Result<Map<String, Value>, BpaError> {
         let (_, _, mut body) = self.cs_body(oid)?;
         let state = s(&Value::Object(body.clone()), "state")
@@ -856,15 +876,49 @@ impl Engine {
         let source = body["source"].as_str().unwrap_or_default().to_string();
         let target = body["target"].as_str().unwrap_or_default().to_string();
         let preview = self.merge_preview(&source, &target)?["preview"].clone();
-        if Some(&preview) != body.get("preview") {
-            body.insert("state".into(), json!("submitted"));
-            body.insert("preview".into(), preview);
-            body.insert("approvals".into(), json!([]));
+        let fixed = body
+            .get("requirements")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut stale = Some(&preview) != body.get("preview");
+        if !stale && fixed != self.change_set_requirements(oid, &target)? {
+            stale = true;
+        }
+        if !stale {
+            let mut limit: Option<String> = None;
+            for a in body
+                .get("approvals")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                for e in fixed.iter().filter_map(|r| s(r, "expires_in")) {
+                    let t = crate::pending::plus(s(a, "at").unwrap_or_default(), e)?;
+                    if limit.as_ref().is_none_or(|l| t < *l) {
+                        limit = Some(t);
+                    }
+                }
+            }
+            stale = limit.is_some_and(|l| self.now >= l);
+        }
+        if stale {
+            self.change_set_fix(oid, &mut body, &preview, None)?;
             self.cs_write(oid, &body)?;
-            // the requirements are fixed again for the new preview, with new tasks
-            self.change_set_submitted(oid, &body, None)?;
+            self.change_set_tasks_open(oid, &body)?;
         }
         Ok(body)
+    }
+
+    /// A commit-time check of the approvals failed at the merge (STD-LGS-042, -041 since
+    /// BPA 1.0-rc10): the approvals are void and the change set returns to `submitted`.
+    fn cs_void(&mut self, oid: &str, body: &mut Map<String, Value>) -> Result<(), BpaError> {
+        let source = body["source"].as_str().unwrap_or_default().to_string();
+        let target = body["target"].as_str().unwrap_or_default().to_string();
+        let preview = self.merge_preview(&source, &target)?["preview"].clone();
+        self.change_set_fix(oid, body, &preview, None)?;
+        self.cs_write(oid, body)?;
+        self.change_set_tasks_open(oid, body)
     }
 
     fn cs_result(body: &Map<String, Value>, extra: Option<Value>) -> Value {
@@ -875,6 +929,13 @@ impl Engine {
             {
                 out[k] = v.clone();
             }
+        }
+        // the requirements the approvals are counted against (since BPA 1.0-rc10)
+        if let Some(r) = body
+            .get("requirements")
+            .filter(|r| r.as_array().is_some_and(|l| !l.is_empty()))
+        {
+            out["requirements"] = r.clone();
         }
         if let Some(e) = extra {
             for (k, v) in e.as_object().into_iter().flatten() {
@@ -915,16 +976,17 @@ impl Engine {
             }
             self.commit(&json!({"branch": target, "changes": [{"op": "create", "object_id": oid, "class": "ChangeSet",
                 "slug": format!("cs-{oid}"), "body": body}]}))?;
-            self.store
-                .put_change_set_rec(&oid, &json!({"target": target, "merge": null}))?;
+            // who opened the change set is one of its makers (STD-VER-021)
             let by = s(i, "principal").unwrap_or(&self.principal).to_string();
-            self.change_set_opened(&oid, &by)?;
+            self.store.put_change_set_rec(
+                &oid,
+                &json!({"target": target, "merge": null, "opened_by": by}),
+            )?;
             return Ok(Self::cs_result(body.as_object().expect("object"), None));
         }
         if action == "get" {
             let body = self.cs_refresh(&oid)?;
-            let requirements = self.cs_requirements(&oid)?;
-            return Ok(Self::cs_result(&body, requirements));
+            return Ok(Self::cs_result(&body, None));
         }
         let mut body = self.cs_refresh(&oid)?;
         let state = body["state"].as_str().unwrap_or_default().to_string();
@@ -961,41 +1023,35 @@ impl Engine {
                     );
                     return Err(BpaError::new(code, "the merge preview does not validate"));
                 }
-                body.insert("state".into(), json!("submitted"));
-                body.insert("preview".into(), p["preview"].clone());
-                body.insert("approvals".into(), json!([]));
-                self.cs_write(&oid, &body)?;
                 // the approval requirements come from the declarations in force on the
-                // target (C-8 of DEC-102, DSN-DVM-740); they are fixed for this preview
+                // target, or the default of a protected target; they are fixed for this
+                // preview with the makers, as members of the change set (STD-VER-021)
                 let by = s(i, "principal").unwrap_or(&self.principal).to_string();
-                self.change_set_submitted(&oid, &body, Some(&by))?;
-                let requirements = self.cs_requirements(&oid)?;
-                Ok(Self::cs_result(&body, requirements))
+                self.change_set_fix(&oid, &mut body, &p["preview"], Some(&by))?;
+                self.cs_write(&oid, &body)?;
+                self.change_set_tasks_open(&oid, &body)?;
+                Ok(Self::cs_result(&body, None))
             }
             "approve" | "reject" => {
-                if i.get("approver").is_none_or(Value::is_null) {
+                if i.get("approver").is_none_or(|a| !crate::pending::truthy(a)) {
                     return Err(BpaError::new(
                         "MODEL.DECLARATION_INCOMPLETE",
                         "an approval names its approver",
                     ));
                 }
-                // declarations that changed on the target since the submission void the
-                // approvals given so far: the requirements are fixed again
-                let mut approval = self.change_set_approval(&oid)?.unwrap_or_else(|| json!({}));
-                let declared = self.change_set_requirements(&oid, &target)?;
-                if approval["requirements"]
-                    .as_array()
+                let mut approvals = body
+                    .get("approvals")
+                    .and_then(Value::as_array)
                     .cloned()
-                    .unwrap_or_default()
-                    != declared
-                {
-                    body.insert("approvals".into(), json!([]));
-                    self.cs_write(&oid, &body)?;
-                    approval = self.change_set_submitted(&oid, &body, None)?;
-                }
-                if declared.is_empty() {
-                    // BPA 1.0-rc9 without a declaration (STD-VER-020): one approval by
-                    // any principal is final, and a rejection ends the change set
+                    .unwrap_or_default();
+                let required = body
+                    .get("requirements")
+                    .and_then(Value::as_array)
+                    .is_some_and(|r| !r.is_empty());
+                if !required {
+                    // an unprotected target without a declaration (STD-VER-020): one
+                    // approval by any principal is final, and a rejection ends the
+                    // change set
                     if action == "reject" {
                         body.insert("state".into(), json!("rejected"));
                     } else {
@@ -1007,76 +1063,66 @@ impl Engine {
                                 a[k] = v.clone();
                             }
                         }
-                        let mut approvals = body
-                            .get("approvals")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
                         approvals.push(a);
                         body.insert("approvals".into(), Value::Array(approvals));
                         body.insert("state".into(), json!("approved"));
                     }
                 } else {
                     // the approval path of pending changes (STD-LGS-041…043): eligibility,
-                    // sequence, separation of duties, delegation and the same item
-                    let rec = self.change_set_rec(&oid, &approval, &body);
+                    // sequence, separation of duties, delegation and the same item, with
+                    // the makers of the change set in place of the requester; a rejection
+                    // is recorded as an item (finding G-1)
+                    let rec = self.change_set_rec(&oid, &body)?;
                     let mut request = i.clone();
                     request["decision"] = json!(action);
                     let (a, reject) = self.approval_item(&rec, &request)?;
-                    let mut approvals = body
-                        .get("approvals")
-                        .and_then(Value::as_array)
-                        .cloned()
-                        .unwrap_or_default();
                     approvals.push(a);
                     body.insert("approvals".into(), Value::Array(approvals));
                     if reject {
                         body.insert("state".into(), json!("rejected"));
-                    } else if crate::pending::satisfied(
-                        &self.change_set_rec(&oid, &approval, &body),
-                    ) {
-                        body.insert("state".into(), json!("approved"));
+                    } else {
+                        let mut now = rec;
+                        now["approvals"] = body["approvals"].clone();
+                        if crate::pending::satisfied(&now) {
+                            body.insert("state".into(), json!("approved"));
+                        }
                     }
                 }
                 self.cs_write(&oid, &body)?;
-                self.change_set_tasks(&oid, &approval, &body)?;
-                let requirements = self.cs_requirements(&oid)?;
-                Ok(Self::cs_result(&body, requirements))
+                self.change_set_tasks(&oid, &body)?;
+                Ok(Self::cs_result(&body, None))
             }
             "abandon" => {
                 body.insert("state".into(), json!("abandoned"));
                 self.cs_write(&oid, &body)?;
-                if let Some(approval) = self.change_set_approval(&oid)? {
-                    self.change_set_tasks(&oid, &approval, &body)?;
-                }
+                self.change_set_tasks(&oid, &body)?;
                 Ok(Self::cs_result(&body, None))
             }
             _ => {
                 // the merge commit carries the approval evidence (STD-LGS-043,
-                // FR-FLOW-046): the change set, its preview and the approvers; with
-                // declared requirements the commit-time check of the separation of duties
-                // is made first (STD-TXN-060, STD-LGS-042)
-                let approval = self.change_set_approval(&oid)?.unwrap_or_else(|| json!({}));
-                let rec = self.change_set_rec(&oid, &approval, &body);
-                if approval["requirements"]
+                // FR-FLOW-046): the change set, its preview, the approvers and their
+                // decisions; with requirements the commit-time checks of STD-TXN-060 are
+                // made first — separation of duties and the delegations in force — and
+                // one that fails voids the approvals: the change set returns to
+                // `submitted` and the merge fails with the error of the check
+                let rec = self.change_set_rec(&oid, &body)?;
+                if rec["requirements"]
                     .as_array()
                     .is_some_and(|r| !r.is_empty())
+                    && let Some(problem) = self.approvals_hold(&rec)?
                 {
-                    if !crate::pending::satisfied(&rec) {
-                        return Err(BpaError::new(
-                            "FLOW.TRANSITION_NOT_ALLOWED",
-                            "the approval requirements of the change set are not met",
-                        ));
-                    }
-                    if let Some(details) = self.approvals_hold(&rec)? {
-                        return Err(BpaError::with_details("IAM.DENIED", details));
-                    }
+                    self.cs_void(&oid, &mut body)?;
+                    return Err(problem);
                 }
                 let evidence = crate::approvals::evidence_of("change_set_id", &rec);
                 let res = self.merge_into(&source, &target, i, Some((&oid, evidence)))?;
                 let head = Repo::new(self.store.as_mut(), &self.registry).head(&target)?;
-                self.store
-                    .put_change_set_rec(&oid, &json!({"target": target, "merge": head}))?;
+                let mut cs = self
+                    .store
+                    .change_set_rec(&oid)?
+                    .unwrap_or_else(|| json!({"target": target}));
+                cs["merge"] = json!(head);
+                self.store.put_change_set_rec(&oid, &cs)?;
                 let merged_commit = match res.get("commit_id") {
                     Some(c) if !c.is_null() => c.clone(),
                     _ => json!(
@@ -1088,7 +1134,7 @@ impl Engine {
                 body.insert("state".into(), json!("merged"));
                 body.insert("merged_commit".into(), merged_commit);
                 self.cs_write(&oid, &body)?;
-                self.change_set_tasks(&oid, &approval, &body)?;
+                self.change_set_tasks(&oid, &body)?;
                 let mut extra = json!({"cseq": res["cseq"]});
                 if let Some(t) = res.get("rule_tests") {
                     extra["rule_tests"] = t.clone();
@@ -1096,16 +1142,6 @@ impl Engine {
                 Ok(Self::cs_result(&body, Some(extra)))
             }
         }
-    }
-
-    /// The declared requirements of a change set as a member of its result; none when no
-    /// declaration requires a step (the result is then that of BPA 1.0-rc9).
-    fn cs_requirements(&mut self, oid: &str) -> Result<Option<Value>, BpaError> {
-        Ok(self
-            .change_set_approval(oid)?
-            .and_then(|a| a.get("requirements").cloned())
-            .filter(|r| r.as_array().is_some_and(|l| !l.is_empty()))
-            .map(|r| json!({"requirements": r})))
     }
 
     // ---- tags and releases (STD-VER-060, -061) ----

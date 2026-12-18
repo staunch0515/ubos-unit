@@ -63,12 +63,17 @@ use ubos_rules::{Hits, TABLE_CLASS};
 use ubos_types::{BpaError, content_id, names};
 use ubos_version::{ObjectState, PROTECTED, Repo};
 
-/// The platform class of rule tests.
+/// The genesis class of rule tests (STD-LGS-047).
 pub const TEST_CLASS: &str = "RuleTest";
-/// The namespace of the class.
+/// The platform class of the tests of kind `call` (namespace `ubos.platform`, outside BPA
+/// 1.0): the genesis class admits the four standard kinds only.
+pub const CALL_TEST_CLASS: &str = "RuleCallTest";
+/// The namespace of the platform class.
 pub const NAMESPACE: &str = "ubos.platform";
-/// The kinds of a rule test.
-pub const KINDS: &[&str] = &["declarations", "decision", "validation", "table", "call"];
+/// The kinds of a rule test of the standard (STD-LGS-047).
+pub const KINDS: &[&str] = &["declarations", "decision", "validation", "table"];
+/// The kind of the kernel extension: a port call in the `simulation` profile.
+pub const CALL_KIND: &str = "call";
 const SHEET_CLASS: &str = "GovernanceSheet";
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -79,15 +84,15 @@ fn invalid(m: impl Into<String>) -> BpaError {
     BpaError::new("MODEL.INVALID_VALUE", m)
 }
 
-/// The declaration of the platform class `RuleTest`.
+/// The declaration of the platform class `RuleCallTest`.
 pub fn classes() -> Value {
     let field = |name: &str, ty: &str, required: bool| {
         json!({"name": name, "label": name.replace('_', " "),
             "description": name.replace('_', " "), "type": ty, "required": required})
     };
     json!([{
-        "name": TEST_CLASS, "label": TEST_CLASS, "namespace": NAMESPACE,
-        "description": "A test case of governance sheets, decision tables, validations and decisions (FR-RULE-081)",
+        "name": CALL_TEST_CLASS, "label": CALL_TEST_CLASS, "namespace": NAMESPACE,
+        "description": "A rule test that makes a port call in the simulation profile (FR-RULE-081)",
         "parent": "ConfigAsset", "kind": "definition", "schema_version": 1,
         "fields": [
             field("name", "text", true),
@@ -100,10 +105,84 @@ pub fn classes() -> Value {
     }])
 }
 
-/// True when the registry declares the platform class.
-pub(crate) fn declared(reg: &Registry) -> bool {
-    reg.decl(TEST_CLASS)
+/// True when the registry declares the platform class of `call` tests.
+pub(crate) fn call_tests_declared(reg: &Registry) -> bool {
+    reg.decl(CALL_TEST_CLASS)
         .is_ok_and(|d| d["namespace"] == json!(NAMESPACE))
+}
+
+/// The classes of rule tests in a registry.
+pub(crate) fn test_classes(reg: &Registry) -> Vec<&'static str> {
+    let mut out = vec![TEST_CLASS];
+    if call_tests_declared(reg) {
+        out.push(CALL_TEST_CLASS);
+    }
+    out
+}
+
+/// True for a class of rule tests.
+pub(crate) fn is_test_class(class: &str) -> bool {
+    class == TEST_CLASS || class == CALL_TEST_CLASS
+}
+
+/// The check of the rule tests a commit writes (STD-LGS-047): a known kind, `given` and
+/// `expect` maps and a list `rules` that is not empty (`MODEL.INVALID_VALUE`), naming
+/// governance sheets, decision tables or attachments of the state
+/// (`MODEL.REFERENCE_INVALID`).
+pub(crate) fn check_written(
+    repo: &mut Repo<'_>,
+    tx: &mut ubos_version::Tx,
+    written: &[(String, String)],
+) -> Result<(), BpaError> {
+    for (oid, vh) in written {
+        let Some(class) = tx.state.objects.get(oid).map(|o| o.class.clone()) else {
+            continue;
+        };
+        if !is_test_class(&class) {
+            continue;
+        }
+        let v = repo.version_in(tx, vh)?;
+        if v["tombstone"] == json!(true) {
+            continue;
+        }
+        let b = &v["body"];
+        let kind = s(b, "kind").unwrap_or_default();
+        let known = match class.as_str() {
+            CALL_TEST_CLASS => kind == CALL_KIND,
+            _ => KINDS.contains(&kind),
+        };
+        if !known {
+            return Err(invalid(
+                "kind is declarations, decision, validation or table",
+            ));
+        }
+        if !b["given"].is_object() || !b["expect"].is_object() {
+            return Err(invalid("given and expect are maps"));
+        }
+        let rules = b["rules"].as_array().filter(|r| !r.is_empty());
+        let Some(rules) = rules else {
+            return Err(invalid("rules lists the rules the test is attached to"));
+        };
+        for r in rules {
+            let found = match r.as_str() {
+                Some(id) => repo.obj(tx, id)?,
+                None => None,
+            };
+            let is_rule = found.is_some_and(|o| {
+                o.class == SHEET_CLASS
+                    || o.class == ATTACHMENT_CLASS
+                    || crate::tables::is_table_class(repo.reg, &o.class)
+            });
+            if !is_rule {
+                return Err(BpaError::with_details(
+                    "MODEL.REFERENCE_INVALID",
+                    json!({"object_id": oid, "field": "rules", "rule": r,
+                        "message": "rules names governance sheets, decision tables or attachments of the branch"}),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The name of the sandbox branch of a run: 0 is the merged base, `n` the branch of its
@@ -148,14 +227,14 @@ fn compare(kind: &str, expect: &Value, actual: &Value) -> bool {
 }
 
 impl Engine {
-    /// Declare the platform class `RuleTest` in a VAE that lacks it. A class of the same
-    /// name in another namespace is left alone, and rule tests are refused there.
-    pub fn ensure_rule_test_class(&mut self) -> Result<(), BpaError> {
-        match self.registry.decl(TEST_CLASS) {
+    /// Declare the platform class `RuleCallTest` in a VAE that lacks it. A class of the
+    /// same name in another namespace is left alone, and `call` tests are refused there.
+    pub fn ensure_call_test_class(&mut self) -> Result<(), BpaError> {
+        match self.registry.decl(CALL_TEST_CLASS) {
             Ok(c) if c["namespace"] == json!(NAMESPACE) => Ok(()),
             Ok(_) => Err(BpaError::new(
                 "MODEL.DECLARATION_INCOMPLETE",
-                "a class RuleTest of another namespace exists; rule tests are off in this VAE",
+                "a class RuleCallTest of another namespace exists; call tests are off in this VAE",
             )),
             Err(_) => self.load_genesis(&classes(), None).map(|_| ()),
         }
@@ -190,22 +269,31 @@ impl Engine {
     /// test that exists (`object_id`) is replaced. Returns `{test, version, rules, cseq,
     /// commit_id}`.
     pub fn rule_test_define(&mut self, i: &Value) -> Result<Value, BpaError> {
-        self.ensure_rule_test_class()?;
         let branch = s(i, "branch").unwrap_or("main").to_string();
         let incomplete = |m: &str| BpaError::new("MODEL.DECLARATION_INCOMPLETE", m);
         let name = s(i, "name")
             .filter(|n| !n.is_empty())
             .ok_or_else(|| incomplete("a rule test has a name"))?;
         let kind = s(i, "kind").ok_or_else(|| incomplete("a rule test has a kind"))?;
-        if !KINDS.contains(&kind) {
-            return Err(invalid(format!("kind is one of {}", KINDS.join(", "))));
+        if !KINDS.contains(&kind) && kind != CALL_KIND {
+            return Err(invalid(format!(
+                "kind is one of {}, {CALL_KIND}",
+                KINDS.join(", ")
+            )));
         }
+        // the genesis class has the four standard kinds; a `call` test is an object of the
+        // platform class
+        let class = if kind == CALL_KIND {
+            self.ensure_call_test_class()?;
+            CALL_TEST_CLASS
+        } else {
+            TEST_CLASS
+        };
         for k in ["given", "expect"] {
             if !i.get(k).is_some_and(Value::is_object) {
                 return Err(incomplete("a rule test has given and expect"));
             }
         }
-        let attachments = crate::attachments::declared(&self.registry);
         let mut rules = Vec::new();
         for r in i["rules"].as_array().into_iter().flatten() {
             let found = match r.as_str() {
@@ -220,8 +308,7 @@ impl Engine {
                 None => None,
             };
             let is_rule = class.as_deref().is_some_and(|c| {
-                crate::simulation::is_rule_class(&self.registry, c)
-                    || (attachments && c == ATTACHMENT_CLASS)
+                crate::simulation::is_rule_class(&self.registry, c) || c == ATTACHMENT_CLASS
             });
             if !is_rule {
                 return Err(BpaError::with_details(
@@ -249,10 +336,10 @@ impl Engine {
         };
         let existing = Repo::new(self.store.as_mut(), &self.registry)
             .object_at(&branch, None, &id)?
-            .filter(|o| o.class == TEST_CLASS);
+            .filter(|o| o.class == class);
         let change = match &existing {
             Some(o) => json!({"op": "update", "object_id": id, "base": o.head, "body": body}),
-            None => json!({"op": "create", "object_id": id, "class": TEST_CLASS,
+            None => json!({"op": "create", "object_id": id, "class": class,
                 "slug": s(i, "slug").map(str::to_string)
                     .unwrap_or_else(|| format!("t-{}", id.replace('-', ""))),
                 "body": body}),
@@ -276,19 +363,21 @@ impl Engine {
         )
     }
 
-    /// The gate of a merge (FR-RULE-082, DSN-DVM-764): when the merge of `source` into a
-    /// protected `target` changes a rule object and the VAE has live rule tests, run every
-    /// test of the merged state. `RULE.TESTS_FAILED` with `details: {run_id, branch,
-    /// tests, passed, failed: [{test, name, kind, expected, actual?, error?}]}` when one
-    /// fails; otherwise the summary the merge commit carries. `None` when the merge is
-    /// not gated.
+    /// The gate of a merge (STD-LGS-047, FR-RULE-082, DSN-DVM-764): when the merge of
+    /// `source` into a protected `target` changes a rule object and one of the two
+    /// branches has rule tests, run every live test of the merged state.
+    /// `RULE.TESTS_FAILED` with `details: {tests, passed, failed: [{test, name, kind,
+    /// rules, passed, expected, actual?, error?}]}` (and `run_id`, `branch` of the kernel's
+    /// run) when one fails; otherwise the summary `{tests, passed}` the merge commit
+    /// carries in its hashed record and the report of the run. `None` when the merge is
+    /// not gated, also when the merge itself fails: it then fails with its own error.
     pub(crate) fn rule_tests_gate(
         &mut self,
         source: &str,
         target: &str,
         input: &Value,
-    ) -> Result<Option<Value>, BpaError> {
-        if !declared(&self.registry) {
+    ) -> Result<Option<(Value, Value)>, BpaError> {
+        if self.rule_test_trial {
             return Ok(None);
         }
         let Ok(meta) = self.branch_meta(target) else {
@@ -298,29 +387,44 @@ impl Engine {
             return Ok(None);
         }
         let mut roots: Vec<&str> = RULE_CLASSES.to_vec();
-        roots.push(TEST_CLASS);
-        if crate::attachments::declared(&self.registry) {
-            roots.push(ATTACHMENT_CLASS);
-        }
+        roots.extend(test_classes(&self.registry));
+        roots.push(ATTACHMENT_CLASS);
         let on_source = self.objects_below(source, &roots, true)?;
         let on_target = self.objects_below(target, &roots, true)?;
-        let changed = on_source.iter().any(|(id, o)| {
+        let tests = on_source
+            .values()
+            .chain(on_target.values())
+            .any(|o| is_test_class(&o.class));
+        // a source without a rule object that differs from the target changes none
+        let differs = on_source.iter().any(|(id, o)| {
             on_target
                 .get(id)
                 .is_none_or(|t| t.head != o.head || t.timeline != o.timeline)
         });
-        let tests = on_source
-            .values()
-            .chain(on_target.values())
-            .any(|o| o.class == TEST_CLASS && !o.timeline.is_empty());
-        if !changed || !tests {
+        if !tests || !differs {
             return Ok(None);
         }
         let mut run = json!({"source": source, "target": target});
         if let Some(r) = input.get("resolutions").filter(|r| !r.is_null()) {
             run["resolutions"] = r.clone();
         }
-        let report = self.rule_tests(&run)?;
+        let report = match self.rule_tests(&run) {
+            Ok(r) => r,
+            Err(e) if e.code.starts_with("NOD.") => return Err(e),
+            // the merge itself fails with its own error
+            Err(_) => return Ok(None),
+        };
+        // the rule objects the merge changes on the target
+        let merged = self.objects_below(s(&report, "base").unwrap_or(target), &roots, true)?;
+        let changed = merged.iter().any(|(id, o)| {
+            on_target
+                .get(id)
+                .is_none_or(|t| t.head != o.head || t.timeline != o.timeline)
+        });
+        let count = report["tests"].as_array().map_or(0, Vec::len);
+        if report["merged"] == json!(false) || !changed || count == 0 {
+            return Ok(None);
+        }
         if report["failed"].as_u64().unwrap_or_default() > 0 {
             let failed: Vec<Value> = report["tests"]
                 .as_array()
@@ -331,16 +435,15 @@ impl Engine {
                 .collect();
             return Err(BpaError::with_details(
                 "RULE.TESTS_FAILED",
-                json!({"run_id": report["run_id"], "branch": report["branch"],
-                    "tests": report["tests"].as_array().map_or(0, Vec::len),
-                    "passed": report["passed"], "failed": failed}),
+                json!({"run_id": report["run_id"], "branch": report["base"],
+                    "tests": count, "passed": report["passed"], "failed": failed}),
             ));
         }
-        Ok(Some(
-            json!({"run_id": report["run_id"], "branch": report["branch"],
-            "tests": report["tests"].as_array().map_or(0, Vec::len),
-            "passed": report["passed"], "coverage": report["coverage"]["summary"]}),
-        ))
+        Ok(Some((
+            json!({"tests": count, "passed": report["passed"]}),
+            json!({"run_id": report["run_id"], "branch": report["base"],
+                "coverage": report["coverage"]["summary"]}),
+        )))
     }
 
     /// An identifier of a run nobody gave one: derived from what is run and the clock,
@@ -409,7 +512,15 @@ impl Engine {
         p.explicit = true;
         crate::versioning::record(self.store.as_mut(), &p, "running", None, 0)?;
         let earlier = self.rules.hits.replace(Hits::default());
-        let out = self.rule_tests_run(input, source.as_deref(), &target, &run_id, &p.id);
+        let mut merged = true;
+        let out = self.rule_tests_run(
+            input,
+            source.as_deref(),
+            &target,
+            &run_id,
+            &p.id,
+            &mut merged,
+        );
         let hits = std::mem::replace(&mut self.rules.hits, earlier).unwrap_or_default();
         self.simulation = None;
         let dropped = self.drop_test_timers(&run_id);
@@ -427,12 +538,17 @@ impl Engine {
         };
         crate::versioning::record(self.store.as_mut(), &p, "committed", None, 0)?;
         let passed = items.iter().filter(|t| t["passed"] == json!(true)).count();
-        let mut report = json!({"run_id": run_id, "process_id": p.id, "branch": base,
-            "tests": items, "passed": passed, "coverage": coverage});
+        // `branch` is the branch the run is about (STD-LGS-047); `base` is where the tests
+        // ran: the branch itself, or the sandbox with the merged state
+        let mut report = json!({"run_id": run_id, "process_id": p.id, "branch": target,
+            "base": base, "tests": items, "passed": passed, "coverage": coverage});
         report["failed"] = json!(report["tests"].as_array().map_or(0, Vec::len) - passed);
         if let Some(src) = source {
             report["source"] = json!(src);
             report["target"] = json!(target);
+            if !merged {
+                report["merged"] = json!(false);
+            }
         }
         Ok(report)
     }
@@ -445,6 +561,7 @@ impl Engine {
         target: &str,
         run_id: &str,
         job: &str,
+        merged_out: &mut bool,
     ) -> Result<(String, Vec<Value>), BpaError> {
         // the merged state of a source and a target: a sandbox made from the target with
         // the source merged into it
@@ -457,18 +574,20 @@ impl Engine {
                 if let Some(r) = input.get("resolutions").filter(|r| !r.is_null()) {
                     merge["resolutions"] = r.clone();
                 }
-                self.merge(&merge)?;
+                // the merge of a run is a trial: it is not gated itself
+                let earlier = std::mem::replace(&mut self.rule_test_trial, true);
+                let merged = self.merge(&merge);
+                self.rule_test_trial = earlier;
+                *merged_out = merged?["merged"] != json!(false);
                 base
             }
         };
-        if !declared(&self.registry) {
-            return Ok((base, Vec::new()));
-        }
         let only: Option<BTreeSet<String>> =
             input.get("tests").filter(|t| t.is_array()).map(name_set);
         let rules: Option<BTreeSet<String>> =
             input.get("rules").filter(|t| t.is_array()).map(name_set);
-        let tests = self.objects_below(&base, &[TEST_CLASS], false)?;
+        let classes = test_classes(&self.registry);
+        let tests = self.objects_below(&base, &classes, false)?;
         let mut items = Vec::new();
         for (n, (oid, o)) in tests.iter().enumerate() {
             let body = self.store.version(&o.head)?["body"].clone();
@@ -508,7 +627,10 @@ impl Engine {
             Err(e) if e.code.starts_with("NOD.") => return Err(e),
             Err(e) => {
                 let met = s(&expect, "error") == Some(e.code);
-                let mut error = json!({"code": e.code, "message": e.message});
+                let mut error = json!({"code": e.code});
+                if !e.message.is_empty() {
+                    error["message"] = json!(e.message);
+                }
                 if let Some(d) = &e.details {
                     error["details"] = d.clone();
                 }
@@ -556,7 +678,7 @@ impl Engine {
         {
             fixtures.push(c.clone());
         }
-        let on = if fixtures.is_empty() && kind != "call" {
+        let on = if fixtures.is_empty() && kind != CALL_KIND {
             base.to_string()
         } else {
             let sandbox = sandbox_branch(run_id, n);
@@ -640,8 +762,11 @@ impl Engine {
                 };
                 self.decide_table(&read)
             }
-            "call" => self.rule_test_call(&on, run_id, n, job, &given, need_object()?),
-            _ => Err(invalid(format!("kind is one of {}", KINDS.join(", ")))),
+            CALL_KIND => self.rule_test_call(&on, run_id, n, job, &given, need_object()?),
+            _ => Err(invalid(format!(
+                "kind is one of {}, {CALL_KIND}",
+                KINDS.join(", ")
+            ))),
         }
     }
 
@@ -709,11 +834,10 @@ impl Engine {
     fn rule_coverage(&mut self, base: &str, hits: &Hits) -> Result<Value, BpaError> {
         // the tests attached to each rule
         let mut attached: BTreeMap<String, u64> = BTreeMap::new();
-        if declared(&self.registry) {
-            for o in self.objects_below(base, &[TEST_CLASS], false)?.values() {
-                for r in name_set(&self.store.version(&o.head)?["body"]["rules"]) {
-                    *attached.entry(r).or_default() += 1;
-                }
+        let classes = test_classes(&self.registry);
+        for o in self.objects_below(base, &classes, false)?.values() {
+            for r in name_set(&self.store.version(&o.head)?["body"]["rules"]) {
+                *attached.entry(r).or_default() += 1;
             }
         }
         let mut total: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
@@ -778,7 +902,7 @@ impl Engine {
         )?;
         let tables = listing(self, TABLE_CLASS, "rows", &hits.rows, "rows", "tables")?;
         let mut attachments = Vec::new();
-        if crate::attachments::declared(&self.registry) {
+        {
             for (oid, o) in self.objects_below(base, &[ATTACHMENT_CLASS], true)? {
                 let Some(first) = o.timeline.first() else {
                     continue;

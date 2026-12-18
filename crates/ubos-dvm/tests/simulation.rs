@@ -216,7 +216,10 @@ fn candidate_table(a: &mut Adapter) {
     commit(
         a,
         CANDIDATE,
-        json!([{"op": "update", "object_id": uuid(TIERS), "base": base, "body": tiers("25.00")}]),
+        // BPA 1.0-rc10 (STD-LGS-044): a call is re-run at its recorded `now`, so the
+        // candidate is in force on the days of the history
+        json!([{"op": "update", "object_id": uuid(TIERS), "base": base, "body": tiers("25.00"),
+            "valid": {"from": "2026-01-01"}}]),
     );
 }
 
@@ -231,16 +234,15 @@ fn candidate_sheet(a: &mut Adapter, n: u32, source: &str) {
             json!({"name": CANDIDATE, "from": BRANCH}),
         );
     }
-    commit(
-        a,
-        CANDIDATE,
-        json!([create(
-            n,
-            "GovernanceSheet",
-            &format!("sheet-{n}"),
-            json!({"name": format!("acme.s{n}"), "description": "d", "layer": "tenant", "source": source})
-        )]),
+    let mut c = create(
+        n,
+        "GovernanceSheet",
+        &format!("sheet-{n}"),
+        json!({"name": format!("acme.s{n}"), "description": "d", "layer": "tenant", "source": source}),
     );
+    // in force on the days of the history (re-runs at the recorded `now`, 1.0-rc10)
+    c["valid"] = json!({"from": "2026-01-01"});
+    commit(a, CANDIDATE, json!([c]));
 }
 
 fn simulate(a: &mut Adapter, run: u32, extra: Value) -> Value {

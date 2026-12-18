@@ -1065,7 +1065,7 @@ impl StoreRead for PgBackend {
     async fn change_set(&self, id: &str) -> Result<Option<ChangeSetRow>, BpaError> {
         let r = self
             .opt(
-                sqlx::query("SELECT target, merge_commit FROM change_set WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND change_set_id = $3::uuid")
+                sqlx::query("SELECT target, merge_commit, opened_by, submitted_by FROM change_set WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND change_set_id = $3::uuid")
                     .bind(&self.scope.tenant)
                     .bind(&self.scope.vae)
                     .bind(id),
@@ -1080,6 +1080,8 @@ impl StoreRead for PgBackend {
                     .map_err(db)?
                     .map(hash_col)
                     .transpose()?,
+                opened_by: r.try_get(2).map_err(db)?,
+                submitted_by: r.try_get(3).map_err(db)?,
             })
         })
         .transpose()
@@ -1929,12 +1931,14 @@ impl StoreTx for PgTx {
         Ok(())
     }
     async fn put_change_set(&mut self, row: &ChangeSetRow) -> Result<(), BpaError> {
-        sqlx::query("INSERT INTO change_set (tenant_id, vae_id, change_set_id, target, merge_commit) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5) ON CONFLICT (tenant_id, vae_id, change_set_id) DO UPDATE SET target = EXCLUDED.target, merge_commit = EXCLUDED.merge_commit")
+        sqlx::query("INSERT INTO change_set (tenant_id, vae_id, change_set_id, target, merge_commit, opened_by, submitted_by) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7) ON CONFLICT (tenant_id, vae_id, change_set_id) DO UPDATE SET target = EXCLUDED.target, merge_commit = EXCLUDED.merge_commit, opened_by = EXCLUDED.opened_by, submitted_by = EXCLUDED.submitted_by")
             .bind(&self.scope.tenant)
             .bind(&self.scope.vae)
             .bind(&row.change_set_id)
             .bind(&row.target)
             .bind(row.merge_commit.map(|h| h.to_vec()))
+            .bind(&row.opened_by)
+            .bind(&row.submitted_by)
             .execute(&mut *self.tx)
             .await
             .map_err(db)?;
@@ -4082,15 +4086,20 @@ impl Store for PgStore {
             Some(h) => self.rt.block_on(self.backend.commit_no_of(&h))?,
             None => None,
         };
-        Ok(Some(
-            serde_json::json!({"target": c.target, "merge": merge}),
-        ))
+        let mut rec = serde_json::json!({"target": c.target, "merge": merge});
+        for (k, v) in [("opened_by", c.opened_by), ("submitted_by", c.submitted_by)] {
+            if let Some(v) = v {
+                rec[k] = Value::String(v);
+            }
+        }
+        Ok(Some(rec))
     }
     fn put_change_set_rec(&mut self, id: &str, rec: &Value) -> Result<(), BpaError> {
         let merge_commit = match rec.get("merge").and_then(Value::as_u64) {
             Some(no) => self.rt.block_on(self.backend.commit_id_of(no))?,
             None => None,
         };
+        let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_string);
         let row = ChangeSetRow {
             change_set_id: id.to_string(),
             target: rec
@@ -4099,6 +4108,8 @@ impl Store for PgStore {
                 .unwrap_or_default()
                 .to_string(),
             merge_commit,
+            opened_by: text("opened_by"),
+            submitted_by: text("submitted_by"),
         };
         let backend = self.backend.clone();
         self.rt.block_on(async move {

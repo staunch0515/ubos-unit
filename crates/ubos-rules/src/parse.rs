@@ -418,6 +418,38 @@ impl Scanner {
         Ok(out)
     }
 
+    /// A value computed from a decision table (STD-LGS-040, 1.0-rc10):
+    /// `decide(…)` with member accesses, kept as its L1 text.
+    fn computed(&mut self) -> Result<SheetValue, BpaError> {
+        self.ws();
+        let start = self.i;
+        self.i += "decide".len();
+        self.bracketed('(', ')')?;
+        loop {
+            let at = self.i;
+            if self.s.get(self.i) != Some(&'.')
+                || !self.s.get(self.i + 1).is_some_and(|c| is_member_start(*c))
+            {
+                break;
+            }
+            self.i += 2;
+            let mut n = 0;
+            while n < 63 && self.s.get(self.i).is_some_and(|c| is_member(*c)) {
+                self.i += 1;
+                n += 1;
+            }
+            if self.i == at {
+                break;
+            }
+        }
+        let text: String = self.s[start..self.i].iter().collect();
+        let expr = self.expr_text(&text, start)?;
+        Ok(SheetValue::Map(vec![(
+            crate::ast::DECIDE.to_string(),
+            SheetValue::Text(expr),
+        )]))
+    }
+
     /// The whole sheet.
     fn sheet(&mut self) -> Result<Sheet, BpaError> {
         let mut blocks = Vec::new();
@@ -432,7 +464,11 @@ impl Scanner {
             while !self.peek("}") {
                 let property = self.property()?;
                 self.eat(":")?;
-                let value = self.constant()?;
+                let value = if self.peek("decide(") {
+                    self.computed()?
+                } else {
+                    self.constant()?
+                };
                 let locked = if self.peek("!locked") {
                     self.eat("!locked")?;
                     true

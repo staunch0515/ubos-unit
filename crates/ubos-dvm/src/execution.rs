@@ -140,6 +140,35 @@ impl<'a> EngineHost<'a> {
     /// The versions of calendars and rates an evaluation used become inputs of the
     /// process, so that the derivation of its changes names them (DSN-DVM-410: the rate
     /// version of a conversion is part of the evidence).
+    /// The decision tables at the coordinates of the process, when the guards in `text`
+    /// may call `decide` (STD-LGS-040, 1.0-rc10).
+    fn deciding(
+        &mut self,
+        core: &mut Core,
+        text: &str,
+        ctx: &Map<String, Value>,
+        stored: &Option<std::rc::Rc<crate::money::Snapshot>>,
+    ) -> Result<Option<std::rc::Rc<crate::deciding::Deciding>>, BpaError> {
+        if !ubos_expr::mentions_decide(text) {
+            return Ok(None);
+        }
+        let st = self.state(core)?.clone();
+        let lazy = self.lazy();
+        let asof = core.asof();
+        self.e
+            .deciding_in(&st, lazy, &asof, ctx, stored.clone())
+            .map(Some)
+    }
+
+    /// The table versions the guards consulted go to the rule binding of the commit.
+    fn note_decided(&mut self, deciding: &Option<std::rc::Rc<crate::deciding::Deciding>>) {
+        if let Some(d) = deciding {
+            for t in d.settle(&mut self.e.rules) {
+                self.flow.evaluated(&t);
+            }
+        }
+    }
+
     fn note_reference(&mut self, core: &mut Core) {
         let Some((_, data)) = &self.reference else {
             return;
@@ -369,10 +398,12 @@ impl<'a> EngineHost<'a> {
         let ctx = self.decision_ctx(core)?;
         let ctx = ctx.as_object().cloned().unwrap_or_default();
         let stored = self.stored_reference(core, &format!("{t}{lc}"))?;
-        let failed = crate::money::scoped(&stored, || {
+        let deciding = self.deciding(core, &t.to_string(), &ctx, &stored)?;
+        let failed = scoped_deciding(&deciding, &stored, || {
             ubos_flow::failed_transition_guards(&reg, &cls, &t, &decls, &body, &params, &ctx)
         });
         self.note_reference(core);
+        self.note_decided(&deciding);
         let failed = failed?;
         if !failed.is_empty() {
             return Err(BpaError::with_details(
@@ -1582,10 +1613,12 @@ impl<'a> EngineHost<'a> {
         let dctx = self.decision_ctx(core)?;
         let dctx = dctx.as_object().cloned().unwrap_or_default();
         let stored = self.stored_reference(core, &decl.to_string())?;
-        let failed = crate::money::scoped(&stored, || {
+        let deciding = self.deciding(core, &decl.to_string(), &dctx, &stored)?;
+        let failed = scoped_deciding(&deciding, &stored, || {
             ubos_flow::failed_port_guards(&reg, &cls, &decl, &body, &params, &dctx)
         });
         self.note_reference(core);
+        self.note_decided(&deciding);
         let failed = failed?;
         if !failed.is_empty() {
             let failed: Vec<Value> = failed.iter().map(|(_, g)| json!({"guard": g})).collect();
@@ -2290,10 +2323,16 @@ impl Engine {
             // STD-TXN-060: the pending change this attempt stored instead of committing
             let mut pending = None;
             let r = (|| -> Result<(Value, Option<u64>), BpaError> {
+                self.rules.consulted.clear();
                 let mut host = EngineHost::new(self);
                 host.deferring = defer.then(Vec::new);
                 let (result, rt) = start(&mut core, &mut host, i)?;
-                let flow = std::mem::take(&mut host.flow);
+                let mut flow = std::mem::take(&mut host.flow);
+                // STD-LGS-040 (1.0-rc10): the table versions the cascades and the guards
+                // of the run consulted through `decide`
+                for t in std::mem::take(&mut host.e.rules.consulted) {
+                    flow.evaluated(&t);
+                }
                 let required = host.deferring.take().unwrap_or_default();
                 retryable = rt;
                 if replay.is_some() {
@@ -2336,7 +2375,12 @@ impl Engine {
                         idem.as_ref(),
                         &result,
                     )?;
-                    let view = self.store_pending(rec)?;
+                    // a simulation re-run stores no pending change (STD-LGS-044,
+                    // 1.0-rc10): its outcome is `pending`, and nothing waits for approval
+                    let view = match self.simulation {
+                        Some(_) => crate::pending::view(&rec),
+                        None => self.store_pending(rec)?,
+                    };
                     machine
                         .fire(crate::process::Event::Requires)
                         .map_err(invariant)?;
@@ -2477,6 +2521,7 @@ impl Engine {
                         attempt,
                         &machine,
                         held,
+                        None,
                     )?;
                     if called_connectors(&core) {
                         // the process ended: nothing more is compensated; the
@@ -2539,7 +2584,19 @@ impl Engine {
                         "LOGIC.CANCELLED" => "cancelled",
                         _ => "error",
                     };
-                    self.finish(&core, i, &p, None, None, outcome, attempt, &machine, false)?;
+                    // 1.0-rc10 (finding S5-1): the journal keeps the error code
+                    self.finish(
+                        &core,
+                        i,
+                        &p,
+                        None,
+                        None,
+                        outcome,
+                        attempt,
+                        &machine,
+                        false,
+                        Some(e.code),
+                    )?;
                     if called {
                         self.compensate_calls(&p.id, true)?;
                     }
@@ -2575,7 +2632,18 @@ impl Engine {
                 .fire(crate::process::Event::Fault)
                 .map_err(|e| BpaError::new("LOGIC.NOT_AVAILABLE", e))?;
         }
-        self.finish(core, i, p, None, None, "cancelled", attempt, machine, false)?;
+        self.finish(
+            core,
+            i,
+            p,
+            None,
+            None,
+            "cancelled",
+            attempt,
+            machine,
+            false,
+            None,
+        )?;
         if called_connectors(core) {
             self.compensate_calls(&p.id, true)?;
         }
@@ -2597,6 +2665,7 @@ impl Engine {
         attempt: u64,
         machine: &crate::process::Machine,
         held: bool,
+        error: Option<&str>,
     ) -> Result<Value, BpaError> {
         let pid = p.id.clone();
         if outcome == "ok" {
@@ -2658,6 +2727,9 @@ impl Engine {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         let mut journal = journal;
+        if let Some(code) = error {
+            journal["outputs"]["error"] = json!(code);
+        }
         journal["invocation"] = Value::Object(invocation);
         let journal_id = self.store.put_record(&journal)?;
         let metering_id = self.store.put_record(&m)?;
@@ -2822,4 +2894,17 @@ fn start(core: &mut Core, host: &mut EngineHost<'_>, i: &Value) -> Result<(Value
         .get(&fname)
         .is_some_and(|f| f["retryable"] == json!(true));
     Ok((res, retryable))
+}
+
+/// Run `f` with the decision tables, else the calendars and rates, as the reference data
+/// of its L1 evaluations.
+fn scoped_deciding<T>(
+    deciding: &Option<std::rc::Rc<crate::deciding::Deciding>>,
+    stored: &Option<std::rc::Rc<crate::money::Snapshot>>,
+    f: impl FnOnce() -> T,
+) -> T {
+    match deciding {
+        Some(d) => ubos_expr::with_reference(d.clone(), f),
+        None => crate::money::scoped(stored, f),
+    }
 }

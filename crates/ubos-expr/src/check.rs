@@ -312,6 +312,16 @@ fn call_type(name: &str, ts: &[Ty], pos: usize) -> Result<Ty, BpaError> {
         "overlaps" => fixed(&[P, P], Ty::Boolean),
         "period" => fixed(&[DATEI, DATEI], Ty::Period),
         "distinct" => list_of(name, ts, pos),
+        // STD-LGS-040 (1.0-rc10): the outputs of a decision table for positional inputs
+        "decide" => {
+            if !matches!(ts.first(), Some(Ty::Text | Ty::Any)) {
+                return Err(terr(
+                    pos,
+                    "decide takes a decision table URI and its inputs",
+                ));
+            }
+            Ok(Ty::Any)
+        }
         "ref" => fixed(&[T], Ty::Any),
         "exists" | "luhn_valid" | "iso7064_mod97_10" | "isin_valid" | "lei_valid"
         | "iban_valid" => fixed(&[T], Ty::Boolean),

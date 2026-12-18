@@ -211,6 +211,10 @@ fn genesis() -> BTreeMap<String, Value> {
                 ext_json("simulations"),
                 ext_json("selection"),
                 field("merged_commit", "text", false),
+                // since 1.0-rc10 (STD-VER-021, DEC-105, findings G-1, G-3): the approval
+                // requirements and the makers, fixed at submit
+                ext_json("requirements"),
+                ext_json("makers"),
             ],
         ),
         g(
@@ -409,6 +413,41 @@ fn genesis() -> BTreeMap<String, Value> {
                     f
                 },
                 field("description", "text", true),
+            ],
+        ),
+        // STD-LGS-046 (BPA 1.0-rc10, DEC-105, finding M-1): the attachment of a rule to a
+        // scope for a valid-time period is a Definition object below ConfigAsset.
+        {
+            let mut c = g(
+                "RuleAttachment",
+                Some("definition"),
+                Some("ConfigAsset"),
+                false,
+                vec![
+                    field("rule", "text", true),
+                    ext_json("scope"),
+                    field("version", "text", false),
+                    field("priority", "integer", false),
+                    field("description", "text", false),
+                ],
+            );
+            c["emit_became_effective"] = json!(true);
+            c
+        },
+        // STD-LGS-047 (BPA 1.0-rc10, DEC-105, finding G-5): rule tests are Definition
+        // objects below ConfigAsset.
+        g(
+            "RuleTest",
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                enum_field("kind", &["declarations", "decision", "validation", "table"]),
+                field("rules", "json", true),
+                field("given", "json", true),
+                field("expect", "json", true),
+                field("description", "text", false),
             ],
         ),
         // STD-ISA-090, -071 (BPA 1.0-rc8, DEC-094; PH-2 step 6b, DEC-105): connectors and
@@ -615,6 +654,8 @@ pub fn is_genesis(name: &str) -> bool {
             | "BusinessCalendar"
             | "LedgerNode"
             | "DecisionTable"
+            | "RuleAttachment"
+            | "RuleTest"
             | "Connector"
             | "NotificationTemplate"
             | "Release"
@@ -1178,6 +1219,10 @@ fn projections_of(
                 "a projection has a name",
             ));
         };
+        // BPA 1.0-rc10: the name of a projection is a slug
+        if !names::matches("slug", name) {
+            return Err(err("MODEL.INVALID_NAME", "a projection name is a slug"));
+        }
         let mode = match p.get("mode").filter(|m| !m.is_null()) {
             None => "sync",
             Some(m) => m

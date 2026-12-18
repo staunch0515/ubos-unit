@@ -16,7 +16,8 @@
 //!   requester acted for is a maker as well, DSN-DVM-741), neither decided before
 //!   (`one_decision_per_principal`), neither made a committed call of a port a requirement
 //!   lists as incompatible on the object of that requirement (`incompatible_duty`). The
-//!   last check is made again when the change is applied ([`Engine::approvals_hold`]).
+//!   last check is made again when the change is applied ([`Engine::approvals_hold`]),
+//!   with the delegations of the approvals given on behalf (finding C-11).
 //! - **Delegation** (STD-LGS-041 since 1.0-rc9): with `on_behalf_of` the approver holds a
 //!   delegation in force from the principal acted for ([`Engine::delegated`]), and the
 //!   approval counts once, for that principal. A delegation whose scope names classes
@@ -24,24 +25,29 @@
 //! - **Eligibility** (STD-LGS-041): the approval counts for every `approval` requirement
 //!   whose `principals` name its principal or whose `roles` it holds (every principal
 //!   when the requirement names neither), in the order of a `sequence`.
-//! - **Evidence** (STD-LGS-043): the commit that applies a pending change carries
-//!   `approvals: [{pending_change_id, preview, approvers}]` in its record
-//!   ([`evidence`]); only the applying process can set this member.
+//! - **Evidence** (STD-LGS-043 since BPA 1.0-rc10): the commit that applies a pending
+//!   change carries `approvals: [{pending_change_id, preview, approvers, decisions}]` in
+//!   its hashed record ([`evidence`]); only the applying process can set this member.
 //! - **Tasks** (DSN-DVM-743): when [`Engine::approval_tasks`] is set, a pending change has
 //!   one task of type `approval` per requirement, with the subject
 //!   `{kind: "pending_change", id}` and the eligible principals and roles as assignee.
 //!   A task is completed when its requirement is met or the change is rejected, and
 //!   cancelled when the pending change expires, is invalidated or withdrawn. Tasks are
 //!   commits of the platform on `main`, so the switch is off unless a host sets it.
-//! - **Change sets** (PH-2 step 5d, DEC-102 C-8): the approvals of a change set
-//!   (STD-VER-021) take the same path. The requirements are those the sheets of the
+//! - **Change sets** (STD-VER-021 since BPA 1.0-rc10, findings G-1…G-4): the approvals of
+//!   a change set take the same path. The requirements are those the sheets of the
 //!   target declare for the class `ChangeSet` (`approvals`, `require_signature`,
-//!   `maker_checker`; [`Engine::change_set_requirements`]), fixed when the change set is
-//!   submitted for a preview; the makers are the principal that opened it, the one that
-//!   submitted it and the authors of the commits it brings. The merge commit carries
-//!   `approvals: [{change_set_id, preview, approvers}]` ([`evidence_of`]) and the tasks
-//!   have the subject `{kind: "change_set", id}`. Where the target declares nothing, one
-//!   approval is final, as the reference model of BPA 1.0-rc9 fixes it.
+//!   `maker_checker`; [`Engine::change_set_requirements`]); without a declaration a
+//!   protected target requires one approval and another target none. They are fixed when
+//!   the change set is submitted for a preview, with the makers — the principal that
+//!   opened it, the one that submitted it and the authors of the commits it brings — as
+//!   the members `requirements` and `makers` of the change set. A changed preview,
+//!   changed declarations and an approval older than `expires_in` void the approvals;
+//!   the commit-time checks are made at the merge, and one that fails returns the change
+//!   set to `submitted`. The duty check is on the objects the preview changes. The merge
+//!   commit carries `approvals: [{change_set_id, preview, approvers, decisions}]`
+//!   ([`evidence_of`]) and the tasks have the subject `{kind: "change_set", id}`. Where
+//!   an unprotected target declares nothing, one approval by any principal is final.
 
 use crate::delegation::Usage;
 use crate::pending::{State, requirement_met, state_of};
@@ -89,29 +95,54 @@ pub fn evidence(rec: &Value) -> Value {
     evidence_of("pending_change_id", rec)
 }
 
-/// The approval evidence of a commit made on approvals: what was approved (under `key`),
-/// the preview the approvals decided on and the approvers. The commit that applies a
+/// The approval evidence of a commit made on approvals (STD-LGS-043 since BPA 1.0-rc10,
+/// findings C-2, C-3, C-7): what was approved (under `key`), the preview the approvals
+/// decided on, the approvers and their decisions in full. The commit that applies a
 /// pending change names it by `pending_change_id`; the merge commit of a change set names
-/// the change set by `change_set_id` (FR-FLOW-046: one evidence model).
+/// the change set by `change_set_id` (FR-FLOW-046: one evidence model). The evidence is
+/// content of the hashed commit record (`ubos_version::state::commit_identity`).
 pub fn evidence_of(key: &str, rec: &Value) -> Value {
-    let approvers: Vec<Value> = rec["approvals"]
+    let approvals: Vec<&Value> = rec["approvals"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|a| s(a, "decision") != Some("reject"))
+        .collect();
+    let approvers: Vec<Value> = approvals
+        .iter()
         .filter_map(|a| a.get("approver").cloned())
+        .collect();
+    let decisions: Vec<Value> = approvals
+        .iter()
+        .map(|a| {
+            let mut d = serde_json::Map::new();
+            for k in DECISION_MEMBERS {
+                if let Some(v) = a.get(*k).filter(|v| !v.is_null()) {
+                    d.insert((*k).to_string(), v.clone());
+                }
+            }
+            Value::Object(d)
+        })
         .collect();
     let mut item = serde_json::Map::new();
     item.insert(key.to_string(), rec["pending_change_id"].clone());
     item.insert("preview".into(), rec["preview"].clone());
     item.insert("approvers".into(), Value::Array(approvers));
+    item.insert("decisions".into(), Value::Array(decisions));
     json!([item])
 }
 
-/// The settings key of the approval record of a change set.
-fn change_set_key(id: &str) -> String {
-    format!("cs_approval:{id}")
-}
+/// The members of an approval the evidence lists for each decision (STD-LGS-043).
+pub const DECISION_MEMBERS: &[&str] = &[
+    "approver",
+    "on_behalf_of",
+    "decision",
+    "at",
+    "auth_level",
+    "comment",
+    "signature",
+    "step",
+];
 
 impl Engine {
     // ---- the directory of principals (STD-ISA-071) ----
@@ -404,23 +435,43 @@ impl Engine {
 
     /// The check point of the applying process (STD-TXN-060 "Commit-time checks",
     /// STD-LGS-042, DSN-DVM-551; `SoDAtCommit` of the formal model): whether the approvals
-    /// of the pending change still hold when it is committed. Returns the details of the
-    /// first check that fails; the pending change is then invalidated with `IAM.DENIED`.
+    /// of the pending change (or the change set) still hold when it is committed. Returns
+    /// the error of the first check that fails; the approvals are then void with its code
+    /// and details.
     ///
     /// The `incompatible_duty` check is evaluated again for every approver and every
-    /// principal acted for. The `maker_checker` and `one_decision_per_principal` checks
-    /// cannot change after the decision, and a delegation is needed when the approval is
-    /// given, not when the change is applied.
-    pub(crate) fn approvals_hold(&mut self, rec: &Value) -> Result<Option<Value>, BpaError> {
-        let actors: Vec<String> = rec["approvals"]
-            .as_array()
-            .into_iter()
-            .flatten()
+    /// principal acted for (`IAM.DENIED`). Since BPA 1.0-rc10 (finding C-11) the delegation
+    /// of every approval given on behalf must be in force as well: one that was revoked or
+    /// ended by its `until` fails with `IAM.DELEGATION_EXPIRED`. The scope of a delegation
+    /// was checked against the requirements when the approval was given. The
+    /// `maker_checker` and `one_decision_per_principal` checks cannot change after the
+    /// decision.
+    pub(crate) fn approvals_hold(&mut self, rec: &Value) -> Result<Option<BpaError>, BpaError> {
+        let approvals = rec["approvals"].as_array().cloned().unwrap_or_default();
+        let actors: Vec<String> = approvals
+            .iter()
             .flat_map(|a| [s(a, "approver"), s(a, "on_behalf_of")])
             .flatten()
             .map(str::to_string)
             .collect();
-        self.duty_violation(rec, &actors)
+        if let Some(duty) = self.duty_violation(rec, &actors)? {
+            return Ok(Some(denied(duty)));
+        }
+        for a in &approvals {
+            let (Some(obo), Some(approver)) = (s(a, "on_behalf_of"), s(a, "approver")) else {
+                continue;
+            };
+            match self.delegated(obo, approver, &Usage::of("approval")) {
+                Ok(_) => {}
+                Err(e) if e.code.starts_with("NOD.") => return Err(e),
+                Err(e)
+                    if e.details
+                        .as_ref()
+                        .is_some_and(|d| d["approval"] == "delegation_scope") => {}
+                Err(e) => return Ok(Some(e)),
+            }
+        }
+        Ok(None)
     }
 
     // ---- the tasks of a pending change (DSN-DVM-743) ----
@@ -476,7 +527,7 @@ impl Engine {
                 "attributes": {"requirement": n, "step": req["step"],
                     "object_id": req["object_id"], "port": req["port"],
                     "target_branch": rec["target_branch"], "expires_at": rec["expires_at"]},
-                "principal": rec["initiator"],
+                "principal": s(rec, "initiator").or(s(rec, "submitted_by")),
             });
             match self.task_create(&task) {
                 Ok(_) => {}
@@ -549,14 +600,15 @@ impl Engine {
         Ok(())
     }
 
-    // ---- change sets on the same mechanism (C-8 of DEC-102; FR-FLOW-046, DSN-DVM-740) ----
+    // ---- change sets on the same mechanism (STD-VER-021 since BPA 1.0-rc10; FR-FLOW-046) ----
 
-    /// The approval requirements of a change set (module documentation, *Change sets*):
-    /// the steps the action properties `approvals`, `require_signature` and
+    /// The approval requirements of a change set (STD-VER-021 since BPA 1.0-rc10, findings
+    /// G-1, G-3): the steps the action properties `approvals`, `require_signature` and
     /// `maker_checker` require for the `ChangeSet` object in the cascade of the target
     /// branch, as the requirements of a pending change are made from the outcome of a
-    /// decision ([`crate::pending::requirements`]). Empty when no sheet of the target
-    /// declares one.
+    /// decision ([`crate::pending::requirements`]). Without a declaration a protected
+    /// target (`main`, `release`, `overlay`) requires one approval — by a principal who is
+    /// not a maker, as for every requirement — and another target requires none.
     pub(crate) fn change_set_requirements(
         &mut self,
         id: &str,
@@ -572,7 +624,11 @@ impl Engine {
             }
         }
         if steps.is_empty() {
-            return Ok(Vec::new());
+            let kind = self.branch_meta(target)?.kind;
+            if !ubos_version::PROTECTED.contains(&kind.as_str()) {
+                return Ok(Vec::new());
+            }
+            steps.push(json!("approval"));
         }
         Ok(crate::pending::requirements(&[(
             id.to_string(),
@@ -581,115 +637,159 @@ impl Engine {
         )]))
     }
 
-    /// The approval record of a change set, if it has one: `{requirements, initiator,
-    /// opened_by, makers}`.
-    pub(crate) fn change_set_approval(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
-        self.store.meta(&change_set_key(id))
-    }
-
-    /// Note who opened a change set: a maker of it (`maker_checker`).
-    pub(crate) fn change_set_opened(&mut self, id: &str, by: &str) -> Result<(), BpaError> {
-        self.store.put_meta(
-            &change_set_key(id),
-            &json!({"opened_by": by, "requirements": []}),
-        )
-    }
-
-    /// Fix the requirements of a change set for the preview it has now — at its
-    /// submission, and again whenever its preview changed — and open its approval tasks.
-    /// `by` is the submitter; without one the earlier submitter stays. The makers are who
-    /// opened and who submitted the change set and the authors of the commits it brings.
-    pub(crate) fn change_set_submitted(
+    /// Fix the requirements and the makers of a change set for a preview (STD-VER-021):
+    /// the change set is `submitted` for that preview and the approvals given so far are
+    /// void. The requirements and the makers are members of the body (finding G-3); the
+    /// makers are who opened and who submitted the change set and the authors of the
+    /// commits it brings, sorted. `by` is the submitter; without one the earlier submitter
+    /// stays. The caller writes the body ([`Engine::cs_write`]) and then opens the tasks
+    /// ([`Engine::change_set_tasks_open`]).
+    pub(crate) fn change_set_fix(
         &mut self,
         id: &str,
-        body: &serde_json::Map<String, Value>,
+        body: &mut serde_json::Map<String, Value>,
+        preview: &Value,
         by: Option<&str>,
-    ) -> Result<Value, BpaError> {
-        let source = s(&Value::Object(body.clone()), "source")
-            .unwrap_or_default()
-            .to_string();
-        let target = s(&Value::Object(body.clone()), "target")
-            .unwrap_or_default()
-            .to_string();
-        let old = self.change_set_approval(id)?.unwrap_or_else(|| json!({}));
-        let requirements = self.change_set_requirements(id, &target)?;
-        let initiator = by.or_else(|| s(&old, "initiator")).map(str::to_string);
-        let mut rec = json!({"requirements": requirements});
-        for k in ["opened_by"] {
-            if let Some(v) = old.get(k).filter(|v| !v.is_null()) {
-                rec[k] = v.clone();
-            }
+    ) -> Result<(), BpaError> {
+        let mut cs = self.store.change_set_rec(id)?.unwrap_or_else(|| json!({}));
+        if let Some(by) = by {
+            cs["submitted_by"] = json!(by);
+            self.store.put_change_set_rec(id, &cs)?;
         }
-        if let Some(i) = &initiator {
-            rec["initiator"] = json!(i);
-        }
-        if !requirements.is_empty() {
-            let mut makers =
-                Repo::new(self.store.as_mut(), &self.registry).authors_ahead(&source, &target)?;
-            makers.extend(s(&old, "opened_by").map(str::to_string));
-            makers.extend(initiator);
-            rec["makers"] = json!(makers);
-        }
+        let text = |k: &str| {
+            body.get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        let (source, target) = (text("source"), text("target"));
         // the tasks of the earlier preview are over
-        if old["requirements"]
-            .as_array()
+        if body
+            .get("requirements")
+            .and_then(Value::as_array)
             .is_some_and(|r| !r.is_empty())
         {
-            let mut gone = self.change_set_rec(id, &old, body);
+            let mut gone = self.change_set_rec(id, body)?;
             gone["state"] = json!(State::Invalidated.name());
             self.tasks_sync(CHANGE_SET_SUBJECT, id, &gone)?;
         }
-        self.store.put_meta(&change_set_key(id), &rec)?;
+        let requirements = self.change_set_requirements(id, &target)?;
+        body.insert("state".into(), json!("submitted"));
+        body.insert("preview".into(), preview.clone());
+        body.insert("approvals".into(), json!([]));
+        body.remove("requirements");
+        body.remove("makers");
         if !requirements.is_empty() {
-            let view = self.change_set_rec(id, &rec, body);
-            let key = format!("{id}:{}", s(&view, "preview").unwrap_or_default());
-            self.tasks_open(CHANGE_SET_SUBJECT, id, &key, &view)?;
+            let mut makers: std::collections::BTreeSet<String> =
+                Repo::new(self.store.as_mut(), &self.registry)
+                    .authors_ahead(&source, &target)?
+                    .into_iter()
+                    .collect();
+            for k in ["opened_by", "submitted_by"] {
+                makers.extend(s(&cs, k).map(str::to_string));
+            }
+            body.insert("requirements".into(), Value::Array(requirements));
+            body.insert("makers".into(), json!(makers));
         }
-        Ok(rec)
+        Ok(())
     }
 
-    /// A change set as the approval path reads a pending change: its requirements, makers
-    /// and approvals, and the state of its approval.
+    /// A change set as the approval path reads a pending change (STD-LGS-043: one item, one
+    /// mechanism): its requirements, makers and approvals, and the objects its preview
+    /// changes — the separation of duties of a change set is checked on them (STD-LGS-042
+    /// since BPA 1.0-rc10).
     pub(crate) fn change_set_rec(
-        &self,
+        &mut self,
         id: &str,
-        approval: &Value,
         body: &serde_json::Map<String, Value>,
-    ) -> Value {
+    ) -> Result<Value, BpaError> {
         let state = match body.get("state").and_then(Value::as_str) {
             Some("merged") => State::Applied,
             Some("rejected") => State::Rejected,
             Some("abandoned") => State::Withdrawn,
             _ => State::Awaiting,
         };
-        json!({
+        let requirements = body
+            .get("requirements")
+            .filter(|r| r.is_array())
+            .cloned()
+            .unwrap_or_else(|| json!([]));
+        let incompatible = requirements
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|r| r["incompatible"].as_array().is_some_and(|l| !l.is_empty()));
+        let mut objects: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        if incompatible && state == State::Awaiting {
+            let text = |k: &str| {
+                body.get(k)
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string()
+            };
+            let preview = self.merge_preview(&text("source"), &text("target"))?;
+            objects.extend(
+                preview["changes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|c| s(c, "object_id").map(str::to_string)),
+            );
+        }
+        let submitted_by = self
+            .store
+            .change_set_rec(id)?
+            .and_then(|cs| s(&cs, "submitted_by").map(str::to_string));
+        Ok(json!({
             "pending_change_id": id,
             "target_branch": body.get("target"),
             "preview": body.get("preview"),
-            "requirements": approval["requirements"],
+            "requirements": requirements,
             "approvals": body.get("approvals").cloned().unwrap_or_else(|| json!([])),
-            "initiator": approval["initiator"],
-            "makers": approval["makers"],
+            "initiator": null,
+            "submitted_by": submitted_by,
+            "makers": body.get("makers").cloned().unwrap_or_else(|| json!([])),
+            "objects": objects,
             "requester": {},
             "changes": [],
             "state": state.name(),
-        })
+        }))
+    }
+
+    /// Open the approval tasks of a change set for the preview it has now.
+    pub(crate) fn change_set_tasks_open(
+        &mut self,
+        id: &str,
+        body: &serde_json::Map<String, Value>,
+    ) -> Result<(), BpaError> {
+        if !self.approval_tasks
+            || body
+                .get("requirements")
+                .and_then(Value::as_array)
+                .is_none_or(Vec::is_empty)
+        {
+            return Ok(());
+        }
+        let view = self.change_set_rec(id, body)?;
+        let key = format!("{id}:{}", s(&view, "preview").unwrap_or_default());
+        self.tasks_open(CHANGE_SET_SUBJECT, id, &key, &view)
     }
 
     /// Bring the approval tasks of a change set in line with it.
     pub(crate) fn change_set_tasks(
         &mut self,
         id: &str,
-        approval: &Value,
         body: &serde_json::Map<String, Value>,
     ) -> Result<(), BpaError> {
-        if approval["requirements"]
-            .as_array()
-            .is_none_or(Vec::is_empty)
+        if !self.approval_tasks
+            || body
+                .get("requirements")
+                .and_then(Value::as_array)
+                .is_none_or(Vec::is_empty)
         {
             return Ok(());
         }
-        let rec = self.change_set_rec(id, approval, body);
+        let rec = self.change_set_rec(id, body)?;
         self.tasks_sync(CHANGE_SET_SUBJECT, id, &rec)
     }
 }
@@ -750,7 +850,8 @@ mod tests {
             "approvals": [{"approver": "a", "on_behalf_of": "b"}, {"approver": "c"}]});
         assert_eq!(
             evidence(&rec),
-            json!([{"pending_change_id": "p", "preview": "sha256:x", "approvers": ["a", "c"]}])
+            json!([{"pending_change_id": "p", "preview": "sha256:x", "approvers": ["a", "c"],
+                "decisions": [{"approver": "a", "on_behalf_of": "b"}, {"approver": "c"}]}])
         );
     }
 }

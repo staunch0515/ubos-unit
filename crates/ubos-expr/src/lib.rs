@@ -22,7 +22,7 @@ pub use ast::Node;
 pub use check::{Env, check};
 pub use eval::{Evaluator, MAX_ITEMS, MAX_UNITS, OrderKey, Resolver, order_key};
 pub use parser::parse;
-pub use reference::{ReferenceData, mentions_reference, with_reference};
+pub use reference::{ReferenceData, mentions_decide, mentions_reference, with_reference};
 pub use value::{Ty, Val, field_type, from_json, to_json, type_name};
 
 use serde_json::{Map, Value, json};
