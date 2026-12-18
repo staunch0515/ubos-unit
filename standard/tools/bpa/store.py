@@ -667,6 +667,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         try:
             appended = self._commit(st, cseq, result, changes)
             warnings = self._enforce(branch, st, view, result, p, via_change_set)
+            warnings = warnings + self._saga_warnings(st)       # STD-TXN-081 (1.0-rc10)
             if warnings:
                 result['warnings'] = warnings
             self._write_policy(branch, st, result, via_change_set)

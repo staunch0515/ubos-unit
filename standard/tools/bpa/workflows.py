@@ -19,7 +19,8 @@ TERMINAL = ('completed', 'failed')
 MAX_STEPS = 1000
 # STD-TXN-080: the members of a saga that only the saga's execution writes
 SAGA_STATE = ('status', 'completed', 'compensated', 'current', 'error', 'log')
-SAGA_END = ('completed', 'compensated', 'failed')
+SAGA_END = ('completed', 'compensated', 'failed', 'escalated')    # escalated: 1.0-rc10 (STD-TXN-081)
+SAGA_TIMED_OUT = 'FLOW.STEP_TIMED_OUT'
 FMT = '%Y-%m-%dT%H:%M:%S.%fZ'
 
 
@@ -141,11 +142,23 @@ def check_saga(b):
             if not isinstance(spec, dict) or not isinstance(spec.get('target'), str) or \
                     not isinstance(spec.get('port'), str) or not isinstance(spec.get('params') or {}, dict):
                 raise _incomplete('a saga step %s is {target, port, params}' % k)
+        # STD-TXN-081 (1.0-rc10, finding S-4): the timeout of a step and its action
+        if s.get('timeout') is not None:
+            from .expr import parse_duration
+            if not isinstance(s['timeout'], str) or parse_duration(s['timeout']).us <= 0:
+                raise _invalid('the timeout of a saga step is a positive duration')
+        if s.get('on_timeout', 'fail') not in ('fail', 'escalate'):
+            raise _invalid('on_timeout is fail or escalate')
     if b.get('recovery', 'backward') not in ('backward', 'forward'):
         raise _invalid('recovery is backward or forward')
     m = b.get('max_attempts', 1)
     if not isinstance(m, int) or isinstance(m, bool) or m < 1:
         raise _invalid('max_attempts is a positive integer')
+
+
+def _timed_out(kind, code):
+    """A step attempt timed out: its timeout passed, or its process ended by a limit termination."""
+    return kind == 'timed_out' or code == 'LOGIC.LIMIT_EXCEEDED'
 
 
 class _Interrupted(Exception):
@@ -160,6 +173,7 @@ class Workflows:
         self.wf_instances = []     # (branch, instance id) in start order
         self.wf_buffer = {}        # STD-TXN-091: branch -> events that arrived before a wait
         self.saga_results = {}     # (saga, step, attempt, phase) -> outcome of a step process
+        self.saga_started = {}     # (saga, step, attempt, phase) -> instant the attempt became current
         self.qpolicy = None        # STD-CTX-031
         self.qfailures = {}        # asset version -> [instants]
         self.quarantined = {}      # asset version -> quarantine object id
@@ -648,21 +662,67 @@ class Workflows:
         self._sys_commit(branch, [{'op': 'update', 'object_id': sid, 'base': head, 'body': changes}], (SAGA,), proc)
         self._saga_counted()
 
-    def _saga_call(self, branch, sid, spec, step, attempt, phase):
+    def _saga_warnings(self, st):
+        """STD-TXN-081 (finding S-6): under backward recovery a step without a compensation
+        that another step follows keeps its effect when the saga ends `compensated`; the
+        commit of the saga reports it as a warning."""
+        out = []
+        for oid, vh in self._written:
+            v = self.versions[vh]
+            if v['class'] != SAGA or v['tombstone'] or v['body'].get('recovery', 'backward') != 'backward':
+                continue
+            for s in v['body']['steps'][:-1]:
+                if s.get('compensation') is None:
+                    out.append({'code': 'MODEL.DECLARATION_INCOMPLETE', 'object_id': oid, 'name': s['name'],
+                                'severity': 'warning',
+                                'message': 'the step has no compensation and another step follows it'})
+        return out
+
+    def _saga_key(self, p):
+        """The key `(saga, step, attempt, phase)` of a step process (STD-TXN-081), or None."""
+        if p.get('saga') is None:
+            return None
+        st = p.get('saga_step')
+        if not isinstance(st, dict) or not isinstance(st.get('step'), str) or \
+                not isinstance(st.get('attempt'), int) or isinstance(st.get('attempt'), bool) or st['attempt'] < 1 or \
+                st.get('phase') not in ('forward', 'compensate'):
+            raise _invalid('saga_step is {step, attempt, phase}')
+        return (p['saga'], st['step'], st['attempt'], st['phase'])
+
+    def _saga_taken(self, key):
+        """The answer to an invocation under a key that has an outcome: the process does nothing."""
+        kind, res = self.saga_results[key]
+        out = {'result': res if kind == 'ok' else None, 'attempts': 0, 'saga_outcome': {'outcome': kind}}
+        if kind != 'ok':
+            out['saga_outcome']['code'] = res
+        return out
+
+    def _saga_call(self, branch, sid, spec, step, attempt, phase, timeout=None):
+        """The recorded outcome of the process under the key. Without one the process is
+        invoked, unless the timeout of the attempt has passed: then `timed_out` is recorded
+        under the key first (STD-TXN-081), which fences the attempt."""
         key = (sid, step, attempt, phase)
         if key not in self.saga_results:
+            if timeout is not None and self.now >= _shift(self.saga_started.get(key, self.now), timeout):
+                self.saga_results[key] = ('timed_out', SAGA_TIMED_OUT)
+                return self.saga_results[key]
             proc = {'kind': 'job', 'saga': sid, 'saga_step': {'step': step, 'attempt': attempt, 'phase': phase}}
             if self._saga_run.get('initiator'):
                 proc['initiator'] = self._saga_run['initiator']
             try:
                 out = self.execute({'branch': branch, 'target': spec['target'], 'port': spec['port'],
                                     'params': spec.get('params') or {}, 'process': proc})
-                self.saga_results[key] = ('ok', out['result'])
                 if out.get('cseq') is not None:
                     self._saga_counted()
-            except BpaError as e:
-                self.saga_results[key] = ('error', e.code)
+            except BpaError:
+                pass
         return self.saga_results[key]
+
+    def _saga_current(self, branch, sid, head, key, extra=None):
+        """Commit the attempt under `key` as the current one; its timeout runs from this commit."""
+        self.saga_started[key] = self.now
+        self._saga_set(branch, sid, head, dict(extra or {}, current={'step': key[1], 'attempt': key[2],
+                                                                    'phase': key[3]}))
 
     def _saga_loop(self, branch, sid):
         for _ in range(MAX_STEPS):
@@ -672,6 +732,7 @@ class Workflows:
             status = b.get('status') or 'pending'
             log = b.get('log') or []
             cur = b.get('current') or {}
+            attempts = b.get('max_attempts', 1)
             if status == 'pending':
                 self._saga_set(branch, sid, head, {'status': 'running', 'completed': [], 'compensated': [], 'log': []})
             elif status in SAGA_END:
@@ -683,18 +744,22 @@ class Workflows:
                     continue
                 name = order[len(done)]
                 if cur.get('step') != name or cur.get('phase') != 'forward':
-                    self._saga_set(branch, sid, head, {'current': {'step': name, 'attempt': 1, 'phase': 'forward'}})
+                    self._saga_current(branch, sid, head, (sid, name, 1, 'forward'))
                     continue
-                kind, res = self._saga_call(branch, sid, steps[name]['process'], name, cur['attempt'], 'forward')
+                kind, res = self._saga_call(branch, sid, steps[name]['process'], name, cur['attempt'], 'forward',
+                                            steps[name].get('timeout'))
                 entry = {'step': name, 'attempt': cur['attempt'], 'phase': 'forward', 'outcome': kind}
                 if kind == 'ok':
                     self._saga_set(branch, sid, head, {'completed': done + [name], 'current': None, 'log': log + [entry]})
                     continue
                 entry['code'] = res
-                if b.get('recovery', 'backward') == 'forward':
-                    if cur['attempt'] < b.get('max_attempts', 1):
-                        self._saga_set(branch, sid, head, {'current': dict(cur, attempt=cur['attempt'] + 1),
-                                                           'log': log + [entry]})
+                if _timed_out(kind, res) and steps[name].get('on_timeout') == 'escalate':
+                    self._saga_set(branch, sid, head, {'status': 'escalated', 'current': None, 'log': log + [entry],
+                                                       'error': {'step': name, 'code': res}})
+                elif b.get('recovery', 'backward') == 'forward':
+                    if cur['attempt'] < attempts:
+                        self._saga_current(branch, sid, head, (sid, name, cur['attempt'] + 1, 'forward'),
+                                           {'log': log + [entry]})
                     else:
                         self._saga_set(branch, sid, head, {'status': 'failed', 'current': None, 'log': log + [entry],
                                                            'error': {'step': name, 'code': res,
@@ -714,18 +779,29 @@ class Workflows:
                         {'step': name, 'phase': 'compensate', 'outcome': 'none'}]})
                     continue
                 if cur.get('step') != name or cur.get('phase') != 'compensate':
-                    self._saga_set(branch, sid, head, {'current': {'step': name, 'attempt': 1, 'phase': 'compensate'}})
+                    self._saga_current(branch, sid, head, (sid, name, 1, 'compensate'))
                     continue
-                kind, res = self._saga_call(branch, sid, comp, name, cur['attempt'], 'compensate')
+                kind, res = self._saga_call(branch, sid, comp, name, cur['attempt'], 'compensate',
+                                            steps[name].get('timeout'))
                 entry = {'step': name, 'attempt': cur['attempt'], 'phase': 'compensate', 'outcome': kind}
                 if kind == 'ok':
                     self._saga_set(branch, sid, head, {'compensated': b['compensated'] + [name], 'current': None,
                                                        'log': log + [entry]})
+                    continue
+                entry['code'] = res
+                failure = dict(b.get('error') or {}, compensation={'step': name, 'code': res,
+                                                                   'attempts': cur['attempt']})
+                # 1.0-rc10 (finding S-6): a compensation that timed out escalates where the step
+                # declares it; otherwise a failed compensation is retried up to max_attempts
+                if _timed_out(kind, res) and steps[name].get('on_timeout') == 'escalate':
+                    self._saga_set(branch, sid, head, {'status': 'escalated', 'current': None, 'log': log + [entry],
+                                                       'error': failure})
+                elif cur['attempt'] < attempts:
+                    self._saga_current(branch, sid, head, (sid, name, cur['attempt'] + 1, 'compensate'),
+                                       {'log': log + [entry]})
                 else:
-                    entry['code'] = res
                     self._saga_set(branch, sid, head, {'status': 'failed', 'current': None, 'log': log + [entry],
-                                                       'error': dict(b.get('error') or {}, compensation={
-                                                           'step': name, 'code': res})})
+                                                       'error': failure})
         raise BpaError('LOGIC.LIMIT_EXCEEDED', 'saga steps')
 
     def _saga_view(self, branch, sid):
@@ -734,6 +810,14 @@ class Workflows:
                'compensated': b.get('compensated') or []}
         if b.get('error'):
             out['error'] = b['error']
+        # STD-TXN-081 (1.0-rc10): the recorded outcomes of the step processes, in the order recorded
+        out['outcomes'] = []
+        for (s, step, attempt, phase), (kind, res) in self.saga_results.items():
+            if s == sid:
+                o = {'step': step, 'attempt': attempt, 'phase': phase, 'outcome': kind}
+                if kind != 'ok':
+                    o['code'] = res
+                out['outcomes'].append(o)
         return out
 
     # ---- quarantine (STD-CTX-031) ----

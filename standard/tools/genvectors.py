@@ -28,7 +28,8 @@ BASE_RELEASE = '1.0-rc9'    # the released version the release in development is
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
          'protection', 'integration', 'search',
-         'rc9']    # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
+         'rc9',     # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
+         'rc10']    # 1.0-rc10 (DEC-105)
 # Stateful operations whose expected results are stripped of implementation-dependent members
 # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
 # exact matching.

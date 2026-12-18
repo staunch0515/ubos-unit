@@ -1093,6 +1093,11 @@ class Exec:
         branch = i.get('branch', 'main')
         self._check_active(branch)
         p = self._process(i.get('process'))
+        # STD-TXN-081 (1.0-rc10): a step process of a saga records its outcome once under its
+        # key; an invocation under a key that has an outcome does nothing
+        skey = self._saga_key(p) if replay is None else None
+        if skey is not None and skey in self.saga_results:
+            return self._saga_taken(skey)
         seed0 = self._seed(i, p['process_id'])
         interfere = {x.get('attempt'): x.get('changes') for x in i.get('interfere') or []}
         attempt, max_attempts = 0, i.get('max_attempts', MAX_ATTEMPTS)
@@ -1130,7 +1135,11 @@ class Exec:
                 self._finish(run, i, p, None, None, outcome, attempt)
                 self._compensate(run, p)                    # STD-TXN-051 (1.0-rc8)
                 self._q_failure(run, e.code, outcome)       # STD-CTX-031 (1.0-rc8)
+                if skey is not None:
+                    self.saga_results[skey] = ('error', e.code)
                 raise
+            if skey is not None:
+                self.saga_results[skey] = ('ok', result)
             out = self._finish(run, i, p, result, cid, 'ok', attempt)
             self._notify(run, cid)                          # STD-ISA-071 (1.0-rc8)
             return out

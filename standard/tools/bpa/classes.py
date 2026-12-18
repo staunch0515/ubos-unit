@@ -154,7 +154,8 @@ GENESIS = {
                         _f('recovery', 'enum', constraints={'allowed_values': ['backward', 'forward']}),
                         _f('max_attempts', 'integer'),
                         _f('status', 'enum', constraints={'allowed_values': [
-                            'pending', 'running', 'compensating', 'completed', 'compensated', 'failed']}),
+                            'pending', 'running', 'compensating', 'completed', 'compensated', 'failed',
+                            'escalated']}),         # escalated: 1.0-rc10 (STD-TXN-081)
                         _f('completed', 'json'), _f('compensated', 'json'), _f('current', 'json'),
                         _f('error', 'json'), _f('log', 'json')]},
     # STD-CTX-031 (BPA 1.0-rc8, DEC-092): quarantines and their releases are System objects.
