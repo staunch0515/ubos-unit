@@ -401,7 +401,12 @@ impl Engine {
         // the result, keep it, and are well formed, as at a commit
         let attachments: Vec<(String, String)> = changed
             .iter()
-            .filter_map(|oid| tx.state.objects.get(oid).map(|o| (oid.clone(), o.head.clone())))
+            .filter_map(|oid| {
+                tx.state
+                    .objects
+                    .get(oid)
+                    .map(|o| (oid.clone(), o.head.clone()))
+            })
             .collect();
         crate::attachments::check_written(&mut repo, tx, &attachments)?;
         Ok(())
@@ -602,7 +607,10 @@ impl Engine {
         }
         if let Some((cs, evidence)) = &change_set {
             tx.extra.insert("change_set".into(), json!(cs));
-            if evidence[0]["approvers"].as_array().is_some_and(|a| !a.is_empty()) {
+            if evidence[0]["approvers"]
+                .as_array()
+                .is_some_and(|a| !a.is_empty())
+            {
                 tx.extra.insert("approvals".into(), evidence.clone());
             }
         }
@@ -941,7 +949,12 @@ impl Engine {
                 // approvals given so far: the requirements are fixed again
                 let mut approval = self.change_set_approval(&oid)?.unwrap_or_else(|| json!({}));
                 let declared = self.change_set_requirements(&oid, &target)?;
-                if approval["requirements"].as_array().cloned().unwrap_or_default() != declared {
+                if approval["requirements"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+                    != declared
+                {
                     body.insert("approvals".into(), json!([]));
                     self.cs_write(&oid, &body)?;
                     approval = self.change_set_submitted(&oid, &body, None)?;
@@ -985,9 +998,9 @@ impl Engine {
                     body.insert("approvals".into(), Value::Array(approvals));
                     if reject {
                         body.insert("state".into(), json!("rejected"));
-                    } else if crate::pending::satisfied(&self.change_set_rec(
-                        &oid, &approval, &body,
-                    )) {
+                    } else if crate::pending::satisfied(
+                        &self.change_set_rec(&oid, &approval, &body),
+                    ) {
                         body.insert("state".into(), json!("approved"));
                     }
                 }
@@ -1011,7 +1024,10 @@ impl Engine {
                 // is made first (STD-TXN-060, STD-LGS-042)
                 let approval = self.change_set_approval(&oid)?.unwrap_or_else(|| json!({}));
                 let rec = self.change_set_rec(&oid, &approval, &body);
-                if approval["requirements"].as_array().is_some_and(|r| !r.is_empty()) {
+                if approval["requirements"]
+                    .as_array()
+                    .is_some_and(|r| !r.is_empty())
+                {
                     if !crate::pending::satisfied(&rec) {
                         return Err(BpaError::new(
                             "FLOW.TRANSITION_NOT_ALLOWED",

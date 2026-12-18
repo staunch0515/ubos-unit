@@ -376,8 +376,9 @@ impl Engine {
             changes.push(match &current {
                 None => json!({"op": "create", "object_id": oid, "class": o.class,
                     "slug": o.slug, "body": body, "valid": {"from": first.from}}),
+                // what the sandbox has from the start of the candidate on is replaced
                 Some(_) => json!({"op": "update", "object_id": oid, "base": base,
-                    "body": body, "valid": {"from": first.from}}),
+                    "body": body, "valid": {"kind": "replace_future", "from": first.from}}),
             });
             let mut open_until = first.to.clone();
             for seg in &o.timeline[1..] {

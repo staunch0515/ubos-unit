@@ -208,7 +208,13 @@ impl Engine {
         for maker in [s(rec, "initiator"), s(&rec["requester"], "on_behalf_of")]
             .into_iter()
             .flatten()
-            .chain(rec["makers"].as_array().into_iter().flatten().filter_map(Value::as_str))
+            .chain(
+                rec["makers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str),
+            )
         {
             if actors.iter().any(|a| a == maker) {
                 return Err(denied(json!({"sod": "maker_checker", "principal": maker})));
@@ -574,8 +580,10 @@ impl Engine {
 
     /// Note who opened a change set: a maker of it (`maker_checker`).
     pub(crate) fn change_set_opened(&mut self, id: &str, by: &str) -> Result<(), BpaError> {
-        self.store
-            .put_meta(&change_set_key(id), &json!({"opened_by": by, "requirements": []}))
+        self.store.put_meta(
+            &change_set_key(id),
+            &json!({"opened_by": by, "requirements": []}),
+        )
     }
 
     /// Fix the requirements of a change set for the preview it has now — at its
@@ -607,14 +615,17 @@ impl Engine {
             rec["initiator"] = json!(i);
         }
         if !requirements.is_empty() {
-            let mut makers = Repo::new(self.store.as_mut(), &self.registry)
-                .authors_ahead(&source, &target)?;
+            let mut makers =
+                Repo::new(self.store.as_mut(), &self.registry).authors_ahead(&source, &target)?;
             makers.extend(s(&old, "opened_by").map(str::to_string));
             makers.extend(initiator);
             rec["makers"] = json!(makers);
         }
         // the tasks of the earlier preview are over
-        if old["requirements"].as_array().is_some_and(|r| !r.is_empty()) {
+        if old["requirements"]
+            .as_array()
+            .is_some_and(|r| !r.is_empty())
+        {
             let mut gone = self.change_set_rec(id, &old, body);
             gone["state"] = json!(State::Invalidated.name());
             self.tasks_sync(CHANGE_SET_SUBJECT, id, &gone)?;
@@ -663,7 +674,10 @@ impl Engine {
         approval: &Value,
         body: &serde_json::Map<String, Value>,
     ) -> Result<(), BpaError> {
-        if approval["requirements"].as_array().is_none_or(Vec::is_empty) {
+        if approval["requirements"]
+            .as_array()
+            .is_none_or(Vec::is_empty)
+        {
             return Ok(());
         }
         let rec = self.change_set_rec(id, approval, body);

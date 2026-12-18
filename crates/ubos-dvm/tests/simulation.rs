@@ -14,6 +14,7 @@
 //! PostgreSQL connection string, on PostgreSQL as well (each test in its own VAE scope).
 
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use ubos_dvm::Adapter;
@@ -719,5 +720,108 @@ fn the_impact_of_a_rule_change_is_counted_by_class() {
         );
         assert_eq!(r["complete"], json!(false), "{backend}");
         assert_eq!(r["evaluated"], json!(1), "{backend}");
+    }
+}
+
+/// Finding S5-3 of step 5c: the candidates go to the sandbox with the valid time they have
+/// on the source, so a historical call that evaluates the rules at an `asof` of its own
+/// meets the candidate version valid then; the attachments of the source are candidates.
+#[test]
+fn candidates_keep_their_valid_time_on_the_sandbox() {
+    for (backend, mut a) in adapters("valid-time") {
+        let a = &mut a;
+        start(a);
+        // a call that rates the first parcel as of a day in June
+        ok(
+            a,
+            "execute",
+            json!({"branch": BRANCH, "target": "ubos://acme/Parcel/p-1", "port": "rate",
+                "params": {}, "ctx": {"asof": "2026-06-01"},
+                "process": {"process_id": uuid(110), "initiator": ALICE}}),
+        );
+        ok(
+            a,
+            "create_branch",
+            json!({"name": CANDIDATE, "from": BRANCH}),
+        );
+        // the candidate table: the medium fee raised for March to August only
+        for (from, fee) in [("2026-03-01", "25.00"), ("2026-09-01", "20.00")] {
+            let base = read(a, CANDIDATE, TIERS)["version_hash"].clone();
+            commit(
+                a,
+                CANDIDATE,
+                json!([{"op": "update", "object_id": uuid(TIERS), "base": base,
+                    "body": tiers(fee), "valid": {"from": from}}]),
+            );
+        }
+        let r = simulate(a, 210, json!({}));
+        let results = r["results"].as_array().expect("results");
+        let changed: BTreeMap<&str, bool> = results
+            .iter()
+            .map(|x| {
+                (
+                    x["process_id"].as_str().expect("id"),
+                    x["changed"] == json!(true),
+                )
+            })
+            .collect();
+        // the calls of November meet the unchanged version, the call as of June the raised fee
+        assert_eq!(changed[uuid(RATE_1).as_str()], false, "{backend} {r}");
+        assert_eq!(changed[uuid(RATE_2).as_str()], false, "{backend} {r}");
+        assert_eq!(changed[uuid(110).as_str()], true, "{backend} {r}");
+        // the sandbox of the June call has the timeline of the source
+        let june = results
+            .iter()
+            .find(|x| x["process_id"] == json!(uuid(110)))
+            .expect("the call");
+        let sandbox = june["branch"].as_str().expect("branch");
+        let fee = |a: &mut Adapter, asof: &str| {
+            ok(
+                a,
+                "decide_table",
+                json!({"branch": sandbox, "table": TIERS_URI, "asof": asof,
+                    "inputs": {"amount": "2500"}}),
+            )["outputs"]["fee"]
+                .clone()
+        };
+        assert_eq!(fee(a, "2026-02-01"), json!("20.00"), "{backend}");
+        assert_eq!(fee(a, "2026-06-01"), json!("25.00"), "{backend}");
+        assert_eq!(fee(a, "2026-10-01"), json!("20.00"), "{backend}");
+
+        // an attachment of the source is a candidate with its period: the table attached
+        // for October only is not in force in June on the sandbox
+        let at = ok(
+            a,
+            "attach_rule",
+            json!({"branch": CANDIDATE, "rule": TIERS_URI, "from": "2026-10-01", "to": "2026-11-01"}),
+        );
+        let r = simulate(a, 211, json!({"select": {"port": "rate"}}));
+        let june = r["results"]
+            .as_array()
+            .expect("results")
+            .iter()
+            .find(|x| x["process_id"] == json!(uuid(110)))
+            .expect("the call")
+            .clone();
+        assert_eq!(
+            june["simulated"]["outcome"],
+            json!("failed"),
+            "{backend} {r}"
+        );
+        assert_eq!(
+            june["simulated"]["error"],
+            json!("QRY.NOT_FOUND_AT_TIME"),
+            "{backend} {r}"
+        );
+        let sandbox = june["branch"].as_str().expect("branch");
+        let found = ok(
+            a,
+            "attachments",
+            json!({"branch": sandbox, "rule": TIERS_URI, "asof": "2026-10-15"}),
+        );
+        assert_eq!(
+            found["attachments"][0]["attachment"], at["attachment"],
+            "{backend} {found}"
+        );
     }
 }

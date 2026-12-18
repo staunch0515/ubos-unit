@@ -258,14 +258,22 @@ impl Engine {
                 "body": body}),
         };
         let mut commit = json!({"branch": branch, "changes": [change]});
-        for k in ["process", "principal", "change_set", "idempotency_key", "roles"] {
+        for k in [
+            "process",
+            "principal",
+            "change_set",
+            "idempotency_key",
+            "roles",
+        ] {
             if let Some(v) = i.get(k).filter(|v| !v.is_null()) {
                 commit[k] = v.clone();
             }
         }
         let r = self.commit(&commit)?;
-        Ok(json!({"test": id, "version": r["versions"][&id], "rules": rules,
-            "cseq": r["cseq"], "commit_id": r["commit_id"]}))
+        Ok(
+            json!({"test": id, "version": r["versions"][&id], "rules": rules,
+            "cseq": r["cseq"], "commit_id": r["commit_id"]}),
+        )
     }
 
     /// The gate of a merge (FR-RULE-082, DSN-DVM-764): when the merge of `source` into a
@@ -328,9 +336,11 @@ impl Engine {
                     "passed": report["passed"], "failed": failed}),
             ));
         }
-        Ok(Some(json!({"run_id": report["run_id"], "branch": report["branch"],
+        Ok(Some(
+            json!({"run_id": report["run_id"], "branch": report["branch"],
             "tests": report["tests"].as_array().map_or(0, Vec::len),
-            "passed": report["passed"], "coverage": report["coverage"]["summary"]})))
+            "passed": report["passed"], "coverage": report["coverage"]["summary"]}),
+        ))
     }
 
     /// An identifier of a run nobody gave one: derived from what is run and the clock,
@@ -376,9 +386,7 @@ impl Engine {
         let run_id = match s(input, "run_id") {
             Some(id) if names::matches("uuid", id) => id.to_string(),
             Some(_) => return Err(invalid("run_id is a UUID")),
-            None => {
-                self.free_run_id(&format!("{}:{target}", source.as_deref().unwrap_or("")))?
-            }
+            None => self.free_run_id(&format!("{}:{target}", source.as_deref().unwrap_or("")))?,
         };
         // the run is a process of kind `job`; the port calls of its tests are its children
         let mut named = input
@@ -456,8 +464,10 @@ impl Engine {
         if !declared(&self.registry) {
             return Ok((base, Vec::new()));
         }
-        let only: Option<BTreeSet<String>> = input.get("tests").filter(|t| t.is_array()).map(name_set);
-        let rules: Option<BTreeSet<String>> = input.get("rules").filter(|t| t.is_array()).map(name_set);
+        let only: Option<BTreeSet<String>> =
+            input.get("tests").filter(|t| t.is_array()).map(name_set);
+        let rules: Option<BTreeSet<String>> =
+            input.get("rules").filter(|t| t.is_array()).map(name_set);
         let tests = self.objects_below(&base, &[TEST_CLASS], false)?;
         let mut items = Vec::new();
         for (n, (oid, o)) in tests.iter().enumerate() {
@@ -553,7 +563,10 @@ impl Engine {
             self.other("create_branch", &json!({"name": sandbox, "from": base}))?;
             *branch = Some(sandbox.clone());
             if !fixtures.is_empty() {
-                self.commit(&json!({"branch": sandbox, "changes": fixtures}))?;
+                // a commit with message and reason, as the strict audit level asks
+                self.commit(&json!({"branch": sandbox, "changes": fixtures,
+                    "process": {"message": "fixtures of a rule test",
+                        "reason": format!("rule test {}", s(body, "name").unwrap_or_default())}}))?;
             }
             sandbox
         };
@@ -600,8 +613,7 @@ impl Engine {
                     "explanations": r["explanations"]}))
             }
             "validation" => {
-                let changes = match (given.get("changes").filter(|c| c.is_array()), hypo_change)
-                {
+                let changes = match (given.get("changes").filter(|c| c.is_array()), hypo_change) {
                     (Some(c), _) => c.clone(),
                     (None, Some(c)) => json!([c]),
                     (None, None) => {
@@ -616,8 +628,10 @@ impl Engine {
                     name_set(&r[k]).into_iter().map(Value::String).collect()
                 };
                 let violations = names("violations");
-                Ok(json!({"valid": violations.is_empty(), "violations": violations,
-                    "warnings": names("warnings")}))
+                Ok(
+                    json!({"valid": violations.is_empty(), "violations": violations,
+                    "warnings": names("warnings")}),
+                )
             }
             "table" => {
                 read["table"] = match given.get("table").filter(|t| !t.is_null()) {
@@ -669,7 +683,9 @@ impl Engine {
         let out = self.execute(&inv);
         self.simulation = None;
         let out = out?;
-        Ok(json!({"outcome": "committed", "result": out.get("result").cloned().unwrap_or(Value::Null)}))
+        Ok(
+            json!({"outcome": "committed", "result": out.get("result").cloned().unwrap_or(Value::Null)}),
+        )
     }
 
     /// Remove the timers the commits on the sandbox branches of a run wrote: no event is
@@ -752,7 +768,14 @@ impl Engine {
             }
             Ok(out)
         };
-        let sheets = listing(self, SHEET_CLASS, "blocks", &hits.blocks, "blocks", "sheets")?;
+        let sheets = listing(
+            self,
+            SHEET_CLASS,
+            "blocks",
+            &hits.blocks,
+            "blocks",
+            "sheets",
+        )?;
         let tables = listing(self, TABLE_CLASS, "rows", &hits.rows, "rows", "tables")?;
         let mut attachments = Vec::new();
         if crate::attachments::declared(&self.registry) {
@@ -800,7 +823,9 @@ impl Engine {
             .iter()
             .map(|(k, (all, hit))| ((*k).to_string(), json!({"total": all, "hit": hit})))
             .collect();
-        Ok(json!({"sheets": sheets, "tables": tables, "attachments": attachments,
-            "validations": validations, "summary": summary}))
+        Ok(
+            json!({"sheets": sheets, "tables": tables, "attachments": attachments,
+            "validations": validations, "summary": summary}),
+        )
     }
 }
