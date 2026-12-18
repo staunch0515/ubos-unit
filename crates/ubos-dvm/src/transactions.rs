@@ -448,7 +448,10 @@ impl Engine {
                     text_of(&k[2]),
                     text_of(&k[3]),
                 );
-                let in_range = vf.as_str() >= from && vf.as_str() <= to;
+                // the timers of attachment ends are not segment starts (PH-2 step 5b)
+                let in_range = vf.as_str() >= from
+                    && vf.as_str() <= to
+                    && !crate::attachments::is_end_timer(&vh);
                 (in_range && branch.is_none_or(|x| x == b)).then(
                     || json!({"branch": b, "object_id": oid, "version_id": vh, "valid_from": vf}),
                 )

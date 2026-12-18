@@ -303,6 +303,18 @@ fn an_attached_sheet_is_effective_in_its_period_only() {
             json!([sv, att["version"].clone()]),
             "{backend}"
         );
+        // the class emits `BecameEffective` at the future start (STD-TIME-050)
+        let due = ok(
+            a,
+            "due_effective",
+            json!({"branch": BRANCH, "from": "2026-12-01", "to": "2027-12-31"}),
+        );
+        assert_eq!(
+            due["segments"],
+            json!([{"branch": BRANCH, "object_id": att["attachment"],
+                "version_id": att["version"], "valid_from": "2027-01-01"}]),
+            "{backend}"
+        );
         // ... and from the transaction time of the commit that attached it: before that
         // commit the sheet was not attached and applied by its own validity
         assert!(audited(a, PARCEL, json!({"time": before})), "{backend}");
@@ -351,6 +363,13 @@ fn a_time_boxed_attachment_ends_by_itself_and_emits_an_event() {
         assert!(audited(a, PARCEL, json!({})), "{backend}");
         assert!(!audited(a, PARCEL, json!({"asof": TOMORROW})), "{backend}");
         assert!(ended_events(a).is_empty(), "{backend}");
+        // the timer of the end is not a segment start
+        let due = ok(
+            a,
+            "due_effective",
+            json!({"from": TODAY, "to": "2026-12-31"}),
+        );
+        assert_eq!(due["segments"], json!([]), "{backend}");
         let list = ok(a, "attachments", json!({"branch": BRANCH}));
         assert_eq!(
             list["attachments"][0]["valid_to"],
@@ -517,7 +536,7 @@ fn an_attachment_is_scoped_to_vaes_branch_kinds_and_classes() {
             "{backend}"
         );
         let c = cascade(a, CARTON, json!({"ctx": {"vae": "tokyo"}}));
-        let mut both = vec![tokyo["version"].clone(), cartons["version"].clone()];
+        let mut both = [tokyo["version"].clone(), cartons["version"].clone()];
         both.sort_by_key(|v| v.as_str().map(str::to_string));
         assert_eq!(
             c["bindings"].as_array().expect("bindings")[1..],

@@ -257,6 +257,9 @@ pub(crate) struct Choice {
     pub attachment: Option<String>,
 }
 
+/// The rank of an attachment of a table: priority, start of the period, identifier.
+type Rank = (i64, String, String);
+
 fn no_version() -> BpaError {
     BpaError::new("QRY.NOT_FOUND_AT_TIME", "no version of the table at asof")
 }
@@ -291,8 +294,8 @@ pub(crate) fn table_choice(
             attachment: None,
         });
     }
-    // (priority, start, identifier) of the attachment that decides
-    let mut best: Option<((i64, String, String), Arc<Rec>, Segment)> = None;
+    // the attachment that decides: the largest (priority, start, identifier)
+    let mut found: Vec<(Rank, Arc<Rec>, Segment)> = Vec::new();
     for i in ixs {
         let (id, o) = &attached[i];
         let Some(seg) = at(&o.timeline, asof) else {
@@ -301,15 +304,11 @@ pub(crate) fn table_choice(
         let Some(a) = rec(repo, tx, &seg.version)? else {
             continue;
         };
-        if !sheet_applies(a.scope.as_ref(), ctx, &[]) {
-            continue;
-        }
-        let key = (a.priority, seg.from.clone(), id.clone());
-        if best.as_ref().is_none_or(|(k, ..)| key > *k) {
-            best = Some((key, a, seg.clone()));
+        if sheet_applies(a.scope.as_ref(), ctx, &[]) {
+            found.push(((a.priority, seg.from.clone(), id.clone()), a, seg.clone()));
         }
     }
-    let Some((_, a, seg)) = best else {
+    let Some((_, a, seg)) = found.into_iter().max_by(|x, y| x.0.cmp(&y.0)) else {
         return Err(BpaError::with_details(
             "QRY.NOT_FOUND_AT_TIME",
             json!({"table": table_id, "asof": asof,
@@ -443,6 +442,11 @@ pub(crate) fn check_written(
         }
     }
     Ok(())
+}
+
+/// True for the version member of a timer that marks the end of an attachment period.
+pub(crate) fn is_end_timer(version: &str) -> bool {
+    version.starts_with(END_MARK)
 }
 
 /// The ends of a timeline: where a segment ends and none follows.
