@@ -29,6 +29,7 @@ pub mod physical;
 pub mod projection;
 pub mod verify;
 pub mod work;
+pub use work::{WorkRows, WorkWrite};
 
 pub use pg::{BulkRows, DEFAULT_SCOPE, PgBackend, PgStore, PgTx, key_hash, options as pg_options};
 pub use projection::{BalanceRow, CheckpointRow, DeltaRow, Projector};
@@ -153,6 +154,9 @@ pub struct Flush {
     /// Delta rows of the appended entries for the balance projections maintained with the
     /// commit (DSN-DVM-420), computed by the store's projector (`project`).
     pub deltas: Vec<DeltaRow>,
+    /// The timers, correlation keys and event records of the work items the commit wrote
+    /// (DSN-DVM-751, -752; PH-2 step 6d).
+    pub work: WorkWrite,
 }
 
 /// The delta rows of the entries of a flush: those the projector installed in the store
@@ -799,23 +803,79 @@ pub trait Store {
     // defaults keep them under settings keys; the PostgreSQL adapter keeps them in the
     // tables `work_timer` and `delegation`. ----
 
-    /// Replace the timers of a work item: `(step, due_at)` each, `due_at` a canonical
-    /// instant. An empty list removes them.
+    /// Replace the timers of a work item on `main`: `(step, due_at)` each, `due_at` a
+    /// canonical instant. An empty list removes them.
     fn put_work_timers(&mut self, target: &str, timers: &[(u32, String)]) -> Result<(), BpaError> {
-        work::put_timers(self, target, timers)
+        work::put_timers(self, work::MAIN, target, timers)
     }
-    /// The timers due at `now`, earliest first (then by target and step), at most
-    /// `limit`: `{target, step, due_at}` each.
+    /// The timers due at `now` on every branch, earliest first (then by branch, target
+    /// and step), at most `limit`: `{branch, target, step, due_at, token, holder?,
+    /// lease_until?}` each.
     fn due_work_timers(&mut self, now: &str, limit: usize) -> Result<Vec<Value>, BpaError> {
         work::due_timers(self, Some(now), None, limit)
     }
-    /// The timers of one work item, by step.
+    /// The timers of one work item, by due time.
     fn work_timers(&mut self, target: &str) -> Result<Vec<Value>, BpaError> {
         work::due_timers(self, None, Some(target), usize::MAX)
     }
-    /// Remove one timer of a work item; whether it existed.
+    /// Remove one timer of a work item on `main`; whether it existed.
     fn remove_work_timer(&mut self, target: &str, step: u32) -> Result<bool, BpaError> {
-        work::remove_timer(self, target, step)
+        work::remove_timer(self, work::MAIN, target, step)
+    }
+    /// Remove one timer of a work item on a branch; whether it existed.
+    fn remove_work_timer_on(
+        &mut self,
+        branch: &str,
+        target: &str,
+        step: u32,
+    ) -> Result<bool, BpaError> {
+        work::remove_timer(self, branch, target, step)
+    }
+    /// Write the work rows and event records of a commit on `branch` outside a flush (a
+    /// rebuild of the rows from the items, an event that woke no step).
+    fn put_work(&mut self, branch: &str, write: &WorkWrite) -> Result<(), BpaError> {
+        work::put_write(self, branch, write)
+    }
+    /// Claim up to `limit` timers due at `now` that no lease holds, earliest first, for
+    /// `holder` until `lease_until` (IF-DVM-034): the rows of [`Store::due_work_timers`]
+    /// with the new `token` of each.
+    fn claim_work_timers(
+        &mut self,
+        now: &str,
+        holder: &str,
+        lease_until: &str,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        work::claim_timers(self, now, holder, lease_until, limit)
+    }
+    /// The steps that wait for an event type and canonical key on a branch, the longest
+    /// wait first: `{branch, target, step, event_type, key, since}` each (DSN-DVM-752).
+    fn work_waits(
+        &mut self,
+        branch: &str,
+        event_type: &str,
+        key: &str,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        work::waits(self, branch, event_type, key, limit)
+    }
+    /// The record of a delivered event.
+    fn work_event(&mut self, event_id: &str) -> Result<Option<Value>, BpaError> {
+        work::event(self, event_id)
+    }
+    /// The buffered events of a type and canonical key on a branch, in arrival order.
+    fn buffered_work_events(
+        &mut self,
+        branch: &str,
+        event_type: &str,
+        key: &str,
+    ) -> Result<Vec<Value>, BpaError> {
+        work::buffered(self, branch, event_type, key)
+    }
+    /// Remove the event records that arrived before `before`: the settled ones, and with
+    /// `buffered` the buffered ones as well. Returns the number removed.
+    fn sweep_work_events(&mut self, before: &str, buffered: bool) -> Result<u64, BpaError> {
+        work::sweep_events(self, before, buffered)
     }
     /// Record a revision of the delegation of the pair `(delegator, delegate)` of the
     /// record; it replaces the earlier one, which stays in the history. Returns the
@@ -1452,6 +1512,9 @@ fn apply_metadata(s: &mut dyn Store, f: &Flush) -> Result<(), BpaError> {
             }
         }
         s.put_meta("schedule", &Value::Array(all))?;
+    }
+    if !f.work.is_empty() {
+        work::put_write(s, &f.branch, &f.work)?;
     }
     Ok(())
 }

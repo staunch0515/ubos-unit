@@ -1069,6 +1069,7 @@ impl<'a> Repo<'a> {
             idempotency_expires: None,
             derivations: Vec::new(),
             timers: Vec::new(),
+            work: Default::default(),
             partial: false,
             slugs: HashMap::new(),
             referrers: HashMap::new(),
@@ -1274,6 +1275,7 @@ impl<'a> Repo<'a> {
             derivations: tx.derivations,
             timers: tx.timers,
             deltas,
+            work: tx.work,
         };
         let branch = f.branch.clone();
         self.branches.remove(&branch);
@@ -1718,6 +1720,9 @@ pub struct Tx {
     pub derivations: Vec<Value>,
     /// Future segment starts that emit BecameEffective (STD-TIME-050).
     pub timers: Vec<Value>,
+    /// The timers, correlation keys and event records of the work items written, flushed
+    /// with the commit (DSN-DVM-751, -752).
+    pub work: ubos_store::WorkWrite,
     /// The state holds only what the commit read: references resolve and sources are found
     /// through the indexes at the base (PH-2 step 0b), not by a scan of the state.
     pub partial: bool,

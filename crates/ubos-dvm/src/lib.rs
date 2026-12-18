@@ -33,10 +33,12 @@ pub mod simulation;
 pub mod stateful;
 pub mod tables;
 pub mod tasks;
+pub mod timers;
 pub mod transactions;
 pub mod ubtp;
 pub mod vectors;
 pub mod verification;
+pub mod workflows;
 
 pub use ubos_authz as authz_engine;
 /// The engine crates a host reaches through this facade (AR-031: hosts depend on `ubos-dvm`).

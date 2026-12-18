@@ -2163,7 +2163,8 @@ impl Engine {
                         p: pc,
                     };
                     let meta = self.branch_meta(&branch)?;
-                    let input = json!({"branch": branch, "changes": core.uow, "process": pr.p});
+                    let input = json!({"branch": branch, "changes": core.uow, "process": pr.p,
+                        "returned": result});
                     let refs = self.refs_indexed(&branch)?;
                     let committed = commit_on(
                         self.store.as_mut(),

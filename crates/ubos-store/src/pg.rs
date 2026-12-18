@@ -31,7 +31,7 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
-    pending_change, work_timer, delegation";
+    pending_change, work_timer, delegation, workflow_wait, workflow_event";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -2606,6 +2606,11 @@ impl PgStore {
                 tx.put_chunks(&p.chunks).await?;
                 tx.put_derivation_edges(&p.edges).await?;
                 tx.put_timers(&p.timers).await?;
+                // the timers, correlation keys and event records of the work items written
+                // (DSN-DVM-751, -752; finding W-2)
+                if !f.work.is_empty() {
+                    tx.put_work(&f.branch, &f.work.rows, &p.events).await?;
+                }
                 if !tx
                     .cas_branch_head(
                         p.branch_id,
@@ -2723,6 +2728,121 @@ struct Plan {
     chunks: Vec<ChunkRow>,
     edges: Vec<DerivationEdge>,
     timers: Vec<TimerRow>,
+    /// The event records of the work items written (`workflow_event`).
+    events: Vec<EventRow>,
+}
+
+/// A row of `workflow_event`; the record itself is a chunk.
+struct EventRow {
+    event_id: String,
+    branch: String,
+    event_type: String,
+    key: Hash,
+    state: String,
+    arrived_at: String,
+    record: Hash,
+}
+
+/// The rows and the record chunks of event records.
+fn event_rows(
+    chunks: &Chunks,
+    events: &[Value],
+) -> Result<(Vec<EventRow>, Vec<ChunkRow>), BpaError> {
+    let text = |v: &Value, k: &str| {
+        v.get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (mut rows, mut recs) = (Vec::new(), Vec::new());
+    for e in events {
+        let chunk = chunks.prepare(canonical(e)?.as_bytes())?;
+        rows.push(EventRow {
+            event_id: text(e, "event_id"),
+            branch: text(e, "branch"),
+            event_type: text(e, "event_type"),
+            key: key_hash(&text(e, "key")),
+            state: text(e, "state"),
+            arrived_at: text(e, "arrived_at"),
+            record: chunk.content_id,
+        });
+        recs.push(chunk);
+    }
+    Ok((rows, recs))
+}
+
+impl PgTx {
+    /// Replace the timers and the correlation rows of work items on a branch and store or
+    /// replace event records (DSN-DVM-751, -752), inside this transaction.
+    async fn put_work(
+        &mut self,
+        branch: &str,
+        rows: &[crate::WorkRows],
+        events: &[EventRow],
+    ) -> Result<(), BpaError> {
+        for r in rows {
+            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND target = $4::uuid")
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(branch)
+                .bind(&r.target)
+                .execute(&mut *self.tx)
+                .await
+                .map_err(db)?;
+            for (step, due_at) in &r.timers {
+                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, branch, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6)")
+                    .bind(&self.scope.tenant)
+                    .bind(&self.scope.vae)
+                    .bind(branch)
+                    .bind(&r.target)
+                    .bind(i32::try_from(*step).unwrap_or(i32::MAX))
+                    .bind(due_at)
+                    .execute(&mut *self.tx)
+                    .await
+                    .map_err(db)?;
+            }
+            sqlx::query("DELETE FROM workflow_wait WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND instance = $4::uuid")
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(branch)
+                .bind(&r.target)
+                .execute(&mut *self.tx)
+                .await
+                .map_err(db)?;
+            for (token, event_type, key, since) in &r.waits {
+                sqlx::query("INSERT INTO workflow_wait (tenant_id, vae_id, branch, instance, token, event_type, key, since) VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7, $8)")
+                    .bind(&self.scope.tenant)
+                    .bind(&self.scope.vae)
+                    .bind(branch)
+                    .bind(&r.target)
+                    .bind(i32::try_from(*token).unwrap_or(i32::MAX))
+                    .bind(event_type)
+                    .bind(&key_hash(key)[..])
+                    .bind(i64::try_from(*since).unwrap_or(i64::MAX))
+                    .execute(&mut *self.tx)
+                    .await
+                    .map_err(db)?;
+            }
+        }
+        for e in events {
+            sqlx::query("INSERT INTO workflow_event (tenant_id, vae_id, event_id, branch, event_type, key, state, arrived_at, record) \
+                 VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9) \
+                 ON CONFLICT (tenant_id, vae_id, event_id) DO UPDATE SET state = EXCLUDED.state, record = EXCLUDED.record")
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(&e.event_id)
+                .bind(&e.branch)
+                .bind(&e.event_type)
+                .bind(&e.key[..])
+                .bind(&e.state)
+                .bind(&e.arrived_at)
+                .bind(&e.record[..])
+                .execute(&mut *self.tx)
+                .await
+                .map_err(db)?;
+        }
+        Ok(())
+    }
 }
 
 impl Plan {
@@ -2790,6 +2910,8 @@ impl Plan {
                 }
             }
         }
+        let (events, event_chunks) = event_rows(chunks, &f.work.events)?;
+        chunk_rows.extend(event_chunks);
         let mut timers = Vec::new();
         for t in &f.timers {
             let key = t["key"].as_array().cloned().unwrap_or_default();
@@ -2942,6 +3064,7 @@ impl Plan {
             chunks: chunk_rows,
             edges,
             timers,
+            events,
         })
     }
 
@@ -4068,7 +4191,7 @@ impl Store for PgStore {
         let (target, timers) = (target.to_string(), timers.to_vec());
         self.rt.block_on(async move {
             let mut tx = backend.begin().await?;
-            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND target = $3::uuid")
+            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = 'main' AND target = $3::uuid")
                 .bind(&backend.scope.tenant)
                 .bind(&backend.scope.vae)
                 .bind(&target)
@@ -4096,12 +4219,21 @@ impl Store for PgStore {
         self.work_timer_rows(None, Some(target), usize::MAX)
     }
     fn remove_work_timer(&mut self, target: &str, step: u32) -> Result<bool, BpaError> {
+        self.remove_work_timer_on(crate::work::MAIN, target, step)
+    }
+    fn remove_work_timer_on(
+        &mut self,
+        branch: &str,
+        target: &str,
+        step: u32,
+    ) -> Result<bool, BpaError> {
         let n = self
             .rt
             .block_on(
-                sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND target = $3::uuid AND step = $4")
+                sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND target = $4::uuid AND step = $5")
                     .bind(&self.backend.scope.tenant)
                     .bind(&self.backend.scope.vae)
+                    .bind(branch)
                     .bind(target)
                     .bind(i32::try_from(step).unwrap_or(i32::MAX))
                     .execute(&self.backend.pool),
@@ -4109,6 +4241,121 @@ impl Store for PgStore {
             .map_err(db)?
             .rows_affected();
         Ok(n > 0)
+    }
+    fn put_work(&mut self, branch: &str, write: &crate::WorkWrite) -> Result<(), BpaError> {
+        let (events, chunks) = event_rows(&self.chunks, &write.events)?;
+        let backend = self.backend.clone();
+        let (branch, rows) = (branch.to_string(), write.rows.clone());
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            tx.put_chunks(&chunks).await?;
+            tx.put_work(&branch, &rows, &events).await?;
+            tx.commit().await
+        })
+    }
+    fn claim_work_timers(
+        &mut self,
+        now: &str,
+        holder: &str,
+        lease_until: &str,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "UPDATE work_timer w SET lease_holder = $4, lease_until = $5, lease_token = w.lease_token + 1 \
+                     FROM (SELECT branch, target, step FROM work_timer \
+                           WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND due_at <= $3 \
+                             AND (lease_until IS NULL OR lease_until <= $3) \
+                           ORDER BY due_at, branch, target::text COLLATE \"C\", step LIMIT $6 \
+                           FOR UPDATE SKIP LOCKED) d \
+                     WHERE w.tenant_id = $1::uuid AND w.vae_id = $2::uuid AND w.branch = d.branch \
+                       AND w.target = d.target AND w.step = d.step \
+                     RETURNING w.branch, w.target::text, w.step, w.due_at, w.lease_token, w.lease_holder, w.lease_until",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(now)
+                .bind(holder)
+                .bind(lease_until)
+                .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = rows.iter().map(timer_row).collect::<Result<Vec<_>, _>>()?;
+        out.sort_by_key(|t| {
+            let text = |k: &str| t[k].as_str().unwrap_or_default().to_string();
+            (
+                text("due_at"),
+                text("branch"),
+                text("target"),
+                t["step"].as_u64().unwrap_or_default(),
+            )
+        });
+        Ok(out)
+    }
+    fn work_waits(
+        &mut self,
+        branch: &str,
+        event_type: &str,
+        key: &str,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT instance::text, token, since FROM workflow_wait \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND event_type = $4 AND key = $5 \
+                     ORDER BY since, instance::text COLLATE \"C\", token LIMIT $6",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(branch)
+                .bind(event_type)
+                .bind(&key_hash(key)[..])
+                .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter()
+            .map(|r| {
+                let target: String = r.try_get(0).map_err(db)?;
+                let token: i32 = r.try_get(1).map_err(db)?;
+                let since: i64 = r.try_get(2).map_err(db)?;
+                Ok(
+                    serde_json::json!({"branch": branch, "target": target, "step": token,
+                    "event_type": event_type, "key": key, "since": uint(since)}),
+                )
+            })
+            .collect()
+    }
+    fn work_event(&mut self, event_id: &str) -> Result<Option<Value>, BpaError> {
+        Ok(self.event_records(Some(event_id), None)?.pop())
+    }
+    fn buffered_work_events(
+        &mut self,
+        branch: &str,
+        event_type: &str,
+        key: &str,
+    ) -> Result<Vec<Value>, BpaError> {
+        self.event_records(None, Some((branch, event_type, key)))
+    }
+    fn sweep_work_events(&mut self, before: &str, buffered: bool) -> Result<u64, BpaError> {
+        let n = self
+            .rt
+            .block_on(
+                sqlx::query("DELETE FROM workflow_event WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND arrived_at < $3 AND ($4 OR state <> 'buffered')")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(before)
+                    .bind(buffered)
+                    .execute(&self.backend.pool),
+            )
+            .map_err(db)?
+            .rows_affected();
+        Ok(n)
     }
     fn put_delegation(&mut self, record: &Value) -> Result<u64, BpaError> {
         let text = |k: &str| {
@@ -4155,6 +4402,24 @@ impl Store for PgStore {
     }
 }
 
+/// A row of `work_timer` as `{branch, target, step, due_at, token, holder?, lease_until?}`.
+fn timer_row(r: &PgRow) -> Result<Value, BpaError> {
+    let branch: String = r.try_get(0).map_err(db)?;
+    let target: String = r.try_get(1).map_err(db)?;
+    let step: i32 = r.try_get(2).map_err(db)?;
+    let due_at: String = r.try_get(3).map_err(db)?;
+    let token: i64 = r.try_get(4).map_err(db)?;
+    let holder: Option<String> = r.try_get(5).map_err(db)?;
+    let until: Option<String> = r.try_get(6).map_err(db)?;
+    let mut t = serde_json::json!({"branch": branch, "target": target, "step": step,
+        "due_at": due_at, "token": uint(token)});
+    if let (Some(h), Some(u)) = (holder, until) {
+        t["holder"] = serde_json::json!(h);
+        t["lease_until"] = serde_json::json!(u);
+    }
+    Ok(t)
+}
+
 impl PgStore {
     /// Rows of `work_timer`: due at `now` (all when `None`), of one target (of all when
     /// `None`), earliest first.
@@ -4168,10 +4433,10 @@ impl PgStore {
             .rt
             .block_on(
                 sqlx::query(
-                    "SELECT target::text, step, due_at FROM work_timer \
+                    "SELECT branch, target::text, step, due_at, lease_token, lease_holder, lease_until FROM work_timer \
                      WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND ($3::text IS NULL OR due_at <= $3) \
                        AND ($4::text IS NULL OR target = $4::uuid) \
-                     ORDER BY due_at, target::text COLLATE \"C\", step LIMIT $5",
+                     ORDER BY due_at, branch, target::text COLLATE \"C\", step LIMIT $5",
                 )
                 .bind(&self.backend.scope.tenant)
                 .bind(&self.backend.scope.vae)
@@ -4181,14 +4446,55 @@ impl PgStore {
                 .fetch_all(&self.backend.pool),
             )
             .map_err(db)?;
-        rows.iter()
-            .map(|r| {
-                let target: String = r.try_get(0).map_err(db)?;
-                let step: i32 = r.try_get(1).map_err(db)?;
-                let due_at: String = r.try_get(2).map_err(db)?;
-                Ok(serde_json::json!({"target": target, "step": step, "due_at": due_at}))
-            })
-            .collect()
+        rows.iter().map(timer_row).collect()
+    }
+
+    /// Event records: one by identifier, or the buffered ones of `(branch, event type,
+    /// key)` in arrival order; each with its arrival number `seq`.
+    fn event_records(
+        &mut self,
+        event_id: Option<&str>,
+        buffered: Option<(&str, &str, &str)>,
+    ) -> Result<Vec<Value>, BpaError> {
+        let (branch, event_type, key) = buffered.unwrap_or_default();
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT record, seq FROM workflow_event \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid \
+                       AND (($3::text IS NOT NULL AND event_id = $3) \
+                         OR ($3::text IS NULL AND state = 'buffered' AND branch = $4 AND event_type = $5 AND key = $6)) \
+                     ORDER BY seq",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(event_id)
+                .bind(branch)
+                .bind(event_type)
+                .bind(&key_hash(key)[..])
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = Vec::new();
+        for r in &rows {
+            let rid: Vec<u8> = r.try_get(0).map_err(db)?;
+            let seq: i64 = r.try_get(1).map_err(db)?;
+            let rid: Hash = rid
+                .as_slice()
+                .try_into()
+                .map_err(|_| db("an event record identifier is 32 bytes"))?;
+            let Some(row) = self.rt.block_on(self.backend.chunk(&rid))? else {
+                return Err(BpaError::new(
+                    "NOD.STORAGE_UNAVAILABLE",
+                    "the record of an event is missing",
+                ));
+            };
+            let mut rec = json(&self.chunks.read(&row)?)?;
+            rec["seq"] = serde_json::json!(uint(seq));
+            out.push(rec);
+        }
+        Ok(out)
     }
 
     /// Revisions of `delegation` of one pair or of all, ordered by delegator, delegate and

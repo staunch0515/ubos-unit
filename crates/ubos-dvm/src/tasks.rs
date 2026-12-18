@@ -210,6 +210,33 @@ fn after(due_at: &str, duration: &str) -> Result<String, BpaError> {
     Ok(format_instant(&t))
 }
 
+/// The timers of a task from its state: none once it ended or without a due time; else
+/// step 0 at the due time until it is overdue, and every escalation step not yet applied
+/// at the due time plus its delay.
+pub(crate) fn timers_of(task: &Value) -> Result<Vec<(u32, String)>, BpaError> {
+    let mut timers = Vec::new();
+    let active = matches!(s(task, "state"), Some(OPEN | CLAIMED));
+    if let (true, Some(due)) = (active, s(task, "due_at")) {
+        if task["overdue"] != json!(true) {
+            timers.push((0u32, due.to_string()));
+        }
+        let done = task["escalated"].as_u64().unwrap_or_default();
+        for (n, st) in task["escalation"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            let n = n as u64 + 1;
+            if n > done {
+                let at = after(due, s(st, "after").unwrap_or("PT0S"))?;
+                timers.push((u32::try_from(n).unwrap_or(u32::MAX), at));
+            }
+        }
+    }
+    Ok(timers)
+}
+
 /// Check an escalation chain and return it in normal form.
 fn chain_of(v: Option<&Value>) -> Result<Vec<Value>, BpaError> {
     let list = match v {
@@ -420,7 +447,11 @@ impl Engine {
     }
 
     /// The head version and the body of an object of a class on `main`.
-    fn work_object(&mut self, class: &str, id: &str) -> Result<Option<(String, Value)>, BpaError> {
+    pub(crate) fn work_object(
+        &mut self,
+        class: &str,
+        id: &str,
+    ) -> Result<Option<(String, Value)>, BpaError> {
         let o = match self.object_view(BRANCH, &json!({}), id) {
             Ok(o) => o.0,
             Err(e) if e.code == "IAM.NOT_FOUND" => return Ok(None),
@@ -541,7 +572,6 @@ impl Engine {
         }
         let ev = json!({"type": event.0, "object_id": id, "payload": payload});
         let r = self.work_commit(input, changes, event.0, vec![ev])?;
-        self.set_timers(id, &next)?;
         let (head, body) = self
             .work_object(TASK_CLASS, id)?
             .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown task"))?;
@@ -550,37 +580,16 @@ impl Engine {
         Ok(out)
     }
 
-    /// The timers of a task from its state: none once it ended or without a due time;
-    /// else step 0 at the due time until it is overdue, and every escalation step not yet
-    /// applied at the due time plus its delay.
+    /// Write the timers of a task from its state outside a commit (the rebuild of the
+    /// rows; a commit that writes a task writes them in its flush, `crate::timers`).
     fn set_timers(&mut self, id: &str, task: &Value) -> Result<(), BpaError> {
-        let mut timers = Vec::new();
-        let active = matches!(s(task, "state"), Some(OPEN | CLAIMED));
-        if let (true, Some(due)) = (active, s(task, "due_at")) {
-            if task["overdue"] != json!(true) {
-                timers.push((0u32, due.to_string()));
-            }
-            let done = task["escalated"].as_u64().unwrap_or_default();
-            for (n, st) in task["escalation"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .enumerate()
-            {
-                let n = n as u64 + 1;
-                if n > done {
-                    let at = after(due, s(st, "after").unwrap_or("PT0S"))?;
-                    timers.push((u32::try_from(n).unwrap_or(u32::MAX), at));
-                }
-            }
-        }
-        self.store.put_work_timers(id, &timers)
+        self.store.put_work_timers(id, &timers_of(task)?)
     }
 
     /// Evaluate a due rule (FR-FLOW-081): `{expr, params?, params_types?}` or the
     /// expression itself. Returns the due instant and the rule with its evidence
     /// `{expr, params, value, versions}`.
-    fn due_of(&mut self, rule: &Value) -> Result<(String, Value), BpaError> {
+    pub(crate) fn due_of(&mut self, rule: &Value) -> Result<(String, Value), BpaError> {
         let expr = match rule {
             Value::String(e) => e.as_str(),
             _ => {
@@ -979,7 +988,6 @@ impl Engine {
         }
         let ev = json!({"type": "TaskCreated", "object_id": id, "payload": payload});
         let r = self.work_commit(i, changes, "task created", vec![ev])?;
-        self.set_timers(&id, &body)?;
         let mut out = self.task(&json!({"task_id": id}))?;
         out["cseq"] = r["cseq"].clone();
         Ok(out)
@@ -1359,90 +1367,114 @@ impl Engine {
         let ctx = json!({"process": {"kind": "schedule", "trigger": {"type": "schedule"}}});
         let mut applied = Vec::new();
         for timer in due.into_iter().take(limit) {
-            let id = s(&timer, "target").unwrap_or_default().to_string();
-            let step = timer["step"].as_u64().unwrap_or_default();
-            let drop_timer = |e: &mut Engine| {
-                e.store
-                    .remove_work_timer(&id, u32::try_from(step).unwrap_or(u32::MAX))
-            };
-            let Some((head, task)) = self.work_object(TASK_CLASS, &id)? else {
-                drop_timer(self)?;
-                continue;
-            };
-            let done = task["escalated"].as_u64().unwrap_or_default();
-            let stale = !matches!(s(&task, "state"), Some(OPEN | CLAIMED))
-                || (step == 0 && task["overdue"] == json!(true))
-                || (step > 0 && step <= done);
-            if stale {
-                drop_timer(self)?;
-                continue;
+            if let Some(a) = self.escalate_timer(&ctx, &timer)? {
+                applied.push(a);
             }
-            let at = timer["due_at"].clone();
-            if step == 0 {
-                let payload = json!({"due_at": task["due_at"], "assignee": task["assignee"],
-                    "owner": task.get("owner")});
-                let set = json!({"overdue": true});
-                self.task_update(
-                    &ctx,
-                    &id,
-                    &head,
-                    &task,
-                    set,
-                    vec![],
-                    ("TaskOverdue", payload),
-                )?;
-                applied.push(json!({"task_id": id, "step": 0, "action": "overdue", "due_at": at}));
-                continue;
-            }
-            let Some(st) = task["escalation"].get(step as usize - 1).cloned() else {
+        }
+        Ok(json!({"applied": applied, "more": more}))
+    }
+
+    /// Apply one work timer of a task that is due (a step of [`Engine::escalate`]): the
+    /// step applied, or nothing for a timer the task has left behind (it is dropped). A
+    /// timer of another work item (a workflow instance) is left alone.
+    pub(crate) fn escalate_timer(
+        &mut self,
+        ctx: &Value,
+        timer: &Value,
+    ) -> Result<Option<Value>, BpaError> {
+        if s(timer, "branch").is_some_and(|b| b != BRANCH) {
+            return Ok(None);
+        }
+        let id = s(timer, "target").unwrap_or_default().to_string();
+        let step = timer["step"].as_u64().unwrap_or_default();
+        let drop_timer = |e: &mut Engine| {
+            e.store
+                .remove_work_timer(&id, u32::try_from(step).unwrap_or(u32::MAX))
+        };
+        let Some((head, task)) = self.work_object(TASK_CLASS, &id)? else {
+            if self
+                .work_object(crate::workflows::INSTANCE_CLASS, &id)?
+                .is_none()
+            {
                 drop_timer(self)?;
-                continue;
-            };
-            let action = s(&st, "action").unwrap_or_default().to_string();
-            let mut set = json!({"escalated": step, "overdue": true});
-            let mut payload = json!({"step": step, "action": action, "after": st["after"],
-                "due_at": task["due_at"]});
-            let mut extra = Vec::new();
-            match action.as_str() {
-                "reassign" => {
-                    let (assignee, cursor) =
-                        self.assign(st["to"].clone(), &task["attributes"], None)?;
-                    payload["from"] = task["assignee"].clone();
-                    payload["to"] = assignee.clone();
-                    set["state"] = json!(OPEN);
-                    set["owner"] = Value::Null;
-                    set["on_behalf_of"] = Value::Null;
-                    set["claimed_at"] = Value::Null;
-                    if let Some(q) = assignee.get("queue") {
-                        set["queue"] = q.clone();
-                    }
-                    set["assignee"] = assignee;
-                    extra.extend(cursor);
-                }
-                "raise_priority" => {
-                    let p = task["priority"].as_i64().unwrap_or_default()
-                        + st["by"].as_i64().unwrap_or(1);
-                    set["priority"] = json!(p);
-                    payload["priority"] = json!(p);
-                }
-                _ => {
-                    payload["to"] = st["to"].clone();
-                    payload["assignee"] = task["assignee"].clone();
-                    payload["owner"] = task.get("owner").cloned().unwrap_or(Value::Null);
-                }
             }
+            return Ok(None);
+        };
+        let done = task["escalated"].as_u64().unwrap_or_default();
+        let stale = !matches!(s(&task, "state"), Some(OPEN | CLAIMED))
+            || (step == 0 && task["overdue"] == json!(true))
+            || (step > 0 && step <= done);
+        if stale {
+            drop_timer(self)?;
+            return Ok(None);
+        }
+        let at = timer["due_at"].clone();
+        if step == 0 {
+            let payload = json!({"due_at": task["due_at"], "assignee": task["assignee"],
+                "owner": task.get("owner")});
+            let set = json!({"overdue": true});
             self.task_update(
-                &ctx,
+                ctx,
                 &id,
                 &head,
                 &task,
                 set,
-                extra,
-                ("TaskEscalated", payload),
+                vec![],
+                ("TaskOverdue", payload),
             )?;
-            applied.push(json!({"task_id": id, "step": step, "action": action, "due_at": at}));
+            return Ok(Some(
+                json!({"task_id": id, "step": 0, "action": "overdue", "due_at": at}),
+            ));
         }
-        Ok(json!({"applied": applied, "more": more}))
+        let Some(st) = task["escalation"].get(step as usize - 1).cloned() else {
+            drop_timer(self)?;
+            return Ok(None);
+        };
+        let action = s(&st, "action").unwrap_or_default().to_string();
+        let mut set = json!({"escalated": step, "overdue": true});
+        let mut payload = json!({"step": step, "action": action, "after": st["after"],
+            "due_at": task["due_at"]});
+        let mut extra = Vec::new();
+        match action.as_str() {
+            "reassign" => {
+                let (assignee, cursor) =
+                    self.assign(st["to"].clone(), &task["attributes"], None)?;
+                payload["from"] = task["assignee"].clone();
+                payload["to"] = assignee.clone();
+                set["state"] = json!(OPEN);
+                set["owner"] = Value::Null;
+                set["on_behalf_of"] = Value::Null;
+                set["claimed_at"] = Value::Null;
+                if let Some(q) = assignee.get("queue") {
+                    set["queue"] = q.clone();
+                }
+                set["assignee"] = assignee;
+                extra.extend(cursor);
+            }
+            "raise_priority" => {
+                let p =
+                    task["priority"].as_i64().unwrap_or_default() + st["by"].as_i64().unwrap_or(1);
+                set["priority"] = json!(p);
+                payload["priority"] = json!(p);
+            }
+            _ => {
+                payload["to"] = st["to"].clone();
+                payload["assignee"] = task["assignee"].clone();
+                payload["owner"] = task.get("owner").cloned().unwrap_or(Value::Null);
+            }
+        }
+        self.task_update(
+            ctx,
+            &id,
+            &head,
+            &task,
+            set,
+            extra,
+            ("TaskEscalated", payload),
+        )?;
+        Ok(Some(
+            json!({"task_id": id, "step": step, "action": action, "due_at": at}),
+        ))
     }
 
     /// `rebuild_work_timers {}`: set the timers of every task from its state (the rows are
