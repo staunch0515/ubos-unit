@@ -4253,6 +4253,26 @@ impl Store for PgStore {
             tx.commit().await
         })
     }
+    fn next_counter(&mut self, key: &str) -> Result<u64, BpaError> {
+        let row = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "INSERT INTO kernel_meta (tenant_id, vae_id, key, value) \
+                     VALUES ($1::uuid, $2::uuid, $3, '1'::jsonb) \
+                     ON CONFLICT (tenant_id, vae_id, key) DO UPDATE \
+                     SET value = to_jsonb((kernel_meta.value #>> '{}')::bigint + 1) \
+                     RETURNING (value #>> '{}')::bigint",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(key)
+                .fetch_one(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let n: i64 = row.try_get(0).map_err(db)?;
+        Ok(u64::try_from(n).unwrap_or_default())
+    }
     fn claim_work_timers(
         &mut self,
         now: &str,

@@ -560,7 +560,7 @@ impl Engine {
             let mut inv = j["invocation"].clone();
             inv["branch"] = json!(name);
             self.next_process += 1;
-            let child = format!("00000000-0000-4000-8000-{:012x}", self.next_process);
+            let child = crate::versioning::process_id(self.next_process);
             inv["process"] = json!({"process_id": child, "parent_process": p.id,
                 "trigger": {"type": "job", "ref": p.id}});
             // 1.0-rc9 (finding L-10): the seed of the re-run is derived from the recorded

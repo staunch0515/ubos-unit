@@ -1393,16 +1393,133 @@ impl Engine {
     }
 
     /// The tasks of the waiting human-task steps of an instance follow its state
-    /// ([`Engine::workflow_tasks`]).
+    /// ([`Engine::workflow_tasks`]): a waiting step without a task gets one, an active
+    /// task whose step waits no more is ended. The task of a step is identified by the
+    /// instance, the step and the visit, so it is created once. A step may describe its
+    /// task in a member `task`: `{assignee?, title?, priority?, due?, due_at?,
+    /// escalation?}` as `task_create` takes them; without it the task is assigned to the
+    /// step's `assignee`, or to the initiator of the instance.
     fn workflow_tasks_sync(
         &mut self,
-        _branch: &str,
-        _iid: &str,
-        _body: &Value,
+        branch: &str,
+        iid: &str,
+        body: &Value,
     ) -> Result<(), BpaError> {
-        if !self.workflow_tasks {
+        if !self.workflow_tasks || self.ensure_work_classes().is_err() {
             return Ok(());
         }
+        let d = self.version_body(s(body, "definition_version").unwrap_or_default())?;
+        let coordinates = |t: &Value| (t["step"].clone(), t["visit"].clone());
+        let wanted: Vec<(Value, Value)> = tokens(body)
+            .iter()
+            .filter(|t| body["status"] == "running" && !empty(t["wait"].get("task")))
+            .map(coordinates)
+            .collect();
+        let existing: Vec<Value> = self
+            .tasks_of(TASK_KIND, iid)?
+            .into_iter()
+            .filter(|t| s(&t["subject"], "branch").unwrap_or("main") == branch)
+            .collect();
+        let ctx = json!({"process": {"kind": "kernel"}});
+        for t in &existing {
+            let at = coordinates(&t["attributes"]);
+            if !matches!(s(t, "state"), Some("open" | "claimed")) || wanted.contains(&at) {
+                continue;
+            }
+            let key = format!("{}/{}", at.0.as_str().unwrap_or_default(), at.1);
+            let (state, outcome) = match body["done"].get(&key) {
+                Some(d) if !d.is_null() => (crate::tasks::COMPLETED, "completed"),
+                _ => (crate::tasks::CANCELLED, "the step waits no more"),
+            };
+            let mut i = ctx.clone();
+            i["task_id"] = t["task_id"].clone();
+            self.task_close(&i, state, Some(outcome))?;
+        }
+        for (step, visit) in wanted {
+            if existing
+                .iter()
+                .any(|t| coordinates(&t["attributes"]) == (step.clone(), visit.clone()))
+            {
+                continue;
+            }
+            let name = step.as_str().unwrap_or_default();
+            let st = &d["steps"][name];
+            let mut i = match st.get("task") {
+                Some(Value::Object(m)) => Value::Object(m.clone()),
+                _ => json!({}),
+            };
+            if !present(&i, "assignee") {
+                let who = s(st, "assignee")
+                    .filter(|a| !a.is_empty())
+                    .or_else(|| s(body, "initiator"))
+                    .unwrap_or_default();
+                i["assignee"] = json!({"principal": who});
+            }
+            if !present(&i, "title") {
+                i["title"] = json!(name);
+            }
+            i["task_id"] = json!(derived_uuid(&json!([
+                "ubos.workflow.task",
+                branch,
+                iid,
+                step,
+                visit
+            ]))?);
+            i["task_type"] = json!(TASK_KIND);
+            i["subject"] = json!({"kind": TASK_KIND, "id": iid, "branch": branch});
+            i["attributes"] = json!({"step": step, "visit": visit});
+            i["process"] = ctx["process"].clone();
+            match self.task_create(&i) {
+                Ok(_) => {}
+                // created by an earlier run of the same step
+                Err(e) if e.code == "TXN.ALREADY_EXISTS" => {}
+                Err(e) => return Err(e),
+            }
+        }
         Ok(())
+    }
+
+    /// The task of a waiting workflow step is being completed by `principal`
+    /// (`task_complete`): check that the step can be completed, before the task changes.
+    /// Returns the input of `complete_task` for a task of a workflow step.
+    pub(crate) fn workflow_task_step(
+        &mut self,
+        task: &Value,
+        principal: &str,
+        data: Option<&Value>,
+    ) -> Result<Option<Value>, BpaError> {
+        if s(task, "task_type") != Some(TASK_KIND) || s(&task["subject"], "kind") != Some(TASK_KIND)
+        {
+            return Ok(None);
+        }
+        let branch = s(&task["subject"], "branch").unwrap_or("main").to_string();
+        let iid = s(&task["subject"], "id").unwrap_or_default().to_string();
+        let (step, visit) = (&task["attributes"]["step"], &task["attributes"]["visit"]);
+        let (_, body) = self.wf_body(&branch, &iid)?;
+        let tok = tokens(&body)
+            .iter()
+            .find(|t| {
+                body["status"] == "running"
+                    && t["step"] == *step
+                    && t["visit"] == *visit
+                    && !empty(t["wait"].get("task"))
+            })
+            .ok_or_else(|| {
+                BpaError::with_details(
+                    "FLOW.TRANSITION_NOT_ALLOWED",
+                    json!({"step": step, "waiting": false}),
+                )
+            })?;
+        let assignee = &tok["wait"]["assignee"];
+        if !empty(Some(assignee)) && *assignee != json!(principal) {
+            return Err(BpaError::new(
+                "IAM.DENIED",
+                "the task is assigned to another principal",
+            ));
+        }
+        Ok(Some(
+            json!({"branch": branch, "instance": iid, "step": step, "visit": visit,
+            "principal": principal, "data": data}),
+        ))
     }
 }

@@ -282,14 +282,12 @@ fn own_delegations(caller: &Caller, op: &str, input: &mut Value) -> Result<(), B
     Ok(())
 }
 
-/// The due-date and escalation job of a VAE (DSN-NOD-231): apply the work timers due at
-/// the node's clock. A VAE without the task classes has no tasks and is left alone.
-/// Returns `{applied, more}`.
+/// The timer job of a VAE (DSN-NOD-227, -231): claim the work timers due at the node's
+/// clock under a lease and apply each — the due time and the escalation steps of tasks,
+/// the timers of workflow steps and the resumption of workflow instances (PH-2 step 6d).
+/// Returns `{applied, fired, failed, more}`; a VAE without timers due is not written.
 pub(crate) fn tick(vae: &mut Vae) -> Result<Value, BpaError> {
-    if vae.engine_mut().registry.decl(TASK_CLASS).is_err() {
-        return Ok(json!({"applied": [], "more": false}));
-    }
-    vae.call("escalate", &json!({"limit": TICK_LIMIT}))
+    vae.call("timers_run", &json!({"limit": TICK_LIMIT}))
 }
 
 #[cfg(test)]

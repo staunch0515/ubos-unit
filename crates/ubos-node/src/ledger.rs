@@ -283,7 +283,7 @@ impl Caller {
     pub(crate) fn process(&self, vae: &mut Vae, input: &Value, op: &str) -> Value {
         let e = vae.engine_mut();
         e.next_process += 1;
-        let mut p = json!({"process_id": format!("00000000-0000-4000-8000-{:012x}", e.next_process),
+        let mut p = json!({"process_id": ubos_dvm::versioning::process_id(e.next_process),
             "initiator": self.principal, "channel": "api", "principal_kind": self.kind,
             "message": s(input, "message").filter(|m| !m.is_empty()).unwrap_or(op)});
         if let Some(r) = &self.role {

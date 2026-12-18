@@ -624,7 +624,7 @@ fn due_dates_follow_the_business_calendar() {
         assert_eq!(timers.len(), 1, "{backend}");
         assert_eq!(timers[0]["due_at"], "2026-03-18T00:00:00.000000Z");
 
-        // a holiday added later moves the due time when the rules are evaluated again
+        // a holiday added later moves the due time
         let head = ok(&mut a, "read", json!({"object_id": uuid(7)}))["version_hash"].clone();
         ok(
             &mut a,
@@ -632,13 +632,12 @@ fn due_dates_follow_the_business_calendar() {
             json!({"changes": [{"op": "update", "object_id": uuid(7), "base": head,
                 "body": {"holidays": ["2026-03-16", "2026-12-25"]}}]}),
         );
+        // since PH-2 step 6d (finding W-4) the commit of the calendar evaluates the rules
+        // again itself; `recompute_due` then finds nothing left to move
+        let moved = ok(&mut a, "task", json!({"task_id": t["task_id"]}));
+        assert_eq!(moved["due_at"], "2026-03-19T00:00:00.000000Z", "{backend}");
         let m = ok(&mut a, "recompute_due", json!({}));
-        assert_eq!(
-            m["moved"].as_array().map(Vec::len),
-            Some(1),
-            "{backend}: {m}"
-        );
-        assert_eq!(m["moved"][0]["to"], "2026-03-19T00:00:00.000000Z");
+        assert_eq!(m["moved"], json!([]), "{backend}: {m}");
         let timers = a
             .engine_mut()
             .store

@@ -380,7 +380,7 @@ impl Engine {
     /// process counter, which the implicit processes of other operations advance too.
     fn next_pid(&mut self) -> String {
         self.next_process += 1;
-        let pid = format!("00000000-0000-4000-8000-{:012x}", self.next_process);
+        let pid = crate::versioning::process_id(self.next_process);
         self.ubtp_pid = Some(pid.clone());
         pid
     }

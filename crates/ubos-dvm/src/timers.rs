@@ -129,6 +129,26 @@ pub(crate) fn commit_hook(
     Ok(())
 }
 
+/// Whether a commit that wrote objects of these classes wrote a business calendar.
+pub(crate) fn writes_calendar(reg: &ubos_model::Registry, classes: &[String]) -> bool {
+    classes.iter().any(|c| {
+        c == crate::money::CALENDAR_CLASS
+            || reg.class(c).is_ok_and(|k| {
+                k.linearization
+                    .iter()
+                    .any(|l| l == crate::money::CALENDAR_CLASS)
+            })
+    })
+}
+
+/// Keep the failures of the node, drop the others.
+fn storage_only(r: Result<Value, BpaError>) -> Result<(), BpaError> {
+    match r {
+        Err(e) if e.code.starts_with("NOD.") => Err(e),
+        _ => Ok(()),
+    }
+}
+
 impl Engine {
     /// `timers_claim {limit?, lease_ms?, holder?}` (IF-DVM-034): claim the work timers due
     /// at the clock that no lease holds, earliest first. Returns `{timers: [{branch,
@@ -245,29 +265,11 @@ impl Engine {
         Ok(json!({"applied": applied, "fired": fired, "failed": failed, "more": more}))
     }
 
-    /// Finding W-4: after a commit that wrote a business calendar, evaluate again the due
-    /// rules of the work items with timers. Nothing is read unless a calendar was written
-    /// and timers exist.
-    pub(crate) fn calendar_changed(
-        &mut self,
-        branch: &str,
-        result: &Value,
-    ) -> Result<(), BpaError> {
-        let calendar = result["versions"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|v| {
-                s(v, "class").is_some_and(|c| {
-                    c == crate::money::CALENDAR_CLASS
-                        || self.registry.class(c).is_ok_and(|k| {
-                            k.linearization
-                                .iter()
-                                .any(|l| l == crate::money::CALENDAR_CLASS)
-                        })
-                })
-            });
-        if !calendar || branch != crate::tasks::BRANCH {
+    /// Finding W-4: after a commit on `main` that wrote a business calendar, evaluate
+    /// again the due rules of the work items with timers. A rule that fails now keeps its
+    /// due time: the commit of the calendar has been made.
+    pub(crate) fn calendar_changed(&mut self, branch: &str) -> Result<(), BpaError> {
+        if branch != crate::tasks::BRANCH {
             return Ok(());
         }
         if self
@@ -282,9 +284,8 @@ impl Engine {
             .decl(TASK_CLASS)
             .is_ok_and(|c| c["namespace"] == json!(NAMESPACE))
         {
-            self.recompute_due(&json!({}))?;
+            storage_only(self.recompute_due(&json!({})))?;
         }
-        self.recompute_workflow_due(&json!({}))?;
-        Ok(())
+        storage_only(self.recompute_workflow_due(&json!({})))
     }
 }

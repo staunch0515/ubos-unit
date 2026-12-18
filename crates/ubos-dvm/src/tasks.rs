@@ -1166,7 +1166,10 @@ impl Engine {
         }
         let payload = json!({"outcome": outcome, "by": actor, "on_behalf_of": set.get("on_behalf_of"),
             "on_time": set.get("on_time")});
-        self.task_update(
+        // the task of a waiting workflow step (PH-2 step 6d): the step is checked before
+        // the task changes and completed after it, as the principal who is counted
+        let step = self.workflow_task_step(&task, &counted.principal, i.get("data"))?;
+        let done = self.task_update(
             i,
             &id,
             &head,
@@ -1174,7 +1177,11 @@ impl Engine {
             set,
             vec![],
             ("TaskCompleted", payload),
-        )
+        )?;
+        if let Some(step) = step {
+            self.complete_task(&step)?;
+        }
+        Ok(done)
     }
 
     /// `task_cancel {task_id, reason?, base?}`: the principal who created an active task,

@@ -831,6 +831,14 @@ pub trait Store {
     ) -> Result<bool, BpaError> {
         work::remove_timer(self, branch, target, step)
     }
+    /// Add one to a counter of the VAE's settings and return it (1 the first time). The
+    /// increment is atomic on a shared backend: two engines never get the same number
+    /// (the epoch of generated process identifiers, finding S5-10).
+    fn next_counter(&mut self, key: &str) -> Result<u64, BpaError> {
+        let n = self.meta(key)?.and_then(|v| v.as_u64()).unwrap_or_default() + 1;
+        self.put_meta(key, &serde_json::json!(n))?;
+        Ok(n)
+    }
     /// Write the work rows and event records of a commit on `branch` outside a flush (a
     /// rebuild of the rows from the items, an event that woke no step).
     fn put_work(&mut self, branch: &str, write: &WorkWrite) -> Result<(), BpaError> {

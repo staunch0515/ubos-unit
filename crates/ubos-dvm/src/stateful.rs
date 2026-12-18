@@ -289,7 +289,7 @@ impl Engine {
     }
 
     /// An engine over a VAE a host opened before: the declarations come from the store
-    /// (`genesis`), the process counter continues after the recorded processes; a store
+    /// (`genesis`), the process counter starts in a new epoch (`versioning::process_id`); a store
     /// without `main` is initialised (CTR-001 `open_vae`, step 7a).
     pub fn open_existing(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
@@ -341,7 +341,10 @@ impl Engine {
             e.index_since = serde_json::from_value(since).unwrap_or_default();
         }
         e.load_projections()?;
-        e.next_process = e.store.process_ids()?.len() as u64;
+        // finding S5-10: the counter starts in a new epoch of the VAE, above every
+        // identifier an earlier session generated
+        let epoch = e.store.next_counter("process_epoch")?;
+        e.next_process = epoch << crate::versioning::PROCESS_EPOCH;
         e.ensure_ref_rows()?;
         Ok(e)
     }
@@ -651,11 +654,14 @@ impl Engine {
             Some((&branch, r["cseq"].as_u64().unwrap_or_default())),
             effects,
         )?;
+        // finding W-4 (PH-2 step 6d): the due rules that read a calendar follow its change
+        let calendar = crate::timers::writes_calendar(&self.registry, &classes);
         self.instances.extend(classes);
         // FR-AUD-012 (step 13c): policy changes go to the security log
         self.log_policy_changes(&branch, &r)?;
-        // finding W-4 (PH-2 step 6d): the due rules that read a calendar follow its change
-        self.calendar_changed(&branch, &r)?;
+        if calendar {
+            self.calendar_changed(&branch)?;
+        }
         Ok(r)
     }
 
