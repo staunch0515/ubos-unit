@@ -369,7 +369,16 @@ impl Engine {
                 let st = repo.view(&branch, &json!({})).ok().map(|(v, _)| v.state);
                 views.insert(branch.clone(), st);
             }
-            let Some(Some(state)) = views.get(&branch) else {
+            // FR-RULE-062 (PH-2 step 5b): the timer of the end of an attachment period
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            let state = views.get(&branch).and_then(Option::as_ref);
+            if let Some(end) =
+                crate::attachments::end_timer(&mut repo, state, &branch, &oid, &from, &vh)?
+            {
+                events.extend(end);
+                continue;
+            }
+            let Some(state) = state else {
                 continue;
             };
             if state

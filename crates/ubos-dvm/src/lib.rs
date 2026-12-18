@@ -8,6 +8,7 @@
 
 pub mod adapter;
 pub mod approvals;
+pub mod attachments;
 pub mod audit;
 pub mod authz;
 pub mod delegation;

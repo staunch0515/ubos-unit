@@ -45,6 +45,8 @@ pub fn sheet_body(class: &str, body: &mut Map<String, Value>) -> Result<(), BpaE
 pub(crate) struct SheetSet {
     pub refs: Vec<SheetRef>,
     pub properties: Vec<Value>,
+    /// The rule attachments of the state (PH-2 step 5b, `crate::attachments`).
+    pub attachments: crate::attachments::Attached,
 }
 
 impl SheetSet {
@@ -68,9 +70,14 @@ pub(crate) fn live_versions(
     let mut out = SheetSet {
         refs: Vec::new(),
         properties: Vec::new(),
+        attachments: Vec::new(),
     };
     let authority = repo.store.authority();
     for (oid, o) in &st.objects {
+        if o.class == crate::attachments::ATTACHMENT_CLASS {
+            out.attachments.push((oid.clone(), o.clone()));
+            continue;
+        }
         if !SHEET_CLASSES.contains(&o.class.as_str()) {
             continue;
         }
@@ -300,10 +307,21 @@ pub(crate) fn cascade_lazy(
         }
         None => body,
     };
-    let set = live_versions(repo, tx, st, Some(asof), reg_ext, cache)?;
+    let mut set = live_versions(repo, tx, st, Some(asof), reg_ext, cache)?;
     let reg = ubos_rules::Registry::new(&set.properties)?;
-    let index = cache.index(&set.versions(), &set.compiled());
     let lin = reg_ext.class(class)?.linearization.clone();
+    // FR-RULE-061…063 (PH-2 step 5b): an attached sheet applies through an attachment in
+    // force at `asof` whose scope includes the context
+    let attached = crate::attachments::gate_sheets(
+        repo,
+        tx,
+        &set.attachments,
+        asof,
+        ctx,
+        &lin,
+        &mut set.refs,
+    )?;
+    let index = cache.index(&set.versions(), &set.compiled());
     let authority = repo.store.authority();
     let mut m = StateMatcher {
         st,
@@ -313,7 +331,10 @@ pub(crate) fn cascade_lazy(
         authority,
         lazy,
     };
-    let (out, bindings) = ubos_rules::cascade(&reg, &set.refs, &index, &lin, body, ctx, &mut m)?;
+    let (out, mut bindings) =
+        ubos_rules::cascade(&reg, &set.refs, &index, &lin, body, ctx, &mut m)?;
+    // the attachments the sheets applied through follow the sheet versions
+    bindings.extend(attached);
     Ok((out, bindings, reg))
 }
 
@@ -361,6 +382,11 @@ impl Engine {
                 let mut st = State::default();
                 for c in SHEET_CLASSES.iter().chain(["ClassExtension"].iter()) {
                     st.objects.extend(repo.objects_in(&branch, cseq, Some(c))?);
+                }
+                if crate::attachments::declared(repo.reg) {
+                    let class = crate::attachments::ATTACHMENT_CLASS;
+                    st.objects
+                        .extend(repo.objects_in(&branch, cseq, Some(class))?);
                 }
                 st.objects.insert(oid.clone(), o.clone());
                 (st, Some((branch.clone(), time)))

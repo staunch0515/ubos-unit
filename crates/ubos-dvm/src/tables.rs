@@ -12,7 +12,6 @@ use std::sync::Arc;
 use ubos_model::Registry;
 use ubos_rules::{DecisionTable, TABLE_CLASS};
 use ubos_types::BpaError;
-use ubos_version::state::at;
 use ubos_version::{ObjectState, Repo, Tx};
 
 /// A decision table in one of its versions: what an evaluation, an attachment or a
@@ -27,6 +26,9 @@ pub struct TableVersion {
     pub valid_from: String,
     /// The compiled table.
     pub table: Arc<DecisionTable>,
+    /// The version of the attachment in force the version was taken through, for an
+    /// attached table (PH-2 step 5b, `crate::attachments`).
+    pub attachment: Option<String>,
 }
 
 /// True for the class of decision tables and the classes below it.
@@ -155,15 +157,30 @@ impl Engine {
     ) -> Result<TableVersion, BpaError> {
         let (object_id, o) = self.table_object(branch, input, table)?;
         let asof = asof.map(str::to_string).unwrap_or_else(|| self.today());
-        let seg = at(&o.timeline, &asof).cloned().ok_or_else(|| {
-            BpaError::new("QRY.NOT_FOUND_AT_TIME", "no version of the table at asof")
-        })?;
-        let table = self.compiled_table(&seg.version)?;
+        // FR-RULE-061…063 (PH-2 step 5b): an attached table is evaluated through the
+        // attachment in force at `asof` for the VAE and the kind of the branch
+        let attached = self.attachments_at(branch, input)?;
+        let ctx = if attached.is_empty() {
+            serde_json::Map::new()
+        } else {
+            self.attachment_ctx(branch, input)?
+        };
+        let choice = crate::attachments::table_choice(
+            &mut Repo::new(self.store.as_mut(), &self.registry),
+            None,
+            &attached,
+            &object_id,
+            &o,
+            &asof,
+            &ctx,
+        )?;
+        let table = self.compiled_table(&choice.version)?;
         Ok(TableVersion {
             object_id,
-            version: seg.version,
-            valid_from: seg.from,
+            version: choice.version,
+            valid_from: choice.valid_from,
             table,
+            attachment: choice.attachment,
         })
     }
 

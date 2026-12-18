@@ -376,6 +376,12 @@ impl Adapter {
             "validate" => self.engine.validate(i)?,
             "decide" => self.engine.decide(i)?,
             "decide_table" => self.engine.decide_table(i)?,
+            // rule attachments with effective periods (PH-2 step 5b, DEC-103; FR-RULE-061
+            // …063): kernel operations, not adapter operations of STD-CONF-005
+            "attach_rule" => self.engine.attach_rule(i)?,
+            "detach_rule" => self.engine.detach_rule(i)?,
+            "attachments" => self.engine.attachments(i)?,
+            "rule_scope" => self.engine.rule_scope(i)?,
             "match" => self.engine.match_entries(i)?,
             "unmatch" => self.engine.unmatch(i)?,
             "ingest" => self.engine.ingest(i)?,

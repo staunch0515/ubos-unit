@@ -1497,6 +1497,10 @@ pub(crate) fn commit_on(
                 for c in crate::sheets::SHEET_CLASSES {
                     repo.load_class(&mut tx, c)?;
                 }
+                // the attachments the sheets apply through (PH-2 step 5b)
+                if crate::attachments::declared(reg) {
+                    repo.load_class(&mut tx, crate::attachments::ATTACHMENT_CLASS)?;
+                }
             }
         } else {
             repo.load_all(&mut tx)?;
@@ -1772,6 +1776,8 @@ pub(crate) fn commit_on(
         // STD-LGS-040, DSN-DVM-722: the declarations of the decision tables written, with
         // their gaps and overlaps as warnings (FR-RULE-042)
         table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;
+        // FR-RULE-061…063 (PH-2 step 5b): the attachments written name a rule and a scope
+        crate::attachments::check_written(&mut repo, &mut tx, &written)?;
     }
     let written_classes: Vec<String> = result["versions"]
         .as_object()
@@ -1882,6 +1888,12 @@ pub(crate) fn commit_on(
     // idempotency record are written with the commit (DEC-054).
     tx.timers = pending_starts(reg, now_, &branch, &tx.state, &result["versions"]);
     tx.outbox = effects_of(repo.store, process, &branch, tx.cseq)?;
+    // FR-RULE-062 (PH-2 step 5b): the ends of attachment periods, as events of the commit
+    // or as timers
+    let (ends, ended) =
+        crate::attachments::period_ends(&mut repo, &tx, now_, &branch, &result["versions"])?;
+    tx.timers.extend(ends);
+    tx.outbox.extend(ended);
     let effects = u32::try_from(tx.outbox.len()).unwrap_or(u32::MAX);
     if let Some((scope, key, hash)) = idempotency {
         tx.idempotency = Some((scope, key, hash, result.clone()));
@@ -1982,7 +1994,12 @@ fn rule_binding_of(
     }
     // STD-TIME-040, STD-ISA-053 (1.0-rc8): the decision table versions the process evaluated
     if !flow.tables.is_empty() {
-        let mut tables = flow.tables.clone();
+        let mut tables: Vec<String> = flow
+            .tables
+            .iter()
+            .filter(|t| crate::attachments::marked(t).is_none())
+            .cloned()
+            .collect();
         tables.sort();
         out["tables"] = json!(tables);
     }
@@ -1991,6 +2008,7 @@ fn rule_binding_of(
     }
     // STD-TIME-040 (1.0-rc7): the sheets the commit enforcement evaluated, in the order of
     // the sheet objects
+    let mut rest: BTreeSet<String> = sheets.clone();
     if !sheets.is_empty() {
         let mut bound: Vec<(String, String)> = Vec::new();
         for (oid, o) in &tx.state.objects {
@@ -2000,11 +2018,18 @@ fn rule_binding_of(
             for vh in std::iter::once(&o.head).chain(o.timeline.iter().map(|x| &x.version)) {
                 if sheets.contains(vh) && !bound.iter().any(|(_, v)| v == vh) {
                     bound.push((oid.clone(), vh.clone()));
+                    rest.remove(vh);
                 }
             }
         }
         bound.sort();
         out["sheets"] = json!(bound.into_iter().map(|(_, v)| v).collect::<Vec<_>>());
+    }
+    // PH-2 step 5b (FR-RULE-061…063): the attachments in force the sheets and the tables
+    // of the commit applied through
+    let attachments = crate::attachments::bound(repo, tx, &rest, &flow.tables)?;
+    if !attachments.is_empty() {
+        out["attachments"] = json!(attachments);
     }
     Ok(out)
 }

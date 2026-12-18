@@ -546,6 +546,10 @@ impl<'a> EngineHost<'a> {
         .iter()
         .map(|c| c.to_string())
         .collect();
+        // the attachments the sheets and tables apply through (PH-2 step 5b)
+        if crate::attachments::declared(&self.e.registry) {
+            out.push(crate::attachments::ATTACHMENT_CLASS.to_string());
+        }
         out.extend(
             self.e
                 .registry
@@ -1694,12 +1698,32 @@ impl<'a> EngineHost<'a> {
             .and_then(Value::as_str)
             .map(str::to_string)
             .unwrap_or_else(|| core.asof());
-        let seg = at(&o.timeline, &asof).cloned().ok_or_else(|| {
-            BpaError::new("QRY.NOT_FOUND_AT_TIME", "no version of the table at asof")
-        })?;
-        let compiled = self.e.compiled_table(&seg.version)?;
+        // FR-RULE-061…063 (PH-2 step 5b): an attached table is evaluated through the
+        // attachment in force at `asof` for the context of the process
+        let attached = crate::attachments::of_state(self.state(core)?);
+        let dctx = if attached.is_empty() {
+            Map::new()
+        } else {
+            self.decision_ctx(core)?
+                .as_object()
+                .cloned()
+                .unwrap_or_default()
+        };
+        let choice = crate::attachments::table_choice(
+            &mut self.repo(),
+            None,
+            &attached,
+            &oid,
+            &o,
+            &asof,
+            &dctx,
+        )?;
+        let compiled = self.e.compiled_table(&choice.version)?;
         core.per_item(d, compiled.rows.len() as u64)?;
-        self.flow.evaluated(&seg.version);
+        self.flow.evaluated(&choice.version);
+        if let Some(a) = &choice.attachment {
+            self.flow.evaluated(&crate::attachments::mark(a));
+        }
         Ok(compiled
             .evaluate(a.get("inputs").unwrap_or(&Value::Null))?
             .outputs)
