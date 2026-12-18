@@ -557,6 +557,7 @@ impl Repo<'_> {
                     .map(|(h, n)| (h.clone(), n.to_json()))
                     .collect(),
                 deltas,
+                work: Default::default(),
                 ..Flush::default()
             };
             self.branches.remove(&branch);

@@ -78,6 +78,9 @@ pub struct Engine {
     /// Whether a pending change has one task per requirement (DSN-DVM-743, PH-2 step 4c).
     /// Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub approval_tasks: bool,
+    /// Whether a waiting human-task step of a workflow has a task (DSN-DVM-750, PH-2 step
+    /// 6d). Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
+    pub workflow_tasks: bool,
 }
 
 /// `(class, row name)` of the implicit rows of the field index.
@@ -127,6 +130,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            workflow_tasks: false,
         };
         e.reset()?;
         Ok(e)
@@ -161,6 +165,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            workflow_tasks: false,
         };
         e.load_genesis(classes, None)?;
         e.load_projections()?;
@@ -284,7 +289,7 @@ impl Engine {
     }
 
     /// An engine over a VAE a host opened before: the declarations come from the store
-    /// (`genesis`), the process counter continues after the recorded processes; a store
+    /// (`genesis`), the process counter starts in a new epoch (`versioning::process_id`); a store
     /// without `main` is initialised (CTR-001 `open_vae`, step 7a).
     pub fn open_existing(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
@@ -313,6 +318,7 @@ impl Engine {
             pending_expiry_days: crate::pending::DEFAULT_EXPIRY_DAYS,
             pending_events: true,
             approval_tasks: false,
+            workflow_tasks: false,
         };
         if e.store.branch("main")?.is_none() {
             Repo::new(e.store.as_mut(), &e.registry).init()?;
@@ -335,7 +341,10 @@ impl Engine {
             e.index_since = serde_json::from_value(since).unwrap_or_default();
         }
         e.load_projections()?;
-        e.next_process = e.store.process_ids()?.len() as u64;
+        // finding S5-10: the counter starts in a new epoch of the VAE, above every
+        // identifier an earlier session generated
+        let epoch = e.store.next_counter("process_epoch")?;
+        e.next_process = epoch << crate::versioning::PROCESS_EPOCH;
         e.ensure_ref_rows()?;
         Ok(e)
     }
@@ -645,9 +654,14 @@ impl Engine {
             Some((&branch, r["cseq"].as_u64().unwrap_or_default())),
             effects,
         )?;
+        // finding W-4 (PH-2 step 6d): the due rules that read a calendar follow its change
+        let calendar = crate::timers::writes_calendar(&self.registry, &classes);
         self.instances.extend(classes);
         // FR-AUD-012 (step 13c): policy changes go to the security log
         self.log_policy_changes(&branch, &r)?;
+        if calendar {
+            self.calendar_changed(&branch)?;
+        }
         Ok(r)
     }
 
@@ -1786,6 +1800,9 @@ pub(crate) fn commit_on(
         crate::attachments::check_written(&mut repo, &mut tx, &written)?;
         // STD-ISA-090, -071 (PH-2 step 6b): the connectors and templates written
         crate::integration::check_written(&mut repo, &tx, &written)?;
+        // STD-TXN-090, DSN-DVM-751, -752 (PH-2 step 6d): workflow definitions, and the
+        // timers and correlation keys of the work items written
+        crate::timers::commit_hook(&mut repo, &mut tx, input, now_, &written)?;
     }
     let written_classes: Vec<String> = result["versions"]
         .as_object()
@@ -1912,7 +1929,12 @@ pub(crate) fn commit_on(
     tx.outbox.extend(ended);
     let effects = u32::try_from(tx.outbox.len()).unwrap_or(u32::MAX);
     if let Some((scope, key, hash)) = idempotency {
-        tx.idempotency = Some((scope, key, hash, result.clone()));
+        // the result of the port of an execution is part of what a repeated request gets
+        let mut stored = result.clone();
+        if let Some(r) = input.get("returned") {
+            stored["result"] = r.clone();
+        }
+        tx.idempotency = Some((scope, key, hash, stored));
         tx.idempotency_expires = Some(idempotency_expiry(repo.store, now_)?);
     }
     let head = tx.head;

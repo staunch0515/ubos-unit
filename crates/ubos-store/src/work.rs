@@ -10,15 +10,61 @@
 //!   `(delegator, delegate)`; the latest revision is in force and earlier ones are its
 //!   history (FR-FLOW-093).
 //!
+//! * **Rows of a flush (PH-2 step 6d, DEC-105; findings W-2, W-3).** A commit that writes
+//!   a work item carries its runtime rows in the flush ([`WorkWrite`]): the timers of the
+//!   item on the branch of the commit, the correlation keys its steps wait for
+//!   (DSN-DVM-752) and the event records the commit settles. A timer is claimed under a
+//!   lease `(holder, lease_until, token)` by the host scheduler (IF-DVM-034); the token
+//!   grows with every claim and fences an earlier holder.
+//! * **Events.** A delivered event is kept under its identifier with the hash of what was
+//!   delivered and its result, so a repeated delivery returns the first result
+//!   (STD-TXN-091); an event that woke no step stays `buffered` in arrival order until a
+//!   step takes it.
+//!
 //! The functions here are the default implementation of the [`Store`] methods over the
-//! settings keys `work_timers` and `delegations` (memory store, overlays).
+//! settings keys `work_timers`, `work_waits`, `work_events` and `delegations` (memory
+//! store, overlays).
 
 use crate::Store;
 use serde_json::{Value, json};
 use ubos_types::BpaError;
 
 const TIMERS: &str = "work_timers";
+const WAITS: &str = "work_waits";
+const EVENTS: &str = "work_events";
 const DELEGATIONS: &str = "delegations";
+/// The branch of the work items that name none (tasks and queues live on `main`).
+pub const MAIN: &str = "main";
+
+/// The runtime rows of one work item on the branch of a commit: they replace the rows the
+/// item had there.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WorkRows {
+    /// The object identifier of the item.
+    pub target: String,
+    /// Its timers: `(step, due_at)`, `due_at` a canonical instant.
+    pub timers: Vec<(u32, String)>,
+    /// The events its steps wait for: `(step, event type, canonical key, since)`; `since`
+    /// orders the steps that wait for the same type and key (STD-TXN-091).
+    pub waits: Vec<(u32, String, String, u64)>,
+}
+
+/// What a flush writes for work items beside their objects (DSN-DVM-751, -752).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WorkWrite {
+    /// The rows of the items the commit wrote.
+    pub rows: Vec<WorkRows>,
+    /// Event records the commit settles (`{event_id, branch, event_type, key, state, …}`),
+    /// stored or replaced by identifier.
+    pub events: Vec<Value>,
+}
+
+impl WorkWrite {
+    /// Whether the flush writes nothing for work items.
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty() && self.events.is_empty()
+    }
+}
 
 fn list<S: Store + ?Sized>(s: &mut S, key: &str) -> Result<Vec<Value>, BpaError> {
     Ok(s.meta(key)?
@@ -33,33 +79,199 @@ fn text(v: &Value, k: &str) -> String {
         .to_string()
 }
 
-/// The order of timers: due time, target, step.
-fn timer_key(t: &Value) -> (String, String, u64) {
+/// The branch of a row (`main` for the rows written before branches were recorded).
+fn branch_of(t: &Value) -> &str {
+    t.get("branch").and_then(Value::as_str).unwrap_or(MAIN)
+}
+
+/// The order of timers: due time, branch, target, step.
+fn timer_key(t: &Value) -> (String, String, String, u64) {
     (
         text(t, "due_at"),
+        branch_of(t).to_string(),
         text(t, "target"),
         t["step"].as_u64().unwrap_or_default(),
     )
 }
 
-/// Replace the timers of a target.
+/// Replace the timers of a target on a branch. A timer that stays with its due time keeps
+/// its lease and its token; one whose due time moves keeps its token and loses the lease.
 pub fn put_timers<S: Store + ?Sized>(
     s: &mut S,
+    branch: &str,
     target: &str,
     timers: &[(u32, String)],
 ) -> Result<(), BpaError> {
-    let mut all: Vec<Value> = list(s, TIMERS)?
+    let (old, mut all): (Vec<Value>, Vec<Value>) = list(s, TIMERS)?
         .into_iter()
-        .filter(|t| t["target"] != target)
-        .collect();
+        .partition(|t| t["target"] == target && branch_of(t) == branch);
     for (step, due_at) in timers {
-        all.push(json!({"target": target, "step": step, "due_at": due_at}));
+        // a timer that stays with its due time keeps its lease; its token never goes back
+        let known = old.iter().find(|t| t["step"] == *step);
+        match known {
+            Some(t) if t["due_at"] == due_at.as_str() => all.push(t.clone()),
+            _ => all.push(json!({"branch": branch, "target": target, "step": step,
+                "due_at": due_at,
+                "token": known.and_then(|t| t["token"].as_u64()).unwrap_or_default()})),
+        }
     }
     all.sort_by_key(timer_key);
     s.put_meta(TIMERS, &Value::Array(all))
 }
 
-/// The timers due at `now` (all when `None`) of one target (of all when `None`).
+/// Write the work rows and event records of a flush.
+pub fn put_write<S: Store + ?Sized>(
+    s: &mut S,
+    branch: &str,
+    w: &WorkWrite,
+) -> Result<(), BpaError> {
+    for r in &w.rows {
+        put_timers(s, branch, &r.target, &r.timers)?;
+        let mut waits: Vec<Value> = list(s, WAITS)?
+            .into_iter()
+            .filter(|x| !(x["target"] == r.target.as_str() && x["branch"] == branch))
+            .collect();
+        for (step, event_type, key, since) in &r.waits {
+            waits.push(json!({"branch": branch, "target": r.target, "step": step,
+                "event_type": event_type, "key": key, "since": since}));
+        }
+        // nothing to write for an item that never waited
+        if !(waits.is_empty() && s.meta(WAITS)?.is_none()) {
+            s.put_meta(WAITS, &Value::Array(waits))?;
+        }
+    }
+    put_events(s, &w.events)
+}
+
+/// Store or replace event records by identifier; a new record takes the next arrival
+/// number `seq`.
+pub fn put_events<S: Store + ?Sized>(s: &mut S, events: &[Value]) -> Result<(), BpaError> {
+    if events.is_empty() {
+        return Ok(());
+    }
+    let mut all = list(s, EVENTS)?;
+    for e in events {
+        match all.iter_mut().find(|x| x["event_id"] == e["event_id"]) {
+            Some(known) => {
+                let seq = known["seq"].clone();
+                *known = e.clone();
+                known["seq"] = seq;
+            }
+            None => {
+                let mut e = e.clone();
+                e["seq"] = json!(all.len() as u64 + 1);
+                all.push(e);
+            }
+        }
+    }
+    s.put_meta(EVENTS, &Value::Array(all))
+}
+
+/// The record of an event.
+pub fn event<S: Store + ?Sized>(s: &mut S, event_id: &str) -> Result<Option<Value>, BpaError> {
+    Ok(list(s, EVENTS)?
+        .into_iter()
+        .find(|e| e["event_id"] == event_id))
+}
+
+/// The buffered events of a type and key on a branch, in arrival order.
+pub fn buffered<S: Store + ?Sized>(
+    s: &mut S,
+    branch: &str,
+    event_type: &str,
+    key: &str,
+) -> Result<Vec<Value>, BpaError> {
+    Ok(list(s, EVENTS)?
+        .into_iter()
+        .filter(|e| {
+            e["state"] == "buffered"
+                && e["branch"] == branch
+                && e["event_type"] == event_type
+                && e["key"] == key
+        })
+        .collect())
+}
+
+/// Remove the event records that arrived before `before` and are not buffered, and the
+/// buffered ones as well when `buffered` is set; the number removed.
+pub fn sweep_events<S: Store + ?Sized>(
+    s: &mut S,
+    before: &str,
+    buffered: bool,
+) -> Result<u64, BpaError> {
+    let all = list(s, EVENTS)?;
+    let keep: Vec<Value> = all
+        .iter()
+        .filter(|e| {
+            !(e["arrived_at"].as_str().is_some_and(|a| a < before)
+                && (buffered || e["state"] != "buffered"))
+        })
+        .cloned()
+        .collect();
+    let n = (all.len() - keep.len()) as u64;
+    if n > 0 {
+        s.put_meta(EVENTS, &Value::Array(keep))?;
+    }
+    Ok(n)
+}
+
+/// The steps that wait for an event type and key on a branch: longest wait first (`since`,
+/// then target and step).
+pub fn waits<S: Store + ?Sized>(
+    s: &mut S,
+    branch: &str,
+    event_type: &str,
+    key: &str,
+    limit: usize,
+) -> Result<Vec<Value>, BpaError> {
+    let mut out: Vec<Value> = list(s, WAITS)?
+        .into_iter()
+        .filter(|w| w["branch"] == branch && w["event_type"] == event_type && w["key"] == key)
+        .collect();
+    out.sort_by_key(|w| {
+        (
+            w["since"].as_u64().unwrap_or_default(),
+            text(w, "target"),
+            w["step"].as_u64().unwrap_or_default(),
+        )
+    });
+    out.truncate(limit);
+    Ok(out)
+}
+
+/// Claim the timers due at `now` that no lease holds (or whose lease ended), earliest
+/// first, for `holder` until `lease_until`; each claimed row carries its new `token`.
+pub fn claim_timers<S: Store + ?Sized>(
+    s: &mut S,
+    now: &str,
+    holder: &str,
+    lease_until: &str,
+    limit: usize,
+) -> Result<Vec<Value>, BpaError> {
+    let mut all = list(s, TIMERS)?;
+    all.sort_by_key(timer_key);
+    let mut out = Vec::new();
+    for t in all.iter_mut() {
+        if out.len() >= limit {
+            break;
+        }
+        let due = t["due_at"].as_str().is_some_and(|d| d <= now);
+        let free = t["lease_until"].as_str().is_none_or(|l| l <= now);
+        if due && free {
+            t["holder"] = json!(holder);
+            t["lease_until"] = json!(lease_until);
+            t["token"] = json!(t["token"].as_u64().unwrap_or_default() + 1);
+            out.push(t.clone());
+        }
+    }
+    if !out.is_empty() {
+        s.put_meta(TIMERS, &Value::Array(all))?;
+    }
+    Ok(out)
+}
+
+/// The timers due at `now` (all when `None`) of one target (of all when `None`), on
+/// every branch.
 pub fn due_timers<S: Store + ?Sized>(
     s: &mut S,
     now: Option<&str>,
@@ -78,16 +290,17 @@ pub fn due_timers<S: Store + ?Sized>(
     Ok(out)
 }
 
-/// Remove one timer.
+/// Remove one timer of a target on a branch.
 pub fn remove_timer<S: Store + ?Sized>(
     s: &mut S,
+    branch: &str,
     target: &str,
     step: u32,
 ) -> Result<bool, BpaError> {
     let all = list(s, TIMERS)?;
     let keep: Vec<Value> = all
         .iter()
-        .filter(|t| !(t["target"] == target && t["step"] == step))
+        .filter(|t| !(t["target"] == target && t["step"] == step && branch_of(t) == branch))
         .cloned()
         .collect();
     if keep.len() == all.len() {
@@ -167,6 +380,80 @@ mod tests {
         assert_eq!(s.work_timers("t1").expect("timers").len(), 1);
         s.put_work_timers("t1", &[]).expect("clear");
         assert!(s.work_timers("t1").expect("timers").is_empty());
+
+        s.put_work_timers("t2", &[]).expect("clear");
+        // rows of a flush: timers on a branch, waits and events; claims under leases
+        let w = super::WorkWrite {
+            rows: vec![super::WorkRows {
+                target: "i1".into(),
+                timers: vec![(3, "2026-03-01T00:00:00.000000Z".into())],
+                waits: vec![(2, "Paid".into(), "\"k\"".into(), 7)],
+            }],
+            events: vec![
+                json!({"event_id": "e1", "branch": "b", "event_type": "Paid", "key": "\"k\"",
+                "state": "buffered", "arrived_at": "2026-03-01T00:00:00.000000Z"}),
+            ],
+        };
+        s.put_work("b", &w).expect("write");
+        assert_eq!(s.work_timers("i1").expect("timers")[0]["branch"], "b");
+        assert_eq!(
+            s.work_waits("b", "Paid", "\"k\"", 10).expect("waits").len(),
+            1
+        );
+        assert!(
+            s.work_waits("main", "Paid", "\"k\"", 10)
+                .expect("waits")
+                .is_empty()
+        );
+        assert_eq!(
+            s.buffered_work_events("b", "Paid", "\"k\"")
+                .expect("buffer")
+                .len(),
+            1
+        );
+        assert_eq!(s.work_event("e1").expect("event").expect("some")["seq"], 1);
+        let now = "2026-03-01T00:00:00.000000Z";
+        let c = s
+            .claim_work_timers(now, "n1", "2026-03-01T00:00:30.000000Z", 10)
+            .expect("claim");
+        assert_eq!((c.len(), c[0]["token"].as_u64()), (1, Some(1)));
+        assert!(
+            s.claim_work_timers(now, "n2", "2026-03-01T00:00:30.000000Z", 10)
+                .expect("claim")
+                .is_empty()
+        );
+        let later = "2026-03-01T00:00:30.000000Z";
+        let c = s
+            .claim_work_timers(later, "n2", "2026-03-01T00:01:00.000000Z", 10)
+            .expect("claim");
+        assert_eq!((c.len(), c[0]["token"].as_u64()), (1, Some(2)));
+        s.put_work(
+            "b",
+            &super::WorkWrite {
+                rows: vec![super::WorkRows {
+                    target: "i1".into(),
+                    ..Default::default()
+                }],
+                events: vec![],
+            },
+        )
+        .expect("clear");
+        assert!(s.work_timers("i1").expect("timers").is_empty());
+        assert!(
+            s.work_waits("b", "Paid", "\"k\"", 10)
+                .expect("waits")
+                .is_empty()
+        );
+        assert_eq!(
+            s.sweep_work_events("2026-03-02T00:00:00.000000Z", false)
+                .expect("sweep"),
+            0
+        );
+        assert_eq!(
+            s.sweep_work_events("2026-03-02T00:00:00.000000Z", true)
+                .expect("sweep"),
+            1
+        );
 
         let d = json!({"delegator": "a", "delegate": "b"});
         assert_eq!(s.put_delegation(&d).expect("put"), 1);

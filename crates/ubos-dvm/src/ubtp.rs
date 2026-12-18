@@ -177,6 +177,9 @@ const LEDGER_MUTATIONS: [&str; 7] = [
     "rebuild_projection",
 ];
 
+/// The workflow operations as request kinds of `mutate` (STD-PROTO-014, since 1.0-rc10).
+const WORKFLOW_MUTATIONS: [&str; 3] = ["start_workflow", "deliver_event", "complete_task"];
+
 /// The reads of the ledger mechanisms as request kinds of `query` (STD-PROTO-015, since
 /// 1.0-rc9).
 const LEDGER_QUERIES: [&str; 9] = [
@@ -377,7 +380,7 @@ impl Engine {
     /// process counter, which the implicit processes of other operations advance too.
     fn next_pid(&mut self) -> String {
         self.next_process += 1;
-        let pid = format!("00000000-0000-4000-8000-{:012x}", self.next_process);
+        let pid = crate::versioning::process_id(self.next_process);
         self.ubtp_pid = Some(pid.clone());
         pid
     }
@@ -399,12 +402,14 @@ impl Engine {
         let versioning = VERSIONING
             .iter()
             .chain(LEDGER_MUTATIONS.iter())
+            .chain(WORKFLOW_MUTATIONS.iter())
             .copied()
             .find(|k| b.contains_key(*k));
         if versioning.is_some() {
             let mut all = vec!["port", "commit"];
             all.extend(VERSIONING);
             all.extend(LEDGER_MUTATIONS);
+            all.extend(WORKFLOW_MUTATIONS);
             one_of(
                 b,
                 &all,
@@ -489,7 +494,9 @@ impl Engine {
         {
             extra.insert("idempotency_key".into(), json!(k));
         }
-        let body = if let Some(kind) = versioning.filter(|k| LEDGER_MUTATIONS.contains(k)) {
+        let body = if let Some(kind) = versioning.filter(|k| WORKFLOW_MUTATIONS.contains(k)) {
+            self.workflow_mutation(session, b, kind, &branch, extra)?
+        } else if let Some(kind) = versioning.filter(|k| LEDGER_MUTATIONS.contains(k)) {
             self.ledger_mutation(session, b, kind, &branch, extra)?
         } else if let Some(kind) = versioning {
             self.versioning(session, b, kind, &branch, extra)?
@@ -757,6 +764,79 @@ impl Engine {
             }
         }
         Ok((commits, versions))
+    }
+
+    // ---- workflow requests (STD-PROTO-014, since 1.0-rc10; PH-2 step 6d) ----
+
+    /// `start_workflow`, `deliver_event` and `complete_task` as request kinds of `mutate`
+    /// with the permissions `workflow.start`, `event.deliver` and `task.complete`: the
+    /// principal and the branch come from the session and the message, and the response
+    /// lists the commits the operation made on the branch.
+    fn workflow_mutation(
+        &mut self,
+        session: &mut Session,
+        b: &Map<String, Value>,
+        kind: &str,
+        branch: &str,
+        extra: Map<String, Value>,
+    ) -> Result<Value, BpaError> {
+        let Some(v) = b.get(kind).and_then(Value::as_object) else {
+            return Err(invalid(&format!("{kind} is a map")));
+        };
+        if b.get("validate_only")
+            .is_some_and(|x| *x != json!(false) && !x.is_null())
+        {
+            return Err(invalid("validate_only applies to port and commit"));
+        }
+        if [
+            "process",
+            "principal",
+            "approver",
+            "delegator",
+            "branch",
+            "roles",
+        ]
+        .iter()
+        .any(|k| v.contains_key(*k))
+        {
+            return Err(invalid(
+                "the principal and the branch come from the session and the message",
+            ));
+        }
+        let perm = match kind {
+            "start_workflow" => "workflow.start",
+            "deliver_event" => "event.deliver",
+            _ => "task.complete",
+        };
+        if let Some(g) = &session.grants
+            && !g.iter().any(|x| x == perm)
+        {
+            return Err(err(
+                "IAM.DENIED",
+                &format!("{kind} needs the {perm} permission"),
+            ));
+        }
+        let before = self.branch_heads()?;
+        let mut i = v.clone();
+        i.insert("branch".into(), json!(branch));
+        let r = if kind == "complete_task" {
+            i.insert("principal".into(), json!(session.principal));
+            self.complete_task(&Value::Object(i))?
+        } else {
+            i.insert("process".into(), session.process(extra));
+            match kind {
+                "start_workflow" => self.start_workflow(&Value::Object(i))?,
+                _ => self.deliver_event(&Value::Object(i))?,
+            }
+        };
+        // the commits on the branch of the message only
+        let mut since = self.branch_heads()?;
+        match before.get(branch) {
+            Some(h) => since.insert(branch.to_string(), *h),
+            None => since.remove(branch),
+        };
+        let (commits, versions) = self.made_since(&since)?;
+        Ok(json!({"commits": commits, "versions": versions, "warnings": [], "result": r}))
     }
 
     // ---- ledger requests (STD-PROTO-014, since 1.0-rc9) ----

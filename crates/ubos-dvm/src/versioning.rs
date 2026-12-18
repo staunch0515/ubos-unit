@@ -131,9 +131,25 @@ pub fn process(
         p["process_id"].as_str().unwrap_or_default().to_string()
     } else {
         *next += 1;
-        format!("00000000-0000-4000-8000-{:012x}", *next)
+        process_id(*next)
     };
     Ok(Process { id, explicit, p })
+}
+
+/// The first number of the process counter in a session of a reopened VAE: the epoch of
+/// the session in the high half, so that the identifiers generated in one session never
+/// repeat those of another (finding S5-10). A new VAE (and the conformance adapter)
+/// counts from 0.
+pub const PROCESS_EPOCH: u32 = 32;
+
+/// The identifier of the `n`-th generated process: the session epoch in the first group,
+/// the number within the session in the last.
+pub fn process_id(n: u64) -> String {
+    format!(
+        "{:08x}-0000-4000-8000-{:012x}",
+        n >> PROCESS_EPOCH,
+        n & ((1 << PROCESS_EPOCH) - 1)
+    )
 }
 
 /// Record the state of a process, a commit it made and the effects it released
@@ -154,7 +170,13 @@ pub fn record(
         None => {
             let mut r = json!({"process_id": p.id, "kind": p.p["kind"], "initiator": p.p["initiator"],
                 "trigger": p.p["trigger"], "state": state, "commits": [], "effects": 0, "explicit": p.explicit});
-            for k in ["parent_process", "bulk", "idempotency_key", "approvals"] {
+            for k in [
+                "parent_process",
+                "bulk",
+                "idempotency_key",
+                "approvals",
+                "workflow",
+            ] {
                 if let Some(v) = p.p.get(k)
                     && !v.is_null()
                 {

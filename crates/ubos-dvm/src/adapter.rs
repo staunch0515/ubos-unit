@@ -115,6 +115,11 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "balance",
     "rebuild_projection",
     "verify_projections",
+    // BPA 1.0-rc10 (PH-2 step 6d, DEC-105): workflows (STD-TXN-090, -091, -092)
+    "start_workflow",
+    "deliver_event",
+    "complete_task",
+    "migrate_workflow",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -314,6 +319,8 @@ impl Adapter {
                 ubos_types::time::parse_instant(text(i, "now")?)?;
                 self.engine.now = text(i, "now")?.to_string();
                 self.engine.tick()?;
+                // STD-TXN-091: the workflow timers due fire when the clock advances
+                self.engine.workflow_timers()?;
                 Value::Bool(true)
             }
             "load_genesis" => self
@@ -440,6 +447,18 @@ impl Adapter {
             "recompute_due" => self.engine.recompute_due(i)?,
             "escalate" => self.engine.escalate(i)?,
             "rebuild_work_timers" => self.engine.rebuild_work_timers(i)?,
+            // STD-TXN-090, -091, -092 (PH-2 step 6d, DEC-105): workflows; `workflow`, the
+            // timer operations (IF-DVM-034) and the sweep are kernel host API
+            "start_workflow" => self.engine.start_workflow(i)?,
+            "deliver_event" => self.engine.deliver_event(i)?,
+            "complete_task" => self.engine.complete_task(i)?,
+            "migrate_workflow" => self.engine.migrate_workflow(i)?,
+            "workflow" => self.engine.workflow(i)?,
+            "timers_claim" => self.engine.timers_claim(i)?,
+            "timer_fire" => self.engine.timer_fire(i)?,
+            "timers_run" => self.engine.timers_run(i)?,
+            "recompute_workflow_due" => self.engine.recompute_workflow_due(i)?,
+            "sweep_workflow_events" => self.engine.sweep_workflow_events(i)?,
             "sla_report" => self.engine.sla_report(i)?,
             "explain_cascade" => self.engine.explain_cascade(i)?,
             "actions" => self.engine.actions(i)?,
