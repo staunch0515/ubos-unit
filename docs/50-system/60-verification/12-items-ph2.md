@@ -16,7 +16,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Run VER-CONF-0001…6299 (claimed profiles) on PostgreSQL, including all PH-1 vectors (SQLite from PH-4, DEC-024).
   2. Run the previous release's vectors to confirm compatibility (DSN-BPA-006).
 - **Pass criterion:** 100% pass; 0 regressions of rc vectors.
-- **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`. Interim (PH-2 step 5e, DEC-103, same environment): 1,912 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,914 pass, 131 fail, 129 not applicable; the failures are vectors of clauses of PH-2 steps 6–13); signed reports `verify/reports/ph2-5/runs/`.
+- **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`. Interim (PH-2 step 5e, DEC-103, same environment): 1,912 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,914 pass, 131 fail, 129 not applicable; the failures are vectors of clauses of PH-2 steps 6–13); signed reports `verify/reports/ph2-5/runs/`. Interim (PH-2 step 6f, DEC-105, same environment): with BPA 1.0-rc10 as the release in implementation, 2,123 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,321 vector files (2,126 pass, 78 fail, 117 not applicable; the failures are vectors of clauses of PH-2 steps 7–13); signed reports `verify/reports/ph2-6/runs/`.
 - **Supports:** EXIT-2-01
 
 ### VER-INSP-9006 — BPA 1.0-rc8 coverage
@@ -46,7 +46,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Procedure:**
   1. Compute MUST-clause coverage per profile for the rc10 profiles (Core, Bitemporal, Ledger, Proof, Governance, Protocol), excluding the superseded vectors (STD-CONF-030).
 - **Pass criterion:** 100% coverage.
-- **Evidence:** coverage report and release manifest `standard/release/1.0-rc10/` (PH-2 step 6a, DEC-105: 209 of 209 MUST clauses, 2,305 vectors, 59 schemas); the candidate is open until the kernel passes it (PH-2 step 6f), and its tag `bpa-v1.0.0-rc10` is set then.
+- **Evidence:** coverage report and release manifest `standard/release/1.0-rc10/` (PH-2 step 6a, DEC-105: 209 of 209 MUST clauses, 2,305 vectors, 59 schemas); erratum F-1 of part 6b corrected in the open candidate (VER-CONF-2205, notes §Errata; counts unchanged). The kernel passes its claimed vectors of the candidate since PH-2 step 6f (VER-CONF-8405, `verify/reports/ph2-6/`); the owner sets the tag `bpa-v1.0.0-rc10` on the merge commit of step 6, which freezes the candidate.
 - **Supports:** EXIT-2-01
 
 ### VER-FORM-0100 — Approvals and deferred commits model
@@ -158,6 +158,51 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   3. Compare the approval evidence of a merge commit with that of a commit applying a pending change: one schema (FR-FLOW-046).
 - **Pass criterion:** 100% pass on both backends.
 - **Evidence:** PH-2 step 5d (DEC-103; finding C-8 of DEC-102): `crates/ubos-dvm/tests/rule_tests.rs` 5 of 5 and `crates/ubos-dvm/tests/change_set_approvals.rs` 5 of 5 in memory and on PostgreSQL; report `verify/reports/ph2-5/` §2. BPA 1.0-rc9 has no clause for rule tests, so there are no vectors (finding G-5). Open: where the target declares no requirements, change sets keep the approval of STD-VER-021 (finding G-1), and agent change-set reviews are not built, so FR-FLOW-046 is verified for declared requirements only; the Forge part of DSN-DVM-764 (G-9).
+- **Supports:** EXIT-2-15
+
+### VER-CONF-8417 — Effects after commit, connectors and calls before commit in the kernel
+- **Verifies:** STD-TXN-050, STD-TXN-051, STD-TXN-070, STD-ISA-090, DSN-DVM-536, FR-TXN-053
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-TXN-050, -051, -070 and STD-ISA-090 of the release in implementation on both backends.
+  2. Run `cargo test -p ubos-dvm --test effects` on both backends: effects are released by the commit under stable identifiers; a call after commit is an effect delivered under its identifier; a failed process compensates its calls last call first; a compensation that cannot be made is queued and delivered; a process that commits settles its calls; an attempt that is retried compensates its calls under its own keys; the sweep decides the calls of processes that did not end; a bulk process commits in children and resumes after the last; an all-or-nothing bulk process changes the target once.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 6b (DEC-105): STD-TXN-050 7 of 7, STD-TXN-051 5 of 5, STD-TXN-070 6 of 6 and STD-ISA-090 18 of 18 vectors in memory and on PostgreSQL (`verify/reports/ph2-6/runs/`); `crates/ubos-dvm/tests/effects.rs` (9 tests) on both backends in the workspace runs; report `verify/reports/ph2-6/` §2. Open: the fault test of DSN-DVM-536 with a killed node (FAULT), the node's delivery of connector effects and its sweep job (PH-2 step 12), findings F-2, F-6, F-8.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8418 — Sagas in the kernel
+- **Verifies:** STD-TXN-080, STD-TXN-081, DSN-DVM-564, DSN-DVM-565, DSN-DVM-566, DSN-NOD-230, FR-TXN-061, FR-TXN-062, FR-TXN-063, FR-TXN-064
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-TXN-080 and -081 of the release in implementation on both backends.
+  2. Run `cargo test -p ubos-dvm --test sagas` on both backends: a saga runs each step as its own commit and resumes after a crash; a failed step compensates the completed steps in reverse order; the state of a saga is written by its execution only; a step without a compensation followed by another step is a warning; a timeout is recorded first and fences the late step process; a timeout after the step committed is void; a step that declares escalation ends the saga `escalated` and is resolved; a failed saga is skipped or cancelled by a resolution; a compensation is retried and its last failure ends the saga `failed`; the timer job resumes a saga whose execution stopped; two coordinators of one saga make every transition once; a timeout races the commit of the late step process; on PostgreSQL a saga survives the node that ran it.
+  3. Compare the cases of two coordinators and of the timeout race with the properties of VER-FORM-0101.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 6c (DEC-105): STD-TXN-080 13 of 13 and STD-TXN-081 17 of 17 vectors in memory and on PostgreSQL (`verify/reports/ph2-6/runs/`); `crates/ubos-dvm/tests/sagas.rs` (14 tests) on both backends in the workspace runs; report `verify/reports/ph2-6/` §2. Open: the fault test with a killed coordinator node (FAULT of DSN-DVM-564, -565, DSN-NOD-230); the surfaces of the saga list (FR-TXN-064 is verified through the kernel operations only); findings SG-1…SG-10.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8419 — Workflows and work timers in the kernel
+- **Verifies:** STD-TXN-090, STD-TXN-091, STD-TXN-092, DSN-DVM-750, DSN-DVM-751, DSN-DVM-752, DSN-DVM-753, DSN-NOD-227, FR-FLOW-061, FR-FLOW-062, FR-FLOW-063, FR-FLOW-064
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-TXN-090, -091 and -092 of the release in implementation on both backends, and the vectors of the UBTP kinds `start_workflow`, `deliver_event` and `complete_task` (STD-PROTO-014).
+  2. Run `cargo test -p ubos-dvm --test workflows` on both backends: a join fires once and every step is committed; a buffered event completes a later wait; a timer is claimed under a lease and fires once; a timer follows the business calendar; an interrupted instance resumes and its action runs once; a human-task step has a task; generated process identifiers do not repeat after a reopen; a timer survives a reopen.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 6d (DEC-105): STD-TXN-090 18 of 18, STD-TXN-091 14 of 14 and STD-TXN-092 6 of 6 vectors in memory and on PostgreSQL (`verify/reports/ph2-6/runs/`); `crates/ubos-dvm/tests/workflows.rs` (8 tests) on both backends in the workspace runs; report `verify/reports/ph2-6/` §2. Open: the fault test of DSN-DVM-750 with a killed node (FAULT); the benchmarks of DSN-DVM-752 (10,000 waiting instances) and DSN-NOD-227 (10,000 timers); FR-FLOW-071 (dialogues, DSN-DVM-735) is not built and not verified (finding WF-2); findings WF-1…WF-12.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8420 — Replay to a subscription, replay safety and projection backfill
+- **Verifies:** FR-EVT-071, FR-EVT-072, FR-EVT-073, DSN-NOD-206, DSN-NOD-207
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `cargo test -p ubos-dvm --test replay` on both backends: the events of a range are read in release order; a replay delivers each event once with the flag and without external effects; a backfill beside live writes equals a rebuild at the switch; an interrupted chunk is repeated without a trace; an async projection is brought forward and read at its watermark; every branch is backfilled from its fork point; the class projections of a deferred VAE wait for their backfill; any interleaving of chunks and commits gives the rows of a rebuild.
+  2. Run the unit tests of `ubos-dvm::replay` and `ubos-node::replay` (what the trigger of a replayed delivery suppresses and how progress is counted; on the node, a replay delivers each event once to the subscription without external effects, a subscription may allow the effects of its replays, and the range and the request are checked).
+- **Pass criterion:** 100% pass on both backends.
+- **Evidence:** PH-2 step 6e (DEC-105): `crates/ubos-dvm/tests/replay.rs` (8 tests) on both backends and the unit tests of the two modules in the workspace runs; report `verify/reports/ph2-6/` §2. BPA 1.0-rc10 has no clause for the replay of events, the replay flag or backfill, so there are no vectors (finding RP-1). Open: a case of SUITE-NOD-EVENTS over the operator routes (IF-NOD-065); the acceptance of DSN-NOD-207 at 10 M objects and for search indexes; `emit.notify` and `ask.model` in a replayed delivery (findings RP-5, RP-9 and the owner decision of `verify/reports/ph2-6/` §4).
 - **Supports:** EXIT-2-15
 
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness

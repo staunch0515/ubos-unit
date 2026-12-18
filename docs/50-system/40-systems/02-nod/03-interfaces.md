@@ -306,6 +306,17 @@ node behaviour.
 - **Authorization:** mTLS node identity.
 - **Satisfies:** FR-BILL-011, FR-BILL-012, CTR-051
 
+### IF-NOD-065 — Replay and backfill operator routes
+- **Kind:** HTTP endpoint
+- **Phase note:** Addition of PH-2 step 6, part 6e (DEC-105). BPA 1.0-rc10 has no clause on the replay of events to a subscription or on the backfill of a projection.
+- **Caller → Callee:** operator → NOD
+- **Request:** in the operator API under `/api/v1/admin`, for a VAE: `POST events/replay { subscription, branch?, from?, to?, from_cseq?, to_cseq?, types?, replay_id?, after?, limit? }`; `POST projections/backfill { name, branch?, chunk?, steps?, restart? }`; `GET projections/backfill?name=`; `GET projections/build` and `PUT projections/build { mode }`
+- **Response:** the replay answers `{ replay_id, subscription, branch, events, matched, deliveries }` and, when `limit` ended the read, `next_after` to continue the same replay; the backfill routes answer with the result of IF-DVM-063
+- **Errors:** RFC 9457 problem details: `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`
+- **Idempotency:** the delivery job, its dedupe key and the process of a delivery are derived from `(replay, subscription, event)`: an event is delivered once per replay however often the request is repeated, and a new `replay_id` delivers it again. A backfill request runs a bounded number of chunks and is repeated until `done`.
+- **Authorization:** operator credential of the tenant; a replay is audited as `admin.events_replay`. The deliveries run as processes of the subscription's service principal with `replay: true` in the trigger; the kernel makes no connector call in them unless the policy of the subscription has `replay_effects: true`.
+- **Satisfies:** FR-EVT-071, FR-EVT-072, FR-EVT-073
+
 ## Operator CLI (`ubos-node`)
 
 ### IF-NOD-070 — Operator commands

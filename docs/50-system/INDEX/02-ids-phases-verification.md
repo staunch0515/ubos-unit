@@ -298,7 +298,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (106)
+## VER (110)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -331,6 +331,10 @@ depends_on: [UBS-IDX-00]
 | VER-CONF-8414 | Rule attachments with effective periods in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8415 | Simulation of rule changes and the simulator | `60-verification/12-items-ph2.md` |
 | VER-CONF-8416 | Rule tests, coverage and change-set approvals in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8417 | Effects after commit, connectors and calls before commit in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8418 | Sagas in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8419 | Workflows and work timers in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8420 | Replay to a subscription, replay safety and projection backfill | `60-verification/12-items-ph2.md` |
 | VER-CONF-8500 | Replay fidelity across platforms | `60-verification/10-items-ph0-ph1.md` |
 | VER-CONF-8700 | Usage chain and rating reproducibility | `60-verification/14-items-ph4.md` |
 | VER-FAULT-0001 | Durability under real crashes | `60-verification/10-items-ph0-ph1.md` |

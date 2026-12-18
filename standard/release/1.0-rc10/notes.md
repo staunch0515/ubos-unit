@@ -2,9 +2,9 @@
 
 Release candidate 10 of BPA 1.0 (PH-2 step 6a, DEC-105): BPA 1.0-rc9 with the findings of the
 saga model (PH-2 step 2b), of the kernel parts 4b–4e (PH-2 step 4, DEC-102) and of the kernel
-parts 5a–5d (PH-2 step 5, DEC-104). The candidate is open: the kernel parts 6b–6f implement
-this text, and the tag `bpa-v1.0.0-rc10` is set and signed by the owner (DSN-BPA-001) when the
-kernel passes it. The manifest (`release/1.0-rc10/manifest.json`) lists every file with its
+parts 5a–5d (PH-2 step 5, DEC-104). The kernel parts 6b–6f implement this text and the kernel passes
+its claimed vectors (part 6f); the tag `bpa-v1.0.0-rc10` is set and signed by the owner
+(DSN-BPA-001) on the merge commit of step 6, and the candidate is frozen once tagged. The manifest (`release/1.0-rc10/manifest.json`) lists every file with its
 SHA-256. BPA 1.0-rc9 stays frozen as tagged.
 
 ## Content
@@ -139,7 +139,7 @@ and vectors released in BPA 1.0-rc9 are untouched.
 
 ## Known limits
 
-- **Kernel.** The vectors added in 1.0-rc10 are not tagged `prototype` and have not run on the kernel; its conformance test stays on BPA 1.0-rc9 until part 6f (EXIT-2-01).
+- **Kernel.** The kernel implements this candidate since PH-2 step 6f (DEC-105): its conformance test takes 1.0-rc10 as the release in implementation and claims 2,123 vectors, all passing in memory and on PostgreSQL (`verify/reports/ph2-6/`). Not claimed, for later steps of PH-2: STD-ADDR-003, -004, STD-CLS-023, -050, -060…062, STD-CTX-031, STD-ISA-071, -081…083, STD-LGS-050…052, STD-OBJ-010, -011, STD-PROTO-021 and STD-VER-082 (EXIT-2-01).
 - **Commit identifiers.** Commits that carry approval evidence or a rule-test summary, and commits that write a `ChangeSet` object, have other identifiers than under 1.0-rc9.
 - **Formal models.** `saga.tla` was checked at the CI bounds and at one bound with two attempts, and `approval.tla` with the withdrawal at the CI bounds; the exhaustive runs at the stated bounds are open. `approval.tla` does not model a delegation that ends before the commit.
 - **Single-principal VAEs** cannot merge a change set into a protected branch (G-1).

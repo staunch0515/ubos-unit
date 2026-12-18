@@ -12,8 +12,8 @@ The DVM has three interface groups:
 
 | Group | Range | Direction | Contract |
 |---|---|---|---|
-| Host API | IF-DVM-001…049 | host → DVM | CTR-001 |
-| Host services | IF-DVM-050…079 | DVM → host | CTR-002 |
+| Host API | IF-DVM-001…049, IF-DVM-060…079 | host → DVM | CTR-001 |
+| Host services | IF-DVM-050…059 | DVM → host | CTR-002 |
 | Storage adapter | IF-DVM-080…099 | DVM → store | CTR-005 |
 
 All host API operations are Rust library APIs in the `ubos-dvm` facade crate. The same
@@ -353,6 +353,7 @@ Conventions used below:
 - **Idempotency:** Ack is idempotent; claims expire.
 - **Authorization:** host-internal.
 - **Satisfies:** FR-TXN-051, FR-TXN-052
+- **Phase note:** PH-2 steps 6b and 6e (DEC-105): `kind` also takes `connector.call` and `connector.compensation`; a row released by a replayed delivery carries `replay: true`. Reading released effects without claiming them is IF-DVM-062.
 
 ### IF-DVM-034 — `timers_claim`
 - **Kind:** library API
@@ -611,6 +612,61 @@ Conventions used below:
 - **Idempotency:** Records carry IDs.
 - **Authorization:** —
 - **Satisfies:** FR-AUD-012, FR-AUD-051, FR-AUD-052
+
+## Host API — durable work
+
+Additions of PH-2 step 6 (DEC-105). The range IF-DVM-001…049 is used up, so the host API
+continues at IF-DVM-060.
+
+### IF-DVM-060 — `run_saga`, `sagas`, `saga` and `saga_resolve`
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `run_saga { branch?, saga, process? }`; `sagas { branch?, status?, step?, stuck?, older_than? }`; `saga { branch?, saga }`; `saga_resolve { branch?, saga, action: retry | skip | cancel, reason, principal? }`
+- **Response:** `run_saga`: `{ saga_id, status, completed, compensated, error?, outcomes, commits }` (STD-TXN-080, -081); `sagas`: a list of `{ saga_id, slug, name, status, completed, compensated, current?, error?, attempts, since, age_ms, stuck }`; `saga`: the state of one saga with its outcome records (`DAT-SagaOutcome`, each with the process that recorded it); `saga_resolve`: the saga after the recorded transition
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`, `FLOW.TRANSITION_NOT_ALLOWED` (a resolution of a saga that did not fail or escalate), `FLOW.STEP_TIMED_OUT` (in the error of a step), `FLOW.STATE_DIRECT_WRITE` (a commit that writes the execution state of a saga)
+- **Idempotency:** `run_saga` resumes: a step whose process recorded an outcome under `(branch, saga, step, attempt, phase)` is not run again, and every transition is a commit on the head of the saga, so concurrent calls make each transition once. `saga_resolve` is one commit on that head.
+- **Authorization:** `execute` on the ports of the steps for the principal of the saga; `saga.resolve` for a resolution, checked by the host.
+- **Satisfies:** FR-TXN-061, FR-TXN-062, FR-TXN-063, FR-TXN-064
+
+### IF-DVM-061 — Workflow operations
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `start_workflow { branch?, definition, instance_id, variables?, process? }`; `deliver_event { branch?, event_id, event_type, key, payload? }`; `complete_task { branch?, instance, step, visit?, principal, data? }`; `migrate_workflow { branch?, instance, version?, step_map }`; `workflow { branch?, instance }`; `recompute_workflow_due {}`; `sweep_workflow_events { before, buffered? }`
+- **Response:** the view of the instance `{ instance_id, status, definition_version, variables, waiting, error? }` for the first five (for `deliver_event` with what the event did: delivered to a step, buffered, or the first result of a repeated identifier); the timers moved for `recompute_workflow_due`; `{ removed }` for the sweep
+- **Errors:** `IAM.NOT_FOUND`, `IAM.DENIED`, `MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`, `MODEL.CONSTRAINT_VIOLATED`, `MODEL.MIGRATION_REQUIRED` (an active step without a mapping), `FLOW.TRANSITION_NOT_ALLOWED`, `TXN.ALREADY_EXISTS` (an instance identifier in use), `TXN.IDEMPOTENCY_MISMATCH` (an event identifier repeated with another event), `LOGIC.LIMIT_EXCEEDED`
+- **Idempotency:** a start is repeatable under its `instance_id`; an event under its `event_id`; a completion per `(instance, step, visit)`. Every step of an instance is one commit on the version read.
+- **Authorization:** `workflow.start`, `event.deliver` and `task.complete` when the request arrives as a `mutate` kind of UBTP (STD-PROTO-014); eligibility for the task of a human-task step (DSN-DVM-743); the migration and the two maintenance operations are host-internal.
+- **Satisfies:** FR-FLOW-061, FR-FLOW-062, FR-FLOW-063, FR-FLOW-064
+
+### IF-DVM-062 — `released_events`
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `{ branch?, from_cseq?, to_cseq?, from?, to?, types?, object_id?, after?, limit? }`
+- **Response:** `{ events, next? }`: the effects the commits of the range released, acknowledged or not, in release order, with a cursor for the next page
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`
+- **Idempotency:** Pure.
+- **Authorization:** host-internal.
+- **Satisfies:** FR-EVT-071
+
+### IF-DVM-063 — `backfill_projection`, `backfill_status` and `projection_build`
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `backfill_projection { name, branch?, chunk?, steps?, restart? }`; `backfill_status { name? }`; `projection_build { mode?: at_once | deferred }`
+- **Response:** `backfill_projection`: `{ projection, done, branches }` with the cursor and the state of every branch; `backfill_status`: `{ backfills }`; `projection_build`: `{ mode }`
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`; a read of a `sync` projection that is still pending on a branch fails with `ANL.PROJECTION_STALE` unless it asks for a scan (IF-DVM-032)
+- **Idempotency:** a chunk writes the rows that are a function of the ledger entries of its commits, so a repeated or overlapping chunk leaves the same rows; the progress is durable and the switch to live maintenance is one step of the store with the last chunk.
+- **Authorization:** host-internal (an operator action on the node, IF-NOD-065).
+- **Satisfies:** FR-EVT-072
+
+### IF-DVM-064 — Connector calls of a process
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `connector_calls { process_id }`; `sweep_connector_calls { limit? }`; `deliver_connector_effect { effect_id }`; `egress_allow { hosts }`; `exchanges {}`
+- **Response:** `connector_calls`: the record of the calls a process made before its commit, with its state (`open`, `committing`, `settled`, `compensated`) and the compensations made (DSN-DVM-536); `sweep_connector_calls`: `{ settled, compensated }`; `deliver_connector_effect`: `{ effect_id, outcome, response? }`; `egress_allow`: `{ hosts }`; `exchanges`: `{ exchanges }`, redacted
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`, `LOGIC.CONNECTOR_ERROR`, `LOGIC.CONNECTOR_UNAVAILABLE`, `LOGIC.EGRESS_NOT_ALLOWED`
+- **Idempotency:** the sweep and the compensations are compare-and-set on the revision of the record, so the calls of a process are compensated once whatever the number of nodes; a compensation carries the key `comp:<process>:<seq>` and a delivery the effect identifier.
+- **Authorization:** host-internal.
+- **Satisfies:** FR-TXN-053
 
 ## Storage adapter
 

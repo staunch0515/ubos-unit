@@ -82,6 +82,7 @@ Reading order:
 - **Verification:** CONF
 - **Origin:** FR-EVT-071, FR-EVT-073
 - **Phase note:** PH-2 step 6e (DEC-105): the operator route `POST events/replay` reads the range from the event log (release time, commit ordinals, event types, one branch) and enqueues one delivery job per event the subscription listens to, with the job, its dedupe key and the process derived from `(replay, subscription, event)`; the event and the trigger of the process carry `replay: true` and the replay identifier. The kernel makes no connector call in such a process unless the subscription's policy has `replay_effects: true`; the events a replayed handler emits are marked, so their deliveries are replays too.
+- **Phase note:** PH-2 step 6f (DEC-105): realised as stated for connector calls; open — the source of a replay is the node's event log, whose retention is per type, while the kernel's outbox keeps every effect (finding RP-9, owner decision: which one is the authority); `ask.model` is not suppressed in a replayed delivery (owner decision); `emit.notify` is not implemented and the node delivers no `connector.call` effect yet, so acceptance 1 is verified in the kernel by connector calls (PH-2 steps 12 and 13). Interface IF-NOD-065.
 
 ### DSN-NOD-207 — Projection backfill
 - **Statement:** New asynchronous projections and search indexes MUST be backfilled by scanning committed state at a snapshot and then following commits from that snapshot (FR-EVT-072).
@@ -93,6 +94,7 @@ Reading order:
 - **Verification:** SIM
 - **Origin:** FR-EVT-072, FR-ANL-023
 - **Phase note:** PH-2 step 6e (DEC-105): realised for balance projections by the kernel operation `backfill_projection`: the flush maintains the rows from the declaration on, the backfill writes the rows of the earlier commits in chunks (each chunk one step of the store, repeatable) and switches the branch to `current` when its cursor reaches the head; an `async` projection moves its watermark with every chunk. The operator routes `POST` and `GET projections/backfill` run a bounded part and report the progress; `PUT projections/build` leaves class projections to the backfill. Search indexes keep their rebuild of PH-1 step 13 (DEC-074).
+- **Phase note:** PH-2 step 6f (DEC-105): realised in part. Open: a job kind that runs a backfill to its end (the operator repeats the bounded request); a fence between nodes for the declaration and the backfill of one projection (finding RP-8); search indexes; the run of acceptance 1 at 10 M objects. The integration tests check that any interleaving of chunks and commits gives the rows of a rebuild at the switch.
 
 ### DSN-NOD-208 — Became-effective scheduler
 - **Statement:** A leader node per VAE MUST call `due_effective` (IF-DVM-030) every minute and emit became-effective events through a process with an idempotency key per segment.
@@ -234,6 +236,7 @@ Reading order:
 - **Verification:** FAULT
 - **Origin:** FR-TXN-015, FR-TXN-061
 - **Phase note:** PH-1 step 15 (DEC-076): bulk processes run as jobs in PH-1; saga coordinators follow DSN-DVM-564 in PH-2.
+- **Phase note:** PH-2 step 6c (DEC-105): a saga coordinator is not a job kind of its own. A running saga has a resume timer (a work timer written in the flush of its last transition); the timer job of DSN-NOD-227 claims it under a lease and continues the saga through `run_saga`, so another node continues a saga after a node failure. The lease is an optimisation: safety rests on the base of the transitions and on the outcome keys (DSN-DVM-564). A resume timer can start a second execution while a slow step still runs (finding SG-7). The fault test of acceptance 1 is not run; the integration test `a_saga_survives_the_node_that_ran_it` continues a saga from a second engine on the same PostgreSQL database.
 
 ### DSN-NOD-231 — Due-date and SLA jobs
 - **Statement:** The node MUST run periodic jobs that evaluate task due dates and escalation chains (DSN-DVM-744) and emit reminders.

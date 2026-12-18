@@ -308,6 +308,63 @@ chunk, and `process_record.metering` to the metering record's chunk (migration
 `0005_journal.sql`, DEC-057). The verification record of a logic asset (STD-CTX-023) is
 kept under its record ID and referenced by the asset's `verification` member.
 
+Tables of durable work (PH-2 step 6, DEC-105; migrations 0021, 0023, 0024 and 0026). They
+are operational records of the kernel next to the commit chain: none of them is part of a
+proof, and each is written by compare-and-set or in the flush of the commit it belongs to.
+Records with business content (`record`) are chunks in the stored form of every other chunk.
+
+```sql
+CREATE TABLE connector_call (                 -- STD-TXN-051, DSN-DVM-536: calls before commit
+  tenant_id uuid, vae_id uuid, process_id uuid, seq bigint GENERATED ALWAYS AS IDENTITY,
+  state text,                              -- open | committing (the fence) | settled | compensated
+  lease_until text, revision bigint,       -- sweep after the lease; every write a compare-and-set
+  record bytea,                            -- the calls with requests and compensations made
+  PRIMARY KEY (tenant_id, vae_id, process_id)
+);
+CREATE INDEX connector_call_due ON connector_call (tenant_id, vae_id, state, lease_until);
+
+CREATE TABLE connector_exchange (             -- STD-ISA-090: redacted record of exchanges
+  tenant_id uuid, vae_id uuid, seq bigint GENERATED ALWAYS AS IDENTITY, record bytea,
+  PRIMARY KEY (tenant_id, vae_id, seq)
+);
+
+CREATE TABLE saga_outcome (                   -- STD-TXN-081, DSN-DVM-564: first row under a key stands
+  tenant_id uuid, vae_id uuid, branch text, saga uuid, step text, attempt integer,
+  phase text,                              -- forward | compensate
+  seq bigint GENERATED ALWAYS AS IDENTITY,
+  outcome text,                            -- ok (in the flush of the step's commit) | error | timed_out
+  record bytea,
+  PRIMARY KEY (tenant_id, vae_id, branch, saga, step, attempt, phase)
+);
+
+CREATE TABLE work_timer (                     -- DSN-DVM-751; migration 0020, branch and lease 0024
+  tenant_id uuid, vae_id uuid, branch text, target uuid, step integer, due_at text,
+  lease_holder text, lease_until text, lease_token bigint,   -- IF-DVM-034
+  PRIMARY KEY (tenant_id, vae_id, branch, target, step)
+);
+
+CREATE TABLE workflow_wait (                  -- DSN-DVM-752: correlation index of waiting steps
+  tenant_id uuid, vae_id uuid, branch text, instance uuid, token integer,
+  event_type text, key bytea, since bigint,
+  PRIMARY KEY (tenant_id, vae_id, branch, instance, token)
+);
+CREATE INDEX workflow_wait_key ON workflow_wait (tenant_id, vae_id, branch, event_type, key, since);
+
+CREATE TABLE workflow_event (                 -- STD-TXN-091: delivered events by identifier
+  tenant_id uuid, vae_id uuid, event_id text, seq bigint GENERATED ALWAYS AS IDENTITY,
+  branch text, event_type text, key bytea,
+  state text,                              -- delivered | buffered | consumed
+  arrived_at text, record bytea,
+  PRIMARY KEY (tenant_id, vae_id, event_id)
+);
+
+CREATE INDEX outbox_commit ON outbox (tenant_id, vae_id, branch_id, cseq, id);  -- FR-EVT-071
+```
+
+The rows of `work_timer` and `workflow_wait` of a work item are replaced in the flush of
+every commit that writes the item. The `timer` table above is the PH-1 form for
+became-effective and attachment timers; work items use `work_timer`.
+
 ## 6. Row structures of derived tables
 
 ### DAT-TemporalIndexRow
