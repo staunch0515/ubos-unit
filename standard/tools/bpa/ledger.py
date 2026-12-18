@@ -7,7 +7,7 @@ import datetime
 
 from . import BpaError
 from .canon import canonical, content_id
-from .values import (parse_decimal, fmt_decimal, round_decimal, MINOR_UNITS, ROUNDING, validate_value, parse_date,
+from .values import (GRAMMARS, parse_decimal, fmt_decimal, round_decimal, MINOR_UNITS, ROUNDING, validate_value, parse_date,
                      parse_instant, local_to_instant, CONTENT_ID)
 from .periods import derived_uuid, _add, _total
 
@@ -587,6 +587,8 @@ class Ledger:
             for p in ps:
                 if not isinstance(p, dict) or not isinstance(p.get('name'), str) or not p['name']:
                     raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a projection has a name')
+                if not GRAMMARS['slug'].match(p['name']):       # 1.0-rc10 (finding E-7)
+                    raise BpaError('MODEL.INVALID_NAME', 'a projection name is a slug')
                 if p['name'] in seen:
                     raise _invalid('projection %s is declared twice' % p['name'])
                 seen[p['name']] = n

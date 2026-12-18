@@ -390,14 +390,58 @@ class Approvals:
 
     # ---- simulation (STD-LGS-044) ----
 
-    RULE_CLASSES = ('GovernanceSheet', 'PropertyDecl', 'DecisionTable')
+    RULE_CLASSES = ('GovernanceSheet', 'PropertyDecl', 'DecisionTable', 'RuleAttachment')
+
+    def _is_rule(self, cls):
+        """1.0-rc10 (finding S5-13): the rule classes and the classes below them."""
+        try:
+            lin = self._cls(cls)['linearization']
+        except BpaError:
+            return cls in self.RULE_CLASSES
+        return any(c in lin for c in self.RULE_CLASSES)
+
+    def _sim_rerun(self, pid, name, cseq, candidates):
+        """One re-run of a historical call on a new sandbox branch: with the candidate rules,
+        or without any as the control (1.0-rc10, finding S5-4)."""
+        self.create_branch(name, self.invocations[pid].get('branch', 'main'), cseq)
+        st = self._state(name)[0]
+        changes = []
+        for oid, o in candidates or []:
+            v = self.versions[o['head']]
+            cur = st['objects'].get(oid)
+            # the candidates keep their valid time (finding S5-3 of step 5)
+            if v['tombstone']:                  # finding S5-5: a rule ended or deleted on the source
+                if cur is not None and not self.versions[cur['head']]['tombstone']:
+                    changes.append({'op': 'end', 'object_id': oid, 'base': cur['head'],
+                                    'valid': {'from': v['valid']['from']}})
+            elif cur is None:
+                changes.append({'op': 'create', 'object_id': oid, 'class': o['class'], 'slug': o['slug'],
+                                'body': v['body'], 'valid': {'from': (o['timeline'] or [[v['valid']['from']]])[0][0]}})
+            elif cur['head'] != o['head']:
+                changes.append({'op': 'update', 'object_id': oid, 'base': cur['head'], 'body': v['body'],
+                                'valid': {'from': v['valid']['from']}})
+        if changes:
+            self.commit(name, changes)
+        # findings S5-14 and S5-2: the recorded request, `defer` included, at the recorded `now`
+        inv = copy.deepcopy(self.invocations[pid])
+        inv['branch'] = name
+        inv['ctx'] = dict(inv.get('ctx') or {}, profile='simulation')
+        saved_now, self.now = self.now, self.journals[pid]['context']['now']
+        try:
+            out = self.execute(inv)
+            return {'outcome': 'pending' if out.get('pending') else 'committed', 'result_hash': content_id('ubos.chunk.v1', out.get('result'))}
+        except BpaError as e:
+            return {'outcome': 'failed', 'error': e.code}
+        finally:
+            self.now = saved_now
 
     def simulate(self, i):
         """FR-RULE-071…073: re-run the historical port calls of a window on sandbox branches
-        with the candidate rules of the source branch, compare the outcomes with the actual
-        ones, within a budget, and store the run as an object."""
+        with the candidate rules of the source branch, compare the outcomes with those of a
+        control re-run without them, within a budget, and store the run as an object."""
         source, target = i.get('source'), i.get('target', 'main')
         self._branch(source)
+        self._check_active(target)              # 1.0-rc10 (finding S5-12)
         frm, to = i.get('from'), i.get('to')
         budget = (i.get('budget') or {}).get('processes')
         if not isinstance(budget, int) or budget < 1:
@@ -405,6 +449,10 @@ class Approvals:
         rid = i.get('run_id')
         if not isinstance(rid, str):
             raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'run_id')
+        if i.get('change_set') is not None:     # 1.0-rc10 (finding S5-8): before anything runs
+            cs, _, cbody = self._cs(i['change_set'])
+            if cs['target'] != target or cbody.get('source') != source:
+                raise BpaError('MODEL.INVALID_VALUE', {'change_set': i['change_set']})
         sel = i.get('select') or {}
         # the historical port calls of the window on the target, in commit order
         procs = []
@@ -421,43 +469,27 @@ class Approvals:
             procs.append((when, commits[0] if commits else None, pid))
         procs.sort(key=lambda x: (x[0], self.commits[x[1]]['cseq'] if x[1] is not None else -1, x[2]))
         src = self._state(source)[0]
-        candidates = sorted((oid, o) for oid, o in src['objects'].items() if o['class'] in self.RULE_CLASSES)
+        candidates = sorted((oid, o) for oid, o in src['objects'].items() if self._is_rule(o['class']))
         rule_versions = [o['head'] for _, o in candidates]
         outbox, results, covered = len(self.outbox), [], []
         saved = (copy.deepcopy(self.processes), dict(getattr(self, 'journals', {})),
-                 dict(getattr(self, 'invocations', {})), dict(getattr(self, 'meterings', {})))
+                 dict(getattr(self, 'invocations', {})), dict(getattr(self, 'meterings', {})),
+                 copy.deepcopy(getattr(self, 'pending_changes', {})))
         try:
             for n, (when, cid, pid) in enumerate(procs[:budget], 1):
                 actual = self._outcome_of(pid)
-                name = 'sandbox/sim-%s-%d' % (rid[:8], n)
                 cseq = self.commits[cid]['cseq'] - 1 if cid is not None else self.commits[self.branches[target]['head']]['cseq']
-                self.create_branch(name, target, cseq)
-                st = self._state(name)[0]
-                changes = []
-                for oid, o in candidates:
-                    body = self.versions[o['head']]['body']
-                    cur = st['objects'].get(oid)
-                    if cur is None:
-                        changes.append({'op': 'create', 'object_id': oid, 'class': o['class'], 'slug': o['slug'], 'body': body})
-                    elif cur['head'] != o['head']:
-                        changes.append({'op': 'update', 'object_id': oid, 'base': cur['head'], 'body': body})
-                if changes:
-                    self.commit(name, changes)
-                inv = copy.deepcopy(self.invocations[pid])
-                inv['branch'] = name
-                inv['ctx'] = dict(inv.get('ctx') or {}, profile='simulation')
-                try:
-                    out = self.execute(inv)
-                    sim = {'outcome': 'committed', 'result_hash': content_id('ubos.chunk.v1', out.get('result'))}
-                except BpaError as e:
-                    sim = {'outcome': 'failed', 'error': e.code}
-                item = {'process_id': pid, 'date': when, 'actual': actual, 'simulated': sim,
-                        'changed': actual != sim}
+                control = self._sim_rerun(pid, 'sandbox/sim-%s-%d-control' % (rid[:8], n), cseq, None)
+                sim = self._sim_rerun(pid, 'sandbox/sim-%s-%d' % (rid[:8], n), cseq, candidates)
+                item = {'process_id': pid, 'date': when, 'actual': actual, 'control': control, 'simulated': sim,
+                        'changed': control != sim}
                 results.append(item)
                 covered.append(when)
         finally:
             del self.outbox[outbox:]
-            self.processes, self.journals, self.invocations, self.meterings = saved
+            self.processes, self.journals, self.invocations, self.meterings = saved[:4]
+            if hasattr(self, 'pending_changes'):
+                self.pending_changes = saved[4]
         coverage = {'processes': len(results), 'selected': len(procs), 'complete': len(results) == len(procs)}
         if covered:
             coverage['from'], coverage['to'] = covered[0], covered[-1]
@@ -483,5 +515,8 @@ class Approvals:
     def _outcome_of(self, pid):
         j = self.journals[pid]
         if self.processes[pid]['state'] == 'committed':
-            return {'outcome': 'committed', 'result_hash': j['outputs']['result_hash']}
-        return {'outcome': 'failed'}
+            return {'outcome': 'pending' if pid in getattr(self, 'pending_changes', {}) else 'committed', 'result_hash': j['outputs']['result_hash']}
+        out = {'outcome': 'failed'}
+        if j['outputs'].get('error') is not None:   # 1.0-rc10 (finding S5-1)
+            out['error'] = j['outputs']['error']
+        return out

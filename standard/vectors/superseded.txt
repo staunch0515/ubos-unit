@@ -7,6 +7,11 @@ VER-CONF-3002 the search instructions declare their parameters in BPA 1.0-rc8 (S
 VER-CONF-3361 effective declarations are available since BPA 1.0-rc2 (DEC-067)
 VER-CONF-4036 search.query is available since BPA 1.0-rc2 (STD-ISA-080, DEC-067)
 VER-CONF-5165 an approval on behalf of a principal needs a delegation since BPA 1.0-rc9 (STD-LGS-041, DEC-101, finding A-6)
+VER-CONF-5180 a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 (STD-LGS-044, DEC-105, findings S5-2 and S5-4)
+VER-CONF-5181 a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 (STD-LGS-044, DEC-105, findings S5-2 and S5-4)
+VER-CONF-5182 a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 (STD-LGS-044, DEC-105, findings S5-2 and S5-4)
+VER-CONF-5183 a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 (STD-LGS-044, DEC-105, findings S5-2 and S5-4)
+VER-CONF-5184 a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 (STD-LGS-044, DEC-105, findings S5-2 and S5-4)
 VER-CONF-5613 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers
 VER-CONF-5614 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers
 VER-CONF-5615 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers

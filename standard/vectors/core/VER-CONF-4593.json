@@ -1,0 +1,1 @@
+{"clauses":["STD-EXPR-005"],"description":"money() takes a number: decimal text is a type error","id":"VER-CONF-4593","polarity":"negative","profile":"Core","setup":[],"steps":[{"expect":{"error_code":"LOGIC.TYPE_ERROR"},"input":{"ctx":{},"expr":"money(\"12.50\", \"USD\")"},"op":"eval_expr"}]}

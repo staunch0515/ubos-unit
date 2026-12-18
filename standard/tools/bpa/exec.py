@@ -1136,7 +1136,7 @@ class Exec:
                     self._compensate(run, p)                # STD-TXN-051 (1.0-rc8)
                     continue
                 outcome = {'LOGIC.LIMIT_EXCEEDED': 'limit', 'LOGIC.CANCELLED': 'cancelled'}.get(e.code, 'error')
-                self._finish(run, i, p, None, None, outcome, attempt)
+                self._finish(run, i, p, None, None, outcome, attempt, error=e.code)
                 self._compensate(run, p)                    # STD-TXN-051 (1.0-rc8)
                 self._q_failure(run, e.code, outcome)       # STD-CTX-031 (1.0-rc8)
                 if skey is not None:
@@ -1163,7 +1163,7 @@ class Exec:
         fn = ((asset.get('source') or {}).get('functions') or {}).get(i.get('function') or found['impl'].partition('#')[2])
         return res, bool(fn and fn.get('retryable'))
 
-    def _finish(self, run, i, p, result, cid, outcome, attempt, hold_effects=False):
+    def _finish(self, run, i, p, result, cid, outcome, attempt, hold_effects=False, error=None):
         pid = p['process_id']
         state = 'committed' if outcome == 'ok' else 'failed'
         if outcome == 'ok':
@@ -1187,6 +1187,8 @@ class Exec:
                                           'effects': [e['type'] for e in run.effects]}}
         self.invocations[pid] = {k: v for k, v in i.items() if k not in ('interfere', 'process', 'world')}
         if outcome != 'ok':
+            if error is not None:           # 1.0-rc10 (finding S5-1): the error code of a failed process
+                self.journals[pid]['outputs']['error'] = error
             return None
         out = {'result': result, 'attempts': attempt, 'metering': m}
         if cid is not None:

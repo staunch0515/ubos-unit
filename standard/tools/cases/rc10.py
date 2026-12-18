@@ -707,10 +707,101 @@ def rule_tests(g):
               op('merge', None, None, source=BR, target='feature/next'), run(branch='feature/next')])
 
 
+def simulation(g):
+    """STD-LGS-044 since 1.0-rc10 (findings S5-1, -2, -4, -5, -7, -8, -12, -14 of PH-2 step 5):
+    the replacements of VER-CONF-5180…5184 and the new cases."""
+    from . import approvals as ap
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET
+    from .sheets import sheet
+    ex, read, commit = ap.ex, ap.read, ap.commit
+    CAND = 'feature/candidate'
+    DAY2, DAY3 = '2026-03-16T10:00:00.000000Z', '2026-03-17T10:00:00.000000Z'
+    DENY = 'Account { decisions: [{name: "no_close", outcome: "deny"}]; }'
+
+    def S(desc, steps, also=()):
+        g.vector('STD-LGS-044', desc, setup=[{'op': 'set_now', 'input': {'now': NOW}},
+                                             {'op': 'load_genesis', 'input': {'classes': RULE_CLASSES}}, FB],
+                 steps=steps, prototype=False, also=also)
+
+    def now(t):
+        return op('set_now', None, None, now=t)
+
+    def backdated(ch, frm='2026-03-01'):
+        return dict(ch, valid={'from': frm})
+
+    def sim(budget=10, error=None, **kw):
+        return op('simulate', None, error, source=CAND, target=BR, budget={'processes': budget},
+                  run_id=uid(700), **kw)
+    deploy = [commit([ap.ACCT, ap.ACC])]
+    hist = [ex(defer=False, pid=1), now(DAY2), ex('rename', pid=2, defer=False, params={'name': 'Acme Two'}), now(DAY3),
+            {'op': 'create_branch', 'input': {'name': CAND, 'from': BR}}]
+    cand = hist + [commit([backdated(sheet(SHEET, 'd', DENY))], branch=CAND)]
+
+    S('a simulation re-runs historical port calls with the candidate rules valid at their dates and reports the '
+      'outcomes that differ from the control re-run', deploy + cand + [sim(**{'from': '2026-03-01', 'to': '2026-04-01'})])
+    S('a budget smaller than the selection gives partial results with the coverage', deploy + cand + [sim(budget=1)])
+    S('a selection by port limits the simulated calls', deploy + cand + [sim(select={'port': 'rename'})])
+    S('the run is stored as an object with the control outcomes', deploy + cand + [sim(), read(uid(700))])
+    S('a simulation releases no effects of its re-runs', deploy + cand + [
+        op('outbox', 'o', None), sim(), {'op': 'outbox', 'input': {}, 'same_as': 'o'}])
+    S('a candidate applies to a re-run only where it is valid at the date of the call: the re-runs take the recorded now',
+      deploy + hist + [commit([sheet(SHEET, 'd', DENY)], branch=CAND), sim()])
+    # a historical call that failed: its error code is recorded and compared (S5-1)
+    held = [commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { approvals: 1; }')]),
+            ex(defer=False, pid=1, error='RULE.DECISION_REQUIRES'), now(DAY3),
+            {'op': 'create_branch', 'input': {'name': CAND, 'from': BR}}]
+    S('a historical call that failed is compared by its error code: the same failure is no change',
+      held + [commit([backdated(create(uid(71), 'GovernanceSheet', 'other', sheet(uid(71), 'other', 'Customer { approvals: 1; }')['body']))],
+                     branch=CAND), sim()])
+    S('a rule ended on the source is ended on the sandbox of the re-run',
+      held + [op('read', 's', None, branch=CAND, object_id=SHEET),
+              commit([{'op': 'end', 'object_id': SHEET, 'base': {'$ref': 's/version_hash'}, 'valid': {'from': '2026-03-10'}}],
+                     branch=CAND), sim()])
+    S('a historical call that was deferred is re-run with its recorded request',
+      [commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { approvals: 1; }')]), ex(pid=1), now(DAY3),
+       {'op': 'create_branch', 'input': {'name': CAND, 'from': BR}},
+       op('read', 's', None, branch=CAND, object_id=SHEET),
+       commit([{'op': 'update', 'object_id': SHEET, 'base': {'$ref': 's/version_hash'}, 'body': {'source': DENY},
+                'valid': {'from': '2026-03-15'}}], branch=CAND), sim()])
+    # the change set of a run (S5-8, S5-7)
+    def cs(action, **kw):
+        return op('change_set', None, kw.pop('error', None), action=action, id=kw.pop('id', uid(40)), **kw)
+    S('an unknown change set fails the simulation before anything runs', deploy + cand + [
+        sim(change_set=uid(41), error='IAM.NOT_FOUND'), op('read', None, 'IAM.NOT_FOUND', branch=BR, object_id=uid(700))])
+    S('the change set of a simulation is one of its source and its target', deploy + cand + [
+        {'op': 'create_branch', 'input': {'name': 'feature/other', 'from': BR}},
+        cs('open', source='feature/other', target=BR, title='other'),
+        sim(change_set=uid(40), error='MODEL.INVALID_VALUE')])
+    S('a run linked from an approved change set leaves its approvals standing', deploy + cand + [
+        cs('open', source=CAND, target=BR, title='deny closes'), cs('submit'), cs('approve', approver=ap.CHECKER),
+        sim(change_set=uid(40)), cs('get'), cs('merge')], also=('STD-VER-021',))
+    S('a simulation on an archived target fails', deploy + cand + [
+        now('2026-12-01T10:00:00.000000Z'), sim(error='VER.BRANCH_ARCHIVED')])
+    S('a simulation leaves no pending change and no process of its re-runs',
+      [commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { approvals: 1; }')]), ex(pid=1), now(DAY3),
+       {'op': 'create_branch', 'input': {'name': CAND, 'from': BR}},
+       op('pending_change', 'p', None, pending_change_id=ap.PC), sim(),
+       {'op': 'pending_change', 'input': {'pending_change_id': ap.PC}, 'same_as': 'p/'}])
+
+
+def misc(g):
+    """Findings E-3 and E-7 of PH-2 step 4."""
+    from . import periods as per
+    g.pure('STD-EXPR-005', 'money() takes a number: decimal text is a type error', 'eval_expr',
+           {'expr': 'money("12.50", "USD")', 'ctx': {}}, error='LOGIC.TYPE_ERROR', prototype=False)
+    g.vector('STD-KIND-033', 'the name of a projection is a slug', setup=[{'op': 'set_now', 'input': {'now': NOW}}],
+             steps=[{'op': 'load_genesis', 'input': {'classes': [dict(per.BANK, projections=[{'name': n}])]},
+                     'error': 'MODEL.INVALID_NAME'} for n in ('By Account', 'bank account', '-bank')] +
+                   [{'op': 'load_genesis', 'input': {'classes': [dict(per.BANK, projections=[{'name': 'bank-2'}])]}}],
+             prototype=False)
+
+
 def cases(g):
+    misc(g)
     sagas(g)
     approvals(g)
     ubtp(g)
     tables(g)
     attachments(g)
     rule_tests(g)
+    simulation(g)

@@ -64,6 +64,14 @@ SUPERSEDED = {
         'the rejection of a change set is recorded as an approval item since BPA 1.0-rc10 '
         '(STD-LGS-043, DEC-105, finding G-1)',
 }
+_SIM = ('a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 '
+        '(STD-LGS-044, DEC-105, findings S5-2 and S5-4)')
+for _d in ('a simulation re-runs historical port calls with the candidate rules and reports changed outcomes',
+           'a budget smaller than the window gives partial results with coverage',
+           'a selection limits the simulated port calls',
+           'the run is stored as an object',
+           'a simulation releases no effects'):
+    SUPERSEDED[('STD-LGS-044', _d)] = _SIM
 _CS_CLASS = ('the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, '
              'finding G-3), so the commits that write a change set have other identifiers')
 for _d in ('a change set is opened, submitted, approved by the session principal and merged',
@@ -188,6 +196,8 @@ class Gen:
                     if not os.environ.get('BPA_LIST_CHANGED'):    # list them all while a release is written
                         raise SystemExit(msg)
                     print(msg, '|', clause, '|', description)
+                    if os.environ.get('BPA_LIST_CHANGED') == '2':
+                        print('   ', run_vector(old) or 'requests differ')
                 vec = old
                 self.kept += 1
         self.vectors.append(vec)
