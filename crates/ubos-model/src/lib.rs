@@ -403,6 +403,38 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("description", "text", true),
             ],
         ),
+        // STD-ISA-090, -071 (BPA 1.0-rc8, DEC-094; PH-2 step 6b, DEC-105): connectors and
+        // notification templates are Definition objects below ConfigAsset.
+        g(
+            "Connector",
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("endpoint", "json", true),
+                ext_json("auth"),
+                field("operations", "json", true),
+                field("timeout_ms", "integer", false),
+                ext_json("rate_limit"),
+                ext_json("retry"),
+                ext_json("breaker"),
+                ext_json("allowed_classifications"),
+                field("description", "text", true),
+            ],
+        ),
+        g(
+            "NotificationTemplate",
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("title", "text", true),
+                field("body", "text", true),
+                field("description", "text", true),
+            ],
+        ),
         g(
             "Release",
             Some("definition"),
@@ -504,6 +536,8 @@ pub fn is_genesis(name: &str) -> bool {
             | "BusinessCalendar"
             | "LedgerNode"
             | "DecisionTable"
+            | "Connector"
+            | "NotificationTemplate"
             | "Release"
             | "MatchRecord"
             | "CloseArtefact"

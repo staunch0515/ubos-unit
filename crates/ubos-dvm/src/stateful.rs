@@ -1784,6 +1784,8 @@ pub(crate) fn commit_on(
         table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;
         // FR-RULE-061…063 (PH-2 step 5b): the attachments written name a rule and a scope
         crate::attachments::check_written(&mut repo, &mut tx, &written)?;
+        // STD-ISA-090, -071 (PH-2 step 6b): the connectors and templates written
+        crate::integration::check_written(&mut repo, &tx, &written)?;
     }
     let written_classes: Vec<String> = result["versions"]
         .as_object()
@@ -1869,7 +1871,15 @@ pub(crate) fn commit_on(
         tx.extra.insert("author".into(), a.clone());
     }
     // the audit trail (FR-AUD-011, step 13c): on behalf of whom, why and how
-    for k in ["on_behalf_of", "channel", "client", "message", "reason"] {
+    // `precommit`: the fence of the connector calls made before this commit (DSN-DVM-536)
+    for k in [
+        "on_behalf_of",
+        "channel",
+        "client",
+        "message",
+        "reason",
+        "precommit",
+    ] {
         if let Some(v) = process.p.get(k).filter(|v| v.is_string()) {
             tx.extra.insert(k.into(), v.clone());
         }

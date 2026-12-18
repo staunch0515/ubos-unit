@@ -408,9 +408,16 @@ impl Core {
 
     /// The metering record of the run (STD-CTX-005).
     pub fn metering(&self, outcome: &str) -> Value {
+        // the calls made before commit are the journaled ones (STD-ISA-090 "Records"); a
+        // call after commit is an effect and counts as an instruction only
+        let connector_calls = self
+            .records
+            .iter()
+            .filter(|r| r["instruction"] == json!("call.connector"))
+            .count();
         json!({"process_id": self.process_id, "asset": self.logic.first(), "units": self.units,
             "cpu_us": 0, "peak_memory": 0, "wall_us": 0, "instructions": self.families,
-            "connector_calls": self.families.get("call").copied().unwrap_or(0), "outcome": outcome})
+            "connector_calls": connector_calls, "outcome": outcome})
     }
 
     // ---- entropy (STD-CTX-010) ----

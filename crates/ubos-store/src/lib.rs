@@ -22,6 +22,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use ubos_types::BpaError;
 
+pub mod calls;
 pub mod kernel;
 pub mod node;
 mod pg;
@@ -793,6 +794,41 @@ pub trait Store {
     /// Remove the rows and checkpoints of a projection on every branch.
     fn drop_deltas(&mut self, _projection: &str) -> Result<(), BpaError> {
         Err(no_projections())
+    }
+
+    // ---- connector calls before commit and exchanges (STD-TXN-051, STD-ISA-090,
+    // DSN-DVM-536; PH-2 step 6b, DEC-105). The defaults keep them under settings keys; the
+    // PostgreSQL adapter keeps them in the tables `connector_call` and
+    // `connector_exchange`. ----
+
+    /// The record of the connector calls a process made before its commit, with its
+    /// `revision`.
+    fn connector_calls_rec(&mut self, process: &str) -> Result<Option<Value>, BpaError> {
+        calls::rec(self, process)
+    }
+    /// Store the record of a process when the stored revision is `expect` (`None`: the
+    /// record is new); the record carries its new `revision`, its `state` and its
+    /// `lease_until`. Returns false, storing nothing, when another writer came first.
+    fn put_connector_calls_rec(
+        &mut self,
+        process: &str,
+        rec: &Value,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        calls::put(self, process, rec, expect)
+    }
+    /// The processes whose record is `open` or `committing` with a lease that passed at
+    /// `now`, oldest first, at most `limit`: processes that did not end.
+    fn due_connector_calls(&mut self, now: &str, limit: usize) -> Result<Vec<String>, BpaError> {
+        calls::due(self, now, limit)
+    }
+    /// Append an exchange with the outside world to the record of exchanges.
+    fn push_exchange(&mut self, rec: &Value) -> Result<(), BpaError> {
+        calls::push_exchange(self, rec)
+    }
+    /// The recorded exchanges in order.
+    fn exchanges(&mut self) -> Result<Vec<Value>, BpaError> {
+        calls::exchanges(self)
     }
 
     // ---- work timers and delegations (DSN-DVM-744, -745, -751; PH-2 step 4d). The

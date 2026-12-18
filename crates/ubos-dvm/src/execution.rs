@@ -1833,7 +1833,8 @@ impl Host for EngineHost<'_> {
     }
 
     fn implements(&self, name: &str) -> bool {
-        self.e.services.is_some() && matches!(name, "call.connector" | "ask.model")
+        // connectors are objects of the VAE (STD-ISA-090); the model needs a host
+        name == "call.connector" || (self.e.services.is_some() && name == "ask.model")
     }
 
     fn typed_ref(&mut self, core: &mut Core, uri: &str) -> Result<Option<Val>, BpaError> {
@@ -1882,6 +1883,16 @@ impl EngineHost<'_> {
         a: &Map<String, Value>,
     ) -> Result<Value, BpaError> {
         let args = Value::Object(a.clone());
+        // STD-ISA-090 (PH-2 step 6b): a connector named by URI or object identifier is an
+        // object of the class `Connector`; a bare name is a connector the host registered
+        // (DSN-NOD-301)
+        if d.name == "call.connector"
+            && a.get("connector").and_then(Value::as_str).is_some_and(|c| {
+                c.starts_with("ubos://") || names::matches("uuid", c)
+            })
+        {
+            return self.call_connector(core, d, a);
+        }
         if core.recorded.is_some() {
             // FR-DEV-042: a simulation serves the recorded response and calls no host
             return program::journaled(core, &d.name, &args, |c| {
@@ -1906,6 +1917,177 @@ impl EngineHost<'_> {
             )
         })
     }
+}
+
+impl EngineHost<'_> {
+    /// `call.connector` on a connector object (STD-ISA-090 since 1.0-rc8): the checks of a
+    /// call in the order of the clause, then an effect `connector.call` (`when:
+    /// after_commit`) or the exchange itself (`when: now`), journaled and recorded for
+    /// compensation before it is made (STD-TXN-051, DSN-DVM-536).
+    fn call_connector(
+        &mut self,
+        core: &mut Core,
+        d: &Instruction,
+        a: &Map<String, Value>,
+    ) -> Result<Value, BpaError> {
+        use crate::integration::{CALL_EFFECT, CONNECTOR, classified, conforms, is_connector_class};
+        let unknown = || not_found("unknown Connector");
+        let args = Value::Object(a.clone());
+        let reference = a.get("connector").cloned().unwrap_or(Value::Null);
+        let oid = self.target_id(core, &reference, true)?.ok_or_else(unknown)?;
+        let o = self
+            .object(core, &oid)?
+            .filter(|o| is_connector_class(&self.e.registry, &o.class))
+            .ok_or_else(unknown)?;
+        let v = self.version(&o.head)?;
+        if v["tombstone"] == json!(true) {
+            return Err(unknown());
+        }
+        let c = &v["body"];
+        let uri = format!(
+            "ubos://{}/{CONNECTOR}/{}",
+            self.e.store.authority(),
+            o.slug
+        );
+        // FR-LOGIC-102: the asset names the connector among its capabilities
+        let listed = core.frames.last().is_some_and(|f| {
+            f.asset["capabilities"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|x| x.as_str() == Some(format!("connector:{uri}").as_str()))
+        });
+        if !listed {
+            return Err(BpaError::new(
+                "LOGIC.FORBIDDEN_CAPABILITY",
+                "the asset does not list the connector",
+            ));
+        }
+        self.permit(core, &d.authorization, CONNECTOR, Some(&oid))?;
+        let operation = s(&args, "operation").unwrap_or_default().to_string();
+        let op = c["operations"]
+            .get(&operation)
+            .filter(|x| x.is_object())
+            .ok_or_else(|| invalid(&format!("unknown operation {operation}")))?;
+        let when = s(&args, "when").unwrap_or_default();
+        if !matches!(when, "now" | "after_commit") {
+            return Err(invalid("when is now or after_commit"));
+        }
+        let request = a.get("request").cloned().unwrap_or(Value::Null);
+        conforms(&op["request"], &request, "the request")?;
+        let denied = classified(c, &op["request"], &request);
+        if !denied.is_empty() {
+            return Err(BpaError::with_details(
+                "LOGIC.CLASSIFICATION_EGRESS_DENIED",
+                json!({"fields": denied}),
+            ));
+        }
+        let host_name = s(&c["endpoint"], "host").unwrap_or_default();
+        let allowed = self
+            .e
+            .store
+            .meta("egress")?
+            .and_then(|l| l.as_array().cloned())
+            .unwrap_or_default();
+        if !allowed.iter().any(|h| h.as_str() == Some(host_name)) {
+            return Err(BpaError::with_details(
+                "LOGIC.EGRESS_NOT_ALLOWED",
+                json!({"host": host_name}),
+            ));
+        }
+        let key = a.get("idempotency_key").filter(|k| !k.is_null()).cloned();
+        if when == "after_commit" {
+            let mut payload = json!({"operation": operation, "request": request});
+            if let Some(k) = &key {
+                payload["idempotency_key"] = k.clone();
+            }
+            core.effects
+                .push(json!({"type": CALL_EFFECT, "object_id": oid, "payload": payload}));
+            let before = self
+                .e
+                .store
+                .process_rec(&core.process_id)?
+                .and_then(|r| r["effects"].as_u64())
+                .unwrap_or_default();
+            return Ok(
+                json!({"effect_id": format!("{}/{}", core.process_id, before + core.effects.len() as u64)}),
+            );
+        }
+        if !op.get("now").is_some_and(crate::pending::truthy) {
+            return Err(BpaError::new(
+                "LOGIC.FORBIDDEN_CAPABILITY",
+                "the operation is not declared for calls before commit",
+            ));
+        }
+        let made = core
+            .records
+            .iter()
+            .filter(|r| r["instruction"] == json!("call.connector"))
+            .count() as u64;
+        if made + 1 > core.limits.connector_calls {
+            return Err(BpaError::new("LOGIC.LIMIT_EXCEEDED", "connector calls"));
+        }
+        // a replay and a simulation serve the journaled response and call nothing
+        let live = core.replay.is_none() && core.recorded.is_none();
+        let val = if !live {
+            program::journaled(core, &d.name, &args, |c| {
+                c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
+            })?
+        } else {
+            let seq = core.records.len() as u64 + 1;
+            let pid = core.process_id.clone();
+            self.e.call_begin(
+                &pid,
+                &core.branch,
+                json!({"seq": seq, "connector": oid, "version": o.head, "uri": uri,
+                    "operation": operation, "request": request,
+                    "compensation": op.get("compensation").cloned().unwrap_or(Value::Null)}),
+            )?;
+            let done = self.e.exchange(
+                &oid,
+                &uri,
+                c,
+                &operation,
+                &request,
+                "call",
+                &pid,
+                key.as_ref().and_then(Value::as_str),
+            );
+            self.e.call_end(&pid, seq, done.is_ok())?;
+            let val = match done {
+                Ok(body) => body,
+                Err(e) if e.code.starts_with("LOGIC.CONNECTOR_") => {
+                    json!({"error": e.code, "details": e.details})
+                }
+                Err(e) => return Err(e),
+            };
+            program::journaled(core, &d.name, &args, |_| Ok(val))?
+        };
+        // a failed exchange is journaled as its error, so a replay fails the same way
+        if let Some(m) = val.as_object()
+            && m.len() == 2
+            && m.contains_key("details")
+            && let Some(code) = m.get("error").and_then(Value::as_str)
+        {
+            let code = match code {
+                "LOGIC.CONNECTOR_ERROR" => "LOGIC.CONNECTOR_ERROR",
+                _ => "LOGIC.CONNECTOR_UNAVAILABLE",
+            };
+            return Err(match m["details"].is_null() {
+                true => BpaError::new(code, "the exchange failed"),
+                false => BpaError::with_details(code, m["details"].clone()),
+            });
+        }
+        Ok(val)
+    }
+}
+
+/// Whether the run journaled a connector call: its process may have a record of calls
+/// made before the commit (DSN-DVM-536).
+fn called_connectors(core: &Core) -> bool {
+    core.records
+        .iter()
+        .any(|r| r["instruction"] == json!("call.connector"))
 }
 
 /// Content ID of the code of an asset (STD-CTX-023).
@@ -2139,6 +2321,19 @@ impl Engine {
                 if let Some(changes) = interfere.get(&attempt) {
                     self.commit(&json!({"branch": branch, "changes": changes}))?;
                 }
+                // STD-TXN-051, DSN-DVM-536: a process that called connectors before its
+                // commit passes the fence of its calls; one whose calls a sweep compensated
+                // (its lease passed) does not commit
+                let fenced = match called_connectors(&core) {
+                    true => self.calls_fence(&p.id)?,
+                    false => crate::integration::Fence::None,
+                };
+                if fenced == crate::integration::Fence::Lost {
+                    return Err(BpaError::new(
+                        "LOGIC.CANCELLED",
+                        "the calls of the process were compensated after its lease passed",
+                    ));
+                }
                 let mut cseq = None;
                 if core.uow.is_empty() {
                     machine
@@ -2157,6 +2352,10 @@ impl Engine {
                         Some(_) => json!([]),
                         None => json!(core.effects),
                     };
+                    if fenced == crate::integration::Fence::Held {
+                        // the commit names the fence it passed, for the sweep
+                        pc["precommit"] = json!(p.id);
+                    }
                     let pr = Process {
                         id: p.id.clone(),
                         explicit: p.explicit,
@@ -2234,6 +2433,12 @@ impl Engine {
                         &machine,
                         held,
                     )?;
+                    if called_connectors(&core) {
+                        // the process ended: nothing more is compensated; the
+                        // compensations of its retried attempts are in its record
+                        self.calls_settle(&p.id)?;
+                        self.sync_compensations(&p.id)?;
+                    }
                     if let Some(view) = pending {
                         // one task per requirement, once the deferring process has ended
                         // (DSN-DVM-743)
@@ -2251,13 +2456,23 @@ impl Engine {
                     // another execution of the same request committed meanwhile (its
                     // idempotency record was written first): its result stands, and this
                     // execution is not committed (DEC-076)
+                    // STD-TXN-051: the calls this attempt made before its commit are
+                    // compensated, last call first, whether the attempt is retried or the
+                    // process fails
+                    let called = called_connectors(&core);
                     if RETRY_CODES.contains(&e.code)
                         && let Some((scope, key, hash)) = &idem
                         && let Some(result) = self.replay(scope, key, hash)?
                     {
+                        if called {
+                            self.compensate_calls(&p.id, true)?;
+                        }
                         return Ok(result);
                     }
                     if RETRY_CODES.contains(&e.code) && retryable && attempt < max_attempts {
+                        if called {
+                            self.compensate_calls(&p.id, false)?;
+                        }
                         continue;
                     }
                     if !machine.phase.is_terminal() {
@@ -2272,6 +2487,9 @@ impl Engine {
                         _ => "error",
                     };
                     self.finish(&core, i, &p, None, None, outcome, attempt, &machine, false)?;
+                    if called {
+                        self.compensate_calls(&p.id, true)?;
+                    }
                     return Err(e);
                 }
             }

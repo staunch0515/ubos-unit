@@ -429,7 +429,16 @@ impl Engine {
             if *h != hash {
                 return Err(BpaError::new("TXN.IDEMPOTENCY_MISMATCH", ""));
             }
-            return Ok(body.clone());
+            let mut body = body.clone();
+            // STD-TXN-060 since 1.0-rc10 (finding B-5): a deferred request repeated under
+            // its key answers with its pending change as it is now
+            if let Some(id) = body["pending"]["pending_change_id"]
+                .as_str()
+                .map(str::to_string)
+            {
+                body["pending"] = self.ubtp_pending(&id)?;
+            }
+            return Ok(body);
         }
         // STD-TXN-040: a key is scoped by the principal, not by the session. A key the
         // kernel already recorded (in an earlier session: a client retrying after a lost
@@ -535,16 +544,11 @@ impl Engine {
             }
             match self.execute(&i) {
                 Ok(r) if r.get("pending").is_some_and(|p| !p.is_null()) => {
-                    let pc = &r["pending"];
-                    let mut steps: Vec<Value> = Vec::new();
-                    for req in pc["requirements"].as_array().into_iter().flatten() {
-                        if !steps.contains(&req["step"]) {
-                            steps.push(req["step"].clone());
-                        }
-                    }
-                    json!({"process_id": pid, "pending": {"pending_change_id": pc["pending_change_id"],
-                            "steps": steps, "state": pc["state"], "preview": pc["preview"],
-                            "expires_at": pc["expires_at"]},
+                    let id = r["pending"]["pending_change_id"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string();
+                    json!({"process_id": pid, "pending": self.ubtp_pending(&id)?,
                         "commits": [], "versions": {}, "warnings": [], "result": null})
                 }
                 Ok(r) => {
@@ -569,6 +573,21 @@ impl Engine {
             session.idem.insert(k, (hash, body.clone()));
         }
         Ok(body)
+    }
+
+    /// The pending change of a deferred port call as a response carries it (STD-PROTO-010
+    /// since 1.0-rc10): the stored pending change as it is now, with the `steps` its
+    /// requirements name.
+    fn ubtp_pending(&mut self, id: &str) -> Result<Value, BpaError> {
+        let mut view = self.pending_change(&json!({"pending_change_id": id}))?;
+        let mut steps: Vec<Value> = Vec::new();
+        for req in view["requirements"].as_array().into_iter().flatten() {
+            if !steps.contains(&req["step"]) {
+                steps.push(req["step"].clone());
+            }
+        }
+        view["steps"] = Value::Array(steps);
+        Ok(view)
     }
 
     // ---- versioning requests (STD-PROTO-014, since 1.0-rc4) ----

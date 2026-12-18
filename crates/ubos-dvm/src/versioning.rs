@@ -67,6 +67,10 @@ pub fn process(
     // (STD-LGS-043): a caller cannot state it
     if let Some(m) = p.as_object_mut() {
         m.remove("approvals");
+        // likewise the fence of calls before commit (DSN-DVM-536) and the process whose
+        // held effects a commit releases (STD-TXN-060): set by the kernel only
+        m.remove("precommit");
+        m.remove("effects_as");
     }
     let explicit = p.get("process_id").is_some_and(|v| !v.is_null());
     if explicit

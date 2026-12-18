@@ -45,6 +45,18 @@ pub trait Connectors: Send + Sync {
     /// Call `operation` of `connector` with `request`; `LOGIC.CONNECTOR_UNAVAILABLE` for an
     /// unknown connector, `LOGIC.CONNECTOR_ERROR` for a failed call.
     fn call(&self, connector: &str, operation: &str, request: &Value) -> Result<Value, BpaError>;
+    /// The call under an idempotency key (STD-ISA-090; the compensations of STD-TXN-051
+    /// are made under `comp:<process>:<seq>`): a connector that deduplicates passes the
+    /// key on. The default makes the call without it.
+    fn call_keyed(
+        &self,
+        connector: &str,
+        operation: &str,
+        request: &Value,
+        _idempotency_key: Option<&str>,
+    ) -> Result<Value, BpaError> {
+        self.call(connector, operation, request)
+    }
 }
 
 /// `model.ask`: a model call; journaled like a connector.

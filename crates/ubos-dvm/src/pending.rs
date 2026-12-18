@@ -18,7 +18,7 @@
 //! | `execute` with `defer` | the port call, optionally `rerun_of` | the result of `execute` with `pending` |
 //! | `pending_change` | `{pending_change_id}` | the view of the pending change |
 //! | `approve` | `{pending_change_id, approver, decision?, preview?, comment?, auth_level?, on_behalf_of?, roles?, signature?}` | the view after the decision |
-//! | `withdraw_pending_change` | `{pending_change_id}` and the principal | the view (`withdrawn`); kernel operation, no counterpart in BPA 1.0-rc9 |
+//! | `withdraw_pending_change` | `{pending_change_id, principal, reason?}` | the view (`withdrawn`, with `withdrawn_by`, `withdraw_reason` and the approvals as `voided`); STD-CONF-005 since 1.0-rc10 |
 //! | `pending_changes` | `{state?, branch?, initiator?, limit?}` | `{items}`: the views in order of creation; kernel operation |
 //! | `sweep_pending_changes` | `{limit?}` | `{expired, resumed}`; kernel operation, also run by the engine's tick |
 //!
@@ -315,6 +315,8 @@ pub fn view(rec: &Value) -> Value {
         "commit_id",
         "supersedes",
         "superseded_by",
+        "withdrawn_by",
+        "withdraw_reason",
         "initiator",
         "requested_at",
         "ended_at",
@@ -1018,8 +1020,15 @@ impl Engine {
             }
             fire(&mut rec, Event::Withdraw)?;
             rec["ended_at"] = json!(self.now);
+            rec["withdrawn_by"] = json!(who);
             if let Some(r) = s(i, "reason").filter(|r| !r.is_empty()) {
                 rec["withdraw_reason"] = json!(r);
+            }
+            // the approvals given so far are void and stay visible (STD-TXN-060 since
+            // 1.0-rc10, finding B-7)
+            if rec["approvals"].as_array().is_some_and(|a| !a.is_empty()) {
+                rec["voided"] = rec["approvals"].take();
+                rec["approvals"] = json!([]);
             }
             if self.put_pending(&mut rec)? {
                 self.pending_event(&rec, "PendingChangeWithdrawn")?;
@@ -1126,6 +1135,12 @@ impl Engine {
         // (STD-LGS-043); only this process sets the member (`versioning::process` drops
         // one a caller gives)
         p.p["approvals"] = crate::approvals::evidence(rec);
+        // the effects held since the request are released by this commit under the
+        // identifiers the deferring process gave them (STD-TXN-060 since 1.0-rc10,
+        // finding B-2): `<deferring process>/<n>`, as `emit.event` answered them
+        if rec["effects"].as_array().is_some_and(|e| !e.is_empty()) {
+            p.p["effects_as"] = rec["pending_change_id"].clone();
+        }
         if let Some((scope, key, hash)) = &idem
             && let Some(result) = self.replay(scope, key, hash)?
         {

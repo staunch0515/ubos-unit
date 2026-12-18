@@ -270,14 +270,18 @@ pub fn effects_of(
     if list.is_empty() {
         return Ok(Vec::new());
     }
+    // STD-TXN-060 since 1.0-rc10: the commit that applies a pending change releases the
+    // effects of the deferring process under that process's identifiers (`effects_as`,
+    // set by the applying process only)
+    let owner = p.p["effects_as"].as_str().unwrap_or(&p.id).to_string();
     let mut n = store
-        .process_rec(&p.id)?
+        .process_rec(&owner)?
         .and_then(|r| r["effects"].as_u64())
         .unwrap_or_default();
     let mut out = Vec::new();
     for e in &list {
         n += 1;
-        let mut item = json!({"effect_id": format!("{}/{n}", p.id), "type": e["type"], "branch": branch, "cseq": cseq});
+        let mut item = json!({"effect_id": format!("{owner}/{n}"), "type": e["type"], "branch": branch, "cseq": cseq});
         for k in ["object_id", "payload"] {
             if let Some(v) = e.get(k)
                 && !v.is_null()

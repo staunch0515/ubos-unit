@@ -16,6 +16,7 @@ pub mod execution;
 pub mod expressions;
 pub mod flow;
 pub mod host;
+pub mod integration;
 pub mod keys;
 pub mod matching;
 pub mod money;

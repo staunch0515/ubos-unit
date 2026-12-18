@@ -401,6 +401,15 @@ impl Adapter {
             "rule_tests" => self.engine.rule_tests(i)?,
             // STD-TXN-060 (PH-2 step 4b, DEC-101): pending changes; the last three are
             // kernel operations (DSN-DVM-550, -552), not adapter operations of STD-CONF-005
+            // connectors and the calls made before a commit (STD-ISA-090, STD-TXN-051; PH-2
+            // step 6b, DEC-105); the last three are kernel operations (DSN-DVM-536), not
+            // adapter operations of STD-CONF-005
+            "egress_allow" => self.engine.egress_allow(i)?,
+            "connector_stub" => self.engine.connector_stub(i)?,
+            "exchanges" => self.engine.exchange_log(i)?,
+            "connector_calls" => self.engine.connector_calls(i)?,
+            "sweep_connector_calls" => self.engine.sweep_connector_calls(i)?,
+            "deliver_connector_effect" => self.engine.deliver_connector_effect(i)?,
             "pending_change" => self.engine.pending_change(i)?,
             "approve" => self.engine.approve(i)?,
             "withdraw_pending_change" => self.engine.withdraw_pending_change(i)?,

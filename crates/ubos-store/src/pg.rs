@@ -31,7 +31,8 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
-    pending_change, work_timer, delegation";
+    pending_change, work_timer, delegation, \
+    connector_call, connector_exchange";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -4062,6 +4063,122 @@ impl Store for PgStore {
         self.rt
             .block_on(self.backend.sweep_idempotency(&prefix, now))
     }
+    // ---- connector calls before commit and exchanges (PH-2 step 6b; migration 0021) ----
+    fn connector_calls_rec(&mut self, process: &str) -> Result<Option<Value>, BpaError> {
+        let row = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT record FROM connector_call WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND process_id = $3::uuid")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(process)
+                    .fetch_optional(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        self.record_chunk(hash_col(row.try_get(0).map_err(db)?)?)
+            .map(Some)
+    }
+    fn put_connector_calls_rec(
+        &mut self,
+        process: &str,
+        rec: &Value,
+        expect: Option<u64>,
+    ) -> Result<bool, BpaError> {
+        let text = |k: &str| {
+            rec.get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        let (state, lease) = (text("state"), text("lease_until"));
+        let revision = int(rec["revision"].as_u64().unwrap_or_default());
+        let chunk = self.chunks.prepare(canonical(rec)?.as_bytes())?;
+        let record = chunk.content_id.to_vec();
+        let backend = self.backend.clone();
+        let process = process.to_string();
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            tx.put_chunks(&[chunk]).await?;
+            let q = match expect {
+                None => sqlx::query("INSERT INTO connector_call (tenant_id, vae_id, process_id, state, lease_until, revision, record) \
+                     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7) \
+                     ON CONFLICT (tenant_id, vae_id, process_id) DO NOTHING")
+                    .bind(&backend.scope.tenant)
+                    .bind(&backend.scope.vae)
+                    .bind(&process)
+                    .bind(&state)
+                    .bind(&lease)
+                    .bind(revision)
+                    .bind(record),
+                Some(n) => sqlx::query("UPDATE connector_call SET state = $4, lease_until = $5, revision = $6, record = $7 \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND process_id = $3::uuid AND revision = $8")
+                    .bind(&backend.scope.tenant)
+                    .bind(&backend.scope.vae)
+                    .bind(&process)
+                    .bind(&state)
+                    .bind(&lease)
+                    .bind(revision)
+                    .bind(record)
+                    .bind(int(n)),
+            };
+            let stored = q.execute(&mut *tx.tx).await.map_err(db)?.rows_affected() == 1;
+            tx.commit().await?;
+            Ok(stored)
+        })
+    }
+    fn due_connector_calls(&mut self, now: &str, limit: usize) -> Result<Vec<String>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT process_id::text FROM connector_call WHERE tenant_id = $1::uuid AND vae_id = $2::uuid \
+                     AND state IN ('open', 'committing') AND lease_until <= $3 ORDER BY seq LIMIT $4",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(now)
+                .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        rows.iter().map(|r| r.try_get(0).map_err(db)).collect()
+    }
+    fn push_exchange(&mut self, rec: &Value) -> Result<(), BpaError> {
+        let chunk = self.chunks.prepare(canonical(rec)?.as_bytes())?;
+        let record = chunk.content_id.to_vec();
+        let backend = self.backend.clone();
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            tx.put_chunks(&[chunk]).await?;
+            sqlx::query("INSERT INTO connector_exchange (tenant_id, vae_id, record) VALUES ($1::uuid, $2::uuid, $3)")
+                .bind(&backend.scope.tenant)
+                .bind(&backend.scope.vae)
+                .bind(record)
+                .execute(&mut *tx.tx)
+                .await
+                .map_err(db)?;
+            tx.commit().await
+        })
+    }
+    fn exchanges(&mut self) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query("SELECT record FROM connector_exchange WHERE tenant_id = $1::uuid AND vae_id = $2::uuid ORDER BY seq")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in &rows {
+            out.push(self.record_chunk(hash_col(r.try_get(0).map_err(db)?)?)?);
+        }
+        Ok(out)
+    }
     // ---- work timers and delegations (PH-2 step 4d; migration 0020) ----
     fn put_work_timers(&mut self, target: &str, timers: &[(u32, String)]) -> Result<(), BpaError> {
         let backend = self.backend.clone();
@@ -4156,6 +4273,18 @@ impl Store for PgStore {
 }
 
 impl PgStore {
+    /// A record stored as a chunk (the records of `connector_call` and
+    /// `connector_exchange`).
+    fn record_chunk(&mut self, id: Hash) -> Result<Value, BpaError> {
+        let Some(row) = self.rt.block_on(self.backend.chunk(&id))? else {
+            return Err(BpaError::new(
+                "NOD.STORAGE_UNAVAILABLE",
+                "the chunk of a record is missing",
+            ));
+        };
+        json(&self.chunks.read(&row)?)
+    }
+
     /// Rows of `work_timer`: due at `now` (all when `None`), of one target (of all when
     /// `None`), earliest first.
     fn work_timer_rows(
