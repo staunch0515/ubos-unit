@@ -173,6 +173,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given a changed fee script and one month of history, when simulated, then every changed fee is listed with old and new values.
 - **Verification:** CONF, SCN
 - **Origin:** FR-DEV-041, FR-DEV-042, NR-PERF-017
+- **Phase note:** PH-2 step 5c (DEC-103): `forge simulate --database … --source <branch> [--target <branch>] [--from] [--to] [--port] [--budget] [--logic]` is realised through the database: the command opens a VAE of a PostgreSQL database with the rights of the database user and has the kernel run `simulate` and `simulation_diff`; with `--logic` the logic assets of the source are candidates too. The report lists every call with its actual and simulated outcome and, for a changed call, the fields written differently with old and new values; exit status 0 when the selection was covered and nothing changed, 1 otherwise (IF-FRG-006). Not as stated: a VAE behind a Server is not reached over UBTP with the user's permissions — that path is the Forge service of the node (CTR-012, IF-FRG-002), not built yet; scenario mode and the benchmark of NR-PERF-017 are not built.
 
 ### DSN-FRG-206 — Execution traces and replay debugging
 - **Statement:** Forge MUST display instruction traces (DSN-DVM-634) and support step-through replay with breakpoints on instructions and script lines (FR-DEV-091, FR-DEV-092).

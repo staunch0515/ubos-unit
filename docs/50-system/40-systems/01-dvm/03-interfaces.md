@@ -210,6 +210,16 @@ Conventions used below:
 - **Authorization:** host-internal (subscription fan-out applies authorization per subscriber).
 - **Satisfies:** NR-PERF-015, FR-QRY-051
 
+### IF-DVM-019 — `decide_table` and `check_table`
+- **Kind:** library API
+- **Caller → Callee:** NOD, FRG → DVM
+- **Request:** `decide_table { branch, table, inputs, asof? }` with `table` an object identifier or canonical URI of a `DecisionTable` (or of a class below it); `check_table { table }` with the body of a table (pure, no VAE)
+- **Response:** `decide_table`: `{ outputs, rows }` from the version valid at `asof` (default: today), or from the version an attachment in force pins (IF-DVM-048); `check_table`: `{ gaps, overlaps, unchecked, points }`. Inside a process the instruction `run.decision` evaluates a table and the commit lists the versions in `rule_binding.tables`
+- **Errors:** `RULE.NO_MATCH`, `RULE.MULTIPLE_MATCH` (both with the input values), `QRY.NOT_FOUND_AT_TIME`, `MODEL.INVALID_VALUE`
+- **Idempotency:** Pure.
+- **Authorization:** read on the branch; `decide_table` is not yet bound to a permission of its own (finding T-12 of `verify/reports/ph2-5/`).
+- **Satisfies:** FR-RULE-041, FR-RULE-042, FR-RULE-043, STD-LGS-040, STD-CONF-005
+
 ## Host API — versioning
 
 ### IF-DVM-020 — `branch_create`
@@ -366,13 +376,13 @@ Conventions used below:
 
 ### IF-DVM-036 — `simulate`
 - **Kind:** library API
-- **Caller → Callee:** NOD, STU → DVM
-- **Request:** `{ ctx, base: selector, changes: change set | sheets, workload: query + period, budget }`
-- **Response:** `{ run_id, changed_outcomes[], coverage, budget_used }`
-- **Errors:** `LOGIC.LIMIT_EXCEEDED`
-- **Idempotency:** Keyed by run request hash.
+- **Caller → Callee:** NOD, STU, FRG → DVM
+- **Request:** `{ ctx, source, target?, from?, to?, select?: { port }, budget: { processes, units? }, run_id, change_set?, candidates?, process? }` (STD-LGS-044, since PH-2 step 5c, DEC-103): `source` is the branch with the candidate rules, `target` the branch whose recorded port calls of the window `from <= day < to` are re-run; `candidates` names further classes written to the sandbox branches with the rules (logic)
+- **Response:** `{ run_id, process_id, source, target, window, budget, coverage: { processes, selected, complete }, results: [{ process_id, date, actual, simulated, changed, branch, rerun }], changed, change_set? }`; the run is stored as a `SimulationRun` object on the target and linked from the change set named
+- **Errors:** `MODEL.DECLARATION_INCOMPLETE`, `MODEL.INVALID_VALUE`, `IAM.NOT_FOUND`, `TXN.ALREADY_EXISTS` (a run identifier used before); a budget that ends first is not an error (`coverage.complete` is false)
+- **Idempotency:** A run is stored once under its `run_id`; a second run needs a new identifier.
 - **Authorization:** `simulate.run`.
-- **Satisfies:** FR-RULE-071…074
+- **Satisfies:** FR-RULE-071…073, FR-DEV-041, FR-DEV-042, STD-LGS-044
 
 ### IF-DVM-037 — `verify`
 - **Kind:** library API
@@ -393,6 +403,16 @@ Conventions used below:
 - **Idempotency:** Safe to repeat.
 - **Authorization:** `ops.rebuild`.
 - **Satisfies:** FR-ANL-021, FR-ANL-023
+
+### IF-DVM-039 — `simulation_diff` and `rule_impact`
+- **Kind:** library API
+- **Caller → Callee:** NOD, STU, FRG → DVM
+- **Request:** `simulation_diff { branch?, run_id, process_id? }`; `rule_impact { source, target?, budget?: { objects } }`
+- **Response:** `simulation_diff`: `{ run_id, processes: [{ process_id, rerun, branch, actual, simulated, objects: [{ object_id, class, actual, simulated }], entries? }] }` for the calls of a stored run whose outcome or writes differ; `rule_impact`: `{ source, target, rules, counts: { <class>: n }, total, evaluated, skipped, complete }`, the current objects whose effective declarations differ under the rules of the source
+- **Errors:** `IAM.NOT_FOUND`
+- **Idempotency:** Pure.
+- **Authorization:** `simulate.run`.
+- **Satisfies:** FR-RULE-071, FR-RULE-074, FR-DEV-041
 
 ## Host API — proofs, export, import and sync
 
@@ -475,6 +495,28 @@ Conventions used below:
 - **Idempotency:** Pure.
 - **Authorization:** `access.analyse` for analysis queries.
 - **Satisfies:** FR-IAM-081, AR-024
+
+## Host API — rule operations
+
+### IF-DVM-048 — `attach_rule`, `detach_rule`, `attachments` and `rule_scope`
+- **Kind:** library API
+- **Caller → Callee:** NOD, STU → DVM
+- **Request:** `attach_rule { branch?, rule, scope?: { vaes?, branch_kinds?, classes? }, from?, to?, version?, priority?, description?, change_set? }`; `detach_rule { branch?, attachment, at? }`; `attachments { branch?, rule?, asof?, history?, snapshot selector }`; `rule_scope { branch?, rule, asof?, class?, vae?, branch_kind?, snapshot selector }`. `rule` names a governance sheet or a decision table; the period `[from, to)` is in dates
+- **Response:** `attach_rule`: `{ attachment, version, rule, valid_from, valid_to, cseq, commit_id }`; `detach_rule`: `{ attachment, rule, valid_to, cseq, commit_id }`; `attachments`: `{ asof, attachments: [{ attachment, version, rule, scope, rule_version, priority, valid_from, valid_to, in_force }] }`; `rule_scope`: `{ rule, rule_class, asof, rule_version, own_scope, attached, attachments, applies }`
+- **Errors:** `MODEL.INVALID_VALUE`, `MODEL.REFERENCE_INVALID`, `IAM.NOT_FOUND`, `VER.CHANGE_SET_REQUIRED` (an attachment is a `ConfigAsset` and reaches a protected branch through a change set)
+- **Idempotency:** The two writes are one commit each and take an idempotency key like a commit; the two reads are pure.
+- **Authorization:** the write policy of `ConfigAsset` for the writes; read on the branch for the reads.
+- **Satisfies:** FR-RULE-061, FR-RULE-062, FR-RULE-063
+
+### IF-DVM-049 — `rule_test_define` and `rule_tests`
+- **Kind:** library API
+- **Caller → Callee:** NOD, STU, FRG → DVM
+- **Request:** `rule_test_define { branch?, name, kind: declarations | decision | validation | table | call, rules, given, expect, description?, object_id?, change_set? }`; `rule_tests { branch } | { source, target?, resolutions? }` with `tests?`, `rules?`, `run_id?`
+- **Response:** `rule_test_define`: `{ test, version, rules, cseq, commit_id }`; `rule_tests`: `{ run_id, process_id, branch, tests: [{ test, name, kind, rules, passed, expected, actual?, error? }], passed, failed, coverage: { sheets, tables, attachments, validations, summary } }`. A merge (IF-DVM-025) into a protected branch that changes a rule object runs the tests of the merged state first
+- **Errors:** `MODEL.DECLARATION_INCOMPLETE`, `MODEL.INVALID_VALUE`, `MODEL.REFERENCE_INVALID`, `IAM.NOT_FOUND`; `RULE.TESTS_FAILED` from the merge, listing the failed tests
+- **Idempotency:** `rule_test_define` is one commit; `rule_tests` writes only sandbox branches and its run process.
+- **Authorization:** the write policy of `ConfigAsset` for the definition; `simulate.run` for a run.
+- **Satisfies:** FR-RULE-081, FR-RULE-082, FR-RULE-083
 
 ## Host services (implemented by each host)
 

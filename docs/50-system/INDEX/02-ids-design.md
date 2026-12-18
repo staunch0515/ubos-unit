@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (121)
+## IF (126)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -751,6 +751,7 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-016 | `explain` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-017 | `reflect` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-018 | `changes_since` | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-019 | `decide_table` and `check_table` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-020 | `branch_create` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-021 | `branch_update` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-022 | `diff` | `40-systems/01-dvm/03-interfaces.md` |
@@ -769,6 +770,7 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-036 | `simulate` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-037 | `verify` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-038 | `rebuild` | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-039 | `simulation_diff` and `rule_impact` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-040 | `prove` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-041 | `evidence_pack` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-042 | `seal` | `40-systems/01-dvm/03-interfaces.md` |
@@ -777,6 +779,8 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-045 | `sync_session` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-046 | `erase_subject` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-047 | `authorize` and access analysis | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-048 | `attach_rule`, `detach_rule`, `attachments` and `rule_scope` | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-049 | `rule_test_define` and `rule_tests` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-050 | `clock.now` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-051 | `entropy.fill` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-052 | `blob.put` and `blob.get` | `40-systems/01-dvm/03-interfaces.md` |
@@ -799,6 +803,7 @@ depends_on: [UBS-IDX-00]
 | IF-FRG-003 | Conformance adapter protocol | `40-systems/04-frg/03-interfaces.md` |
 | IF-FRG-004 | Language server | `40-systems/04-frg/03-interfaces.md` |
 | IF-FRG-005 | Debug adapter | `40-systems/04-frg/03-interfaces.md` |
+| IF-FRG-006 | `forge simulate` | `40-systems/04-frg/03-interfaces.md` |
 | IF-NOD-001 | `Handshake` | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-002 | `Mutate` | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-003 | `Query` | `40-systems/02-nod/03-interfaces.md` |

@@ -16,7 +16,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Run VER-CONF-0001…6299 (claimed profiles) on PostgreSQL, including all PH-1 vectors (SQLite from PH-4, DEC-024).
   2. Run the previous release's vectors to confirm compatibility (DSN-BPA-006).
 - **Pass criterion:** 100% pass; 0 regressions of rc vectors.
-- **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`.
+- **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`. Interim (PH-2 step 5e, DEC-103, same environment): 1,912 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,914 pass, 131 fail, 129 not applicable; the failures are vectors of clauses of PH-2 steps 6–13); signed reports `verify/reports/ph2-5/runs/`.
 - **Supports:** EXIT-2-01
 
 ### VER-INSP-9006 — BPA 1.0-rc8 coverage
@@ -80,7 +80,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Run the vectors of STD-LGS-041, -042 and -043 of the release in implementation on both backends.
   2. Run `cargo test -p ubos-dvm --test approvals` on both backends: roles from the request or the directory of principals; named principals in their sequence; separation of duties over the approver and the principal acted for; the principal a requester acted for is a maker; an approval on behalf of a principal needs a delegation in force that covers it; the applying commit carries the approval evidence; a pending change has one task per requirement.
 - **Pass criterion:** 100% pass on both backends with identical outcomes.
-- **Evidence:** PH-2 step 4c (DEC-101): STD-LGS-041 13 of 13, STD-LGS-042 7 of 7, STD-LGS-043 8 of 8 vectors in memory and on PostgreSQL (`verify/reports/ph2-4/runs/`); `crates/ubos-dvm/tests/approvals.rs` 7 of 7 on both backends; report `verify/reports/ph2-4/` §2. Open against DSN-DVM-740: change-set approvals still take their own path (finding C-8), so FR-FLOW-046 is not verified by this item.
+- **Evidence:** PH-2 step 4c (DEC-101): STD-LGS-041 13 of 13, STD-LGS-042 7 of 7, STD-LGS-043 8 of 8 vectors in memory and on PostgreSQL (`verify/reports/ph2-4/runs/`); `crates/ubos-dvm/tests/approvals.rs` 7 of 7 on both backends; report `verify/reports/ph2-4/` §2. Open against DSN-DVM-740 at step 4: change-set approvals took their own path (finding C-8); since PH-2 step 5d they are on this path where the target declares requirements, and FR-FLOW-046 is verified by VER-CONF-8416.
 - **Supports:** EXIT-2-01, EXIT-2-15
 
 ### VER-CONF-8411 — Tasks, work queues, due dates and escalation in the kernel
@@ -102,6 +102,52 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   2. Run the delegation cases of `cargo test -p ubos-dvm --test tasks` and `--test approvals`: a delegate acts on behalf of the delegator within the period and scope of the delegation; an ended delegation is `IAM.DELEGATION_EXPIRED`; an approval on behalf counts once, for the delegator, who must be eligible; revisions and revocations are listed with their history.
 - **Pass criterion:** 100% pass on both backends.
 - **Evidence:** PH-2 steps 4c and 4d (DEC-101): `crates/ubos-forge/tests/delegation.rs`, `crates/ubos-dvm/tests/tasks.rs` and `crates/ubos-dvm/tests/approvals.rs` pass in memory and on PostgreSQL; VER-CONF-5172 (approval on behalf needs a delegation in force) passes; report `verify/reports/ph2-4/` §2. Open: the amount limit of a scope and the re-check at the commit (findings C-6, C-11).
+- **Supports:** EXIT-2-15
+
+### VER-CONF-8413 — Decision tables in the kernel
+- **Verifies:** STD-LGS-040, STD-ISA-053, DSN-DVM-722, DSN-DVM-723, FR-RULE-041, FR-RULE-042, FR-RULE-043
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-LGS-040 and STD-ISA-053 of the release in implementation on both backends.
+  2. Run the unit tests of `ubos-rules` for `table`: compilation, the hit policies unique, first, priority and collect, input validation, and the representative points of the gap and overlap check.
+  3. Run `cargo test -p ubos-dvm --test decision_tables` on both backends: a table decides under its hit policy, with `RULE.NO_MATCH` and `RULE.MULTIPLE_MATCH` carrying the input values; a table is evaluated in its version valid at `asof`; a commit refuses a malformed table and reports gaps and overlaps with example input tuples; a process binds the table versions it evaluated in `rule_binding.tables`, also through a deferred commit; a failed decision commits nothing.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 5a (DEC-103): STD-LGS-040 22 of 22 and STD-ISA-053 3 of 3 vectors in memory and on PostgreSQL (`verify/reports/ph2-5/runs/`); `ubos-rules` table tests 16 of 16; `crates/ubos-dvm/tests/decision_tables.rs` 6 of 6 on both backends; report `verify/reports/ph2-5/` §2. Open: the property test of DSN-DVM-722 (PROP) and the table check in `forge check` (FR-RULE-042 for FRG).
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8414 — Rule attachments with effective periods in the kernel
+- **Verifies:** FR-RULE-061…063, DSN-DVM-710
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `cargo test -p ubos-dvm --test attachments` on both backends: a sheet without attachment applies as the standard says; an attached sheet is effective in the period of its attachment only and from the transaction time of the commit that attached it; a time-boxed attachment ends by itself and emits `RuleAttachmentEnded`; detaching ends the period and keeps the history; an attachment is scoped to VAEs, branch kinds and classes, and `rule_scope` answers the effective scope; a commit binds the attachments in force; an attached table is evaluated through its attachment, in the version it pins; attachments are checked at the commit and reach a protected branch through a change set.
+- **Pass criterion:** 100% pass on both backends.
+- **Evidence:** PH-2 step 5b (DEC-103): `crates/ubos-dvm/tests/attachments.rs` 9 of 9 in memory and on PostgreSQL; report `verify/reports/ph2-5/` §2. BPA 1.0-rc9 has no clause for attachments, so there are no vectors (finding M-1). Open against DSN-DVM-710: scope to a named branch (M-4).
+- **Supports:** EXIT-2-15
+
+### VER-CONF-8415 — Simulation of rule changes and the simulator
+- **Verifies:** STD-LGS-044, DSN-DVM-760, DSN-DVM-761, DSN-DVM-762, DSN-DVM-763, DSN-FRG-205, FR-RULE-071…074, FR-DEV-041, FR-DEV-042
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-LGS-044 of the release in implementation on both backends.
+  2. Run `cargo test -p ubos-dvm --test simulation` on both backends: a rule change is simulated over the recorded port calls of a window and the changed outcomes are listed with their differences; a budget gives partial results with coverage; a simulation releases no effect, observes nothing and calls no connector; the run is stored as evidence and linked to its change set; the impact of a rule change is counted by class; candidates keep their valid time on the sandbox.
+  3. Run `cargo test -p ubos-forge --test simulate`: changed fee logic is replayed and every changed fee is listed with old and new values; the command `forge simulate` states its usage and simulates a VAE of a PostgreSQL database.
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 5c (DEC-103): STD-LGS-044 6 of 6 vectors in memory and on PostgreSQL (`verify/reports/ph2-5/runs/`); `crates/ubos-dvm/tests/simulation.rs` 7 of 7 on both backends; `crates/ubos-forge/tests/simulate.rs` 4 of 4; report `verify/reports/ph2-5/` §2. Open: the benchmark of NR-PERF-017 (VER-BENCH-2100), scenario mode (FR-DEV-041), validation outcomes in the impact count and its property test (DSN-DVM-763, FR-RULE-074), `forge simulate` over UBTP (DSN-FRG-205); the finance scenarios of the simulator stay with VER-SCN-2000.
+- **Supports:** EXIT-2-01, EXIT-2-15
+
+### VER-CONF-8416 — Rule tests, coverage and change-set approvals in the kernel
+- **Verifies:** DSN-DVM-764, FR-RULE-081…083, DSN-DVM-740, FR-FLOW-046
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `cargo test -p ubos-dvm --test rule_tests` on both backends: a test fails when a rule changes the expected declaration; tests of the kinds `declarations`, `decision`, `validation`, `table` and `call` run without releasing an effect; the coverage lists the sheet blocks, table rows, attachments and validations no test exercises; a failing test blocks the merge of rule changes into a protected branch with `RULE.TESTS_FAILED` and the list of failed tests; a merge checks the attachments it brings and writes the timers of their ends.
+  2. Run `cargo test -p ubos-dvm --test change_set_approvals` on both backends: without a declaration one approval is final (BPA 1.0-rc9); declared requirements use the approval path of VER-CONF-8410 — eligibility, makers, the preview, the sequence, rejections; a changed declaration voids earlier approvals; a change set has approval tasks; the merge commit carries the approval evidence.
+  3. Compare the approval evidence of a merge commit with that of a commit applying a pending change: one schema (FR-FLOW-046).
+- **Pass criterion:** 100% pass on both backends.
+- **Evidence:** PH-2 step 5d (DEC-103; finding C-8 of DEC-102): `crates/ubos-dvm/tests/rule_tests.rs` 5 of 5 and `crates/ubos-dvm/tests/change_set_approvals.rs` 5 of 5 in memory and on PostgreSQL; report `verify/reports/ph2-5/` §2. BPA 1.0-rc9 has no clause for rule tests, so there are no vectors (finding G-5). Open: where the target declares no requirements, change sets keep the approval of STD-VER-021 (finding G-1), and agent change-set reviews are not built, so FR-FLOW-046 is verified for declared requirements only; the Forge part of DSN-DVM-764 (G-9).
 - **Supports:** EXIT-2-15
 
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness

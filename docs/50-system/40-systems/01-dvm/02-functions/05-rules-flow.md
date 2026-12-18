@@ -117,6 +117,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a new fee rule effective 1 July, when a June-dated process evaluates, then the old rule applies.
 - **Verification:** CONF
 - **Origin:** FR-RULE-061, FR-RULE-062, FR-RULE-063
+- **Phase note:** PH-2 step 5b (DEC-103): the valid-time periods of sheets and the selection at `asof` are PH-1 work and give this item its phase; the attachments (FR-RULE-061…063, PH-2) were built in PH-2 step 5b. An attachment is a Definition object of the platform class `RuleAttachment` (namespace `ubos.platform`, below `ConfigAsset`, no migration) that names a governance sheet or a decision table; its period is the valid time of the object at date granularity, detaching ends it and keeps the history; its scope is `{vaes, branch_kinds, classes}`. A sheet named by an attachment applies only through an attachment in force at `asof` whose scope includes the context; an attached table is evaluated through its attachment, which may pin a version; a rule without attachments behaves as BPA 1.0-rc9 says. The commit lists the attachment versions in `rule_binding.attachments`. The end of a period emits `RuleAttachmentEnded` with the commit or by a store timer. Host operations `attach_rule`, `detach_rule`, `attachments`, `rule_scope` (IF-DVM-048). Not as stated: the scope names branch kinds, not a single branch, and a tenant is not a scope of its own (finding M-4); BPA 1.0-rc9 has no clause for attachments (M-1, next release candidate). Open for the owner: a rule is in attached mode once any attachment names it, also after all were detached (M-2), and periods are dates (M-3). Report `verify/reports/ph2-5/`.
 
 ## Decisions and decision tables
 
@@ -150,6 +151,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a table missing a range, when committed, then a gap with a concrete input tuple is reported.
 - **Verification:** CONF, PROP
 - **Origin:** FR-RULE-041, FR-RULE-042, STD-LGS-040
+- **Phase note:** PH-2 step 5a (DEC-103, finding T-3): built in `ubos-rules` (`table`) and `ubos-dvm` (`tables`). A table is compiled once per version and cached by the version hash; its cells are compiled when first evaluated, and an evaluation tests the rows in their order under the hit policy. No decision tree is built: the results are those STD-LGS-040 requires, and a tree is an optimisation left for a measured need. The commit refuses a malformed table and reports gaps and overlaps as warnings with example input tuples; the pure operation `check_table` gives the same check to authoring tools (IF-DVM-019). Rewording proposed to the owner (the statement is unchanged until confirmed): "compiled once per version and evaluated over its rows" in place of "compiled into a decision tree over input columns". Not built: the property test and a benchmark (the PROP part of the verification), the table check in `forge check` (FR-RULE-042 for FRG), and the use of tables from sheets and guards (T-11, which needs a clause).
 
 ### DSN-DVM-723 — No-match and multiple-match
 - **Statement:** Evaluation MUST raise `RULE.NO_MATCH` when no row matches and no default exists, and `RULE.MULTIPLE_MATCH` for a unique table with several matches.
@@ -265,6 +267,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a two-approver rule, when one approval is given, then the change remains pending.
 - **Verification:** CONF
 - **Origin:** FR-FLOW-041, FR-FLOW-042, FR-FLOW-046
+- **Phase note:** PH-2 step 5d (DEC-102 item 6, DEC-103, finding C-8): change sets are on the approval path of step 4c. Where the sheets of the target branch declare requirements for the class `ChangeSet` (`approvals`, `require_signature`, `maker_checker`), the approvals of a change set are checked by the rules of STD-LGS-041…043 — eligibility, sequence, one decision per principal, makers (who opened and who submitted the change set and the authors of its commits), the preview a decision names — the change set has one approval task per requirement, and the merge commit carries the evidence `approvals: [{change_set_id, preview, approvers}]`. Limit (finding G-1): where the target declares nothing, one approval by any principal, the maker included, is final, as the reference model of BPA 1.0-rc9 fixes it for STD-VER-021; a stricter default needs a clause change and the owner's decision. Workflow steps follow in PH-2 step 6. Not yet built for change sets: expiry, incompatible duties, the re-check of a declaration changed before the merge, and the re-check of delegations (G-4, C-11).
 
 ### DSN-DVM-741 — Maker–checker and SoD
 - **Statement:** The approval engine MUST reject approvals by the maker or by principals violating the SoD matrix (FR-FLOW-043), including through delegation chains and agents acting for the maker.
@@ -392,6 +395,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a simulation that emits notifications, when completed, then no notification is delivered.
 - **Verification:** CONF
 - **Origin:** FR-RULE-071, STD-CTX-004
+- **Phase note:** PH-2 step 5c (DEC-103): realised in `crates/ubos-dvm/src/simulation.rs`. Every re-run executes in the `simulation` profile on a sandbox branch of its own, made from the target as of just before the historical commit; its effects stay in its journal and are not written to the outbox, the timers of the sandbox branches are removed, and observations, connector calls and model calls are served from the recorded journal. The sandbox branches are kept as evidence; there is no discard operation yet. STD-LGS-044 is claimed (6 of 6 vectors).
 
 ### DSN-DVM-761 — Historical rule simulation
 - **Statement:** Rule-change simulation (FR-RULE-071) MUST replay a set of historical processes (selected by query and period) from their journals with the candidate sheets substituted, and report changed outcomes per process with diffs.
@@ -402,6 +406,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a threshold change and 10,000 historical approvals, when simulated, then the processes whose outcome changes are listed.
 - **Verification:** CONF, BENCH
 - **Origin:** FR-RULE-071, FR-RULE-072, NR-PERF-017
+- **Phase note:** PH-2 step 5c (DEC-103): realised for recorded port calls. `simulate` selects the port calls of a target branch by a window of days and an optional port (not by a query), re-runs them in commit order with the rules of a source branch — sheets, property declarations, decision tables, attachments and, as `candidates`, further classes such as logic — and compares each outcome; `simulation_diff` reports what a re-run wrote differently (IF-DVM-036, IF-DVM-039). Not built: scenario mode (running scenarios instead of recorded processes, FR-DEV-041) and the benchmark of NR-PERF-017 (the BENCH part of the verification; the selection scans the journals without an index, finding S5-11).
 
 ### DSN-DVM-762 — Simulation budgets and evidence
 - **Statement:** Simulations MUST run within a budget (processes, CPU, time) (FR-RULE-072) and produce a stored run record with inputs, budget used and results (FR-RULE-073).
@@ -412,6 +417,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a budget exceeded mid-run, when stopped, then a partial record states coverage.
 - **Verification:** CONF
 - **Origin:** FR-RULE-072, FR-RULE-073
+- **Phase note:** PH-2 step 5c (DEC-103): realised. The budget counts processes and, optionally, metered units (not CPU or wall-clock time); a run the budget ends states its coverage `{processes, selected, complete}`. The run is stored as an object of the genesis System class `SimulationRun` on the target branch and linked from the `simulations` of the change set it names; the simulation is a process of kind `job` with the re-runs as its children.
 
 ### DSN-DVM-763 — Live impact count
 - **Statement:** While editing a rule, the DVM MUST return the number of current objects whose effective declaration would change, computed from the selector index over the current head.
@@ -422,6 +428,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a selector change, when counted, then the count equals a full evaluation.
 - **Verification:** PROP
 - **Origin:** FR-RULE-074
+- **Phase note:** PH-2 step 5c (DEC-103): realised in part. `rule_impact` counts, by class, the current objects whose effective declarations differ under the rules of a source branch, within a budget of objects (IF-DVM-039). Not as stated: the count evaluates the objects of the classes the changed selectors name and does not use a selector index; changed validation outcomes (FR-RULE-074) are not counted; the property test against a full evaluation (PROP) is not written; the Studio part follows with the Studio.
 
 ### DSN-DVM-764 — Rule tests and coverage
 - **Statement:** Sheets and decision tables MAY carry test cases (FR-RULE-081). Merging rule changes to protected branches MUST require all tests to pass (`RULE.TESTS_FAILED`). The engine MUST report rule coverage (rules and table rows hit by tests, FR-RULE-083).
@@ -432,3 +439,4 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a failing rule test, when merge is attempted, then it is refused listing the test.
 - **Verification:** CONF
 - **Origin:** FR-RULE-081, FR-RULE-082, FR-RULE-083
+- **Phase note:** PH-2 step 5d (DEC-103): realised in `crates/ubos-dvm/src/rule_tests.rs`. A rule test is a Definition object of the platform class `RuleTest` (namespace `ubos.platform`, below `ConfigAsset`) attached to sheets, tables or attachments, of the kinds `declarations`, `decision`, `validation`, `table` and `call`; `rule_tests` runs the tests of a branch or of the merged state of a source and a target on sandbox branches in the `simulation` profile and reports coverage of sheet blocks, table rows, attachments and class validations (IF-DVM-049). A merge into a protected branch that changes a rule object runs every live test of the merged state and fails with `RULE.TESTS_FAILED` listing the failed tests; the merge commit records the run. Not as stated or not built: the gate runs all tests, not only those affected (finding G-5); BPA 1.0-rc9 has no clause for rule tests; the Forge command and the Protocol and Server routes for rule tests (the FRG part, finding G-9).

@@ -205,6 +205,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
   1. Given approvals of the three kinds, when their records are compared, then they share one schema.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** PH-2 step 5d (DEC-102 item 6, DEC-103, finding C-8): change-set approvals use the mechanism and the evidence model of action approvals where the target branch declares approval requirements for the class `ChangeSet` (DSN-DVM-740). Where nothing is declared, the approval of a change set stays as BPA 1.0-rc9 fixes it for STD-VER-021 — one approval, by any principal — until the owner decides the default (finding G-1 of `verify/reports/ph2-5/`). Agent change-set reviews follow with the agent work.
 
 ## CAP-FLOW-05 — Tasks and work queues
 

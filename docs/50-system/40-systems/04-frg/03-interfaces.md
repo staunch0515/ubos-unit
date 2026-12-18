@@ -57,3 +57,13 @@ depends_on: [UBS-SYS-FRG-02]
 - **Idempotency:** —
 - **Authorization:** replay rights on the source VAE when pulling journals.
 - **Satisfies:** FR-DEV-092
+
+### IF-FRG-006 — `forge simulate`
+- **Kind:** CLI command
+- **Caller → Callee:** developer, CI → FRG → DVM
+- **Request:** `forge simulate --database <connection string> --source <branch> [--target <branch>] [--from <date>] [--to <date>] [--port <port>] [--budget <processes>] [--units <units>] [--logic] [--change-set <id>] [--run-id <uuid>] [--tenant <uuid> --vae <uuid>] [--authority <name>] [--report <json file>] [--json]`
+- **Response:** the report of the run: every selected call with its actual and simulated outcome and, for a changed call, the fields written differently with old and new values; the coverage of the selection; the identifier of the stored `SimulationRun`. Exit status 0 when the selection was covered and no outcome changed, 1 when an outcome changed or the budget ended first, 2 on a usage error or when the simulation could not run
+- **Errors:** as exit status plus a JSON error object with `--json`
+- **Idempotency:** a run is stored once under its run identifier; no external effect is performed (FR-DEV-042).
+- **Authorization:** the rights of the database user (PH-2 step 5c, DEC-103); through a Server the caller's context applies (IF-FRG-002, not built yet).
+- **Satisfies:** FR-DEV-041, FR-DEV-042, FR-RULE-071…073
