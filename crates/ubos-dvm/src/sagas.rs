@@ -153,7 +153,7 @@ pub fn check_saga(b: &Value) -> Result<(), BpaError> {
                 .as_str()
                 .map(ubos_expr::value::parse_duration)
                 .transpose()?;
-            if !us.is_some_and(|u| u > 0) {
+            if us.is_none_or(|u| u <= 0) {
                 return Err(invalid("the timeout of a saga step is a positive duration"));
             }
         }
@@ -175,7 +175,7 @@ pub fn check_saga(b: &Value) -> Result<(), BpaError> {
         return Err(invalid("recovery is backward or forward"));
     }
     if let Some(m) = b.get("max_attempts").filter(|v| !v.is_null())
-        && !m.as_u64().is_some_and(|n| n >= 1)
+        && m.as_u64().is_none_or(|n| n < 1)
     {
         return Err(invalid("max_attempts is a positive integer"));
     }
