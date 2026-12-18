@@ -204,7 +204,10 @@ fn invalid(what: &str) -> BpaError {
 
 fn columns(t: &Value, member: &str) -> Result<Vec<Column>, BpaError> {
     let what = || incomplete(&format!("{member} are {{name, type}} items"));
-    let list = t[member].as_array().filter(|l| !l.is_empty()).ok_or_else(what)?;
+    let list = t[member]
+        .as_array()
+        .filter(|l| !l.is_empty())
+        .ok_or_else(what)?;
     let mut out: Vec<Column> = Vec::new();
     for f in list {
         let (Some(name), Some(type_name)) = (
@@ -497,7 +500,9 @@ impl DecisionTable {
                 let v = &self.rows[*n].then[&f.name];
                 let (cur, text) = match v {
                     Value::Object(m) => (
-                        m.get("currency").and_then(Value::as_str).unwrap_or_default(),
+                        m.get("currency")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
                         m.get("amount")
                             .and_then(Value::as_str)
                             .unwrap_or_default()
@@ -517,10 +522,7 @@ impl DecisionTable {
                 ));
             }
             let r = match agg {
-                Aggregator::Sum => nums
-                    .iter()
-                    .skip(1)
-                    .fold(nums[0].clone(), |a, b| a.add(b)),
+                Aggregator::Sum => nums.iter().skip(1).fold(nums[0].clone(), |a, b| a.add(b)),
                 Aggregator::Min => nums.iter().min().expect("rows").clone(),
                 _ => nums.iter().max().expect("rows").clone(),
             };
@@ -678,7 +680,11 @@ impl DecisionTable {
         for (a, b) in cs.iter().zip(cs.iter().skip(1)) {
             let sum = a.add(b);
             pts.insert(if integer {
-                Decimal::parse(&truncated(&sum.div(&two, sum.scale() + 1, Rounding::HalfEven)?))?
+                Decimal::parse(&truncated(&sum.div(
+                    &two,
+                    sum.scale() + 1,
+                    Rounding::HalfEven,
+                )?))?
             } else {
                 sum.div(&two, sum.scale() + 1, Rounding::HalfEven)?
             });
@@ -905,8 +911,14 @@ mod tests {
 
     #[test]
     fn first_and_priority_fail_without_a_match() {
-        assert_eq!(code(&overlapping("first"), json!({"rating": 1})), "RULE.NO_MATCH");
-        assert_eq!(code(&overlapping("priority"), json!({"rating": 1})), "RULE.NO_MATCH");
+        assert_eq!(
+            code(&overlapping("first"), json!({"rating": 1})),
+            "RULE.NO_MATCH"
+        );
+        assert_eq!(
+            code(&overlapping("priority"), json!({"rating": 1})),
+            "RULE.NO_MATCH"
+        );
     }
 
     #[test]
@@ -922,7 +934,10 @@ mod tests {
         );
         let d = evaluate(&tie, &json!({"rating": 5})).unwrap();
         assert_eq!(d.rows, vec![0]);
-        let e = evaluate(&rated("priority", json!([{"then": {"limit": "1"}}])), &json!({"rating": 1}));
+        let e = evaluate(
+            &rated("priority", json!([{"then": {"limit": "1"}}])),
+            &json!({"rating": 1}),
+        );
         assert_eq!(e.unwrap_err().code, "MODEL.DECLARATION_INCOMPLETE");
     }
 
@@ -969,7 +984,10 @@ mod tests {
             d.outputs,
             json!({"fee": {"amount": "4.00", "currency": "USD"}, "rate": "0.25"})
         );
-        assert_eq!(code(&t("USD", "EUR"), json!({"on": true})), "MODEL.CURRENCY_MISMATCH");
+        assert_eq!(
+            code(&t("USD", "EUR"), json!({"on": true})),
+            "MODEL.CURRENCY_MISMATCH"
+        );
     }
 
     #[test]
@@ -980,20 +998,41 @@ mod tests {
             DecisionTable::compile(&t).map(|_| ()).map_err(|e| e.code)
         };
         assert_eq!(with("hit_policy", json!("any")), Err("MODEL.INVALID_VALUE"));
-        assert_eq!(with("hit_policy", Value::Null), Err("MODEL.DECLARATION_INCOMPLETE"));
+        assert_eq!(
+            with("hit_policy", Value::Null),
+            Err("MODEL.DECLARATION_INCOMPLETE")
+        );
         assert_eq!(with("aggregator", json!("sum")), Err("MODEL.INVALID_VALUE"));
-        assert_eq!(with("inputs", json!([])), Err("MODEL.DECLARATION_INCOMPLETE"));
         assert_eq!(
-            with("inputs", json!([{"name": "amount", "type": "decimal"}, {"name": "amount", "type": "text"}])),
+            with("inputs", json!([])),
+            Err("MODEL.DECLARATION_INCOMPLETE")
+        );
+        assert_eq!(
+            with(
+                "inputs",
+                json!([{"name": "amount", "type": "decimal"}, {"name": "amount", "type": "text"}])
+            ),
             Err("MODEL.INVALID_VALUE")
         );
-        assert_eq!(with("rows", json!("x")), Err("MODEL.DECLARATION_INCOMPLETE"));
-        assert_eq!(with("rows", json!([{"when": {}}])), Err("MODEL.DECLARATION_INCOMPLETE"));
         assert_eq!(
-            with("rows", json!([{"when": {"other": "true"}, "then": {"tier": "a", "fee": "1"}}])),
+            with("rows", json!("x")),
+            Err("MODEL.DECLARATION_INCOMPLETE")
+        );
+        assert_eq!(
+            with("rows", json!([{"when": {}}])),
+            Err("MODEL.DECLARATION_INCOMPLETE")
+        );
+        assert_eq!(
+            with(
+                "rows",
+                json!([{"when": {"other": "true"}, "then": {"tier": "a", "fee": "1"}}])
+            ),
             Err("MODEL.INVALID_VALUE")
         );
-        assert_eq!(with("rows", json!([{"then": {"tier": "a"}}])), Err("MODEL.INVALID_VALUE"));
+        assert_eq!(
+            with("rows", json!([{"then": {"tier": "a"}}])),
+            Err("MODEL.INVALID_VALUE")
+        );
         assert_eq!(
             with("rows", json!([{"then": {"tier": "a", "fee": "much"}}])),
             Err("MODEL.INVALID_VALUE")
@@ -1003,7 +1042,10 @@ mod tests {
         let mut t = bonus(Some("sum"));
         t["outputs"] = json!([{"name": "points", "type": "text"}]);
         t["rows"] = json!([{"then": {"points": "x"}}]);
-        assert_eq!(DecisionTable::compile(&t).unwrap_err().code, "MODEL.INVALID_VALUE");
+        assert_eq!(
+            DecisionTable::compile(&t).unwrap_err().code,
+            "MODEL.INVALID_VALUE"
+        );
         t["aggregator"] = json!("count");
         assert!(DecisionTable::compile(&t).is_ok());
     }
@@ -1013,11 +1055,18 @@ mod tests {
         let t = fee_tiers();
         assert_eq!(code(&t, json!({"amount": "lots"})), "MODEL.INVALID_VALUE");
         assert_eq!(code(&t, json!({})), "MODEL.DECLARATION_INCOMPLETE");
-        assert_eq!(code(&t, json!({"amount": "1", "other": 1})), "MODEL.INVALID_VALUE");
+        assert_eq!(
+            code(&t, json!({"amount": "1", "other": 1})),
+            "MODEL.INVALID_VALUE"
+        );
         assert_eq!(code(&t, json!([])), "MODEL.INVALID_VALUE");
         let mut e = rated("first", json!([{"then": {"limit": "1"}}]));
-        e["inputs"] = json!([{"name": "rating", "type": "enum", "constraints": {"allowed_values": ["a"]}}]);
-        assert_eq!(code(&e, json!({"rating": "b"})), "MODEL.CONSTRAINT_VIOLATED");
+        e["inputs"] =
+            json!([{"name": "rating", "type": "enum", "constraints": {"allowed_values": ["a"]}}]);
+        assert_eq!(
+            code(&e, json!({"rating": "b"})),
+            "MODEL.CONSTRAINT_VIOLATED"
+        );
     }
 
     #[test]
@@ -1075,10 +1124,18 @@ mod tests {
         ]);
         let c = check_table(&overlapping("unique")).unwrap();
         assert_eq!(c.to_json()["overlaps"], expected);
-        assert_eq!(c.gaps, vec![json!({"rating": 2}).as_object().unwrap().clone()]);
+        assert_eq!(
+            c.gaps,
+            vec![json!({"rating": 2}).as_object().unwrap().clone()]
+        );
         assert_eq!(c.points, 4);
         // different priorities decide; equal ones are an overlap
-        assert!(check_table(&overlapping("priority")).unwrap().overlaps.is_empty());
+        assert!(
+            check_table(&overlapping("priority"))
+                .unwrap()
+                .overlaps
+                .is_empty()
+        );
         let mut tie = overlapping("priority");
         tie["rows"][0]["priority"] = json!(5);
         assert_eq!(check_table(&tie).unwrap().to_json()["overlaps"], expected);
@@ -1104,7 +1161,10 @@ mod tests {
         });
         let c = check_table(&t).unwrap();
         assert_eq!(c.points, 6);
-        assert_eq!(c.to_json()["gaps"], json!([{"vip": true, "region": "APAC"}]));
+        assert_eq!(
+            c.to_json()["gaps"],
+            json!([{"vip": true, "region": "APAC"}])
+        );
         assert!(c.overlaps.is_empty());
     }
 

@@ -44,7 +44,8 @@ fn not_found() -> BpaError {
 /// The declaration check of the decision tables a commit writes (DSN-DVM-722): a version
 /// whose members are not those of `DAT-DecisionTable`, or whose condition cells are not L1
 /// expressions over its inputs, fails the commit; the gaps and the overlaps its hit policy
-/// forbids (FR-RULE-042) are returned as warnings with their counter-examples.
+/// forbids (FR-RULE-042) are returned as warnings with their counter-examples, as is a
+/// failure of the authoring check itself.
 pub(crate) fn check_written(
     repo: &mut Repo<'_>,
     tx: &Tx,
@@ -66,8 +67,20 @@ pub(crate) fn check_written(
         }
         let table = DecisionTable::compile(&v["body"])?;
         table.check_cells()?;
-        let check = table.check()?;
         let name = v["body"]["name"].clone();
+        // a condition that fails on a representative value (a division by zero, say) does
+        // not fail the commit: the table stays unchecked, with the failure as a warning
+        let check = match table.check() {
+            Ok(c) => c,
+            Err(e) => {
+                warnings.push(json!({
+                    "code": e.code, "object_id": oid, "name": name, "severity": "warning",
+                    "message": "the authoring check of the table failed",
+                    "details": e.details,
+                }));
+                continue;
+            }
+        };
         if !check.gaps.is_empty() {
             warnings.push(json!({
                 "code": "RULE.NO_MATCH", "object_id": oid, "name": name, "severity": "warning",

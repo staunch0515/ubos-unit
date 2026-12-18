@@ -27,7 +27,7 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// and the timer effects of events subscriptions of step 18d-3a; DEC-084: the sheet checks
 /// at merge and the sheets of the rule binding of step 18d-3b; DEC-098: the ledger
 /// mechanisms of PH-2 step 3; DEC-101: their clauses of 1.0-rc9, delegations and approval
-/// requirements of PH-2 step 4).
+/// requirements of PH-2 step 4; DEC-103: the decision tables of PH-2 step 5a).
 const NEXT_RELEASE: &str = "1.0-rc9";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
@@ -102,6 +102,9 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-041",
     "STD-LGS-042",
     "STD-LGS-043",
+    // BPA 1.0-rc9 (PH-2 step 5a, DEC-103): decision tables and `run.decision`
+    "STD-LGS-040",
+    "STD-ISA-053",
 ];
 
 /// The clauses a vector verifies.

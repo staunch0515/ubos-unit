@@ -397,8 +397,7 @@ fn genesis() -> BTreeMap<String, Value> {
                 enum_field("hit_policy", &["unique", "first", "priority", "collect"]),
                 {
                     let mut f = field("aggregator", "enum", false);
-                    f["constraints"] =
-                        json!({"allowed_values": ["sum", "min", "max", "count"]});
+                    f["constraints"] = json!({"allowed_values": ["sum", "min", "max", "count"]});
                     f
                 },
                 field("description", "text", true),
