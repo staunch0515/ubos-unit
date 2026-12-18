@@ -623,9 +623,94 @@ def attachments(g):
       also=('STD-LGS-022',))
 
 
+def rule_tests(g):
+    from . import approvals as ap
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET
+    from .sheets import sheet
+    commit = ap.commit
+    SETUP = [{'op': 'set_now', 'input': {'now': NOW}}]
+    T = 'ubos://acme/Account/a-1'
+
+    def S(desc, steps, also=()):
+        g.vector('STD-LGS-047', desc, setup=SETUP + [{'op': 'load_genesis', 'input': {'classes': RULE_CLASSES}}, FB],
+                 steps=steps, prototype=False, also=also)
+
+    def test(n, kind, given, expect, rules=(SHEET,), **extra):
+        return create(uid(n), 'RuleTest', 't-%d' % n, dict({'name': 'test %d' % n, 'kind': kind, 'rules': list(rules),
+                                                           'given': given, 'expect': expect}, **extra))
+    run = lambda error=None, **kw: op('rule_tests', None, error, **(kw or {'branch': BR}))  # noqa: E731
+    rules = sheet(SHEET, 'd', 'Account { approvals: 2; decisions: [{name: "no_close", when: "this.status == \\"closed\\"", '
+                              'outcome: "deny"}]; validations: [{name: "named", rule: "len(this.name) > 2", '
+                              'severity: "error", message: "a name has three characters"}]; }')
+    base = [commit([ap.ACCT, ap.ACC, ap.FEE, rules])]
+    decl = test(60, 'declarations', {'object': T}, {'properties': {'approvals': 2}})
+    dec = test(61, 'decision', {'object': uid(1), 'port': 'close'}, {'outcome': 'require', 'steps': ['approval']})
+    val = test(62, 'validation', {'changes': [create(uid(2), 'Account', 'a-2', {'name': 'X', 'balance': '1'})]},
+               {'valid': False, 'violations': ['named']})
+    tab = test(63, 'table', {'inputs': {'amount': '2500'}}, {'outputs': {'tier': 'medium', 'fee': '20.00'}, 'rows': [1]},
+               rules=[uid(70)])
+    wrong = test(64, 'declarations', {'object': T}, {'properties': {'approvals': 3}})
+
+    S('a run evaluates the live tests of a branch by kind and reports each', base + [commit([decl, dec, val, tab]), run()])
+    S('a test that does not meet its expectation fails with the actual outcome', base + [commit([decl, wrong]), run()])
+    S('a test passes on the error it expects; an evaluation that fails otherwise is a failed test',
+      base + [commit([test(60, 'table', {'inputs': {'amount': 'much'}}, {'error': 'MODEL.INVALID_VALUE'}, rules=[uid(70)]),
+                      test(61, 'declarations', {'object': 'ubos://acme/Account/none'}, {'properties': {}}),
+                      test(62, 'table', {'inputs': {'amount': '5'}}, {'error': 'RULE.NO_MATCH'}, rules=[uid(70)])]),
+              run()])
+    S('a run is narrowed to tests or to the tests attached to rules',
+      base + [commit([decl, dec, val, tab]), run(branch=BR, tests=[uid(61)]), run(branch=BR, rules=[uid(70)])])
+    S('a run commits nothing and consumes no process of the branch',
+      base + [commit([decl, val]), op('commit_info', 'h', None, branch=BR), run(),
+              {'op': 'commit_info', 'input': {'branch': BR}, 'same_as': 'h/'}])
+    S('a run on the merged state of a source and a target tests what the merge would bring',
+      base + [commit([decl]), run(source=BR, target='main'), run(branch='main')])
+    # ---- the check at the commit ----
+    S('the kind of a rule test is one of the four', base + [
+        commit([test(60, 'call', {'object': T, 'port': 'close'}, {'outcome': 'committed'})],
+               error='MODEL.CONSTRAINT_VIOLATED')])
+    S('the rules of a test name sheets, tables or attachments of the branch', base + [
+        commit([test(60, 'declarations', {'object': T}, {'properties': {}}, rules=[uid(1)])],
+               error='MODEL.REFERENCE_INVALID')])
+    S('a test is attached to at least one rule', base + [
+        commit([test(60, 'declarations', {'object': T}, {'properties': {}}, rules=[])], error='MODEL.INVALID_VALUE')])
+    S('given and expect are maps', base + [
+        commit([test(60, 'declarations', [T], {'properties': {}})], error='MODEL.INVALID_VALUE')])
+    # ---- the gate of merges into protected branches ----
+    def cs(action, **kw):
+        return op('change_set', None, kw.pop('error', None), action=action, id=kw.pop('id', uid(40)), **kw)
+
+    def promote(n=40, error=None, details=False):
+        m = cs('merge', id=uid(n), error=error)
+        if details:
+            m['details'] = True
+        return [cs('open', id=uid(n), source=BR, target='main', title='rules'), cs('submit', id=uid(n)),
+                cs('approve', id=uid(n), approver=ap.CHECKER), m]
+    main_head = op('commit_info', None, None, branch='main')
+    S('a merge into a protected branch that changes a rule runs every live test; its commit carries the summary',
+      base + [commit([decl, dec])] + promote() + [main_head], also=('STD-VER-012',))
+    S('a failing rule test blocks the merge into a protected branch',
+      base + [commit([decl, wrong])] + promote(error='RULE.TESTS_FAILED', details=True) + [
+          cs('get'), op('read', None, 'IAM.NOT_FOUND', branch='main', object_id=SHEET)], also=('STD-VER-020',))
+    S('a later change of a rule is tested with the tests already on the target: every test runs',
+      base + [commit([decl])] + promote() + [
+          op('read', 's', None, branch=BR, object_id=SHEET),
+          commit([{'op': 'update', 'object_id': SHEET, 'base': {'$ref': 's/version_hash'},
+                   'body': {'source': 'Account { approvals: 1; }'}}])] + promote(41, error='RULE.TESTS_FAILED', details=True))
+    S('a merge that changes no rule object is not gated',
+      base + [commit([decl, wrong])] + [
+          {'op': 'create_branch', 'input': {'name': 'feature/data', 'from': 'main'}},
+          commit([create(uid(3), 'Customer', 'c-1', {'name': 'Cust'})], branch='feature/data'),
+          op('merge', None, None, source='feature/data', target='main'), main_head])
+    S('a merge into an unprotected branch is not gated',
+      base + [commit([decl, wrong]), {'op': 'create_branch', 'input': {'name': 'feature/next', 'from': 'main'}},
+              op('merge', None, None, source=BR, target='feature/next'), run(branch='feature/next')])
+
+
 def cases(g):
     sagas(g)
     approvals(g)
     ubtp(g)
     tables(g)
     attachments(g)
+    rule_tests(g)

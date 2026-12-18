@@ -136,6 +136,13 @@ GENESIS = {
                        'emit_became_effective': True,
                        'fields': [_f('rule', 'text', True), _f('scope', 'json'), _f('version', 'text'),
                                   _f('priority', 'integer'), _f('description', 'text')]},
+    # STD-LGS-047 (BPA 1.0-rc10, DEC-105, finding G-5): rule tests are Definition objects
+    'RuleTest': {'name': 'RuleTest', 'kind': 'definition', 'parent': 'ConfigAsset', 'abstract': False,
+                 'fields': [_f('name', 'text', True),
+                            _f('kind', 'enum', True, constraints={'allowed_values': [
+                                'declarations', 'decision', 'validation', 'table']}),
+                            _f('rules', 'json', True), _f('given', 'json', True), _f('expect', 'json', True),
+                            _f('description', 'text')]},
     'SimulationRun': {'name': 'SimulationRun', 'kind': 'system', 'parent': 'SystemObject', 'abstract': False,
                       'fields': [_f('source', 'text', True), _f('target', 'text', True), _f('window', 'json', True),
                                  _f('budget', 'json', True), _f('rule_versions', 'json', True),

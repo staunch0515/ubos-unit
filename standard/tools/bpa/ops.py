@@ -200,6 +200,7 @@ STATEFUL = {
     'withdraw_pending_change': lambda s, i: s.withdraw_pending_change(i),     # 1.0-rc10 (DEC-105)
     'attachments': lambda s, i: s.attachments(i),
     'rule_scope': lambda s, i: s.rule_scope(i),
+    'rule_tests': lambda s, i: s.rule_tests(i),
     'simulate': lambda s, i: s.simulate(i),
     # BPA 1.0-rc8, PH-2 step 1d (DEC-092): workflows, sagas, quarantine, class changes, upstream changes
     'start_workflow': lambda s, i: s.start_workflow(i),

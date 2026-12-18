@@ -29,6 +29,7 @@ from .ubtp import Ubtp
 from .periods import Periods
 from .tables import Tables
 from .attachments import Attachments
+from .rule_tests import RuleTests
 from .approvals import Approvals
 from .workflows import Workflows
 from .lenses import Lenses
@@ -132,7 +133,7 @@ def tl_at(tl, asof):
     return None
 
 
-class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Attachments, Approvals, Workflows, Lenses, Protection, Integration,
+class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Attachments, RuleTests, Approvals, Workflows, Lenses, Protection, Integration,
             Search, Ledger):
     DEFAULT_PRINCIPAL = PRINCIPAL
     def __init__(self):
@@ -218,6 +219,9 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         # commit record, so the commit identifier covers it
         if meta.get('approvals'):
             rec['approvals'] = copy.deepcopy(meta['approvals'])
+        # STD-LGS-047 (1.0-rc10): the summary of the rule tests that gated a merge
+        if meta.get('rule_tests'):
+            rec['rule_tests'] = copy.deepcopy(meta['rule_tests'])
         commit_id = content_id('ubos.commit.v1', rec)
         rec['signatures'] = [self._node_sign(commit_id)]
         c = {'parents': list(parents), 'state': state, 'cseq': cseq, 'branch': branch, 'tx_time': tx_time,
@@ -245,7 +249,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                                 'CloseArtefact', 'MatchRecord', 'DecisionTable', 'SimulationRun',
                                 'WorkflowDefinition', 'WorkflowInstance', 'Saga', 'Quarantine', 'QuarantineRelease',
                                 'Lens', 'Connector', 'NotificationTemplate', 'View',
-                                'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment']:
+                                'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment', 'RuleTest']:
             eff[n] = effective_class(list(decls.values()), n)
         for n, e in eff.items():
             old = self.classes.get(n)
@@ -678,6 +682,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             warnings = warnings + self._saga_warnings(st)       # STD-TXN-081 (1.0-rc10)
             warnings = warnings + self._table_warnings(st)      # STD-LGS-040 (1.0-rc10)
             self._check_attachments(view, st)                   # STD-LGS-046 (1.0-rc10)
+            self._check_rule_tests(st)                          # STD-LGS-047 (1.0-rc10)
             if warnings:
                 result['warnings'] = warnings
             self._write_policy(branch, st, result, via_change_set)
@@ -1658,6 +1663,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         s, t = self._branch(source)['head'], self._branch(target)['head']
         if s in self._anc(t):
             return {'cseq': self.commits[t]['cseq'], 'merged': False}
+        gate = self._rule_gate(source, target, resolutions, _change_set)     # STD-LGS-047 (1.0-rc10)
         p = self._process(process, kind='merge')
         self._res, self._used = self._resolutions(resolutions), {}
         cseq = self.commits[t]['cseq'] + 1
@@ -1688,7 +1694,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         ops = {oid: [{'kind': 'merge'}] for oid in objs}
         cid = self._new_commit(target, [t, s], st, cseq, ops=ops, rule_binding=binding, resolutions=used,
                                change_set=_change_set, process_id=p['process_id'] if p['explicit'] else None,
-                               appended=[e['entry_id'] for e in entries], author=p['initiator'], approvals=_evidence)
+                               appended=[e['entry_id'] for e in entries], author=p['initiator'], approvals=_evidence,
+                               rule_tests=gate)
         self._advance(target, cid)
         self._record(p, 'committed', (target, cid))
         self._effects(p, target, cid)

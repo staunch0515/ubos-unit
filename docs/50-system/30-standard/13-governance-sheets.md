@@ -371,6 +371,40 @@ DAT-RuleAttachment:
   description: { type: text, required: false, description: "description" }
 ```
 
+### STD-LGS-047 — Rule tests
+- **Clause:** A rule test is an object of the genesis Definition class `RuleTest` below `ConfigAsset` (`DAT-RuleTest`): an input `given`, an expected outcome `expect`, and the rules — governance sheets, decision tables, attachments — it is attached to. Its `kind` says what evaluates it:
+
+  | `kind` | `given` | `expect` | evaluated as |
+  |---|---|---|---|
+  | `declarations` | `object`, `ctx`, `asof` | `properties: {name: value}` | the cascade of the object (STD-LGS-022) |
+  | `decision` | `object`, `port`, `params`, `ctx` | `outcome`, `steps` | the decision of the port call (STD-LGS-031) |
+  | `validation` | `changes` | `valid`, `violations`, `warnings` (names) | the validation preview of the changes (STD-LGS-030) |
+  | `table` | `table` (default: the first of `rules`), `inputs`, `asof` | `outputs`, `rows` | the decision table (STD-LGS-040) |
+
+  A test passes when every member of `expect` equals what the evaluation gives; with `expect.error` it passes when the evaluation fails with that code, and a test whose evaluation fails otherwise is a failed test with its error. A run MUST evaluate every live test of a branch, or of the merged state of a source and a target, in the order of the object identifiers, and MUST NOT commit to the branch, release an effect or change a pending change. A merge into a protected branch (STD-VER-012) that changes a rule object — a governance sheet, a property declaration, a decision table, an attachment or a rule test — MUST first run every live test of the merged state, not only those attached to the changed rules, and MUST fail with `RULE.TESTS_FAILED` when one fails (FR-RULE-082); the commit record of a gated merge MUST carry `rule_tests: {tests, passed}`.
+- **Grammar / Schema:** `DAT-RuleTest`
+- **Conformance vectors:** VER-CONF-5915…5939
+- **Satisfies:** FR-RULE-081, FR-RULE-082, DSN-DVM-764
+- **Notes:** Since 1.0-rc10 (DEC-105, findings G-5 and G-9 of PH-2 step 5):
+  - **Check at the commit.** `kind` is one of the four (`MODEL.CONSTRAINT_VIOLATED`); `given` and `expect` are maps and `rules` is a list with at least one item (`MODEL.INVALID_VALUE`), each the object identifier of a governance sheet, a decision table or an attachment of the state (`MODEL.REFERENCE_INVALID`).
+  - **Objects.** `object` is an object identifier or a canonical URI of the branch; an unknown object makes the evaluation fail with `IAM.NOT_FOUND`.
+  - **Matching.** An expected property that is a number matches a declared map with that `count` (`approvals: 2`). `violations` and `warnings` are compared as sorted lists of names; `valid` is true when there is no violation; `steps`, `outputs` and `rows` are compared when given.
+  - **All tests.** The gate runs every live test because a sheet changes the cascade of objects that other rules are tested on. A merge that changes no rule object, or a state without live tests, is not gated and carries no `rule_tests`.
+  - **Evidence.** `rule_tests` is content of the commit record like `approvals` (STD-LGS-043), so the commit identifier covers it; `commit_info` shows it.
+  - **Operation.** `rule_tests {branch}` or `{source, target, resolutions}`, with `tests` (test identifiers) or `rules` (rule identifiers) to narrow the run, returns `{branch, source, target, tests: [{test, name, kind, rules, passed, expected, actual | error: {code}}], passed, failed}`. The details of `RULE.TESTS_FAILED` are `{tests, passed, failed}` with the failed items. A source that does not merge into the target fails the run with the error of the merge.
+  - **Sandboxes.** How an implementation reaches the merged state is its own matter. Sandbox branches it creates for a run are ordinary sandbox branches: they are kept as the evidence of the run and expire by the lifetime of their kind (STD-VER-010).
+  - **Not in BPA 1.0.** Tests that call a port (`call`), hypothetical objects, fixtures and the coverage report (FR-RULE-083) are implementation extensions; an implementation that offers further kinds MUST refuse them in a VAE that claims BPA 1.0 only, since `kind` is an enumeration.
+
+```yaml
+DAT-RuleTest:
+  name: { type: text, required: true, description: "test name" }
+  kind: { type: enum, required: true, description: "declarations | decision | validation | table" }
+  rules: { type: list, required: true, description: "object identifiers of the sheets, tables and attachments the test is attached to" }
+  given: { type: json, required: true, description: "the input, by kind" }
+  expect: { type: json, required: true, description: "the expected outcome, by kind; or {error: code}" }
+  description: { type: text, required: false, description: "description" }
+```
+
 ## 6. Relations, access and masking
 
 ### STD-LGS-050 — Authorization relations

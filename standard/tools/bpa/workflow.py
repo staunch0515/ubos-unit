@@ -214,7 +214,7 @@ class Workflow:
         out = {'branch': c['branch'], 'cseq': c['cseq'], 'commit_id': c['commit_id'], 'tx_time': c['tx_time'],
                'parents': [self.commits[p]['commit_id'] for p in c['parents']],
                'rule_binding': c.get('rule_binding') or {'classes': []}}
-        for k in ('process_id', 'resolutions', 'change_set', 'reverts', 'approvals'):   # approvals: 1.0-rc10
+        for k in ('process_id', 'resolutions', 'change_set', 'reverts', 'approvals', 'rule_tests'):   # 1.0-rc10: the last two
             if c.get(k):
                 out[k] = c[k]
         return out
