@@ -206,21 +206,25 @@ impl Engine {
         let mut events = Vec::new();
         for e in &page {
             let cseq = e.get("cseq").and_then(Value::as_u64).unwrap_or_default();
-            if !times.contains_key(&cseq) {
-                let at = match self.store.commit_at(&branch, cseq)? {
-                    Some(no) if cseq > 0 => self.store.commit_meta(no)?["tx_time"]
-                        .as_str()
-                        .map(str::to_string),
-                    _ => None,
-                };
-                times.insert(cseq, at);
-            }
-            let at = times.get(&cseq).cloned().flatten();
+            let at = match times.get(&cseq) {
+                Some(at) => at.clone(),
+                None => {
+                    let at = match self.store.commit_at(&branch, cseq)? {
+                        Some(no) if cseq > 0 => self.store.commit_meta(no)?["tx_time"]
+                            .as_str()
+                            .map(str::to_string),
+                        _ => None,
+                    };
+                    times.insert(cseq, at.clone());
+                    at
+                }
+            };
             if timed {
                 let Some(t) = at.as_deref() else {
                     continue;
                 };
-                if t_from.as_deref().is_some_and(|f| t < f) || t_to.as_deref().is_some_and(|x| t >= x)
+                if t_from.as_deref().is_some_and(|f| t < f)
+                    || t_to.as_deref().is_some_and(|x| t >= x)
                 {
                     continue;
                 }
@@ -553,10 +557,15 @@ mod tests {
 
     #[test]
     fn progress_is_counted_in_commits() {
-        let p = progress(&json!({"from": 10, "cursor": 35, "target": 110, "entries": 7, "rows": 9, "chunks": 1}));
+        let p = progress(
+            &json!({"from": 10, "cursor": 35, "target": 110, "entries": 7, "rows": 9, "chunks": 1}),
+        );
         assert_eq!(p["commits_done"], json!(25));
         assert_eq!(p["commits_total"], json!(100));
         assert_eq!(p["percent"], json!(25));
-        assert_eq!(progress(&json!({"from": 4, "cursor": 4, "target": 4}))["percent"], json!(100));
+        assert_eq!(
+            progress(&json!({"from": 4, "cursor": 4, "target": 4}))["percent"],
+            json!(100)
+        );
     }
 }

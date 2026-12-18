@@ -1901,9 +1901,7 @@ impl EngineHost<'_> {
         }
         if d.name == "call.connector" && crate::replay::suppresses(core) {
             // FR-EVT-073 (PH-2 step 6e): a replayed delivery calls no connector
-            return program::journaled(core, &d.name, &args, |_| {
-                Ok(crate::replay::suppressed())
-            });
+            return program::journaled(core, &d.name, &args, |_| Ok(crate::replay::suppressed()));
         }
         let Some(sv) = self.e.services.clone() else {
             return Err(BpaError::new(

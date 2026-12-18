@@ -30,6 +30,7 @@ pub mod leases;
 pub mod ledger;
 pub mod pending;
 pub mod platform;
+pub mod replay;
 pub mod schedule;
 pub mod server;
 pub mod services;

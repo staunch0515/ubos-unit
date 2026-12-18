@@ -266,26 +266,52 @@ fn the_events_of_a_range_are_read_in_release_order() {
         }
         // acknowledged effects stay readable: the range is read from history
         ack_all(a);
-        assert_eq!(events(a, json!({"types": ["ThingNoted"]})), all, "{backend}");
+        assert_eq!(
+            events(a, json!({"types": ["ThingNoted"]})),
+            all,
+            "{backend}"
+        );
         // a time range is half-open over the commit times
-        let ids = |l: &[Value]| -> Vec<Value> { l.iter().map(|e| e["effect_id"].clone()).collect() };
+        let ids =
+            |l: &[Value]| -> Vec<Value> { l.iter().map(|e| e["effect_id"].clone()).collect() };
         let part = events(a, json!({"from": T2, "to": T3}));
         assert_eq!(ids(&part), ids(&all[1..2]), "{backend}");
-        assert_eq!(ids(&events(a, json!({"from": T2}))), ids(&all[1..]), "{backend}");
-        assert_eq!(ids(&events(a, json!({"to": T2}))), ids(&all[..1]), "{backend}");
+        assert_eq!(
+            ids(&events(a, json!({"from": T2}))),
+            ids(&all[1..]),
+            "{backend}"
+        );
+        assert_eq!(
+            ids(&events(a, json!({"to": T2}))),
+            ids(&all[..1]),
+            "{backend}"
+        );
         assert!(events(a, json!({"from": T4})).is_empty(), "{backend}");
         // a range of commits, the types and the object
-        let (c1, c3) = (all[0]["cseq"].as_u64().expect("cseq"), all[2]["cseq"].as_u64().expect("cseq"));
+        let (c1, c3) = (
+            all[0]["cseq"].as_u64().expect("cseq"),
+            all[2]["cseq"].as_u64().expect("cseq"),
+        );
         assert!(c1 < c3, "{backend}");
         assert_eq!(
             ids(&events(a, json!({"from_cseq": c1 + 1, "to_cseq": c3 - 1}))),
             ids(&all[1..2]),
             "{backend}"
         );
-        assert!(events(a, json!({"types": ["ThingSeen"]})).is_empty(), "{backend}");
+        assert!(
+            events(a, json!({"types": ["ThingSeen"]})).is_empty(),
+            "{backend}"
+        );
         assert_eq!(events(a, json!({"types": ["*"]})).len(), 3, "{backend}");
-        assert_eq!(events(a, json!({"object_id": uuid(1)})).len(), 3, "{backend}");
-        assert!(events(a, json!({"object_id": uuid(2)})).is_empty(), "{backend}");
+        assert_eq!(
+            events(a, json!({"object_id": uuid(1)})).len(),
+            3,
+            "{backend}"
+        );
+        assert!(
+            events(a, json!({"object_id": uuid(2)})).is_empty(),
+            "{backend}"
+        );
         // pages: `next` continues after the last effect read
         let mut seen = Vec::new();
         let mut after = Value::Null;
@@ -338,16 +364,26 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
         assert_eq!(live["result"], json!({"state": "told-0"}), "{backend}");
         assert_eq!(exchanges(a), 1, "{backend}");
         let released = outbox(a);
-        let types: Vec<&str> = released.iter().map(|e| e["type"].as_str().unwrap_or("")).collect();
+        let types: Vec<&str> = released
+            .iter()
+            .map(|e| e["type"].as_str().unwrap_or(""))
+            .collect();
         assert_eq!(types, ["connector.call", "ThingSeen"], "{backend}");
-        assert!(released.iter().all(|e| e.get("replay").is_none()), "{backend}");
+        assert!(
+            released.iter().all(|e| e.get("replay").is_none()),
+            "{backend}"
+        );
         ack_all(a);
 
         // FR-EVT-071 acceptance 1, FR-EVT-073 acceptance 1: the replay of the range to the
         // subscription runs the handler once per event with the flag; nothing leaves
         let before = head(a, BRANCH);
         for (n, e) in all.iter().enumerate() {
-            let out = ok(a, "execute", delivery(e, 300 + n as u32, Some("r-1"), false));
+            let out = ok(
+                a,
+                "execute",
+                delivery(e, 300 + n as u32, Some("r-1"), false),
+            );
             assert_eq!(
                 out["result"],
                 json!({"suppressed": true, "reason": "replay"}),
@@ -366,7 +402,10 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
         }
         let marked = events(a, json!({"types": ["ThingSeen"], "from_cseq": before + 1}));
         assert_eq!(marked.len(), 3, "{backend}");
-        assert!(marked.iter().all(|e| e["replay"] == json!(true)), "{backend}");
+        assert!(
+            marked.iter().all(|e| e["replay"] == json!(true)),
+            "{backend}"
+        );
         // no call was recorded for compensation: none was made
         for n in 0..3 {
             let info = ok(a, "process_info", json!({"process_id": uuid(300 + n)}));
@@ -374,13 +413,24 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
             // the journal keeps the trigger with the flag and the replay it belongs to
             let j = ok(a, "journal", json!({"process_id": uuid(300 + n)}));
             assert_eq!(j["context"]["trigger"]["replay"], json!(true), "{backend}");
-            assert_eq!(j["context"]["trigger"]["replay_id"], json!("r-1"), "{backend}");
-            assert!(info.get("compensations").is_none_or(Value::is_null), "{backend} {info}");
+            assert_eq!(
+                j["context"]["trigger"]["replay_id"],
+                json!("r-1"),
+                "{backend}"
+            );
+            assert!(
+                info.get("compensations").is_none_or(Value::is_null),
+                "{backend} {info}"
+            );
         }
         // each event is delivered once: the same delivery again commits nothing
         ack_all(a);
         for (n, e) in all.iter().enumerate() {
-            let again = ok(a, "execute", delivery(e, 300 + n as u32, Some("r-1"), false));
+            let again = ok(
+                a,
+                "execute",
+                delivery(e, 300 + n as u32, Some("r-1"), false),
+            );
             assert_eq!(
                 again["result"],
                 json!({"suppressed": true, "reason": "replay"}),
@@ -424,9 +474,15 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
         assert_eq!(allowed["result"], json!({"state": "told-1"}), "{backend}");
         assert_eq!(exchanges(a), 2, "{backend}");
         let released = outbox(a);
-        let types: Vec<&str> = released.iter().map(|e| e["type"].as_str().unwrap_or("")).collect();
+        let types: Vec<&str> = released
+            .iter()
+            .map(|e| e["type"].as_str().unwrap_or(""))
+            .collect();
         assert_eq!(types, ["connector.call", "ThingSeen"], "{backend}");
-        assert!(released.iter().all(|e| e["replay"] == json!(true)), "{backend}");
+        assert!(
+            released.iter().all(|e| e["replay"] == json!(true)),
+            "{backend}"
+        );
 
         // STD-CTX-012, IF-DVM-035: a replayed delivery reproduces from its journal
         for pid in [300, 401, 500] {
@@ -439,15 +495,24 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
             json!({"process_id": uuid(300), "debug": true}),
         );
         assert_eq!(r["reproduced"], json!(true), "{backend}");
-        assert!(r["outcome_hash"].as_str().is_some_and(|h| h.starts_with("sha256:")), "{backend}");
+        assert!(
+            r["outcome_hash"]
+                .as_str()
+                .is_some_and(|h| h.starts_with("sha256:")),
+            "{backend}"
+        );
         assert!(r.get("divergence").is_none(), "{backend}");
         let trace = r["trace"].as_array().expect("trace");
         assert!(
-            trace.iter().any(|t| t["instruction"] == json!("call.connector")),
+            trace
+                .iter()
+                .any(|t| t["instruction"] == json!("call.connector")),
             "{backend} {trace:?}"
         );
         assert!(
-            trace.iter().all(|t| t["args_hash"].is_string() && t["result_hash"].is_string()),
+            trace
+                .iter()
+                .all(|t| t["args_hash"].is_string() && t["result_hash"].is_string()),
             "{backend}"
         );
         assert_eq!(exchanges(a), 2, "{backend}: a journal replay calls nothing");
@@ -464,7 +529,11 @@ fn a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects(
 fn start_slips(a: &mut Adapter, projections: Option<Value>) {
     ok(a, "reset", json!({}));
     ok(a, "set_now", json!({"now": T0}));
-    ok(a, "load_genesis", json!({"classes": [slip_class(projections)]}));
+    ok(
+        a,
+        "load_genesis",
+        json!({"classes": [slip_class(projections)]}),
+    );
 }
 
 fn slip_class(projections: Option<Value>) -> Value {
@@ -504,7 +573,12 @@ fn rows(a: &mut Adapter, branch: &str, name: &str) -> Vec<String> {
         .delta_rows(branch, name)
         .expect("rows")
         .iter()
-        .map(|(c, d)| format!("{c}|{}|{}|{}|{}|{}", d.key, d.field, d.unit, d.valid_at, d.amount))
+        .map(|(c, d)| {
+            format!(
+                "{c}|{}|{}|{}|{}|{}",
+                d.key, d.field, d.unit, d.valid_at, d.amount
+            )
+        })
         .collect();
     r.sort();
     r
@@ -558,7 +632,11 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
         let st = state(a, "by_item", "main");
         assert_eq!(st["state"], json!("pending"), "{backend} {st}");
         assert_eq!(st["progress"]["percent"], json!(0), "{backend}");
-        assert_eq!(st["progress"]["commits_total"], json!(declared), "{backend}");
+        assert_eq!(
+            st["progress"]["commits_total"],
+            json!(declared),
+            "{backend}"
+        );
         // no checkpoint is written over a part of the rows
         assert_eq!(
             ok(a, "checkpoint_projections", json!({"every": 1}))["keys"],
@@ -578,12 +656,23 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
         assert_eq!(b["cursor"], json!(14), "{backend}");
         assert_eq!(b["progress"]["commits_done"], json!(14), "{backend}");
         assert_eq!(b["progress"]["chunks"], json!(2), "{backend}");
-        assert_eq!(b["progress"]["percent"], json!(14 * 100 / declared), "{backend}");
-        assert!(b["progress"]["entries"].as_u64().is_some_and(|n| n >= 14), "{backend}");
+        assert_eq!(
+            b["progress"]["percent"],
+            json!(14 * 100 / declared),
+            "{backend}"
+        );
+        assert!(
+            b["progress"]["entries"].as_u64().is_some_and(|n| n >= 14),
+            "{backend}"
+        );
         slips(a, "main", 40, 46);
         let st = state(a, "by_item", "main");
         assert_eq!(st["state"], json!("running"), "{backend}");
-        assert_eq!(st["target"], json!(declared + 6), "{backend}: the target follows the head");
+        assert_eq!(
+            st["target"],
+            json!(declared + 6),
+            "{backend}: the target follows the head"
+        );
         assert_eq!(
             fails(a, "balance", json!({"projection": "by_item"})).code,
             "ANL.PROJECTION_STALE",
@@ -601,8 +690,16 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
             calls += 1;
             assert!(calls < 40, "{backend}: the backfill ends");
             if r["done"] == json!(true) {
-                assert_eq!(r["branches"]["main"]["state"], json!("current"), "{backend}");
-                assert_eq!(r["branches"]["main"]["progress"]["percent"], json!(100), "{backend}");
+                assert_eq!(
+                    r["branches"]["main"]["state"],
+                    json!("current"),
+                    "{backend}"
+                );
+                assert_eq!(
+                    r["branches"]["main"]["progress"]["percent"],
+                    json!(100),
+                    "{backend}"
+                );
                 break;
             }
             slips(a, "main", n, n + 1);
@@ -616,12 +713,21 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
         verified(a, backend, "by_item");
         same_as_entries(a, backend, "by_item", json!({}));
         same_as_entries(a, backend, "by_item", json!({"time": declared}));
-        same_as_entries(a, backend, "by_item", json!({"time": 20, "asof": "2026-06-15"}));
+        same_as_entries(
+            a,
+            backend,
+            "by_item",
+            json!({"time": 20, "asof": "2026-06-15"}),
+        );
         same_as_entries(a, backend, "by_item", json!({"key": {"item": "i1"}}));
         ok(a, "rebuild_projection", json!({"name": "by_item"}));
         assert_eq!(rows(a, "main", "by_item"), built, "{backend}");
         let info = ok(a, "projections", json!({"name": "by_item"}));
-        assert_eq!(info["projections"][0]["branches"][0]["state"], json!("current"), "{backend}");
+        assert_eq!(
+            info["projections"][0]["branches"][0]["state"],
+            json!("current"),
+            "{backend}"
+        );
         // live maintenance from the switch on, without a gap
         slips(a, "main", n, n + 5);
         assert_eq!(head(a, "main"), switch + 5, "{backend}");
@@ -653,12 +759,20 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
             "ANL.PROJECTION_STALE",
             "{backend}"
         );
-        let r = ok(a, "backfill_projection", json!({"name": "by_item", "chunk": 10}));
+        let r = ok(
+            a,
+            "backfill_projection",
+            json!({"name": "by_item", "chunk": 10}),
+        );
         assert_eq!(r["done"], json!(true), "{backend}");
         assert_eq!(rows(a, "main", "by_item"), before, "{backend}");
         verified(a, backend, "by_item");
         // refusals
-        for bad in [json!({"chunk": 0}), json!({"steps": 0}), json!({"chunk": "all"})] {
+        for bad in [
+            json!({"chunk": 0}),
+            json!({"steps": 0}),
+            json!({"chunk": "all"}),
+        ] {
             let mut i = bad.clone();
             i["name"] = json!("by_item");
             assert_eq!(
@@ -673,7 +787,12 @@ fn a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch() {
             "{backend}"
         );
         assert_eq!(
-            fails(a, "backfill_projection", json!({"name": "by_item", "branch": "nowhere"})).code,
+            fails(
+                a,
+                "backfill_projection",
+                json!({"name": "by_item", "branch": "nowhere"})
+            )
+            .code,
             "IAM.NOT_FOUND",
             "{backend}"
         );
@@ -700,11 +819,18 @@ fn an_interrupted_chunk_is_repeated_without_a_trace() {
         // a host stopped after the chunk was written and before its progress: the record
         // falls back one chunk, and so does the next call
         let store = &mut a.engine_mut().store;
-        let mut all = store.meta("projection_backfill").expect("meta").expect("backfills");
+        let mut all = store
+            .meta("projection_backfill")
+            .expect("meta")
+            .expect("backfills");
         assert_eq!(all["by_item"]["main"]["cursor"], json!(20), "{backend}");
         all["by_item"]["main"]["cursor"] = json!(10);
         store.put_meta("projection_backfill", &all).expect("put");
-        let r = ok(a, "backfill_projection", json!({"name": "by_item", "chunk": 10}));
+        let r = ok(
+            a,
+            "backfill_projection",
+            json!({"name": "by_item", "chunk": 10}),
+        );
         assert_eq!(r["done"], json!(true), "{backend}");
         verified(a, backend, "by_item");
         same_as_entries(a, backend, "by_item", json!({}));
@@ -737,10 +863,18 @@ fn an_async_projection_is_brought_forward_and_read_at_its_watermark() {
         let got = ok(a, "balance", json!({"projection": "later"}));
         assert_eq!(got["watermark"]["cseq"], json!(5), "{backend} {got}");
         assert_eq!(got["fresh"], json!(false), "{backend}");
-        let at = ok(a, "balance", json!({"projection": "later", "time": 5, "scan": true}));
+        let at = ok(
+            a,
+            "balance",
+            json!({"projection": "later", "time": 5, "scan": true}),
+        );
         assert_eq!(got["balances"], at["balances"], "{backend}");
         slips(a, "main", 12, 15);
-        let r = ok(a, "backfill_projection", json!({"name": "later", "chunk": 5}));
+        let r = ok(
+            a,
+            "backfill_projection",
+            json!({"name": "later", "chunk": 5}),
+        );
         assert_eq!(r["done"], json!(true), "{backend}");
         assert_eq!(r["branches"]["main"]["cursor"], json!(15), "{backend}");
         let got = ok(a, "balance", json!({"projection": "later"}));
@@ -764,7 +898,11 @@ fn every_branch_is_backfilled_from_its_fork_point() {
         let a = &mut a;
         start_slips(a, None);
         slips(a, "main", 0, 10);
-        ok(a, "create_branch", json!({"name": "feature/side", "from": "main"}));
+        ok(
+            a,
+            "create_branch",
+            json!({"name": "feature/side", "from": "main"}),
+        );
         slips(a, "feature/side", 10, 16);
         slips(a, "main", 16, 20);
         ok(
@@ -783,11 +921,20 @@ fn every_branch_is_backfilled_from_its_fork_point() {
         assert_eq!(side["from"], json!(10), "{backend}: the fork point");
         // the branch reads the rows of its parent up to the fork: the parent is pending
         assert_eq!(
-            fails(a, "balance", json!({"projection": "by_item", "branch": "feature/side"})).code,
+            fails(
+                a,
+                "balance",
+                json!({"projection": "by_item", "branch": "feature/side"})
+            )
+            .code,
             "ANL.PROJECTION_STALE",
             "{backend}"
         );
-        let r = ok(a, "backfill_projection", json!({"name": "by_item", "chunk": 4}));
+        let r = ok(
+            a,
+            "backfill_projection",
+            json!({"name": "by_item", "chunk": 4}),
+        );
         assert_eq!(r["done"], json!(true), "{backend}");
         for b in ["main", "feature/side"] {
             same_as_entries(a, backend, "by_item", json!({"branch": b}));
@@ -809,7 +956,11 @@ fn class_projections_of_a_deferred_vae_wait_for_their_backfill() {
         let a = &mut a;
         start_slips(a, None);
         slips(a, "main", 0, 9);
-        assert_eq!(ok(a, "projection_build", json!({}))["mode"], json!("at_once"), "{backend}");
+        assert_eq!(
+            ok(a, "projection_build", json!({}))["mode"],
+            json!("at_once"),
+            "{backend}"
+        );
         assert_eq!(
             fails(a, "projection_build", json!({"mode": "never"})).code,
             "MODEL.INVALID_VALUE",
@@ -822,24 +973,48 @@ fn class_projections_of_a_deferred_vae_wait_for_their_backfill() {
         );
         // a new projection declared by the class (STD-KIND-033): not built at the load
         let decl = json!([{"name": "slip-by-item"}]);
-        ok(a, "load_genesis", json!({"classes": [slip_class(Some(decl))]}));
-        assert_eq!(state(a, "slip-by-item", "main")["state"], json!("pending"), "{backend}");
+        ok(
+            a,
+            "load_genesis",
+            json!({"classes": [slip_class(Some(decl))]}),
+        );
+        assert_eq!(
+            state(a, "slip-by-item", "main")["state"],
+            json!("pending"),
+            "{backend}"
+        );
         slips(a, "main", 9, 12);
-        let r = ok(a, "backfill_projection", json!({"name": "slip-by-item", "chunk": 4}));
+        let r = ok(
+            a,
+            "backfill_projection",
+            json!({"name": "slip-by-item", "chunk": 4}),
+        );
         assert_eq!(r["done"], json!(true), "{backend}");
         same_as_entries(a, backend, "slip-by-item", json!({}));
         verified(a, backend, "slip-by-item");
         // a changed projection is backfilled again
         let changed = json!([{"name": "slip-by-item", "group_by": []}]);
-        ok(a, "load_genesis", json!({"classes": [slip_class(Some(changed))]}));
-        assert_eq!(state(a, "slip-by-item", "main")["state"], json!("pending"), "{backend}");
+        ok(
+            a,
+            "load_genesis",
+            json!({"classes": [slip_class(Some(changed))]}),
+        );
+        assert_eq!(
+            state(a, "slip-by-item", "main")["state"],
+            json!("pending"),
+            "{backend}"
+        );
         ok(a, "backfill_projection", json!({"name": "slip-by-item"}));
         same_as_entries(a, backend, "slip-by-item", json!({}));
         verified(a, backend, "slip-by-item");
         // back to the default: the next projection is built when its class is loaded
         ok(a, "projection_build", json!({"mode": "at_once"}));
         let two = json!([{"name": "slip-by-item", "group_by": []}, {"name": "slip-again"}]);
-        ok(a, "load_genesis", json!({"classes": [slip_class(Some(two))]}));
+        ok(
+            a,
+            "load_genesis",
+            json!({"classes": [slip_class(Some(two))]}),
+        );
         same_as_entries(a, backend, "slip-again", json!({}));
     }
 }
@@ -854,7 +1029,9 @@ fn any_interleaving_of_chunks_and_commits_gives_the_rows_of_a_rebuild() {
         let cases = if backend == "memory" { 12 } else { 3 };
         let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
         let mut next = |m: u64| {
-            x = x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            x = x
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (x >> 33) % m
         };
         for case in 0..cases {
@@ -889,7 +1066,11 @@ fn any_interleaving_of_chunks_and_commits_gives_the_rows_of_a_rebuild() {
             verified(a, backend, "p");
             same_as_entries(a, backend, "p", json!({}));
             ok(a, "rebuild_projection", json!({"name": "p"}));
-            assert_eq!(rows(a, "main", "p"), built, "{backend} case {case} {mode} chunk {chunk}");
+            assert_eq!(
+                rows(a, "main", "p"),
+                built,
+                "{backend} case {case} {mode} chunk {chunk}"
+            );
         }
     }
 }

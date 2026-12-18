@@ -81,6 +81,7 @@ Reading order:
   1. Given a replay of 1,000 events to a notification subscription, when run, then no notifications are sent.
 - **Verification:** CONF
 - **Origin:** FR-EVT-071, FR-EVT-073
+- **Phase note:** PH-2 step 6e (DEC-105): the operator route `POST events/replay` reads the range from the event log (release time, commit ordinals, event types, one branch) and enqueues one delivery job per event the subscription listens to, with the job, its dedupe key and the process derived from `(replay, subscription, event)`; the event and the trigger of the process carry `replay: true` and the replay identifier. The kernel makes no connector call in such a process unless the subscription's policy has `replay_effects: true`; the events a replayed handler emits are marked, so their deliveries are replays too.
 
 ### DSN-NOD-207 — Projection backfill
 - **Statement:** New asynchronous projections and search indexes MUST be backfilled by scanning committed state at a snapshot and then following commits from that snapshot (FR-EVT-072).
@@ -91,6 +92,7 @@ Reading order:
   1. Given a new index over 10 M objects with concurrent writes, when backfilled, then the final index equals a rebuild at the final head.
 - **Verification:** SIM
 - **Origin:** FR-EVT-072, FR-ANL-023
+- **Phase note:** PH-2 step 6e (DEC-105): realised for balance projections by the kernel operation `backfill_projection`: the flush maintains the rows from the declaration on, the backfill writes the rows of the earlier commits in chunks (each chunk one step of the store, repeatable) and switches the branch to `current` when its cursor reaches the head; an `async` projection moves its watermark with every chunk. The operator routes `POST` and `GET projections/backfill` run a bounded part and report the progress; `PUT projections/build` leaves class projections to the backfill. Search indexes keep their rebuild of PH-1 step 13 (DEC-074).
 
 ### DSN-NOD-208 — Became-effective scheduler
 - **Statement:** A leader node per VAE MUST call `due_effective` (IF-DVM-030) every minute and emit became-effective events through a process with an idempotency key per segment.
