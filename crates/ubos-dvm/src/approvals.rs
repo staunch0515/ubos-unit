@@ -33,6 +33,15 @@
 //!   A task is completed when its requirement is met or the change is rejected, and
 //!   cancelled when the pending change expires, is invalidated or withdrawn. Tasks are
 //!   commits of the platform on `main`, so the switch is off unless a host sets it.
+//! - **Change sets** (PH-2 step 5d, DEC-102 C-8): the approvals of a change set
+//!   (STD-VER-021) take the same path. The requirements are those the sheets of the
+//!   target declare for the class `ChangeSet` (`approvals`, `require_signature`,
+//!   `maker_checker`; [`Engine::change_set_requirements`]), fixed when the change set is
+//!   submitted for a preview; the makers are the principal that opened it, the one that
+//!   submitted it and the authors of the commits it brings. The merge commit carries
+//!   `approvals: [{change_set_id, preview, approvers}]` ([`evidence_of`]) and the tasks
+//!   have the subject `{kind: "change_set", id}`. Where the target declares nothing, one
+//!   approval is final, as the reference model of BPA 1.0-rc9 fixes it.
 
 use crate::delegation::Usage;
 use crate::pending::{State, requirement_met, state_of};

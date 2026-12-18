@@ -183,6 +183,7 @@ fn start(a: &mut Adapter) {
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn define(
     a: &mut Adapter,
     branch: &str,

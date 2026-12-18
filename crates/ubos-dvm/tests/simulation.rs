@@ -766,9 +766,9 @@ fn candidates_keep_their_valid_time_on_the_sandbox() {
             })
             .collect();
         // the calls of November meet the unchanged version, the call as of June the raised fee
-        assert_eq!(changed[uuid(RATE_1).as_str()], false, "{backend} {r}");
-        assert_eq!(changed[uuid(RATE_2).as_str()], false, "{backend} {r}");
-        assert_eq!(changed[uuid(110).as_str()], true, "{backend} {r}");
+        assert!(!changed[uuid(RATE_1).as_str()], "{backend} {r}");
+        assert!(!changed[uuid(RATE_2).as_str()], "{backend} {r}");
+        assert!(changed[uuid(110).as_str()], "{backend} {r}");
         // the sandbox of the June call has the timeline of the source
         let june = results
             .iter()

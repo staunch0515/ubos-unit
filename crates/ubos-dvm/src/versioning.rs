@@ -936,7 +936,7 @@ impl Engine {
                 let by = s(i, "principal").unwrap_or(&self.principal).to_string();
                 self.change_set_submitted(&oid, &body, Some(&by))?;
                 let requirements = self.cs_requirements(&oid)?;
-                return Ok(Self::cs_result(&body, requirements));
+                Ok(Self::cs_result(&body, requirements))
             }
             "approve" | "reject" => {
                 if i.get("approver").is_none_or(Value::is_null) {
@@ -1007,7 +1007,7 @@ impl Engine {
                 self.cs_write(&oid, &body)?;
                 self.change_set_tasks(&oid, &approval, &body)?;
                 let requirements = self.cs_requirements(&oid)?;
-                return Ok(Self::cs_result(&body, requirements));
+                Ok(Self::cs_result(&body, requirements))
             }
             "abandon" => {
                 body.insert("state".into(), json!("abandoned"));
@@ -1015,7 +1015,7 @@ impl Engine {
                 if let Some(approval) = self.change_set_approval(&oid)? {
                     self.change_set_tasks(&oid, &approval, &body)?;
                 }
-                return Ok(Self::cs_result(&body, None));
+                Ok(Self::cs_result(&body, None))
             }
             _ => {
                 // the merge commit carries the approval evidence (STD-LGS-043,
