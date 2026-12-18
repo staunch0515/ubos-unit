@@ -240,12 +240,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    `bpa-v1.0.0-rc9` on the merge commit of step 4 (DEC-101); have the kernel's ISO 4217 table
    checked against the published list before step 9 (L-3). The other items of §4 were decided
    with the default suggestions on 2026-12-18 (DEC-102).
-8. **Owner, after PH-2 step 5** (`docs/reports/ph2-step5-report-zh.md` §4): decide T-3
-   (wording of DSN-DVM-722: rows evaluated, not a decision tree), T-11 (whether sheets and
-   guards may call a decision table), M-2 (a rule is in attached mode by the existence of
-   attachments, or by a flag), M-3 (attachment periods in dates), G-1 (default approval of
-   a change set where the target declares nothing) and G-10 (universal sheet blocks apply
-   to change sets). The decision record that closes step 5 is written after that.
+8. **Owner, after PH-2 step 5**: the items of `docs/reports/ph2-step5-report-zh.md` §4 were
+   decided with the default suggestions on 2026-12-18 (DEC-104); sign the tag of the next
+   release candidate after step 6.
 
 ## 5. Open items
 

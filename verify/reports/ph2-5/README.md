@@ -134,3 +134,5 @@ C-8 (one approval mechanism) is done within the limit of G-1. C-6 (amount limit 
 - **For 1.0-rc10 (step 6).** T-1, T-2, T-5…T-10, T-13; M-1, M-4…M-7, M-11; S5-1, S5-7, S5-8, S5-12, S5-13; G-2…G-5, the request kinds of G-9; with the findings of step 4 already assigned to it and the saga findings S-1…S-6.
 - **Not built in step 5.** Scenario mode of the simulator; `forge simulate` over UBTP; the benchmark of NR-PERF-017 and the property tests; validation outcomes in `rule_impact`; named-branch scope of attachments; Forge and Server access to attachments and rule tests; C-6 and C-10 of step 4.
 - Open items of step 4 that remain: `verify/reports/ph2-4/` §4.
+
+**Owner decision (2026-12-18, DEC-104).** The default suggestions were confirmed: DSN-DVM-722 reworded (T-3); T-11 and G-1 go into the next release candidate; M-2, M-3 and G-10 are kept as built.

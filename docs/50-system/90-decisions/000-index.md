@@ -27,6 +27,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-101 | PH-2 step 4 (approvals and work) in parts 4a–4e: BPA 1.0-rc9 opened on 1.0-rc8 with the fixes of findings A-1…A-8, L-1…L-12, P-1…P-7 and R-1, R-4…R-6 as proposed (4a); deferred commits and pending changes (4b); approval requirements, separation of duties re-checked when applied, evidence (4c); tasks, work queues, SLAs, escalation, delegation (4d); claims, PostgreSQL run, report (4e) | Accepted |
 | DEC-102 | PH-2 step 4 complete: pending changes and delegations are kernel records (B-1, W-1); dispositions of findings B-6, C-1…C-4, C-8, C-11; UBTP permission names and the rewording of FR-LEDG-052 accepted | Accepted |
 | DEC-103 | PH-2 step 5 (decision tables and rule operations) in parts 5a–5e on the frozen BPA 1.0-rc9: decision tables (5a), attachments with effective periods (5b), simulation and `forge simulate` (5c), rule tests and coverage with one approval mechanism for change sets (5d, C-8), claims and records (5e); DSN-DVM-724 (DMN) moved to PH-3 | Accepted |
+| DEC-104 | PH-2 step 5 complete (1,912 claimed vectors pass in memory and on PostgreSQL); dispositions T-3, T-11, M-2, M-3, G-1, G-10: DSN-DVM-722 reworded, tables usable from sheets and guards and a non-maker default approval of change sets in the next release candidate, attached mode by existence and date periods kept, universal sheet blocks apply to change sets | Accepted |
 
 ---
 
@@ -402,3 +403,18 @@ DEC-090 on follow.
 - **Consequences:** The kernel gains the rule operations PH-2 needs for the finance Buks of step 9 (approval thresholds and posting rules as tables).
 - **Alternatives considered:** Keeping DMN in PH-2 was rejected: its requirement is a PH-3 Could, and no PH-2 scenario needs it.
 - **Affects:** DSN-DVM-722, DSN-DVM-723, DSN-DVM-724, DSN-DVM-740, DSN-DVM-760, DSN-DVM-761, DSN-DVM-762, DSN-DVM-763, DSN-DVM-764, FR-RULE-044, FR-FLOW-046, STD-LGS-040, STD-LGS-044, DEC-102
+
+### DEC-104 — PH-2 step 5 complete and dispositions of its findings
+- **Date:** 2026-12-18 · **Status:** Accepted
+- **Context:** Step 5 (DEC-103) is complete: decision tables, rule attachments with effective periods, simulation with `forge simulate`, rule tests gating merges, and change-set approvals on the approval path of step 4c. STD-LGS-040, STD-ISA-053 and STD-LGS-044 are claimed; 1,912 claimed vectors pass in memory and on PostgreSQL with identical outcomes (`verify/reports/ph2-5/`). The owner confirmed the default suggestions of the step report (`docs/reports/ph2-step5-report-zh.md` §4) on 2026-12-18.
+- **Decision:**
+  1. **T-3.** DSN-DVM-722 reads "compiled once per version and evaluated over their rows"; a decision tree remains an optimisation for a measured need.
+  2. **T-11.** Sheets and guards may consult a decision table; clause and vectors in the next release candidate (step 6), so the finance Buks of step 9 declare thresholds as tables.
+  3. **M-2.** A rule is in attached mode when any attachment names it; no flag on the rule.
+  4. **M-3.** Attachment periods stay in dates, like every rule validity of BPA 1.0.
+  5. **G-1.** In the next release candidate a change set merged into a protected branch needs by default one approval by a principal who is not a maker; sheets may declare more. The vectors of STD-VER-021 whose outcome changes are superseded there.
+  6. **G-10.** Universal sheet blocks (`*`) apply to change sets like to any class; the next release candidate states it in the clause and the notes.
+  7. **Other findings.** The remaining findings keep the target steps of `verify/reports/ph2-5/README.md` §3, including the process-identifier defect after a reopen (S5-10) in step 6.
+- **Consequences:** Step 6 (durable work) opens the next release candidate with the saga findings S-1…S-6 (DEC-097), B-6, C-2, C-3, C-11 (DEC-102), T-11, G-1, G-10 and the clause items of step 5.
+- **Alternatives considered:** An explicit `attached` flag on sheets (M-2) was rejected: it duplicates what the attachments already record and needs a change to `DAT-Sheet`.
+- **Affects:** DSN-DVM-722, DSN-DVM-710, DSN-DVM-740, FR-FLOW-046, STD-LGS-020, STD-LGS-040, STD-VER-021, DEC-097, DEC-102, DEC-103

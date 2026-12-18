@@ -143,7 +143,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** STD-LGS-031, FR-FLOW-032
 
 ### DSN-DVM-722 — Decision table compiler
-- **Statement:** Decision tables (STD-LGS-040) MUST be compiled into a decision tree over input columns with hit policies unique, first, priority, collect. At commit time the compiler MUST check completeness and overlap (FR-RULE-042) and report gaps as counter-example input tuples.
+- **Statement:** Decision tables (STD-LGS-040) MUST be compiled once per version and evaluated over their rows with hit policies unique, first, priority, collect. At commit time the compiler MUST check completeness and overlap (FR-RULE-042) and report gaps as counter-example input tuples.
 - **Rationale:** FR-RULE-041, FR-RULE-042.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-BusinessAnalyst
@@ -151,7 +151,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a table missing a range, when committed, then a gap with a concrete input tuple is reported.
 - **Verification:** CONF, PROP
 - **Origin:** FR-RULE-041, FR-RULE-042, STD-LGS-040
-- **Phase note:** PH-2 step 5a (DEC-103, finding T-3): built in `ubos-rules` (`table`) and `ubos-dvm` (`tables`). A table is compiled once per version and cached by the version hash; its cells are compiled when first evaluated, and an evaluation tests the rows in their order under the hit policy. No decision tree is built: the results are those STD-LGS-040 requires, and a tree is an optimisation left for a measured need. The commit refuses a malformed table and reports gaps and overlaps as warnings with example input tuples; the pure operation `check_table` gives the same check to authoring tools (IF-DVM-019). Rewording proposed to the owner (the statement is unchanged until confirmed): "compiled once per version and evaluated over its rows" in place of "compiled into a decision tree over input columns". Not built: the property test and a benchmark (the PROP part of the verification), the table check in `forge check` (FR-RULE-042 for FRG), and the use of tables from sheets and guards (T-11, which needs a clause).
+- **Phase note:** PH-2 step 5a (DEC-103, finding T-3): built in `ubos-rules` (`table`) and `ubos-dvm` (`tables`). A table is compiled once per version and cached by the version hash; its cells are compiled when first evaluated, and an evaluation tests the rows in their order under the hit policy. No decision tree is built: the results are those STD-LGS-040 requires, and a tree is an optimisation left for a measured need. The commit refuses a malformed table and reports gaps and overlaps as warnings with example input tuples; the pure operation `check_table` gives the same check to authoring tools (IF-DVM-019). The statement was reworded from "compiled into a decision tree over input columns" (DEC-104). Not built: the property test and a benchmark (the PROP part of the verification), the table check in `forge check` (FR-RULE-042 for FRG), and the use of tables from sheets and guards (T-11: clause in the next release candidate, DEC-104).
 
 ### DSN-DVM-723 — No-match and multiple-match
 - **Statement:** Evaluation MUST raise `RULE.NO_MATCH` when no row matches and no default exists, and `RULE.MULTIPLE_MATCH` for a unique table with several matches.
