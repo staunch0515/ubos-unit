@@ -138,6 +138,10 @@ pub struct Core {
     pub seed: [u8; 32],
     /// Replay, when re-executing from a journal.
     pub replay: Option<Replay>,
+    /// The journal records of the historical process a simulation re-runs (STD-LGS-044,
+    /// FR-DEV-042): observations of the outside world, connector and model calls are
+    /// served from them and never performed. `None` outside a simulation.
+    pub recorded: Option<Vec<Value>>,
     /// Units charged.
     pub units: u64,
     /// Instruction calls.
@@ -262,6 +266,7 @@ impl Core {
                 .unwrap_or_default(),
             seed,
             replay: None,
+            recorded: None,
             units: 0,
             calls: 0,
             entropy_n: 0,
@@ -349,6 +354,31 @@ impl Core {
         }
         self.context = ctx;
         Ok(())
+    }
+
+    /// In a simulation re-run (STD-LGS-044, FR-DEV-042): the recorded result of the first
+    /// unused journal record of the historical process with this instruction and these
+    /// arguments, or `LOGIC.CONNECTOR_UNAVAILABLE` when the historical process made no
+    /// such call (nothing is performed). `None` outside a simulation.
+    pub fn take_recorded(&mut self, name: &str, args: &Value) -> Option<Result<Value, BpaError>> {
+        use ubos_expr::model::types::content_id;
+        let records = self.recorded.as_mut()?;
+        let hash = match content_id("ubos.chunk.v1", args) {
+            Ok(h) => h,
+            Err(e) => return Some(Err(e)),
+        };
+        let found = records.iter().position(|r| {
+            s(r, "instruction") == Some(name) && s(r, "args_hash") == Some(hash.as_str())
+        });
+        Some(match found {
+            Some(n) => Ok(records.remove(n)["result"].take()),
+            None => Err(BpaError::new(
+                "LOGIC.CONNECTOR_UNAVAILABLE",
+                format!(
+                    "a simulation performs no {name}: the historical process recorded no such call"
+                ),
+            )),
+        })
     }
 
     /// `ctx.asof`.
@@ -866,6 +896,9 @@ fn system(core: &mut Core, name: &str, args: &Value) -> Result<Value, BpaError> 
             ))
         }
         _ => journaled(core, name, args, |core| {
+            if let Some(r) = core.take_recorded(name, args) {
+                return r;
+            }
             let key = s(args, "name").unwrap_or_default();
             match core.world.get(key) {
                 Some(v) => Ok(v.clone()),

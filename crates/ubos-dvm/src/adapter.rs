@@ -93,6 +93,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "close_period",
     "reopen_period",
     "restate",
+    // BPA 1.0-rc8 (PH-2 step 5c, DEC-103): simulation of rule changes (STD-LGS-044)
+    "simulate",
     // BPA 1.0-rc9 (PH-2 step 4b, DEC-101): pending changes of deferred commits
     "pending_change",
     "approve",
@@ -388,6 +390,11 @@ impl Adapter {
             "close_period" => self.engine.close_period(i)?,
             "reopen_period" => self.engine.reopen_period(i)?,
             "restate" => self.engine.restate(i)?,
+            // STD-LGS-044 (PH-2 step 5c, DEC-103); `simulation_diff` and `rule_impact` are
+            // kernel host API (DSN-DVM-761, -763), not adapter operations of STD-CONF-005
+            "simulate" => self.engine.simulate(i)?,
+            "simulation_diff" => self.engine.simulation_diff(i)?,
+            "rule_impact" => self.engine.rule_impact(i)?,
             // STD-TXN-060 (PH-2 step 4b, DEC-101): pending changes; the last three are
             // kernel operations (DSN-DVM-550, -552), not adapter operations of STD-CONF-005
             "pending_change" => self.engine.pending_change(i)?,

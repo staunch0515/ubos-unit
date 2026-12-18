@@ -27,6 +27,9 @@ pub struct Engine {
     pub(crate) system_write: bool,
     /// The re-evaluation mode of the process a restatement re-runs (STD-TIME-041).
     pub(crate) logic_mode: Option<crate::periods::LogicMode>,
+    /// The recorded journal of the historical process a simulation re-runs (STD-LGS-044):
+    /// while set, executions release no effects and serve recorded responses.
+    pub(crate) simulation: Option<crate::simulation::Recorded>,
     /// Adapter clock.
     pub now: String,
     /// Classes that have instances on some branch (STD-KIND-080).
@@ -101,6 +104,7 @@ impl Engine {
         let mut e = Engine {
             system_write: false,
             logic_mode: None,
+            simulation: None,
             store,
             registry: crate::expressions::registry(),
             now: DEFAULT_NOW.into(),
@@ -134,6 +138,7 @@ impl Engine {
         let mut e = Engine {
             system_write: false,
             logic_mode: None,
+            simulation: None,
             store,
             registry: crate::expressions::registry(),
             now: DEFAULT_NOW.into(),
@@ -285,6 +290,7 @@ impl Engine {
         let mut e = Engine {
             system_write: false,
             logic_mode: None,
+            simulation: None,
             store,
             registry: crate::expressions::registry(),
             now: DEFAULT_NOW.into(),

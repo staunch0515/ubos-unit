@@ -1,5 +1,5 @@
 //! `forge` command line: `init`, `check`, `types`, `test` (PH-1 step 7b, DEC-060), `dev`
-//! (step 17e, DEC-078) and `conform` (PH-0). Every command takes `--json`; exit status 0 on success, 1 on findings
+//! (step 17e, DEC-078), `simulate` (PH-2 step 5c, DEC-103) and `conform` (PH-0). Every command takes `--json`; exit status 0 on success, 1 on findings
 //! or failures, 2 on usage (DSN-FRG-001).
 
 use ed25519_dalek::{Signer, SigningKey};
@@ -23,6 +23,10 @@ const USAGE: &str = "usage:
 [--server <ubos-server>] [--binding ws|http] [--json]
   forge dev [<project dir>] [--database <connection string>] [--listen <host:port>] \
 [--server <ubos-server>] [--cors <origin>]... [--test] [--types] [--once] [--json]
+  forge simulate --database <connection string> --source <branch> [--target <branch>] \
+[--from <date>] [--to <date>] [--port <port>] [--budget <processes>] [--units <units>] [--logic] \
+[--change-set <id>] [--run-id <uuid>] [--tenant <uuid> --vae <uuid>] [--authority <name>] \
+[--report <json file>] [--json]
   forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--report <file>] \
 [--key <file with 64 hex chars>] [--standard <version>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
@@ -538,6 +542,74 @@ fn test(args: &[String]) -> Result<bool, String> {
     Ok(ok)
 }
 
+/// `forge simulate` (DSN-FRG-205): exit status 0 when the selection was covered and no
+/// outcome changed, 1 when an outcome changed or the budget ended first, 2 on usage or
+/// when the simulation could not run.
+fn simulate(args: &[String]) -> Result<bool, String> {
+    let mut opts: BTreeMap<&str, String> = BTreeMap::new();
+    let (mut json_out, mut logic) = (false, false);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--json" => json_out = true,
+            "--logic" => logic = true,
+            "--database" | "--source" | "--target" | "--from" | "--to" | "--port" | "--budget"
+            | "--units" | "--change-set" | "--run-id" | "--tenant" | "--vae" | "--authority"
+            | "--report" => {
+                let v = it.next().ok_or(format!("{a} needs a value\n{USAGE}"))?;
+                opts.insert(a.as_str(), v.clone());
+            }
+            _ => return Err(format!("unknown option {a}\n{USAGE}")),
+        }
+    }
+    let get = |k: &str| opts.get(k).cloned();
+    let number = |k: &str| -> Result<Option<u64>, String> {
+        opts.get(k)
+            .map(|v| {
+                v.parse::<u64>()
+                    .ok()
+                    .filter(|n| *n >= 1)
+                    .ok_or(format!("{k} is a positive integer"))
+            })
+            .transpose()
+    };
+    let database = get("--database").ok_or(format!("--database is required\n{USAGE}"))?;
+    let mut spec = ubos_forge::simulate::Spec::new(
+        &get("--source").ok_or(format!("--source is required\n{USAGE}"))?,
+    );
+    if let Some(t) = get("--target") {
+        spec.target = t;
+    }
+    if opts.contains_key("--tenant") != opts.contains_key("--vae") {
+        return Err(format!("--tenant and --vae go together\n{USAGE}"));
+    }
+    spec.from = get("--from");
+    spec.to = get("--to");
+    spec.port = get("--port");
+    spec.processes = number("--budget")?.unwrap_or(ubos_forge::simulate::BUDGET_PROCESSES);
+    spec.units = number("--units")?;
+    spec.logic = logic;
+    spec.change_set = get("--change-set");
+    spec.run_id = get("--run-id");
+    let mut adapter = ubos_forge::simulate::open(
+        &database,
+        opts.get("--tenant").map(String::as_str),
+        opts.get("--vae").map(String::as_str),
+        opts.get("--authority").map(String::as_str),
+    )
+    .map_err(|e| e.to_string())?;
+    let report = ubos_forge::simulate::run(&mut adapter, &spec).map_err(|e| e.to_string())?;
+    if let Some(p) = opts.get("--report") {
+        std::fs::write(
+            p,
+            serde_json::to_string_pretty(&report).unwrap_or_default() + "\n",
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    emit(json_out, &report, &ubos_forge::simulate::text(&report));
+    Ok(ubos_forge::simulate::unchanged(&report))
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let project_cmd = |r: Result<bool, String>| match r {
@@ -554,6 +626,7 @@ fn main() -> ExitCode {
         Some("types") => project_cmd(types(&args[1..])),
         Some("test") => project_cmd(test(&args[1..])),
         Some("dev") => project_cmd(dev(&args[1..])),
+        Some("simulate") => project_cmd(simulate(&args[1..])),
         Some("conform") => match conform(&args[1..]) {
             Ok(true) => ExitCode::SUCCESS,
             Ok(false) => ExitCode::FAILURE,
