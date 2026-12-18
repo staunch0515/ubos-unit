@@ -28,8 +28,10 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// at merge and the sheets of the rule binding of step 18d-3b; DEC-098: the ledger
 /// mechanisms of PH-2 step 3; DEC-101: their clauses of 1.0-rc9, delegations and approval
 /// requirements of PH-2 step 4; DEC-103: the decision tables of PH-2 step 5a and the
-/// simulation of step 5c).
-const NEXT_RELEASE: &str = "1.0-rc9";
+/// simulation of step 5c; DEC-105: BPA 1.0-rc10 with the durable work of PH-2 step 6 —
+/// effects, pre-commit calls, bulk, sagas, workflows — and the rule attachments, rule tests
+/// and change-set approvals of step 5 as standardised).
+const NEXT_RELEASE: &str = "1.0-rc10";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",
@@ -108,6 +110,31 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-ISA-053",
     // BPA 1.0-rc9 (PH-2 step 5c, DEC-103): simulation of rule changes
     "STD-LGS-044",
+    // BPA 1.0-rc10 (PH-2 step 6b, DEC-105): effects after commit, pre-commit calls and
+    // connector calls, bulk processes
+    "STD-TXN-050",
+    "STD-TXN-051",
+    "STD-TXN-070",
+    "STD-ISA-090",
+    // BPA 1.0-rc10 (PH-2 step 6c, DEC-105): sagas, their outcomes and timeouts
+    "STD-TXN-080",
+    "STD-TXN-081",
+    // BPA 1.0-rc10 (PH-2 step 6d, DEC-105): workflows, human tasks and migration
+    "STD-TXN-090",
+    "STD-TXN-091",
+    "STD-TXN-092",
+    // BPA 1.0-rc10 (PH-2 step 6f, DEC-105): decision tables in sheets and guards, rule
+    // attachments, rule tests, and change sets on the approval path of pending changes
+    "STD-LGS-045",
+    "STD-LGS-046",
+    "STD-LGS-047",
+    "STD-VER-020",
+    "STD-VER-021",
+    // BPA 1.0-rc10 (PH-2 step 6f): every vector of these clauses passes — the write
+    // policy on protected branches, the timeline of an object with a create that has a
+    // closed period (`valid: {from, to}`, finding M-7)
+    "STD-VER-012",
+    "STD-TIME-011",
 ];
 
 /// The clauses a vector verifies.
