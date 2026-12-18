@@ -499,6 +499,11 @@ impl Engine {
             "flow": {"transitions": transitions, "guards": flow.guards},
             "result": result,
         });
+        // STD-ISA-053: the table versions the process evaluated go to the rule binding of
+        // the applied commit
+        if !flow.tables.is_empty() {
+            rec["flow"]["tables"] = json!(flow.tables);
+        }
         if let Some((scope, key, hash)) = request {
             rec["request"] = json!({"scope": scope, "key": key, "hash": hash});
         }
@@ -1191,6 +1196,12 @@ impl Engine {
             .as_array()
             .cloned()
             .unwrap_or_default();
+        flow.tables = rec["flow"]["tables"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t.as_str().map(str::to_string))
+            .collect();
         let meta = self.branch_meta(branch)?;
         let refs = self.refs_indexed(branch)?;
         let committed = commit_on(

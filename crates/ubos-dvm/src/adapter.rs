@@ -83,6 +83,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "ubtp",
     "validate",
     "decide",
+    // BPA 1.0-rc8 (PH-2 step 5a, DEC-103): decision tables (STD-LGS-040)
+    "decide_table",
     // BPA 1.0-rc8 (PH-2 step 3d, DEC-098): matching; `ingest` since 1.0-rc9 (STD-KIND-032)
     "match",
     "unmatch",
@@ -373,6 +375,7 @@ impl Adapter {
             "cascade" => self.engine.cascade(i)?,
             "validate" => self.engine.validate(i)?,
             "decide" => self.engine.decide(i)?,
+            "decide_table" => self.engine.decide_table(i)?,
             "match" => self.engine.match_entries(i)?,
             "unmatch" => self.engine.unmatch(i)?,
             "ingest" => self.engine.ingest(i)?,
@@ -436,6 +439,7 @@ impl Adapter {
             }
             "check_sheet" => ubos_rules::ops::check_sheet(i)?,
             "specificity" => ubos_rules::ops::specificity(i)?,
+            "check_table" => ubos_rules::ops::check_table(i)?,
             "eval_expr" => ubos_expr::eval_expr(i, None)?,
             "query" => self.engine.query(i)?,
             "execute" => self.engine.execute(i)?,

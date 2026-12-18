@@ -28,6 +28,7 @@ pub mod relations;
 pub mod rules;
 pub mod sheets;
 pub mod stateful;
+pub mod tables;
 pub mod tasks;
 pub mod transactions;
 pub mod ubtp;

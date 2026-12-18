@@ -47,6 +47,8 @@ pub const IMPLEMENTED: &[&str] = &[
     "emit.event",
     // BPA 1.0-rc2, PH-1 step 13a (DEC-073)
     "search.query",
+    // BPA 1.0-rc8, PH-2 step 5a (DEC-103)
+    "run.decision",
 ];
 /// System instructions and their determinism class.
 pub const SYSTEM: &[(&str, &str)] = &[

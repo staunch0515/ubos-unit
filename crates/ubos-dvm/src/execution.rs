@@ -1672,6 +1672,39 @@ impl<'a> EngineHost<'a> {
         program::run_function(core, self, frame, &args)
     }
 
+    /// STD-ISA-053 (1.0-rc8): evaluate a decision table in its version valid at the `asof`
+    /// of the process (or `asof`), on the pinned snapshot; the result is the outputs, and
+    /// the version goes to the `tables` of the rule binding of the commit.
+    fn run_decision(
+        &mut self,
+        core: &mut Core,
+        a: &Map<String, Value>,
+        d: &Instruction,
+    ) -> Result<Value, BpaError> {
+        let unknown = || not_found("unknown decision table");
+        let table = a.get("table").cloned().unwrap_or(Value::Null);
+        let oid = self.target_id(core, &table, true)?.ok_or_else(unknown)?;
+        let o = self
+            .object(core, &oid)?
+            .filter(|o| crate::tables::is_table_class(&self.e.registry, &o.class))
+            .ok_or_else(unknown)?;
+        self.permit(core, &d.authorization, &o.class, Some(&oid))?;
+        let asof = a
+            .get("asof")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| core.asof());
+        let seg = at(&o.timeline, &asof).cloned().ok_or_else(|| {
+            BpaError::new("QRY.NOT_FOUND_AT_TIME", "no version of the table at asof")
+        })?;
+        let compiled = self.e.compiled_table(&seg.version)?;
+        core.per_item(d, compiled.rows.len() as u64)?;
+        self.flow.evaluated(&seg.version);
+        Ok(compiled
+            .evaluate(a.get("inputs").unwrap_or(&Value::Null))?
+            .outputs)
+    }
+
     fn run_async(&mut self, core: &mut Core, a: &Map<String, Value>) -> Result<Value, BpaError> {
         let job = core.uuid();
         let oid = self.target(core, a.get("target").unwrap_or(&Value::Null))?;
@@ -1759,6 +1792,7 @@ impl Host for EngineHost<'_> {
             "run.port" => self.run_port(core, a),
             "run.super" => self.run_super(core),
             "run.logic" => self.run_logic(core, a, d),
+            "run.decision" => self.run_decision(core, a, d),
             "run.async" => self.run_async(core, a),
             "emit.event" => self.emit_event(core, a, d),
             "call.connector" | "ask.model" => self.host_call(core, d, a),

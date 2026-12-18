@@ -493,12 +493,22 @@ pub struct Flow {
     pub transitions: BTreeMap<String, Moved>,
     /// Guards evaluated, in order.
     pub guards: Vec<Value>,
+    /// The versions of the decision tables the process evaluated, in the order of their
+    /// first evaluation (STD-ISA-053, STD-TIME-040 since 1.0-rc8).
+    pub tables: Vec<String>,
 }
 
 impl Flow {
     /// Record a guard passed.
     pub fn passed(&mut self, guard: &str) {
         self.guards.push(json!({"guard": guard, "result": true}));
+    }
+
+    /// Record the version of a decision table evaluated.
+    pub fn evaluated(&mut self, table_version: &str) {
+        if !self.tables.iter().any(|t| t == table_version) {
+            self.tables.push(table_version.to_string());
+        }
     }
 }
 

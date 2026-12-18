@@ -1,6 +1,6 @@
 [package]
 name = "ubos-rules"
-description = "Governance sheets: grammar, property registry, matching, specificity, cascade and explanation (STD-LGS)"
+description = "Governance sheets (grammar, property registry, matching, specificity, cascade, explanation) and decision tables (STD-LGS)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

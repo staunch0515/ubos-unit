@@ -185,7 +185,7 @@ impl Engine {
         repo.put_branch_meta("main", &m)
     }
 
-    fn today(&self) -> String {
+    pub(crate) fn today(&self) -> String {
         self.now[..10].to_string()
     }
 
@@ -1758,6 +1758,7 @@ pub(crate) fn commit_on(
         crate::sheets::check_sheets(&mut repo, &tx, &written, cache)?;
     }
     // STD-CLS-001, DSN-DVM-111: unique keys (PH-2 step 0b-3)
+    let table_warnings: Vec<Value>;
     {
         let written: Vec<(String, String)> = result["versions"]
             .as_object()
@@ -1768,6 +1769,9 @@ pub(crate) fn commit_on(
             })
             .unwrap_or_default();
         crate::keys::check(&mut repo, &mut tx, reg, &written, refs_indexed)?;
+        // STD-LGS-040, DSN-DVM-722: the declarations of the decision tables written, with
+        // their gaps and overlaps as warnings (FR-RULE-042)
+        table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;
     }
     let written_classes: Vec<String> = result["versions"]
         .as_object()
@@ -1812,6 +1816,7 @@ pub(crate) fn commit_on(
                 max_violations,
             },
         )?;
+        let warnings: Vec<Value> = warnings.into_iter().chain(table_warnings).collect();
         if !warnings.is_empty() {
             result["warnings"] = Value::Array(warnings);
         }
@@ -1974,6 +1979,12 @@ fn rule_binding_of(
     let mut out = json!({"classes": items});
     if !logic.is_empty() {
         out["logic"] = json!(logic);
+    }
+    // STD-TIME-040, STD-ISA-053 (1.0-rc8): the decision table versions the process evaluated
+    if !flow.tables.is_empty() {
+        let mut tables = flow.tables.clone();
+        tables.sort();
+        out["tables"] = json!(tables);
     }
     if !flow.guards.is_empty() {
         out["guards"] = json!(flow.guards);

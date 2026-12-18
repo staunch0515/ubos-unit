@@ -192,6 +192,9 @@ impl Index {
 pub struct Cache {
     sheets: HashMap<String, Arc<CompiledSheet>>,
     index: Option<(Vec<String>, Arc<Index>)>,
+    /// The compiled decision tables by version hash (DSN-DVM-722); they do not depend on
+    /// the class registry and survive [`Cache::clear`].
+    pub tables: crate::table::TableCache,
 }
 
 impl Cache {

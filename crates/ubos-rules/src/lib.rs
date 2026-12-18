@@ -4,7 +4,8 @@
 //! overlap analysis of the cascade, the compiled sheets with their selector index
 //! (DSN-DVM-703), the cascade itself and the checks of a sheet set. The engine is pure:
 //! the sheet objects and their versions at a coordinate, and the evaluation of qualifiers
-//! over the state ([`Matcher`]), are the kernel's (`ubos-dvm`).
+//! over the state ([`Matcher`]), are the kernel's (`ubos-dvm`). Decision tables
+//! (STD-LGS-040, PH-2 step 5a, DEC-103) are compiled, evaluated and checked by [`table`].
 
 pub mod ast;
 pub mod cascade;
@@ -12,6 +13,7 @@ pub mod check;
 pub mod compiled;
 pub mod parse;
 pub mod registry;
+pub mod table;
 
 pub use ast::{Block, Declaration, Qualifier, Selector, Sheet, SheetValue};
 pub use cascade::{
@@ -24,6 +26,9 @@ pub use check::{
 pub use compiled::{Cache, CompiledExpr, CompiledSelector, CompiledSheet, Index, Normalised};
 pub use parse::{parse, parse_selector, parse_sheet};
 pub use registry::{LAYERS, Property, Registry, kernel_properties};
+pub use table::{
+    Aggregator, Decision, DecisionTable, HitPolicy, TABLE_CLASS, TableCache, TableCheck,
+};
 /// The model and expression crates, for the engine crates above this one that may depend
 /// on `ubos-rules` only (UBS-ARC-07 §2: `ubos-flow`).
 pub use ubos_expr as expr;
@@ -71,5 +76,10 @@ pub mod ops {
     pub fn specificity(i: &Value) -> Result<Value, BpaError> {
         let sel = parse_selector(i.get("selector").unwrap_or(&Value::Null))?;
         Ok(json!({"specificity": super::specificity(&classes(i)?, &sel)?}))
+    }
+
+    /// `{table}` → `{gaps, overlaps, unchecked, points}` (STD-LGS-040, FR-RULE-042).
+    pub fn check_table(i: &Value) -> Result<Value, BpaError> {
+        Ok(super::table::check_table(i.get("table").unwrap_or(&Value::Null))?.to_json())
     }
 }
