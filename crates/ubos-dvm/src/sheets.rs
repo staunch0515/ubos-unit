@@ -333,6 +333,14 @@ pub(crate) fn cascade_lazy(
     };
     let (out, mut bindings) =
         ubos_rules::cascade(&reg, &set.refs, &index, &lin, body, ctx, &mut m)?;
+    // rule coverage (FR-RULE-083): the blocks that matched and the attachments in force
+    if let Some(h) = cache.hits.as_mut() {
+        for (_, cands) in out.values() {
+            h.blocks
+                .extend(cands.iter().map(|c| (c.sheet_version.clone(), c.block)));
+        }
+        h.attachments.extend(attached.iter().cloned());
+    }
     // the attachments the sheets applied through follow the sheet versions
     bindings.extend(attached);
     Ok((out, bindings, reg))

@@ -968,55 +968,10 @@ impl Engine {
             if state_of(&rec) != State::Awaiting {
                 return Ok(view(&rec));
             }
-            let approver = s(i, "approver").filter(|a| !a.is_empty()).ok_or_else(|| {
-                BpaError::new(
-                    "MODEL.DECLARATION_INCOMPLETE",
-                    "an approval names its approver",
-                )
-            })?;
-            let decision = match i.get("decision") {
-                None | Some(Value::Null) => "approve",
-                Some(d) => d
-                    .as_str()
-                    .filter(|d| matches!(*d, "approve" | "reject"))
-                    .ok_or_else(|| {
-                        BpaError::new("MODEL.INVALID_VALUE", "decision is approve or reject")
-                    })?,
-            };
-            // the request names the preview it decides on (STD-LGS-043 since 1.0-rc9); the
-            // current preview when it names none
-            if let Some(pv) = i.get("preview").filter(|v| !v.is_null())
-                && pv != &rec["preview"]
-            {
-                return Err(BpaError::with_details(
-                    "IAM.DENIED",
-                    json!({"approval": "preview_mismatch", "principal": approver}),
-                ));
-            }
-            let step = {
-                let reqs = rec["requirements"].as_array().cloned().unwrap_or_default();
-                if reqs.iter().any(|r| s(r, "step") == Some("approval")) {
-                    "approval".to_string()
-                } else {
-                    reqs.first()
-                        .and_then(|r| s(r, "step"))
-                        .unwrap_or("approval")
-                        .to_string()
-                }
-            };
-            let counts_for = self.approval_counts(&rec, i, approver)?;
-            let mut a = json!({"approver": approver, "decision": decision, "preview": rec["preview"],
-                "at": self.now, "auth_level": s(i, "auth_level").unwrap_or("basic"), "step": step});
-            if step == "approval" {
-                a["counts_for"] = json!(counts_for);
-            }
-            for k in ["on_behalf_of", "comment", "signature"] {
-                if let Some(v) = i.get(k).filter(|v| !v.is_null()) {
-                    a[k] = v.clone();
-                }
-            }
+            // the checks and the item are those of every approval (FR-FLOW-046)
+            let (a, reject) = self.approval_item(&rec, i)?;
             rec["approvals"].as_array_mut().expect("approvals").push(a);
-            if decision == "reject" {
+            if reject {
                 fire(&mut rec, Event::Reject)?;
                 rec["ended_at"] = json!(self.now);
                 if self.put_pending(&mut rec)? {

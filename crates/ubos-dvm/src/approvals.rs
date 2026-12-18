@@ -40,11 +40,16 @@ use crate::stateful::Engine;
 use crate::tasks::{CANCELLED, CLAIMED, COMPLETED, OPEN};
 use serde_json::{Value, json};
 use ubos_types::{BpaError, values};
+use ubos_version::Repo;
 
 /// The task type of the tasks of a pending change.
 pub const TASK_TYPE: &str = "approval";
 /// The subject kind of those tasks.
 pub const SUBJECT_KIND: &str = "pending_change";
+/// The subject kind of the approval tasks of a change set.
+pub const CHANGE_SET_SUBJECT: &str = "change_set";
+/// The port the requirements of a change set name: the action they gate.
+pub const CHANGE_SET_PORT: &str = "merge";
 /// The role a task is assigned to when its requirement names neither principals nor roles.
 pub const ANY_APPROVER_ROLE: &str = "approver";
 
@@ -72,14 +77,31 @@ fn directory_key(did: &str) -> String {
 /// The approval evidence of the commit that applies a pending change (STD-LGS-043): the
 /// pending change, its preview and the approvers.
 pub fn evidence(rec: &Value) -> Value {
+    evidence_of("pending_change_id", rec)
+}
+
+/// The approval evidence of a commit made on approvals: what was approved (under `key`),
+/// the preview the approvals decided on and the approvers. The commit that applies a
+/// pending change names it by `pending_change_id`; the merge commit of a change set names
+/// the change set by `change_set_id` (FR-FLOW-046: one evidence model).
+pub fn evidence_of(key: &str, rec: &Value) -> Value {
     let approvers: Vec<Value> = rec["approvals"]
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|a| s(a, "decision") != Some("reject"))
         .filter_map(|a| a.get("approver").cloned())
         .collect();
-    json!([{"pending_change_id": rec["pending_change_id"], "preview": rec["preview"],
-        "approvers": approvers}])
+    let mut item = serde_json::Map::new();
+    item.insert(key.to_string(), rec["pending_change_id"].clone());
+    item.insert("preview".into(), rec["preview"].clone());
+    item.insert("approvers".into(), Value::Array(approvers));
+    json!([item])
+}
+
+/// The settings key of the approval record of a change set.
+fn change_set_key(id: &str) -> String {
+    format!("cs_approval:{id}")
 }
 
 impl Engine {
@@ -182,9 +204,11 @@ impl Engine {
             .map(str::to_string)
             .collect();
         // maker-checker: the requester, and the principal the requester acted for
+        // (a change set has further makers: who opened it and the authors of its commits)
         for maker in [s(rec, "initiator"), s(&rec["requester"], "on_behalf_of")]
             .into_iter()
             .flatten()
+            .chain(rec["makers"].as_array().into_iter().flatten().filter_map(Value::as_str))
         {
             if actors.iter().any(|a| a == maker) {
                 return Err(denied(json!({"sod": "maker_checker", "principal": maker})));
@@ -303,6 +327,66 @@ impl Engine {
         Ok(counts_for)
     }
 
+    /// The `DAT-Approval` item of a decision on what `rec` describes — a pending change,
+    /// or a change set with declared requirements (FR-FLOW-046: one mechanism and one
+    /// item) — after the checks of STD-LGS-041…043: the request names an approver and a
+    /// decision (`approve` when absent), the preview it names is the current one
+    /// (`preview_mismatch`), and the approver may decide ([`Engine::approval_counts`]).
+    /// Returns the item and whether it rejects; nothing is recorded here.
+    pub(crate) fn approval_item(
+        &mut self,
+        rec: &Value,
+        i: &Value,
+    ) -> Result<(Value, bool), BpaError> {
+        let approver = s(i, "approver").filter(|a| !a.is_empty()).ok_or_else(|| {
+            BpaError::new(
+                "MODEL.DECLARATION_INCOMPLETE",
+                "an approval names its approver",
+            )
+        })?;
+        let decision = match i.get("decision") {
+            None | Some(Value::Null) => "approve",
+            Some(d) => d
+                .as_str()
+                .filter(|d| matches!(*d, "approve" | "reject"))
+                .ok_or_else(|| {
+                    BpaError::new("MODEL.INVALID_VALUE", "decision is approve or reject")
+                })?,
+        };
+        // the request names the preview it decides on (STD-LGS-043 since 1.0-rc9); the
+        // current preview when it names none
+        if let Some(pv) = i.get("preview").filter(|v| !v.is_null())
+            && pv != &rec["preview"]
+        {
+            return Err(denied(
+                json!({"approval": "preview_mismatch", "principal": approver}),
+            ));
+        }
+        let step = {
+            let reqs = rec["requirements"].as_array().cloned().unwrap_or_default();
+            if reqs.iter().any(|r| s(r, "step") == Some("approval")) {
+                "approval".to_string()
+            } else {
+                reqs.first()
+                    .and_then(|r| s(r, "step"))
+                    .unwrap_or("approval")
+                    .to_string()
+            }
+        };
+        let counts_for = self.approval_counts(rec, i, approver)?;
+        let mut a = json!({"approver": approver, "decision": decision, "preview": rec["preview"],
+            "at": self.now, "auth_level": s(i, "auth_level").unwrap_or("basic"), "step": step});
+        if step == "approval" {
+            a["counts_for"] = json!(counts_for);
+        }
+        for k in ["on_behalf_of", "comment", "signature"] {
+            if let Some(v) = i.get(k).filter(|v| !v.is_null()) {
+                a[k] = v.clone();
+            }
+        }
+        Ok((a, decision == "reject"))
+    }
+
     /// The check point of the applying process (STD-TXN-060 "Commit-time checks",
     /// STD-LGS-042, DSN-DVM-551; `SoDAtCommit` of the formal model): whether the approvals
     /// of the pending change still hold when it is committed. Returns the details of the
@@ -326,9 +410,10 @@ impl Engine {
 
     // ---- the tasks of a pending change (DSN-DVM-743) ----
 
-    /// The identifier of the task of requirement `n` of a pending change.
-    fn approval_task_id(id: &str, n: usize) -> String {
-        crate::tasks::derived_id("approval-task", &format!("{id}:{n}"))
+    /// The identifier of the task of requirement `n` of what `key` names: a pending
+    /// change, or a change set with the preview its approvals decide on.
+    fn approval_task_id(key: &str, n: usize) -> String {
+        crate::tasks::derived_id("approval-task", &format!("{key}:{n}"))
     }
 
     /// Create the tasks of an awaiting pending change, one per requirement; a task that
@@ -343,6 +428,14 @@ impl Engine {
             return Ok(());
         };
         if state_of(&rec) != State::Awaiting {
+            return Ok(());
+        }
+        self.tasks_open(SUBJECT_KIND, id, id, &rec)
+    }
+
+    /// One task of type `approval` per requirement of `rec`, with the subject `{kind, id}`.
+    fn tasks_open(&mut self, kind: &str, id: &str, key: &str, rec: &Value) -> Result<(), BpaError> {
+        if !self.approval_tasks {
             return Ok(());
         }
         for (n, req) in rec["requirements"]
@@ -362,8 +455,8 @@ impl Engine {
             }
             let task = json!({
                 "task_type": TASK_TYPE,
-                "task_id": Engine::approval_task_id(id, n),
-                "subject": {"kind": SUBJECT_KIND, "id": id},
+                "task_id": Engine::approval_task_id(key, n),
+                "subject": {"kind": kind, "id": id},
                 "assignee": assignee,
                 "attributes": {"requirement": n, "step": req["step"],
                     "object_id": req["object_id"], "port": req["port"],
@@ -384,10 +477,16 @@ impl Engine {
     /// rejected change is completed (`rejected`) and every task of a change that expired,
     /// was invalidated or withdrawn is cancelled with that state as its outcome.
     pub(crate) fn approval_tasks_sync(&mut self, rec: &Value) -> Result<(), BpaError> {
+        let id = s(rec, "pending_change_id").unwrap_or_default().to_string();
+        self.tasks_sync(SUBJECT_KIND, &id, rec)
+    }
+
+    /// [`Engine::approval_tasks_sync`] for the tasks of the subject `{kind, id}`; `rec`
+    /// has the members of a pending-change record the tasks follow.
+    fn tasks_sync(&mut self, kind: &str, id: &str, rec: &Value) -> Result<(), BpaError> {
         if !self.approval_tasks {
             return Ok(());
         }
-        let id = s(rec, "pending_change_id").unwrap_or_default().to_string();
         let state = state_of(rec);
         // who decided last, for the task: the approver, or the requester who withdrew
         let by = match state {
@@ -399,7 +498,7 @@ impl Engine {
                 .and_then(|a| s(a, "approver")),
         }
         .map(str::to_string);
-        let tasks = match self.tasks_of(SUBJECT_KIND, &id) {
+        let tasks = match self.tasks_of(kind, id) {
             Ok(t) => t,
             Err(e) if e.code.starts_with("NOD.") => return Err(e),
             Err(_) => return Ok(()),
@@ -433,6 +532,142 @@ impl Engine {
             }
         }
         Ok(())
+    }
+
+    // ---- change sets on the same mechanism (C-8 of DEC-102; FR-FLOW-046, DSN-DVM-740) ----
+
+    /// The approval requirements of a change set (module documentation, *Change sets*):
+    /// the steps the action properties `approvals`, `require_signature` and
+    /// `maker_checker` require for the `ChangeSet` object in the cascade of the target
+    /// branch, as the requirements of a pending change are made from the outcome of a
+    /// decision ([`crate::pending::requirements`]). Empty when no sheet of the target
+    /// declares one.
+    pub(crate) fn change_set_requirements(
+        &mut self,
+        id: &str,
+        target: &str,
+    ) -> Result<Vec<Value>, BpaError> {
+        let eff = self.cascade(&json!({"branch": target, "object_id": id}))?;
+        let (mut steps, mut explanations) = (Vec::new(), Vec::new());
+        for (prop, step) in crate::rules::STEP_OF {
+            let v = &eff["properties"][*prop];
+            if *v == json!(true) || v.get("count").and_then(Value::as_i64).unwrap_or(0) > 0 {
+                steps.push(json!(step));
+                explanations.push(json!({"name": prop, "value": v}));
+            }
+        }
+        if steps.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(crate::pending::requirements(&[(
+            id.to_string(),
+            CHANGE_SET_PORT.to_string(),
+            json!({"steps": steps, "explanations": explanations}),
+        )]))
+    }
+
+    /// The approval record of a change set, if it has one: `{requirements, initiator,
+    /// opened_by, makers}`.
+    pub(crate) fn change_set_approval(&mut self, id: &str) -> Result<Option<Value>, BpaError> {
+        self.store.meta(&change_set_key(id))
+    }
+
+    /// Note who opened a change set: a maker of it (`maker_checker`).
+    pub(crate) fn change_set_opened(&mut self, id: &str, by: &str) -> Result<(), BpaError> {
+        self.store
+            .put_meta(&change_set_key(id), &json!({"opened_by": by, "requirements": []}))
+    }
+
+    /// Fix the requirements of a change set for the preview it has now — at its
+    /// submission, and again whenever its preview changed — and open its approval tasks.
+    /// `by` is the submitter; without one the earlier submitter stays. The makers are who
+    /// opened and who submitted the change set and the authors of the commits it brings.
+    pub(crate) fn change_set_submitted(
+        &mut self,
+        id: &str,
+        body: &serde_json::Map<String, Value>,
+        by: Option<&str>,
+    ) -> Result<Value, BpaError> {
+        let source = s(&Value::Object(body.clone()), "source")
+            .unwrap_or_default()
+            .to_string();
+        let target = s(&Value::Object(body.clone()), "target")
+            .unwrap_or_default()
+            .to_string();
+        let old = self.change_set_approval(id)?.unwrap_or_else(|| json!({}));
+        let requirements = self.change_set_requirements(id, &target)?;
+        let initiator = by.or_else(|| s(&old, "initiator")).map(str::to_string);
+        let mut rec = json!({"requirements": requirements});
+        for k in ["opened_by"] {
+            if let Some(v) = old.get(k).filter(|v| !v.is_null()) {
+                rec[k] = v.clone();
+            }
+        }
+        if let Some(i) = &initiator {
+            rec["initiator"] = json!(i);
+        }
+        if !requirements.is_empty() {
+            let mut makers = Repo::new(self.store.as_mut(), &self.registry)
+                .authors_ahead(&source, &target)?;
+            makers.extend(s(&old, "opened_by").map(str::to_string));
+            makers.extend(initiator);
+            rec["makers"] = json!(makers);
+        }
+        // the tasks of the earlier preview are over
+        if old["requirements"].as_array().is_some_and(|r| !r.is_empty()) {
+            let mut gone = self.change_set_rec(id, &old, body);
+            gone["state"] = json!(State::Invalidated.name());
+            self.tasks_sync(CHANGE_SET_SUBJECT, id, &gone)?;
+        }
+        self.store.put_meta(&change_set_key(id), &rec)?;
+        if !requirements.is_empty() {
+            let view = self.change_set_rec(id, &rec, body);
+            let key = format!("{id}:{}", s(&view, "preview").unwrap_or_default());
+            self.tasks_open(CHANGE_SET_SUBJECT, id, &key, &view)?;
+        }
+        Ok(rec)
+    }
+
+    /// A change set as the approval path reads a pending change: its requirements, makers
+    /// and approvals, and the state of its approval.
+    pub(crate) fn change_set_rec(
+        &self,
+        id: &str,
+        approval: &Value,
+        body: &serde_json::Map<String, Value>,
+    ) -> Value {
+        let state = match body.get("state").and_then(Value::as_str) {
+            Some("merged") => State::Applied,
+            Some("rejected") => State::Rejected,
+            Some("abandoned") => State::Withdrawn,
+            _ => State::Awaiting,
+        };
+        json!({
+            "pending_change_id": id,
+            "target_branch": body.get("target"),
+            "preview": body.get("preview"),
+            "requirements": approval["requirements"],
+            "approvals": body.get("approvals").cloned().unwrap_or_else(|| json!([])),
+            "initiator": approval["initiator"],
+            "makers": approval["makers"],
+            "requester": {},
+            "changes": [],
+            "state": state.name(),
+        })
+    }
+
+    /// Bring the approval tasks of a change set in line with it.
+    pub(crate) fn change_set_tasks(
+        &mut self,
+        id: &str,
+        approval: &Value,
+        body: &serde_json::Map<String, Value>,
+    ) -> Result<(), BpaError> {
+        if approval["requirements"].as_array().is_none_or(Vec::is_empty) {
+            return Ok(());
+        }
+        let rec = self.change_set_rec(id, approval, body);
+        self.tasks_sync(CHANGE_SET_SUBJECT, id, &rec)
     }
 }
 

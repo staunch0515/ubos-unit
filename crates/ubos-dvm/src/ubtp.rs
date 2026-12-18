@@ -636,6 +636,11 @@ impl Engine {
                         "title",
                         "description",
                         "resolutions",
+                        // the members of an approval (STD-LGS-043; C-8 of DEC-102)
+                        "on_behalf_of",
+                        "comment",
+                        "preview",
+                        "signature",
                     ],
                 );
                 let action = s(&i, "action").unwrap_or_default().to_string();

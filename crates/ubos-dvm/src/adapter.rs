@@ -395,6 +395,10 @@ impl Adapter {
             "simulate" => self.engine.simulate(i)?,
             "simulation_diff" => self.engine.simulation_diff(i)?,
             "rule_impact" => self.engine.rule_impact(i)?,
+            // rule tests and coverage (PH-2 step 5d, DEC-103; FR-RULE-081…083): kernel
+            // host API, not adapter operations of STD-CONF-005
+            "rule_test_define" => self.engine.rule_test_define(i)?,
+            "rule_tests" => self.engine.rule_tests(i)?,
             // STD-TXN-060 (PH-2 step 4b, DEC-101): pending changes; the last three are
             // kernel operations (DSN-DVM-550, -552), not adapter operations of STD-CONF-005
             "pending_change" => self.engine.pending_change(i)?,

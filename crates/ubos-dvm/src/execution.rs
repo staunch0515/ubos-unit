@@ -1724,9 +1724,14 @@ impl<'a> EngineHost<'a> {
         if let Some(a) = &choice.attachment {
             self.flow.evaluated(&crate::attachments::mark(a));
         }
-        Ok(compiled
-            .evaluate(a.get("inputs").unwrap_or(&Value::Null))?
-            .outputs)
+        let decision = compiled.evaluate(a.get("inputs").unwrap_or(&Value::Null))?;
+        // rule coverage (FR-RULE-083): the rows that decided
+        if let Some(h) = self.e.rules.hits.as_mut() {
+            h.rows
+                .extend(decision.rows.iter().map(|r| (choice.version.clone(), *r)));
+            h.attachments.extend(choice.attachment.iter().cloned());
+        }
+        Ok(decision.outputs)
     }
 
     fn run_async(&mut self, core: &mut Core, a: &Map<String, Value>) -> Result<Value, BpaError> {

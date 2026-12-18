@@ -208,9 +208,15 @@ impl Engine {
             input.get("table").unwrap_or(&Value::Null),
             asof,
         )?;
-        Ok(tv
+        let decision = tv
             .table
-            .evaluate(input.get("inputs").unwrap_or(&Value::Null))?
-            .to_json())
+            .evaluate(input.get("inputs").unwrap_or(&Value::Null))?;
+        // rule coverage (FR-RULE-083): the rows that decided
+        if let Some(h) = self.rules.hits.as_mut() {
+            h.rows
+                .extend(decision.rows.iter().map(|r| (tv.version.clone(), *r)));
+            h.attachments.extend(tv.attachment.iter().cloned());
+        }
+        Ok(decision.to_json())
     }
 }

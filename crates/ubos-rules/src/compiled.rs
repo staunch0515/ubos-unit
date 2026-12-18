@@ -186,6 +186,22 @@ impl Index {
     }
 }
 
+/// What evaluations exercised while a collector was set (rule coverage, FR-RULE-083,
+/// DSN-DVM-764): the blocks of sheet versions whose selector matched, the rows of table
+/// versions that decided, the versions of the attachments a rule applied through and the
+/// class validations evaluated.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Hits {
+    /// `(sheet version, block)` of every block that matched an object evaluated.
+    pub blocks: std::collections::BTreeSet<(String, usize)>,
+    /// `(table version, row)` of every row that decided an evaluation.
+    pub rows: std::collections::BTreeSet<(String, usize)>,
+    /// The versions of the attachments in force a sheet or a table was taken through.
+    pub attachments: std::collections::BTreeSet<String>,
+    /// `(class, validation)` of every class validation evaluated.
+    pub validations: std::collections::BTreeSet<(String, String)>,
+}
+
 /// Compiled sheets by version hash and the index of the last sheet set evaluated
 /// (DSN-DVM-701: cached by sheet version hash; DSN-DVM-703: per sheet set).
 #[derive(Debug, Default)]
@@ -195,6 +211,9 @@ pub struct Cache {
     /// The compiled decision tables by version hash (DSN-DVM-722); they do not depend on
     /// the class registry and survive [`Cache::clear`].
     pub tables: crate::table::TableCache,
+    /// The collector of a rule-test run: evaluations record what they exercise while it
+    /// is set. It survives [`Cache::clear`].
+    pub hits: Option<Hits>,
 }
 
 impl Cache {

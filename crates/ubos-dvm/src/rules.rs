@@ -17,7 +17,7 @@ use ubos_version::{Repo, State, Tx};
 pub const MAX_VIOLATIONS: u64 = 100;
 
 /// The steps the action properties require (STD-LGS-031).
-const STEP_OF: &[(&str, &str)] = &[
+pub(crate) const STEP_OF: &[(&str, &str)] = &[
     ("approvals", "approval"),
     ("require_signature", "signature"),
     ("maker_checker", "second_person"),
@@ -304,8 +304,18 @@ pub(crate) fn enforce(
         }
         let mut rules: Vec<Value> = reg_ext.class(&class)?.validations.clone();
         rules.extend(value("validations").as_array().cloned().unwrap_or_default());
-        for r in &rules {
+        let declared = reg_ext.class(&class)?.validations.len();
+        for (n, r) in rules.iter().enumerate() {
             let rule = r["rule"].as_str().unwrap_or_default();
+            // rule coverage (FR-RULE-083): the class validations evaluated
+            if n < declared
+                && let Some(h) = cache.hits.as_mut()
+            {
+                h.validations.insert((
+                    class.clone(),
+                    r["name"].as_str().unwrap_or_default().to_string(),
+                ));
+            }
             if !eval_rule(reg_ext, &class, rule, body, Some(&old), None, None)? {
                 let it = item("RULE.VALIDATION_FAILED", oid, r);
                 if r["severity"] == json!("error") {

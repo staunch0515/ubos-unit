@@ -6,7 +6,8 @@
 //!   `simulation` profile on a sandbox branch of its own, created from the target as of
 //!   just before the call's commit, with the candidate rules of the source branch written
 //!   to it: its objects of `GovernanceSheet`, `PropertyDecl`, `DecisionTable` and of the
-//!   classes below them. The simulated outcome (`committed` with the result hash, or
+//!   classes below them, with the rule attachments of the source when the VAE has them,
+//!   each with the valid-time segments it has on the source (an ended rule included). The simulated outcome (`committed` with the result hash, or
 //!   `failed` with the error code) is compared with the actual one. The run is stored as
 //!   an object of the genesis System class `SimulationRun` on the target branch and, when
 //!   a change set is named, linked from the change set's `simulations`.
@@ -176,11 +177,14 @@ fn selector_types(ast: &Value) -> Option<BTreeSet<String>> {
 }
 
 impl Engine {
-    /// The live objects of a class and of the classes below it at the head of a branch.
-    fn objects_below(
+    /// The objects of a class and of the classes below it at the head of a branch: the
+    /// live ones, and with `ended` also those whose period has an end (the head is a
+    /// tombstone) — an ended rule is a candidate of a simulation like a live one.
+    pub(crate) fn objects_below(
         &mut self,
         branch: &str,
         roots: &[&str],
+        ended: bool,
     ) -> Result<BTreeMap<String, ObjectState>, BpaError> {
         let mut classes: BTreeSet<String> = BTreeSet::new();
         for r in roots {
@@ -205,7 +209,7 @@ impl Engine {
         }
         let mut live = BTreeMap::new();
         for (oid, o) in found {
-            if self.store.version(&o.head)?["tombstone"] != json!(true) {
+            if ended || self.store.version(&o.head)?["tombstone"] != json!(true) {
                 live.insert(oid, o);
             }
         }
@@ -218,7 +222,7 @@ impl Engine {
         &mut self,
         branch: &str,
     ) -> Result<BTreeMap<String, ObjectState>, BpaError> {
-        self.objects_below(branch, RULE_CLASSES)
+        self.objects_below(branch, RULE_CLASSES, false)
     }
 
     /// The identifiers of every process with a journal: the recorded processes and the
@@ -331,9 +335,14 @@ impl Engine {
         Ok(calls)
     }
 
-    /// Write the candidate rules to a sandbox branch: a candidate the branch lacks is
-    /// created, one it has in another version is updated.
-    fn write_candidates(
+    /// Write the candidate rules to a sandbox branch with their valid time (finding S5-3
+    /// of step 5c): the sandbox gets every segment of a candidate's timeline — a segment
+    /// starts where it starts on the source, and a period that ends there ends on the
+    /// sandbox — so that a historical call evaluates the candidates at its `asof` as the
+    /// source would. A candidate the branch has with the same head and timeline is left
+    /// alone; one whose whole period the source took back is ended from its start. All in
+    /// one commit.
+    pub(crate) fn write_candidates(
         &mut self,
         sandbox: &str,
         candidates: &BTreeMap<String, ObjectState>,
@@ -344,15 +353,48 @@ impl Engine {
                 let mut repo = Repo::new(self.store.as_mut(), &self.registry);
                 repo.object_at(sandbox, None, oid)?
             };
-            if current.as_ref().is_some_and(|c| c.head == o.head) {
+            if current
+                .as_ref()
+                .is_some_and(|c| c.head == o.head && c.timeline == o.timeline)
+            {
                 continue;
             }
-            let body = self.store.version(&o.head)?["body"].clone();
-            changes.push(match current {
+            // every change of an object names the head the commit starts from; an object
+            // the commit creates has none yet
+            let base = current
+                .as_ref()
+                .map_or_else(|| "created".to_string(), |c| c.head.clone());
+            let Some(first) = o.timeline.first() else {
+                // the source took the whole period back
+                if let Some(start) = current.as_ref().and_then(|c| c.timeline.first()) {
+                    changes.push(json!({"op": "end", "object_id": oid, "base": base,
+                        "valid": {"from": start.from}}));
+                }
+                continue;
+            };
+            let body = self.store.version(&first.version)?["body"].clone();
+            changes.push(match &current {
                 None => json!({"op": "create", "object_id": oid, "class": o.class,
-                               "slug": o.slug, "body": body}),
-                Some(c) => json!({"op": "update", "object_id": oid, "base": c.head, "body": body}),
+                    "slug": o.slug, "body": body, "valid": {"from": first.from}}),
+                Some(_) => json!({"op": "update", "object_id": oid, "base": base,
+                    "body": body, "valid": {"from": first.from}}),
             });
+            let mut open_until = first.to.clone();
+            for seg in &o.timeline[1..] {
+                // a gap: the period before it ends, the next one starts later
+                if let Some(to) = open_until.as_ref().filter(|to| **to != seg.from) {
+                    changes.push(json!({"op": "end", "object_id": oid, "base": base,
+                        "valid": {"from": to}}));
+                }
+                let body = self.store.version(&seg.version)?["body"].clone();
+                changes.push(json!({"op": "update", "object_id": oid, "base": base,
+                    "body": body, "valid": {"from": seg.from}}));
+                open_until = seg.to.clone();
+            }
+            if let Some(to) = open_until {
+                changes.push(json!({"op": "end", "object_id": oid, "base": base,
+                    "valid": {"from": to}}));
+            }
         }
         if !changes.is_empty() {
             self.commit(&json!({"branch": sandbox, "changes": changes}))?;
@@ -479,6 +521,11 @@ impl Engine {
         // the candidates: the rules of the source and, when asked for, its objects of
         // further classes (changed logic, FR-DEV-041)
         let mut roots: Vec<&str> = RULE_CLASSES.to_vec();
+        // the attachments of the source bring its rules into force (PH-2 step 5b): they
+        // are candidates with the rules they name
+        if crate::attachments::declared(&self.registry) {
+            roots.push(crate::attachments::ATTACHMENT_CLASS);
+        }
         for c in input["candidates"].as_array().into_iter().flatten() {
             let name = c.as_str().unwrap_or_default();
             let kind = self.registry.class(name)?.kind.clone();
@@ -490,7 +537,7 @@ impl Engine {
             }
             roots.push(name);
         }
-        let candidates = self.objects_below(&source, &roots)?;
+        let candidates = self.objects_below(&source, &roots, true)?;
         let rule_versions: Vec<&str> = candidates.values().map(|o| o.head.as_str()).collect();
 
         // the simulation is a process of kind `job`; the re-runs are its children
@@ -789,8 +836,8 @@ impl Engine {
         let limit = budget_of(input.get("budget").filter(|b| b.is_object()), "objects")?
             .unwrap_or(IMPACT_OBJECTS);
         let sheet_classes = crate::sheets::SHEET_CLASSES;
-        let candidate = self.objects_below(&source, sheet_classes)?;
-        let current = self.objects_below(&target, sheet_classes)?;
+        let candidate = self.objects_below(&source, sheet_classes, false)?;
+        let current = self.objects_below(&target, sheet_classes, false)?;
         let ids: BTreeSet<&String> = candidate.keys().chain(current.keys()).collect();
         let mut rules = 0u64;
         let mut every_class = false;
@@ -828,8 +875,8 @@ impl Engine {
                     && !is_rule_class(&self.registry, c)
             });
             'classes: for class in &classes {
-                let on_target = self.objects_below(&target, &[class.as_str()])?;
-                let on_source = self.objects_below(&source, &[class.as_str()])?;
+                let on_target = self.objects_below(&target, &[class.as_str()], false)?;
+                let on_source = self.objects_below(&source, &[class.as_str()], false)?;
                 for (oid, o) in on_target.iter().filter(|(_, o)| &o.class == class) {
                     if evaluated + skipped >= limit {
                         complete = false;

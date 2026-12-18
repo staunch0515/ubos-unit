@@ -131,6 +131,27 @@ impl Repo<'_> {
         Ok(seen)
     }
 
+    /// The authors of the commits a merge of `source` into `target` brings: the `author`
+    /// member of every commit reachable from the head of the source and not from the head
+    /// of the target.
+    pub fn authors_ahead(
+        &mut self,
+        source: &str,
+        target: &str,
+    ) -> Result<BTreeSet<String>, BpaError> {
+        let (s, t) = (self.head(source)?, self.head(target)?);
+        let on_target = self.ancestors(t)?;
+        let mut out = BTreeSet::new();
+        for c in self.ancestors(s)? {
+            if !on_target.contains(&c)
+                && let Some(a) = self.commit(c)?.extra.get("author").and_then(Value::as_str)
+            {
+                out.insert(a.to_string());
+            }
+        }
+        Ok(out)
+    }
+
     /// True when `anc` is an ancestor of (or equal to) `id`.
     pub fn ancestors_contains(&mut self, id: u64, anc: u64) -> Result<bool, BpaError> {
         Ok(self.ancestors(id)?.contains(&anc))

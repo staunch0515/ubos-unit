@@ -23,7 +23,9 @@ pub use check::{
     Key, Overlap, check_sheet, compile_expr, depth, may_overlap, qualifiers_may_overlap, rank,
     reason, rel_target, specificity, types_may_overlap,
 };
-pub use compiled::{Cache, CompiledExpr, CompiledSelector, CompiledSheet, Index, Normalised};
+pub use compiled::{
+    Cache, CompiledExpr, CompiledSelector, CompiledSheet, Hits, Index, Normalised,
+};
 pub use parse::{parse, parse_selector, parse_sheet};
 pub use registry::{LAYERS, Property, Registry, kernel_properties};
 pub use table::{
