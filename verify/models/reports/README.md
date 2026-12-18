@@ -250,6 +250,22 @@ Runs at the CI bounds only (the stated bound of §6.1 was not repeated; TLC 2.19
 
 The exhaustive run at the stated bound of VER-FORM-0100 with the updated model is open.
 
+### 6.7 Update for BPA 1.0-rc10 (PH-2 step 6a, DEC-105)
+
+BPA 1.0-rc10 adds the fifth final state `withdrawn` (finding B-7 of PH-2 step 4).
+`approval.tla` was updated on 2026-12-18: the action `Withdraw` ends a pending change that is
+still `pending` as `withdrawn` with its approvals void, and `Final` contains the state, so
+`Terminates` covers it. Not modelled: the delegation that ends between an approval and the
+commit (finding C-11; the model has `on_behalf_of` without a period), the requirements of
+change sets (G-1) and the events.
+
+Runs at the CI bounds (TLC 2.19, 4 workers; the stated bound of §6.1 was not repeated):
+
+| Run | Distinct states | Depth | Result |
+|---|---|---|---|
+| Safety (`approval.ci.cfg`) | 1,390,832 (4,401,338 generated) | 18 | no property violated |
+| Liveness (`approval_live.ci.cfg`) | 61,924 (176,341 generated) | 12 | no property violated |
+
 ## 7. PH-2 step 2b — sagas (EXIT-2-02)
 
 | Item | Value |

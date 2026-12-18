@@ -120,6 +120,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Phase note:** PH-2 step 5b (DEC-103): the valid-time periods of sheets and the selection at `asof` are PH-1 work and give this item its phase; the attachments (FR-RULE-061…063, PH-2) were built in PH-2 step 5b. An attachment is a Definition object of the platform class `RuleAttachment` (namespace `ubos.platform`, below `ConfigAsset`, no migration) that names a governance sheet or a decision table; its period is the valid time of the object at date granularity, detaching ends it and keeps the history; its scope is `{vaes, branch_kinds, classes}`. A sheet named by an attachment applies only through an attachment in force at `asof` whose scope includes the context; an attached table is evaluated through its attachment, which may pin a version; a rule without attachments behaves as BPA 1.0-rc9 says. The commit lists the attachment versions in `rule_binding.attachments`. The end of a period emits `RuleAttachmentEnded` with the commit or by a store timer. Host operations `attach_rule`, `detach_rule`, `attachments`, `rule_scope` (IF-DVM-048). Not as stated: the scope names branch kinds, not a single branch, and a tenant is not a scope of its own (finding M-4); BPA 1.0-rc9 has no clause for attachments (M-1, next release candidate). Open for the owner: a rule is in attached mode once any attachment names it, also after all were detached (M-2), and periods are dates (M-3). Report `verify/reports/ph2-5/`.
 
 ## Decisions and decision tables
+- **Phase note:** PH-2 step 6a (DEC-105, findings M-1, M-4…M-7, M-9, M-11): BPA 1.0-rc10 has the clause STD-LGS-046 and `DAT-RuleAttachment`; `RuleAttachment` is a genesis Definition class of the standard (the platform class of step 5b is replaced by it in step 6). The scopes are VAEs, branch kinds and classes; "tenant" and "branch" of the statement read as the VAE of the tenant and the kind of the branch (M-4). An attachment is written as an object (a create with a closed period for a time-boxed one, an `end` to detach); the operations `attach_rule` and `detach_rule` are conveniences of the host over these writes.
 
 ### DSN-DVM-720 — Action decisions
 - **Statement:** Before every mutating instruction and port call, the runtime MUST evaluate the applicable action decisions (STD-LGS-031) with outcomes allow, deny (`RULE.DECISION_DENIED`) or requires (`RULE.DECISION_REQUIRES`, leading to a deferred commit). Deny from any applicable decision MUST veto (FR-RULE-052).
@@ -321,7 +322,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Phase note:** PH-2 step 4d (DEC-101, finding W-1; confirmed by DEC-102): the kernel keeps delegations as directory records of the VAE with their revisions (table `delegation`, migration 0020; adapter operation `delegation` of BPA 1.0-rc9, STD-LGS-041), not as objects on a branch: a delegation is a fact about principals, in force on every branch, and its history is kept for the access review (FR-FLOW-093). The statement was reworded accordingly (DEC-102). Not yet built (findings C-6, C-11): the amount limit of a delegation's scope for approvals, and the check of the delegation again at the commit (C-11: next release candidate, DEC-102).
 
 ### DSN-DVM-746 — Approval formal model
-- **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds, at each decision and at the commit. The model MUST show that every pending change ends in one of the four final states `applied`, `rejected`, `expired` or `invalidated`.
+- **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds, at each decision and at the commit. The model MUST show that every pending change ends in one of the final states `applied`, `rejected`, `expired`, `invalidated` or `withdrawn`.
 - **Rationale:** Governance guarantees are proven.
 - **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
@@ -330,6 +331,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Verification:** FORM
 - **Origin:** FR-FLOW-043, FR-FLOW-045
 - **Phase note:** PH-2 step 4a (DEC-101, findings A-5, A-8): the four final states are listed, and separation of duties at the commit (`SoDAtCommit` of `approval.tla`) is a property of the design since BPA 1.0-rc9.
+- **Phase note:** PH-2 step 6a (DEC-105, findings B-7, C-11): BPA 1.0-rc10 adds the fifth final state `withdrawn` (the requester takes a pending change back) and checks the delegations of the approvals again at the commit. `approval.tla` models the withdrawal (`Withdraw`, checked at the CI bounds, `reports/README.md` §6.7); a delegation that ends between the approval and the commit is not modelled.
 
 ## Workflows and timers
 

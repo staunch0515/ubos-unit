@@ -369,9 +369,10 @@ This file designs the crate `ubos-txn`. Reading order:
   1. Given a 3-step saga that fails at step 3, when run, then compensations for steps 2 and 1 run in reverse order.
 - **Verification:** FAULT, CONF
 - **Origin:** FR-TXN-061, FR-TXN-062, STD-TXN-080
+- **Phase note:** PH-2 step 6a (DEC-105, findings S-2, S-5): since BPA 1.0-rc10 (STD-TXN-081) the outcome of every step and compensation process — committed, failed or timed out — is recorded once under the key `(saga, step, attempt, phase)` and the coordinator acts only on recorded outcomes; every transition of the saga object is a commit on its head as base, which keeps two coordinators of the same saga apart.
 
 ### DSN-DVM-565 — Saga timeouts and monitoring
-- **Statement:** Each saga step MUST have a timeout; on timeout the coordinator MUST compensate or escalate per declaration. Sagas MUST be queryable by state, age and failing step (FR-TXN-064).
+- **Statement:** A saga step MAY declare a timeout (FR-TXN-063); a step without one has the documented default of the implementation. When the timeout of an attempt passes without a recorded outcome, the coordinator MUST first record the outcome `timed_out` under the key of the attempt and then act per the step's `on_timeout`: `fail` (the attempt is handled as a failed one under the saga's recovery) or `escalate` (the saga ends `escalated`). Sagas MUST be queryable by state, age and failing step (FR-TXN-064).
 - **Rationale:** FR-TXN-063, FR-TXN-064.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
 - **Personas:** PER-FundOperationsManager
@@ -379,9 +380,10 @@ This file designs the crate `ubos-txn`. Reading order:
   1. Given a step that never answers, when its timeout passes, then the declared action runs, and the saga appears in the "stuck" list until resolved.
 - **Verification:** FAULT
 - **Origin:** FR-TXN-063, FR-TXN-064
+- **Phase note:** PH-2 step 6a (DEC-105, findings S-1, S-4, S-6): the statement was reworded to STD-TXN-081 of BPA 1.0-rc10. "MUST have a timeout" became a declared timeout or the implementation's default; "compensate or escalate" became `on_timeout: fail | escalate`, because under forward recovery a failure is retried and not compensated; the timeout is recorded under the key before the coordinator acts (the fence); the timeout of a step also applies to each attempt of its compensation, which is retried up to `max_attempts`.
 
 ### DSN-DVM-566 — Saga formal model
-- **Statement:** The saga protocol MUST be modelled formally with properties: every started saga ends completed or compensated; compensations run at most once per step.
+- **Statement:** The saga protocol MUST be modelled formally with properties: every started saga ends (`completed`, `compensated`, `failed` or `escalated`), each end other than `completed` justified by the declaration and by recorded outcomes; under backward recovery without escalation it ends `completed` or `compensated` unless a compensation fails or times out in every attempt; compensations run at most once per step.
 - **Rationale:** Distributed failure handling is verified before implementation.
 - **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
@@ -389,3 +391,4 @@ This file designs the crate `ubos-txn`. Reading order:
   1. Given the model with 3 steps and crash injection, when checked, then no property is violated.
 - **Verification:** FORM
 - **Origin:** STD-TXN-080
+- **Phase note:** PH-2 step 6a (DEC-105, finding S-3): the properties are stated as the model checks them (`Terminates`, `EndJustified`, `EndsCompletedOrCompensated`, `EndsAsDeclared`, `CompensateAtMostOnce` of `saga.tla`); the model follows STD-TXN-081 of BPA 1.0-rc10.

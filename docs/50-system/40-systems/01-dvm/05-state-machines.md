@@ -45,7 +45,7 @@ Terminal states: committed, aborted, deferred.
 | awaiting | expiry | age > expiry | expired | sweep |
 | invalidated | re-run of the original process | re-executable, not yet re-run | invalidated; a new pending change in awaiting names it | requester |
 
-`awaiting` is the state `pending` of STD-TXN-060. While `applying`, no decision is accepted and the pending change does not expire (DSN-DVM-551). The final states of the standard are `applied`, `rejected`, `expired` and `invalidated`; `withdrawn` (the requester takes the request back) has no counterpart in BPA 1.0-rc9 (DEC-101, findings A-1, A-8).
+`awaiting` is the state `pending` of STD-TXN-060. While `applying`, no decision is accepted and the pending change does not expire (DSN-DVM-551). The final states of the standard are `applied`, `rejected`, `expired`, `invalidated` and, since BPA 1.0-rc10, `withdrawn` (the requester takes the request back; DEC-105, finding B-7); in BPA 1.0-rc9 `withdrawn` had no counterpart (DEC-101, findings A-1, A-8). `applying` is internal: in the interface of the standard the pending change is `pending` until the applying process ends. Every transition emits its `PendingChange*` event (STD-TXN-060).
 
 ## 3. Change set (STD-VER-020)
 

@@ -107,6 +107,7 @@ export type Code =
   | "FLOW.PORT_UNAVAILABLE"
   | "FLOW.EFFECT_FAILED"
   | "FLOW.FIELD_RULE_VIOLATED"
+  | "FLOW.STEP_TIMED_OUT"
   | "EVT.UNKNOWN_EVENT_TYPE"
   | "QRY.SCAN_LIMIT"
   | "QRY.INVALID_QUERY"
@@ -223,6 +224,7 @@ export const REGISTRY: Readonly<Record<Code, readonly [boolean, boolean, number]
   "FLOW.PORT_UNAVAILABLE": [false, true, 409],
   "FLOW.EFFECT_FAILED": [false, true, 422],
   "FLOW.FIELD_RULE_VIOLATED": [false, true, 422],
+  "FLOW.STEP_TIMED_OUT": [false, true, 409],
   "EVT.UNKNOWN_EVENT_TYPE": [false, true, 422],
   "QRY.SCAN_LIMIT": [false, true, 422],
   "QRY.INVALID_QUERY": [false, true, 400],

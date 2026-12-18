@@ -39,6 +39,16 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** coverage report and release manifest `standard/release/1.0-rc9/` (PH-2 step 4a, DEC-101: 205 of 205 MUST clauses, 2,168 vectors); tag `bpa-v1.0.0-rc9`. The kernel's run of the candidate is recorded under VER-CONF-8405 (`verify/reports/ph2-4/`).
 - **Supports:** EXIT-2-01
 
+### VER-INSP-9008 — BPA 1.0-rc10 coverage
+- **Verifies:** FR-STD-022, DSN-BPA-003
+- **Suite:** SUITE-BPA-COVERAGE · **Phase:** PH-2
+- **Environment:** release pipeline
+- **Procedure:**
+  1. Compute MUST-clause coverage per profile for the rc10 profiles (Core, Bitemporal, Ledger, Proof, Governance, Protocol), excluding the superseded vectors (STD-CONF-030).
+- **Pass criterion:** 100% coverage.
+- **Evidence:** coverage report and release manifest `standard/release/1.0-rc10/` (PH-2 step 6a, DEC-105: 209 of 209 MUST clauses, 2,305 vectors, 59 schemas); the candidate is open until the kernel passes it (PH-2 step 6f), and its tag `bpa-v1.0.0-rc10` is set then.
+- **Supports:** EXIT-2-01
+
 ### VER-FORM-0100 — Approvals and deferred commits model
 - **Verifies:** STD-TXN-060, STD-VER-021, DSN-DVM-550, DSN-DVM-551, DSN-DVM-746, FR-FLOW-043, FR-FLOW-045
 - **Suite:** SUITE-DVM-FORM · **Phase:** PH-2
@@ -47,18 +57,18 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Model pending changes, approvals with preview hashes, concurrent edits, SoD constraints.
   2. Check: no commit without valid approvals; stale approvals never count; SoD always holds.
 - **Pass criterion:** 0 violations at 2 approvers × 3 editors × 3 objects.
-- **Evidence:** model `verify/models/approval.tla` with `approval_live.tla` and the checker output in `verify/models/reports/` (PH-2 step 2a, DEC-097: the stated bound exhaustive, 50,992,122 distinct states, 0 violations; liveness exhaustive at one pending change; 11 of 11 mutations detected; findings A-1…A-8 in `reports/README.md` §6).
+- **Evidence:** model `verify/models/approval.tla` with `approval_live.tla` and the checker output in `verify/models/reports/` (PH-2 step 2a, DEC-097: the stated bound exhaustive, 50,992,122 distinct states, 0 violations; liveness exhaustive at one pending change; 11 of 11 mutations detected; findings A-1…A-8 in `reports/README.md` §6). PH-2 step 6a (DEC-105): the final state `withdrawn` of BPA 1.0-rc10 was added and checked at the CI bounds (1,390,832 distinct states, 0 violations; §6.7).
 - **Supports:** EXIT-2-02
 
 ### VER-FORM-0101 — Saga model
-- **Verifies:** STD-TXN-080, DSN-DVM-564, DSN-DVM-566, FR-TXN-061, FR-TXN-063
+- **Verifies:** STD-TXN-080, STD-TXN-081, DSN-DVM-564, DSN-DVM-566, FR-TXN-061, FR-TXN-063
 - **Suite:** SUITE-DVM-FORM · **Phase:** PH-2
 - **Environment:** model-checking workstation
 - **Procedure:**
   1. Model a 3-step saga with timeouts and coordinator crashes.
-  2. Check: every started saga ends completed or compensated; compensations run at most once per step.
+  2. Check: every started saga ends (`completed`, `compensated`, `failed` or `escalated`), each end other than `completed` justified by the declaration and recorded outcomes; under backward recovery without escalation it ends `completed` or `compensated` unless a compensation fails or times out in every attempt; compensations run at most once per step.
 - **Pass criterion:** 0 violations.
-- **Evidence:** model `verify/models/saga.tla` with `saga_live.tla` and the checker output in `verify/models/reports/` (PH-2 step 2b, DEC-097: invariants exhaustive at the stated bound, 16,730,520 distinct states; liveness exhaustive at two reduced bounds and 1,000,000 simulated behaviours at the stated bound (DEC-031); 0 violations; 9 of 9 mutations detected; findings S-1…S-6 in `reports/README.md` §7).
+- **Evidence:** model `verify/models/saga.tla` with `saga_live.tla` and the checker output in `verify/models/reports/` (PH-2 step 2b, DEC-097: invariants exhaustive at the stated bound, 16,730,520 distinct states; liveness exhaustive at two reduced bounds and 1,000,000 simulated behaviours at the stated bound (DEC-031); 0 violations; 9 of 9 mutations detected; findings S-1…S-6 in `reports/README.md` §7). PH-2 step 6a (DEC-105): the model was aligned with STD-TXN-081 of BPA 1.0-rc10 and checked at the CI bounds (safety 4,703,256 distinct states, liveness 866,680, 0 violations; retries of compensations at 2 attempts, 837,700 distinct states; mutation `comp_no_retry` detected; `reports/README.md` §7.6); the exhaustive runs at the stated bound with the updated model are open.
 - **Supports:** EXIT-2-02
 
 ### VER-CONF-8409 — Deferred commits and pending changes in the kernel

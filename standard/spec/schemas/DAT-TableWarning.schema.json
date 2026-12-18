@@ -1,0 +1,37 @@
+{
+  "$id": "DAT-TableWarning",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "code": {
+      "description": "RULE.NO_MATCH (gaps), RULE.MULTIPLE_MATCH (overlaps), or the code of a failed authoring check",
+      "type": "string"
+    },
+    "details": {
+      "description": "{gaps} | {overlaps: [{point, rows}]} | the details of the failure"
+    },
+    "message": {
+      "description": "what was found",
+      "type": "string"
+    },
+    "name": {
+      "description": "its name",
+      "type": "string"
+    },
+    "object_id": {
+      "description": "the decision table"
+    },
+    "severity": {
+      "description": "warning",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "object_id",
+    "name",
+    "severity",
+    "message"
+  ],
+  "title": "DAT-TableWarning",
+  "type": "object"
+}

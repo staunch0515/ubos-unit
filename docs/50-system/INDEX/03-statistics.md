@@ -20,7 +20,7 @@ depends_on: [UBS-IDX-00]
 | CR | 54 |
 | CST | 18 |
 | CTR | 36 |
-| DAT | 78 |
+| DAT | 82 |
 | DEC | 105 |
 | DSN | 700 |
 | ENV | 7 |
@@ -36,9 +36,9 @@ depends_on: [UBS-IDX-00]
 | PER | 33 |
 | RSK | 40 |
 | SCN | 67 |
-| STD | 263 |
+| STD | 267 |
 | SUITE | 78 |
-| VER | 105 |
+| VER | 106 |
 
 ## Requirements by phase
 

@@ -213,6 +213,8 @@ pub enum Code {
     FlowEffectFailed,
     /// `FLOW.FIELD_RULE_VIOLATED`: a per-state field rule: a read-only field written or a required field missing (since 1.0-rc3).
     FlowFieldRuleViolated,
+    /// `FLOW.STEP_TIMED_OUT`: the timeout of a saga step attempt passed before its process recorded an outcome (since 1.0-rc10).
+    FlowStepTimedOut,
     /// `EVT.UNKNOWN_EVENT_TYPE`: undeclared event.
     EvtUnknownEventType,
     /// `QRY.SCAN_LIMIT`: unindexed scan too large.
@@ -910,6 +912,14 @@ pub const REGISTRY: &[(Code, &str, Area, bool, bool, u16)] = &[
         false,
         true,
         422,
+    ),
+    (
+        Code::FlowStepTimedOut,
+        "FLOW.STEP_TIMED_OUT",
+        Area::Flow,
+        false,
+        true,
+        409,
     ),
     (
         Code::EvtUnknownEventType,

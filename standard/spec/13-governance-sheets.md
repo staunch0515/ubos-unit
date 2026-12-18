@@ -187,7 +187,7 @@ DAT-DecisionResult:
 
 ### STD-LGS-040 — Decision tables
 - **Clause:** Decision tables MUST declare typed inputs, outputs, rows (L1 conditions per input column, or `-` for any) and a hit policy (`unique`, `first`, `priority`, `collect` with an aggregator). Authoring MUST report gaps and hit-policy overlaps for enumerable and range inputs (FR-RULE-042).
-- **Grammar / Schema:** `DAT-DecisionTable`
+- **Grammar / Schema:** `DAT-DecisionTable`, `DAT-TableWarning`
 - **Conformance vectors:** VER-CONF-5090…5129
 - **Satisfies:** FR-RULE-041, FR-RULE-042
 - **Notes:** Since 1.0-rc8 (DEC-091):
@@ -227,7 +227,6 @@ DAT-DecisionTable:
   hit_policy: { type: enum, required: true, description: "unique | first | priority | collect" }
   aggregator: { type: enum, required: false, description: "sum | min | max | count (collect only)" }
   description: { type: text, required: true, description: "description" }
-
 DAT-TableWarning:
   code: { type: text, required: true, description: "RULE.NO_MATCH (gaps), RULE.MULTIPLE_MATCH (overlaps), or the code of a failed authoring check" }
   object_id: { type: uuid, required: true, description: "the decision table" }
@@ -360,7 +359,7 @@ DAT-TableWarning:
   - **Scope.** `scope` is `{vaes, branch_kinds, classes}` as for a sheet (STD-LGS-002): each list optional, an absent list meaning any. `classes` includes the context when it meets the linearization of the object evaluated; a table is evaluated for a process and not for an object, so the attachment of a table MUST NOT have `classes`.
   - **Tables.** Of several attachments of a table in force for the context, the one with the highest `priority`, then the latest start of its period, then the largest object identifier decides. It MAY pin a `version` of the table for its period; without a pin the table is evaluated in its version valid at `asof`.
   - **End.** After the end of its period an attachment MUST stop applying without further action, and the event `RuleAttachmentEnded` with the payload `{rule, valid_to}` MUST be emitted once per end: with the commit when the end has been reached, otherwise when the date arrives, if the period still ends there (FR-RULE-062). The class emits `BecameEffective` at a future start (STD-TIME-050).
-  - **Binding.** The versions of the attachments through which a sheet applied or a table version was chosen MUST be listed, sorted, in `attachments` of the rule binding of the commit (STD-TIME-040), and stay with a pending change to the applying commit (STD-TXN-060).
+  - **Binding.** The versions of the attachments through which a sheet applied or a table version was chosen MUST be listed, sorted, in `attachments` of the rule binding of the commit (STD-TIME-040), and stay with a pending change to the applying commit (STD-TXN-060). The `bindings` of a cascade list them, sorted, after the sheet versions (finding M-5).
   - **Query.** The effective scope of a rule MUST be queryable (FR-RULE-063).
 - **Grammar / Schema:** `DAT-RuleAttachment`
 - **Conformance vectors:** VER-CONF-5885…5914

@@ -315,6 +315,10 @@ export class FlowEffectFailed extends UbosError {
 export class FlowFieldRuleViolated extends UbosError {
   static override readonly code = "FLOW.FIELD_RULE_VIOLATED";
 }
+/** `FLOW.STEP_TIMED_OUT`: the timeout of a saga step attempt passed before its process recorded an outcome (since 1.0-rc10). */
+export class FlowStepTimedOut extends UbosError {
+  static override readonly code = "FLOW.STEP_TIMED_OUT";
+}
 /** `EVT.UNKNOWN_EVENT_TYPE`: undeclared event. */
 export class EvtUnknownEventType extends UbosError {
   static override readonly code = "EVT.UNKNOWN_EVENT_TYPE";
@@ -536,6 +540,7 @@ export const CLASSES: Readonly<Record<string, typeof UbosError>> = {
   "FLOW.PORT_UNAVAILABLE": FlowPortUnavailable,
   "FLOW.EFFECT_FAILED": FlowEffectFailed,
   "FLOW.FIELD_RULE_VIOLATED": FlowFieldRuleViolated,
+  "FLOW.STEP_TIMED_OUT": FlowStepTimedOut,
   "EVT.UNKNOWN_EVENT_TYPE": EvtUnknownEventType,
   "QRY.SCAN_LIMIT": QryScanLimit,
   "QRY.INVALID_QUERY": QryInvalidQuery,

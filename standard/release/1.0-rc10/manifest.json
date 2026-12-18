@@ -1,6 +1,6 @@
 {
   "clauses": 247,
-  "content_id": "sha256:3ad45fd202bcf2eadf8536f208fed70187100fb5831fb5b74661663f27bac241",
+  "content_id": "sha256:d09eea7f70e1c7b5ff654cbf33ad8c72acf0a7176a68e8f4c8b9b0af2735a6b0",
   "files": [
     {
       "path": "release/1.0-rc10/coverage.md",
@@ -8,7 +8,7 @@
     },
     {
       "path": "release/1.0-rc10/notes.md",
-      "sha256": "684715a69178ab4f3aae18f14a2602c3e79b27d32701fca88d9b78306df932c6"
+      "sha256": "6de378af53eba63fe80f8e34960569ae1aece107f86ccf9c94b638c281ddb04d"
     },
     {
       "path": "release/1.0-rc10/scope.json",
@@ -76,7 +76,7 @@
     },
     {
       "path": "spec/13-governance-sheets.md",
-      "sha256": "b890404de4371b591eb187ba63b560dbfd37e94bf00f05a45fbfe3e65218a8ea"
+      "sha256": "8e951cc4d4c21677f614d4f6ebe8e7560f0b569e6fa92e6664321e7e350db27c"
     },
     {
       "path": "spec/14-addressing.md",
@@ -301,6 +301,10 @@
     {
       "path": "spec/schemas/DAT-Signature.schema.json",
       "sha256": "f0652ad4701ad21acfb038ffe5dfb6abd6cd1603c028a250ebb126abb635b685"
+    },
+    {
+      "path": "spec/schemas/DAT-TableWarning.schema.json",
+      "sha256": "8c8cdb9893188d1ff9478cefba27374e6615e99204045fb1602f5aebd9d996f2"
     },
     {
       "path": "spec/schemas/DAT-Transition.schema.json",

@@ -68,7 +68,7 @@ ASSUME Mutation \in {"none", "no_count_check", "not_eligible", "keep_approvals",
 Principals == Editors \cup Approvers
 NoOne == "nobody"
 MaxVer == MaxEdits + Cardinality(Changes)
-Final == {"applied", "rejected", "expired", "invalidated"}
+Final == {"applied", "rejected", "expired", "invalidated", "withdrawn"}
 
 VARIABLES head,    \* branch state: current version of every object
           edits,   \* number of direct edits so far
@@ -247,12 +247,24 @@ Expire(c) ==
     /\ appr' = [appr EXCEPT ![c] = {}]
     /\ UNCHANGED <<head, edits, duty, reruns, com>>
 
+\* Withdrawal by the requester (STD-TXN-060 as of BPA 1.0-rc10, finding B-7): a pending
+\* change that is still pending ends withdrawn, and its approvals are void. Once the final
+\* approval is given (the application window) it can no longer be withdrawn.
+Withdraw(c) ==
+    /\ state[c] = "pending"
+    /\ state' = [state EXCEPT ![c] = "withdrawn"]
+    /\ init' = [init EXCEPT ![c] = NoOne]
+    /\ need' = [need EXCEPT ![c] = 0]
+    /\ ch' = [ch EXCEPT ![c] = <<>>]
+    /\ appr' = [appr EXCEPT ![c] = {}]
+    /\ UNCHANGED <<head, edits, duty, reruns, com>>
+
 Next == \/ \E c \in Changes, p \in Principals, W \in SUBSET Objs, n \in Counts : Submit(c, p, W, n)
         \/ \E o \in Objs : Edit(o)
         \/ \E p \in Principals, o \in Objs, w \in BOOLEAN : DutyCall(p, o, w)
         \/ \E c \in Changes, a \in Principals, obo \in Principals \cup {NoOne},
               dec \in {"approve", "reject"} : \E pv \in Previews(c) : Decide(a, c, obo, pv, dec)
-        \/ \E c \in Changes : Apply(c) \/ Invalidate(c) \/ Rerun(c) \/ Expire(c)
+        \/ \E c \in Changes : Apply(c) \/ Invalidate(c) \/ Rerun(c) \/ Expire(c) \/ Withdraw(c)
 
 Spec == Init /\ [][Next]_vars
 
@@ -319,7 +331,7 @@ TargetUnchangedWhilePending ==
                                 /\ o \in Written(c)]_vars
 
 \* Liveness under FairSpec: every pending change ends applied (committed), rejected,
-\* expired, or invalidated without a further re-run.
+\* expired, withdrawn, or invalidated without a further re-run.
 Terminates == \A c \in Changes : (state[c] = "pending") ~> [](state[c] \in Final)
 
 \* Separation of duties at the commit (STD-TXN-060, STD-LGS-042 as of BPA 1.0-rc9, finding
