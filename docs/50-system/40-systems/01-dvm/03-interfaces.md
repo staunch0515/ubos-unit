@@ -374,6 +374,7 @@ Conventions used below:
 - **Idempotency:** Pure.
 - **Authorization:** `replay.run`.
 - **Satisfies:** FR-LOGIC-073, FR-RULE-071
+- **Phase note:** PH-2 step 6e (DEC-105): realised as the kernel operation `process_replay {process_id, debug?}` over the journal replay of STD-CTX-012 (the adapter operation `replay`), with `{reproduced, outcome_hash, divergence?, trace?}`; `outcome_hash` is the content ID of the journaled outputs and `trace` lists `{seq, instruction, args_hash, result_hash}` of the journaled instructions up to the first divergence. Substitutions are the simulation of IF-DVM-036 (PH-2 step 5c); the permission `replay.run` is checked by the host. Beside it, for CAP-EVT-07 (FR-EVT-071…073), which BPA 1.0-rc10 does not cover: `released_events` reads the effects a range of commits released, a process whose trigger has `replay: true` makes no connector call unless the trigger has `allow_effects: true`, and `backfill_projection`, `backfill_status` and `projection_build` build the rows of a projection in chunks beside live writes.
 
 ### IF-DVM-036 — `simulate`
 - **Kind:** library API

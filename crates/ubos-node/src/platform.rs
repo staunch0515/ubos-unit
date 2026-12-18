@@ -105,9 +105,16 @@ pub fn in_scope(scope: &Value, branch: &str) -> bool {
 }
 
 /// The event as a handler and a selector see it.
+///
+/// An event released by a replayed delivery carries `replay: true` (FR-EVT-073; PH-2 step
+/// 6e): its deliveries are replayed deliveries too.
 pub fn event_view(e: &Value) -> Value {
-    json!({"event_id": e["effect_id"], "type": e["type"], "branch": e["branch"], "cseq": e.get("cseq").cloned().unwrap_or(Value::Null),
-        "object_id": e.get("object_id").cloned().unwrap_or(Value::Null), "payload": e.get("payload").cloned().unwrap_or_else(|| json!({}))})
+    let mut v = json!({"event_id": e["effect_id"], "type": e["type"], "branch": e["branch"], "cseq": e.get("cseq").cloned().unwrap_or(Value::Null),
+        "object_id": e.get("object_id").cloned().unwrap_or(Value::Null), "payload": e.get("payload").cloned().unwrap_or_else(|| json!({}))});
+    if e.get("replay") == Some(&json!(true)) {
+        v["replay"] = json!(true);
+    }
+    v
 }
 
 /// The subscriptions of a branch's state: `{object_id, body}` each.
@@ -423,7 +430,13 @@ pub fn deliver(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, B
     let sub = p["subscription"].as_str().unwrap_or_default();
     let event = &p["event"];
     let event_id = event["event_id"].as_str().unwrap_or_default();
-    let pid = delivery_process_id(sub, event_id)?;
+    // a delivery of a replay (DSN-NOD-206) is a process of its own per replay, subscription
+    // and event: the event is delivered once in the replay, whatever its first delivery did
+    let replay_id = event["replay_id"].as_str();
+    let pid = match replay_id {
+        Some(r) => crate::replay::delivery_process_id(r, sub, event_id)?,
+        None => delivery_process_id(sub, event_id)?,
+    };
     if let Ok(info) = vae.call("process_info", &json!({"process_id": pid}))
         && info["state"] == "committed"
     {
@@ -439,8 +452,11 @@ pub fn deliver(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, B
         .filter(|x| x.len() == 36)
         .filter(|x| vae.call("process_info", &json!({"process_id": x})).is_ok())
         .map(str::to_string);
-    let trigger = json!({"type": if parent.is_some() { "event" } else { "external" }, "source": "subscription",
+    let mut trigger = json!({"type": if parent.is_some() { "event" } else { "external" }, "source": "subscription",
         "subscription": sub, "event_id": event_id, "event_type": event["type"]});
+    // FR-EVT-073: the handler receives the flag, and the kernel suppresses its connector
+    // calls unless the subscription allows the effects of its replays
+    crate::replay::mark_trigger(&mut trigger, event, &p["policy"]);
     // the job's idempotency key commits the handler's work once, whichever holder of the
     // lease gets there first (DEC-076)
     let mut process = json!({"process_id": pid, "kind": "action", "initiator": did, "principal_kind": kind,

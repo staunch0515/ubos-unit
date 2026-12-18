@@ -394,6 +394,20 @@ pub trait Store {
         key: Option<(&str, &str)>,
         entry_id: Option<&str>,
     ) -> Result<Vec<Value>, BpaError>;
+    /// Local ledger entries of the commits `after < cseq <= upto` in append order (the
+    /// chunks of a projection backfill, FR-EVT-072; PH-2 step 6e).
+    fn entries_between(
+        &mut self,
+        branch: &str,
+        after: u64,
+        upto: u64,
+    ) -> Result<Vec<Value>, BpaError> {
+        Ok(self
+            .entries(branch, upto, None, None)?
+            .into_iter()
+            .filter(|e| e.get("cseq").and_then(Value::as_u64).unwrap_or_default() > after)
+            .collect())
+    }
     /// A stored tree node.
     fn node(&mut self, hash: &str) -> Result<Value, BpaError>;
     /// Store a value under a key (class declarations, adapter clock).
@@ -580,6 +594,32 @@ pub trait Store {
                     && e.get("cseq").and_then(Value::as_u64).unwrap_or(0) == cseq
             })
             .collect())
+    }
+    /// The effects released on a branch with the commits `from..=to`, acknowledged or not,
+    /// in release order, at most `limit` (the replay of events to a subscription,
+    /// FR-EVT-071; PH-2 step 6e). Commit sequence 0 holds the effects released without a
+    /// commit, as in `outbox_released`.
+    fn outbox_between(
+        &mut self,
+        branch: &str,
+        from: u64,
+        to: u64,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        let mut out: Vec<(u64, usize, Value)> = self
+            .meta("outbox")?
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(n, e)| {
+                let c = e.get("cseq").and_then(Value::as_u64).unwrap_or(0);
+                (e.get("branch").and_then(Value::as_str) == Some(branch) && c >= from && c <= to)
+                    .then_some((c, n, e))
+            })
+            .collect();
+        out.sort_by_key(|(c, n, _)| (*c, *n));
+        Ok(out.into_iter().take(limit).map(|(_, _, e)| e).collect())
     }
     /// Claim up to `n` released effects that are not acknowledged and not under another
     /// holder's live claim, for `holder` until `now_ms + lease_ms` (IF-DVM-033). Per-key
@@ -781,6 +821,21 @@ pub trait Store {
         _projection: &str,
         _rows: &[(u64, DeltaRow)],
         _replace: bool,
+    ) -> Result<(), BpaError> {
+        Err(no_projections())
+    }
+    /// Replace the delta rows a projection has on a branch for the commits
+    /// `after < cseq <= upto` by `rows`, and remove its checkpoints after `after`, in one
+    /// step (a chunk of a backfill, FR-EVT-072; PH-2 step 6e). The rows of a commit are a
+    /// function of its entries, so a chunk written twice, or over rows a flush wrote,
+    /// leaves the same rows.
+    fn put_deltas_range(
+        &mut self,
+        _branch: &str,
+        _projection: &str,
+        _after: u64,
+        _upto: u64,
+        _rows: &[(u64, DeltaRow)],
     ) -> Result<(), BpaError> {
         Err(no_projections())
     }
@@ -1142,6 +1197,22 @@ impl Store for MemStore {
         if replace {
             next.remove(Some(branch), projection);
         }
+        for (cseq, r) in rows {
+            next.append(branch, *cseq, std::slice::from_ref(r))?;
+        }
+        self.balances = next;
+        Ok(())
+    }
+    fn put_deltas_range(
+        &mut self,
+        branch: &str,
+        projection: &str,
+        after: u64,
+        upto: u64,
+        rows: &[(u64, DeltaRow)],
+    ) -> Result<(), BpaError> {
+        let mut next = self.balances.clone();
+        next.remove_range(branch, projection, after, upto);
         for (cseq, r) in rows {
             next.append(branch, *cseq, std::slice::from_ref(r))?;
         }
@@ -1882,6 +1953,15 @@ impl Store for Group {
     }
     fn outbox_released(&mut self, branch: &str, cseq: u64) -> Result<Vec<Value>, BpaError> {
         self.inner.outbox_released(branch, cseq)
+    }
+    fn outbox_between(
+        &mut self,
+        branch: &str,
+        from: u64,
+        to: u64,
+        limit: usize,
+    ) -> Result<Vec<Value>, BpaError> {
+        self.inner.outbox_between(branch, from, to, limit)
     }
     fn outbox_claim(
         &mut self,

@@ -201,6 +201,20 @@ impl MemBalances {
         }
     }
 
+    /// Remove the rows a projection has on a branch for the commits `after < cseq <=
+    /// upto`, and its checkpoints after `after`.
+    pub(crate) fn remove_range(&mut self, branch: &str, projection: &str, after: u64, upto: u64) {
+        let Some(of_branch) = self.0.get_mut(branch) else {
+            return;
+        };
+        for ((p, _), s) in of_branch.iter_mut() {
+            if p == projection {
+                s.rows.retain(|r| r.cseq <= after || r.cseq > upto);
+                s.checkpoints.retain(|c| c.cseq <= after);
+            }
+        }
+    }
+
     fn series<'a>(
         &'a self,
         branch: &str,

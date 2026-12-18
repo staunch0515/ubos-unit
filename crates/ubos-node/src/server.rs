@@ -521,6 +521,8 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
         // due-date and escalation job (PH-2 step 4d, DEC-101)
         "host.work" => crate::work::call(vae, input),
         "host.work_tick" => crate::work::tick(vae),
+        // replay to a subscription and projection backfill (PH-2 step 6e, DEC-105)
+        "host.replay" => crate::replay::call(vae, input),
         "host.listeners" => crate::platform::listeners(
             vae,
             input["branch"].as_str().unwrap_or("main"),
@@ -3633,6 +3635,16 @@ async fn admin_api(
             Err(e) => problem_response(&e),
         };
     }
+    // replay to a subscription and projection backfill (PH-2 step 6e, DEC-105;
+    // DSN-NOD-206, -207)
+    if (method.as_str(), p.as_slice()) == ("POST", &["events", "replay"][..])
+        || matches!(p.as_slice(), ["projections", "backfill" | "build"])
+    {
+        return match admin_replay(&s, &tenant, &vae, &method, &p, &q, body, &me.did).await {
+            Ok(v) => Json(v).into_response(),
+            Err(e) => problem_response(&e),
+        };
+    }
     // node-wide operations (diagnostics, health, telemetry, configuration) belong to the
     // operator's tenant, the node's default tenant (SUITE-NOD-ISO, PH-1 step 19a)
     if matches!(
@@ -3850,6 +3862,104 @@ async fn admin_api(
     match out {
         Ok(v) => Json(v).into_response(),
         Err(e) => problem_response(&e),
+    }
+}
+
+/// The replay and backfill routes of the operator API (PH-2 step 6e, DEC-105):
+///
+/// - `POST events/replay` `{subscription, branch?, from?, to?, from_cseq?, to_cseq?,
+///   types?, replay_id?, after?, limit?}` (DSN-NOD-206, FR-EVT-071): the events of the
+///   event log in the range are delivered once to the subscription as replays; the answer
+///   has the `replay_id` (the time of the request unless given) and, when `limit` ended
+///   the read, `next_after` to continue the same replay with. Audited as
+///   `admin.events_replay`.
+/// - `POST projections/backfill` `{name, branch?, chunk?, steps?, restart?}` and
+///   `GET projections/backfill?name=` (DSN-NOD-207, FR-EVT-072): a bounded part of the
+///   backfill of a projection, and the progress.
+/// - `GET` and `PUT projections/build` `{mode}`: how class projections are built.
+#[allow(clippy::too_many_arguments)]
+async fn admin_replay(
+    s: &Shared,
+    tenant: &str,
+    vae: &str,
+    method: &Method,
+    p: &[&str],
+    q: &HashMap<String, String>,
+    body: Value,
+    by: &str,
+) -> Result<Value, BpaError> {
+    let h = s.vae_async(tenant, vae).await?;
+    let key = format!("{tenant}/{vae}");
+    match (method.as_str(), p) {
+        ("POST", ["events", "replay"]) => {
+            let replay_id = match body["replay_id"].as_str() {
+                Some(r) => r.to_string(),
+                None => ubos_dvm::types::time::format_instant(
+                    &chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now()),
+                )
+                .replace(':', "."),
+            };
+            crate::replay::check_replay_id(&replay_id)?;
+            let (me2, key2, filter) = (s.clone(), key.clone(), body.clone());
+            let (events, next) = blocking(move || {
+                let ev = me2.events_of(&key2)?.ok_or_else(|| {
+                    BpaError::new(
+                        "LOGIC.NOT_AVAILABLE",
+                        "this server keeps no event log for the VAE",
+                    )
+                })?;
+                crate::replay::select(ev.as_ref(), &filter)
+            })
+            .await?;
+            let mut out = h
+                .call(
+                    "host.replay",
+                    json!({"op": "replay_events", "subscription": body["subscription"],
+                        "replay_id": replay_id, "types": body["types"],
+                        "branch": body["branch"].as_str().unwrap_or("main"), "events": events}),
+                )
+                .await?;
+            if let Some(n) = next {
+                out["next_after"] = json!(n);
+            }
+            if let Ok(id) = s.identity_async(tenant).await {
+                let rec = json!({"vae": key, "by": by, "replay_id": replay_id,
+                    "subscription": out["subscription"], "range": {"branch": body["branch"],
+                        "from": body["from"], "to": body["to"], "from_cseq": body["from_cseq"],
+                        "to_cseq": body["to_cseq"], "types": body["types"]},
+                    "events": out["events"], "deliveries": out["deliveries"]});
+                let _ = blocking(move || id.log("admin.events_replay", rec)).await;
+            }
+            s.deliver_now.notify_one();
+            Ok(out)
+        }
+        ("POST", ["projections", "backfill"]) => {
+            let mut input = body;
+            input["op"] = json!("backfill");
+            h.call("host.replay", input).await
+        }
+        ("GET", ["projections", "backfill"]) => {
+            h.call(
+                "host.replay",
+                json!({"op": "backfill_status", "name": q.get("name")}),
+            )
+            .await
+        }
+        ("GET", ["projections", "build"]) => {
+            h.call("host.replay", json!({"op": "projection_build"}))
+                .await
+        }
+        ("PUT", ["projections", "build"]) => {
+            let mode = body["mode"]
+                .as_str()
+                .ok_or_else(|| BpaError::new("MODEL.INVALID_VALUE", "mode is required"))?;
+            h.call(
+                "host.replay",
+                json!({"op": "projection_build", "mode": mode}),
+            )
+            .await
+        }
+        _ => Err(BpaError::new("IAM.NOT_FOUND", "unknown admin route")),
     }
 }
 

@@ -85,7 +85,7 @@ pub struct Status {
 #[derive(Debug, Clone, Default)]
 pub struct Projections {
     set: Arc<Set>,
-    status: BTreeMap<String, Status>,
+    pub(crate) status: BTreeMap<String, Status>,
     /// The projections declared by classes (the others were declared by the host).
     by_class: BTreeSet<String>,
 }
@@ -100,7 +100,7 @@ impl Projections {
 /// The projector installed in the store: the delta rows of the `sync` projections.
 struct Maintained(Arc<Set>);
 
-fn row_of(d: &Delta) -> DeltaRow {
+pub(crate) fn row_of(d: &Delta) -> DeltaRow {
     DeltaRow {
         projection: d.projection.clone(),
         key: d.key.clone(),
@@ -122,7 +122,7 @@ fn delta_of(r: &DeltaRow) -> Result<Delta, BpaError> {
     })
 }
 
-fn entry_parts(e: &Value) -> (&str, &Value, &str, &Value) {
+pub(crate) fn entry_parts(e: &Value) -> (&str, &Value, &str, &Value) {
     (
         s(e, "class").unwrap_or_default(),
         e.get("ledger_key").unwrap_or(&Value::Null),
@@ -286,7 +286,9 @@ impl Engine {
         self.projections.set = Arc::new(set);
         // from here on the flush maintains the rows; the existing entries follow
         self.save_projections()?;
-        if build.is_empty() {
+        // FR-EVT-072 (PH-2 step 6e): a VAE set to `deferred` leaves the rows of the existing
+        // entries to `backfill_projection`, which builds them in chunks and reports progress
+        if build.is_empty() || self.projection_build_deferred()? {
             return Ok(());
         }
         for d in &build {
@@ -337,7 +339,7 @@ impl Engine {
         self.store.set_projector(projector);
     }
 
-    fn save_projections(&mut self) -> Result<(), BpaError> {
+    pub(crate) fn save_projections(&mut self) -> Result<(), BpaError> {
         let declarations: Vec<Value> = self.projections.set.iter().map(|d| d.to_value()).collect();
         let mut status = Map::new();
         for (name, st) in &self.projections.status {
@@ -355,7 +357,7 @@ impl Engine {
         Ok(())
     }
 
-    fn declaration(&self, name: &str) -> Result<Declaration, BpaError> {
+    pub(crate) fn declaration(&self, name: &str) -> Result<Declaration, BpaError> {
         self.projections
             .set
             .get(name)
@@ -363,7 +365,7 @@ impl Engine {
             .ok_or_else(|| unknown(name))
     }
 
-    fn branch_head(&mut self, branch: &str) -> Result<u64, BpaError> {
+    pub(crate) fn branch_head(&mut self, branch: &str) -> Result<u64, BpaError> {
         Ok(self
             .store
             .branch(branch)?
@@ -373,7 +375,7 @@ impl Engine {
 
     /// The commit ordinal up to which an `async` projection reflects a branch: its
     /// watermark, else the fork point of the branch (no row is local before it).
-    fn watermark(&mut self, name: &str, branch: &str) -> Result<u64, BpaError> {
+    pub(crate) fn watermark(&mut self, name: &str, branch: &str) -> Result<u64, BpaError> {
         if let Some(w) = self
             .projections
             .status
@@ -708,6 +710,16 @@ impl Engine {
         for b in &branches {
             let head = self.branch_head(b)?;
             for n in &names {
+                // a pending branch holds a part of its rows (the commits since the
+                // declaration, or a backfill under way): no checkpoint sums it
+                if self
+                    .projections
+                    .status
+                    .get(n)
+                    .is_some_and(|st| st.pending.contains(b))
+                {
+                    continue;
+                }
                 let at = match self
                     .projections
                     .status

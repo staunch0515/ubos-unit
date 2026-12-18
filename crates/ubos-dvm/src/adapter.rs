@@ -468,6 +468,13 @@ impl Adapter {
             "recompute_workflow_due" => self.engine.recompute_workflow_due(i)?,
             "sweep_workflow_events" => self.engine.sweep_workflow_events(i)?,
             "sla_report" => self.engine.sla_report(i)?,
+            // replay and backfill (PH-2 step 6e, DEC-105; FR-EVT-071…073, IF-DVM-035):
+            // kernel host API, not adapter operations of STD-CONF-005
+            "released_events" => self.engine.released_events(i)?,
+            "process_replay" => self.engine.process_replay(i)?,
+            "projection_build" => self.engine.projection_build(i)?,
+            "backfill_projection" => self.engine.backfill_projection(i)?,
+            "backfill_status" => self.engine.backfill_status(i)?,
             "explain_cascade" => self.engine.explain_cascade(i)?,
             "actions" => self.engine.actions(i)?,
             "authorize" => self.engine.authorize_op(i)?,
