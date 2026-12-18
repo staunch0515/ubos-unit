@@ -2781,16 +2781,23 @@ impl PgTx {
         events: &[EventRow],
     ) -> Result<(), BpaError> {
         for r in rows {
-            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND target = $4::uuid")
+            // a timer that stays with its due time keeps its lease and its token
+            let steps: Vec<i32> = r
+                .timers
+                .iter()
+                .map(|(s, _)| i32::try_from(*s).unwrap_or(i32::MAX))
+                .collect();
+            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND target = $4::uuid AND NOT (step = ANY($5))")
                 .bind(&self.scope.tenant)
                 .bind(&self.scope.vae)
                 .bind(branch)
                 .bind(&r.target)
+                .bind(&steps)
                 .execute(&mut *self.tx)
                 .await
                 .map_err(db)?;
             for (step, due_at) in &r.timers {
-                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, branch, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6)")
+                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, branch, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6) ON CONFLICT (tenant_id, vae_id, branch, target, step) DO UPDATE SET lease_holder = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_holder END, lease_until = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_until END, due_at = EXCLUDED.due_at")
                     .bind(&self.scope.tenant)
                     .bind(&self.scope.vae)
                     .bind(branch)
@@ -4191,15 +4198,20 @@ impl Store for PgStore {
         let (target, timers) = (target.to_string(), timers.to_vec());
         self.rt.block_on(async move {
             let mut tx = backend.begin().await?;
-            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = 'main' AND target = $3::uuid")
+            let steps: Vec<i32> = timers
+                .iter()
+                .map(|(s, _)| i32::try_from(*s).unwrap_or(i32::MAX))
+                .collect();
+            sqlx::query("DELETE FROM work_timer WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = 'main' AND target = $3::uuid AND NOT (step = ANY($4))")
                 .bind(&backend.scope.tenant)
                 .bind(&backend.scope.vae)
                 .bind(&target)
+                .bind(&steps)
                 .execute(&mut *tx.tx)
                 .await
                 .map_err(db)?;
             for (step, due_at) in &timers {
-                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5)")
+                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5) ON CONFLICT (tenant_id, vae_id, branch, target, step) DO UPDATE SET lease_holder = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_holder END, lease_until = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_until END, due_at = EXCLUDED.due_at")
                     .bind(&backend.scope.tenant)
                     .bind(&backend.scope.vae)
                     .bind(&target)

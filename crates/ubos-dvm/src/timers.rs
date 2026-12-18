@@ -151,11 +151,15 @@ fn storage_only(r: Result<Value, BpaError>) -> Result<(), BpaError> {
 
 impl Engine {
     /// `timers_claim {limit?, lease_ms?, holder?}` (IF-DVM-034): claim the work timers due
-    /// at the clock that no lease holds, earliest first. Returns `{timers: [{branch,
-    /// target, step, due_at, token, holder, lease_until}]}`; `token` fences an earlier
-    /// holder of the same timer.
+    /// at the clock that no lease holds, earliest first (`n` is another name of `limit`).
+    /// Returns `{timers: [{id, branch, target, step, due_at, token, holder,
+    /// lease_until}]}`; `token` fences an earlier holder of the same timer.
     pub fn timers_claim(&mut self, i: &Value) -> Result<Value, BpaError> {
-        let limit = i.get("limit").and_then(Value::as_u64).unwrap_or(1000) as usize;
+        let limit = i
+            .get("limit")
+            .or_else(|| i.get("n"))
+            .and_then(Value::as_u64)
+            .unwrap_or(1000) as usize;
         let now = self.now.clone();
         // nothing due: no write
         if self.store.due_work_timers(&now, 1)?.is_empty() {
@@ -168,7 +172,15 @@ impl Engine {
         let until =
             crate::workflows::shift(&now, &format!("PT{}.{:03}S", lease / 1000, lease % 1000), 1)?;
         let holder = s(i, "holder").unwrap_or(HOLDER);
-        let timers = self.store.claim_work_timers(&now, holder, &until, limit)?;
+        let mut timers = self.store.claim_work_timers(&now, holder, &until, limit)?;
+        for t in timers.iter_mut() {
+            t["id"] = json!(format!(
+                "{}:{}:{}",
+                s(t, "branch").unwrap_or("main"),
+                s(t, "target").unwrap_or_default(),
+                t["step"]
+            ));
+        }
         Ok(json!({"timers": timers}))
     }
 

@@ -94,21 +94,26 @@ fn timer_key(t: &Value) -> (String, String, String, u64) {
     )
 }
 
-/// Replace the timers of a target on a branch.
+/// Replace the timers of a target on a branch. A timer that stays with its due time keeps
+/// its lease and its token; one whose due time moves keeps its token and loses the lease.
 pub fn put_timers<S: Store + ?Sized>(
     s: &mut S,
     branch: &str,
     target: &str,
     timers: &[(u32, String)],
 ) -> Result<(), BpaError> {
-    let mut all: Vec<Value> = list(s, TIMERS)?
+    let (old, mut all): (Vec<Value>, Vec<Value>) = list(s, TIMERS)?
         .into_iter()
-        .filter(|t| !(t["target"] == target && branch_of(t) == branch))
-        .collect();
+        .partition(|t| t["target"] == target && branch_of(t) == branch);
     for (step, due_at) in timers {
-        all.push(
-            json!({"branch": branch, "target": target, "step": step, "due_at": due_at, "token": 0}),
-        );
+        // a timer that stays with its due time keeps its lease; its token never goes back
+        let known = old.iter().find(|t| t["step"] == *step);
+        match known {
+            Some(t) if t["due_at"] == due_at.as_str() => all.push(t.clone()),
+            _ => all.push(json!({"branch": branch, "target": target, "step": step,
+                "due_at": due_at,
+                "token": known.and_then(|t| t["token"].as_u64()).unwrap_or_default()})),
+        }
     }
     all.sort_by_key(timer_key);
     s.put_meta(TIMERS, &Value::Array(all))
@@ -376,6 +381,7 @@ mod tests {
         s.put_work_timers("t1", &[]).expect("clear");
         assert!(s.work_timers("t1").expect("timers").is_empty());
 
+        s.put_work_timers("t2", &[]).expect("clear");
         // rows of a flush: timers on a branch, waits and events; claims under leases
         let w = super::WorkWrite {
             rows: vec![super::WorkRows {

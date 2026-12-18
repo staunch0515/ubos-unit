@@ -280,9 +280,10 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
                         "step {name}: a parallel step names two or more branch steps"
                     )));
                 }
-                if !s(st, "join")
-                    .is_some_and(|j| steps.get(j).is_some_and(|js| s(js, "type") == Some("join")))
-                {
+                let joins = s(st, "join")
+                    .and_then(|j| steps.get(j))
+                    .is_some_and(|js| s(js, "type") == Some("join"));
+                if !joins {
                     return Err(invalid(format!(
                         "step {name}: a parallel step names its join step"
                     )));

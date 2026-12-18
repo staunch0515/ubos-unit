@@ -256,6 +256,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a port requiring a reason, when invoked without it, then a typed request for the reason is returned, and nothing is staged.
 - **Verification:** CONF
 - **Origin:** FR-FLOW-071, FR-FLOW-072
+- **Phase note:** PH-2 step 6d (DEC-105): not built. BPA 1.0-rc10 has no form in which a port states that it needs input: an L1 program returns a value of an expression and has no statement that returns a typed request, and no clause says that a result of that form discards the unit of work. The item needs such a clause (a statement of the logic profile and the result of `execute`) before the kernel can realise it; it stays open for the next release candidate.
 
 ## Approvals, tasks and delegation
 
@@ -344,6 +345,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a node crash mid-workflow, when restarted, then the instance continues from its last committed step.
 - **Verification:** FAULT
 - **Origin:** FR-FLOW-061, FR-FLOW-062
+- **Phase note:** PH-2 step 6d (DEC-105): realised in `crates/ubos-dvm/src/workflows.rs` to BPA 1.0-rc10 (STD-TXN-090, -091). A definition is not compiled into a separate graph: an instance is pinned to a version of its definition and the steps are read from that version, which is immutable. An instance is a System-kind `WorkflowInstance` written by the platform only; every step is one commit on the version read. An action runs as a recorded process of kind `job` whose `workflow` member names instance, step, visit and attempt; it carries an idempotency key of the same coordinates, and the stored outcome of an execution now includes the result of the port, so an action that committed before a crash is not run again and its result is taken when the instance resumes. An action whose port commits nothing has no idempotency record and is run again after such a crash. An instance with a token that waits for nothing has a resume timer, so the timer job continues an instance whose driver stopped (acceptance 1; the fault test with a killed node belongs to the fault suite of the phase). With `workflow_tasks` set by the host, a waiting human-task step has a task (DSN-DVM-743) whose subject is `{kind: workflow_step, id: <instance>, branch}`; completing the task completes the step.
 
 ### DSN-DVM-751 — Timers
 - **Statement:** Timers MUST be stored as rows `(due_at, instance, step)` written in the flush; the host scheduler claims due timers and starts processes. Business-calendar timers (FR-FLOW-063) MUST be resolved to instants at creation and recomputed if the calendar changes.
@@ -355,6 +357,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Verification:** CONF
 - **Origin:** FR-FLOW-063
 - **Phase note:** PH-2 step 4d (DEC-101, findings W-2, W-3, W-4): built in part for the timers of tasks (due dates and escalation steps, DSN-DVM-744). Work timers are stored as rows (table `work_timer`, migration 0020) and applied by the leader's tick (DSN-NOD-231), each once. Not yet as stated: the rows are written after the commit of the task, not in its flush (W-2); due timers are applied by the tick without leases of a host scheduler (W-3); a change of the calendar does not recompute the due times of existing timers (W-4). These and the timers of workflow instances are built with workflows in PH-2 step 6.
+- **Phase note:** PH-2 step 6d (DEC-105; findings W-2, W-3, W-4 closed): the rows of a work item are written in the flush of the commit that writes the item (`crates/ubos-dvm/src/timers.rs`, `Flush.work`; migration 0024 adds the branch and the lease to `work_timer`): a row is `(branch, target, step, due_at)` with the lease `(holder, lease_until, token)`. The host scheduler claims due rows with `timers_claim` (IF-DVM-034) and applies each with `timer_fire`; `timers_run` does both. A timer is applied once whatever the number of claims: applying it is a commit on the version of the item read, which replaces the rows of the item. The commit of a business calendar on `main` evaluates again the due rules of active tasks and of waiting timer steps (acceptance 1); a calendar changed by a port or by a merge is followed by `recompute_due` and `recompute_workflow_due`. A timer step of BPA 1.0-rc10 names a duration (`after`); the kernel also accepts `due`, an L1 expression that gives an instant or a date and may read business calendars — FR-FLOW-063 needs it and the standard has no member for it (finding WF-1 of the step).
 
 ### DSN-DVM-752 — Event correlation
 - **Statement:** Waiting workflow steps MUST register correlation keys; incoming events MUST be matched by `(event type, correlation key)` through an index and deliver to at most one waiting step per key.
@@ -365,6 +368,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given 10,000 waiting instances, when one matching event arrives, then exactly one resumes.
 - **Verification:** CONF, BENCH
 - **Origin:** FR-FLOW-064
+- **Phase note:** PH-2 step 6d (DEC-105): realised. The correlation keys of the waiting steps of an instance are rows of the table `workflow_wait` (migration 0024), written in the flush of the commit of the instance and indexed by `(branch, event type, key, since)`; an event is matched through this index and every candidate is checked against its instance. Delivered events are kept in `workflow_event` by identifier with the hash of the event and its result (the repeated delivery of STD-TXN-091), written by the commit the event wakes or that consumes it from the buffer; `sweep_workflow_events` removes old records. The benchmark of acceptance 1 is not run in this step.
 
 ### DSN-DVM-753 — Workflow versioning
 - **Statement:** Instances MUST stay pinned to the definition version they started with, unless an explicit migration maps them to a new version.
@@ -375,6 +379,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given an instance on v1, when v2 is published, then it completes on v1.
 - **Verification:** CONF
 - **Origin:** FR-FLOW-061, STD-CTX-030
+- **Phase note:** PH-2 step 6d (DEC-105): realised to STD-TXN-090 and -092 (`migrate_workflow`): an instance records every migration with the versions and the step map.
 
 ### DSN-DVM-754 — SLA reporting
 - **Statement:** The DVM MUST derive SLA metrics (time in state, overdue counts) from lifecycle and task history through projections.

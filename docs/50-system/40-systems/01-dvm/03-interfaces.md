@@ -363,6 +363,7 @@ Conventions used below:
 - **Idempotency:** Firing is idempotent per `(instance, step, attempt)`.
 - **Authorization:** host-internal.
 - **Satisfies:** FR-FLOW-063
+- **Phase note:** PH-2 step 6d (DEC-105): realised as the kernel operation `timers_claim {limit? (or n), lease_ms?, holder?}` at the engine's clock, which the host sets; a claimed timer is `{id, branch, target, step, due_at, token, holder, lease_until}`, where `token` fences an earlier holder. Beside it: `timer_fire {branch, target, step, token?}` applies one timer and `timers_run` claims and applies.
 
 ### IF-DVM-035 — `replay`
 - **Kind:** library API
