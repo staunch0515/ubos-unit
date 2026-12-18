@@ -450,7 +450,15 @@ fn the_applying_commit_carries_the_approval_evidence() {
             });
             list.iter()
                 .filter(|r| r["when"]["cseq"].is_number())
-                .map(|r| json!([r["when"]["cseq"], r["why"]["approvals"]]))
+                .map(|r| {
+                    // BPA 1.0-rc10 (STD-LGS-043): an item carries the decisions that counted
+                    let mut e = r["why"]["approvals"].clone();
+                    for item in e.as_array_mut().into_iter().flatten() {
+                        assert_eq!(item["decisions"].as_array().map_or(0, Vec::len), 2);
+                        item.as_object_mut().expect("item").remove("decisions");
+                    }
+                    json!([r["when"]["cseq"], e])
+                })
                 .collect()
         };
         let applied = whys(a);

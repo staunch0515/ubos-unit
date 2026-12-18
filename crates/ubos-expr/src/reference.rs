@@ -7,10 +7,10 @@
 //! [`with_reference`]: a name the evaluator does not hold is looked up in the reference
 //! data in scope.
 
+use crate::value::{Ty, Val};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::rc::Rc;
-use crate::value::{Ty, Val};
 use ubos_model::types::BpaError;
 
 /// Calendars and rate objects by name at the coordinates of an evaluation.

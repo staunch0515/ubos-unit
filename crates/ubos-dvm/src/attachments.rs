@@ -1,22 +1,23 @@
 //! Rule attachments with effective periods (PH-2 step 5b, DEC-103; CAP-RULE-06;
 //! FR-RULE-061…063; DSN-DVM-710).
 //!
-//! BPA 1.0-rc9 knows one way to bring a rule into force: the rule object itself is live.
-//! A governance sheet applies where its own `scope` includes the context and while its
-//! valid time covers `asof` (STD-LGS-002, -020); a decision table is evaluated in its
-//! version valid at `asof` (STD-LGS-040). The standard has no clause for an attachment
-//! as a record of its own, for detaching, for the event at the end of a period or for the
-//! query of the effective scope: what follows is a kernel extension built to the
-//! requirements and to DSN-DVM-710, and it changes nothing for a VAE without attachments.
+//! BPA 1.0-rc10 has the attachment as a record of its own (STD-LGS-046): the object, its
+//! period, detaching, the event at the end of a period and the query of the effective
+//! scope. Nothing changes for a VAE without attachments.
 //!
-//! - **Object.** An attachment is a Definition object of the platform class
-//!   `RuleAttachment` (namespace `ubos.platform`, outside BPA 1.0) below `ConfigAsset`,
-//!   declared in a VAE the first time [`Engine::attach_rule`] runs
-//!   ([`Engine::ensure_attachment_class`]). Its body is `{rule, scope?, version?,
-//!   priority?, description?}`: `rule` is the object identifier of a governance sheet or
-//!   of a decision table and never changes. Being a `ConfigAsset`, an attachment is
-//!   written on a protected branch through a change set (STD-VER-012), is versioned,
-//!   branches and merges like every object, and is not itself subject to sheets.
+//! - **Object.** An attachment is a Definition object of the genesis class
+//!   `RuleAttachment` below `ConfigAsset` (a platform class of the same name until
+//!   1.0-rc9). Its body is `{rule, scope?, version?, priority?, description?}`: `rule` is
+//!   the object identifier of a governance sheet or of a decision table and never
+//!   changes. Being a `ConfigAsset`, an attachment is written on a protected branch
+//!   through a change set (STD-VER-012), is versioned, branches and merges like every
+//!   object, and is not itself subject to sheets. A create may state a closed period
+//!   `valid: {from, to}`. The attachments of one rule that are in force together are part
+//!   of the authoring check M-11 of the sheets they name ([`together`]).
+//! - **End of a period.** The effect `RuleAttachmentEnded {rule, valid_to}` is released
+//!   with the identifier `attachment-ended/{branch}/{object}/{to}`; when the same end is
+//!   written again later the commit sequence number is appended, since an effect
+//!   identifier is released once.
 //! - **Period (FR-RULE-061, -062).** The period of an attachment is the valid time of the
 //!   object, at date granularity like the sheets: the segment `[from, to)` of its
 //!   timeline. An attachment is *in force* at a coordinate `(asof, time)` when the object
@@ -380,7 +381,12 @@ pub(crate) fn together(periods: &BTreeMap<String, Vec<Period>>, a: &str, b: &str
     let names = |s: &Value, k: &str| -> Vec<String> {
         s.get(k)
             .and_then(Value::as_array)
-            .map(|l| l.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .map(|l| {
+                l.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
             .unwrap_or_default()
     };
     pa.iter().any(|(fa, ta, sa)| {
@@ -535,8 +541,7 @@ fn ended_before(
         .map(str::to_string);
     while let Some(vh) = next {
         let v = version_of(repo, Some(tx), &vh)?;
-        if v["tombstone"] == json!(true) && to.is_none_or(|to| s(&v["valid"], "from") == Some(to))
-        {
+        if v["tombstone"] == json!(true) && to.is_none_or(|to| s(&v["valid"], "from") == Some(to)) {
             return Ok(true);
         }
         next = v

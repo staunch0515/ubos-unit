@@ -152,7 +152,9 @@ pub(crate) fn check_written(
             _ => KINDS.contains(&kind),
         };
         if !known {
-            return Err(invalid("kind is declarations, decision, validation or table"));
+            return Err(invalid(
+                "kind is declarations, decision, validation or table",
+            ));
         }
         if !b["given"].is_object() || !b["expect"].is_object() {
             return Err(invalid("given and expect are maps"));

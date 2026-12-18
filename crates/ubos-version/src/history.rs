@@ -505,7 +505,11 @@ impl Repo<'_> {
         }
         // the evidence of the commit (STD-LGS-043, STD-LGS-047 since BPA 1.0-rc10)
         for k in crate::state::EVIDENCE_MEMBERS {
-            if let Some(v) = c.extra.get(*k).filter(|v| crate::state::evidence_present(v)) {
+            if let Some(v) = c
+                .extra
+                .get(*k)
+                .filter(|v| crate::state::evidence_present(v))
+            {
                 out[*k] = v.clone();
             }
         }
@@ -530,7 +534,11 @@ impl Repo<'_> {
         });
         // the evidence is content of the record (STD-VER-001 since BPA 1.0-rc10)
         for k in crate::state::EVIDENCE_MEMBERS {
-            if let Some(v) = c.extra.get(*k).filter(|v| crate::state::evidence_present(v)) {
+            if let Some(v) = c
+                .extra
+                .get(*k)
+                .filter(|v| crate::state::evidence_present(v))
+            {
                 out[*k] = v.clone();
             }
         }

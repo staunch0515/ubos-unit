@@ -440,12 +440,17 @@ impl Engine {
         // 1.0-rc10 (finding M-11): with the sheets the attachments it brings name
         let sheets: Vec<(String, String)> = sheets
             .into_iter()
-            .chain(attachments.iter().cloned().filter(|(oid, _)| {
-                tx.state
-                    .objects
-                    .get(oid)
-                    .is_some_and(|o| o.class == crate::attachments::ATTACHMENT_CLASS)
-            }))
+            .chain(
+                attachments
+                    .iter()
+                    .filter(|(oid, _)| {
+                        tx.state
+                            .objects
+                            .get(oid)
+                            .is_some_and(|o| o.class == crate::attachments::ATTACHMENT_CLASS)
+                    })
+                    .cloned(),
+            )
             .collect();
         crate::sheets::check_sheets(&mut repo, tx, &sheets, &mut self.rules)?;
         crate::attachments::check_written(&mut repo, tx, &attachments)?;
@@ -1097,7 +1102,9 @@ impl Engine {
                 // one that fails voids the approvals: the change set returns to
                 // `submitted` and the merge fails with the error of the check
                 let rec = self.change_set_rec(&oid, &body)?;
-                if rec["requirements"].as_array().is_some_and(|r| !r.is_empty())
+                if rec["requirements"]
+                    .as_array()
+                    .is_some_and(|r| !r.is_empty())
                     && let Some(problem) = self.approvals_hold(&rec)?
                 {
                     self.cs_void(&oid, &mut body)?;

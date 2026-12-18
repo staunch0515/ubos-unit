@@ -651,10 +651,7 @@ impl Engine {
         preview: &Value,
         by: Option<&str>,
     ) -> Result<(), BpaError> {
-        let mut cs = self
-            .store
-            .change_set_rec(id)?
-            .unwrap_or_else(|| json!({}));
+        let mut cs = self.store.change_set_rec(id)?.unwrap_or_else(|| json!({}));
         if let Some(by) = by {
             cs["submitted_by"] = json!(by);
             self.store.put_change_set_rec(id, &cs)?;

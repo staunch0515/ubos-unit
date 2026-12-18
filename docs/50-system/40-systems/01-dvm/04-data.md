@@ -156,6 +156,7 @@ CREATE TABLE tag (tenant_id uuid, vae_id uuid, name text, commit_id bytea, branc
 
 CREATE TABLE change_set (tenant_id uuid, vae_id uuid, change_set_id uuid, target text,
                          merge_commit bytea,            -- STD-VER-020 (DEC-054)
+                         opened_by text, submitted_by text, -- makers, STD-VER-021 (1.0-rc10; migration 0027)
                          PRIMARY KEY (tenant_id, vae_id, change_set_id));
 ```
 

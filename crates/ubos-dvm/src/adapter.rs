@@ -120,6 +120,11 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "deliver_event",
     "complete_task",
     "migrate_workflow",
+    // BPA 1.0-rc10 (PH-2 step 6f, DEC-105): STD-TXN-060, STD-LGS-046, -047
+    "withdraw_pending_change",
+    "attachments",
+    "rule_scope",
+    "rule_tests",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[

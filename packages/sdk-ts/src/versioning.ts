@@ -61,6 +61,33 @@ export class ChangeSets {
   }
 }
 
+/** A request kind of approvals, delegations, workflows and rule tests (BPA 1.0-rc10,
+ * STD-PROTO-014); the principal and the branch come from the session and the call options. */
+export type WorkKind =
+  | "approve"
+  | "withdraw"
+  | "delegation"
+  | "start_workflow"
+  | "deliver_event"
+  | "complete_task"
+  | "rule_tests";
+
+/** Approvals, delegations, workflows and rule tests (`client.work`). */
+export class Work {
+  constructor(private readonly client: Client) {}
+
+  /** The request `spec` of `kind`, e.g. `do("approve", {pending_change_id, decision})`. */
+  do(kind: WorkKind, spec: Json, o?: CallOptions): Promise<MutateResult> {
+    return this.client.mutate({ [kind]: spec }, o);
+  }
+
+  /** The stored pending change `id`, with the steps of its approval (STD-PROTO-015). */
+  async pendingChange(id: string): Promise<Json> {
+    const r = await this.client.inspectRequest("pending_change", { pending_change_id: id });
+    return ((r.items as Json[] | undefined) ?? [])[0] ?? {};
+  }
+}
+
 /** Introspection queries (`client.inspect`). */
 export class Inspect {
   constructor(private readonly client: Client) {}

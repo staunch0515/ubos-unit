@@ -7,8 +7,14 @@
 //!   just before the call's commit, with the candidate rules of the source branch written
 //!   to it: its objects of `GovernanceSheet`, `PropertyDecl`, `DecisionTable` and of the
 //!   classes below them, with the rule attachments of the source when the VAE has them,
-//!   each with the valid-time segments it has on the source (an ended rule included). The simulated outcome (`committed` with the result hash, or
-//!   `failed` with the error code) is compared with the actual one. The run is stored as
+//!   each with the valid-time segments it has on the source (an ended rule included).
+//!   Since BPA 1.0-rc10 a call is re-run with its recorded request (`defer` included) at
+//!   its recorded `now`, twice: once without the candidates on a `…-control` sandbox (the
+//!   control) and once with them. The outcomes (`committed` with the result hash,
+//!   `pending`, or `failed` with the error code) of the actual call, the control and the
+//!   simulation are reported; `changed` compares the simulation with the control, so that
+//!   a difference that comes from the re-run itself is not counted. A re-run that would be
+//!   deferred stores no pending change. The run is stored as
 //!   an object of the genesis System class `SimulationRun` on the target branch and, when
 //!   a change set is named, linked from the change set's `simulations`.
 //! - **No effect leaves a simulation** (DSN-DVM-760, FR-DEV-042): while a re-run executes,

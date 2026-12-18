@@ -729,7 +729,9 @@ fn literal(node: &Node) -> Option<Val> {
                 _ => None,
             };
             let (y, m, d) = (part(&args[0])?, part(&args[1])?, part(&args[2])?);
-            parse_date(&format!("{y:04}-{m:02}-{d:02}")).ok().map(Val::Date)
+            parse_date(&format!("{y:04}-{m:02}-{d:02}"))
+                .ok()
+                .map(Val::Date)
         }
         Node::Neg(_, x) => match x.as_ref() {
             Node::Lit(_, Val::Int(n), _) => Some(Val::Int(-n)),
@@ -1095,8 +1097,8 @@ mod tests {
         let table = DecisionTable::compile(&t).unwrap();
         // every cell is checked by the declaration check of a commit
         assert!(table.check_cells().is_err());
-        // a condition that is not a boolean
-        assert_eq!(code(&t, json!({"a": 1, "b": 1})), "RULE.PARSE_ERROR");
+        // a condition that is not a boolean (LOGIC.TYPE_ERROR since BPA 1.0-rc10)
+        assert_eq!(code(&t, json!({"a": 1, "b": 1})), "LOGIC.TYPE_ERROR");
         let mut ok = t.clone();
         ok["rows"][1]["when"]["a"] = json!("params.a > 5");
         // the second cell of the first row is not reached when the first does not hold

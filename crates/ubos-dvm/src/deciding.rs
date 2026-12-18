@@ -100,11 +100,13 @@ impl Deciding {
                 Err(e) => Err(e),
                 Ok(choice) => {
                     let body = version_of(repo, tx, &choice.version)?["body"].clone();
-                    cache.table(&choice.version, || Ok(body)).map(|table| Entry {
-                        version: choice.version,
-                        attachment: choice.attachment,
-                        table,
-                    })
+                    cache
+                        .table(&choice.version, || Ok(body))
+                        .map(|table| Entry {
+                            version: choice.version,
+                            attachment: choice.attachment,
+                            table,
+                        })
                 }
             };
             tables.insert(uri_of(&authority, &o.class, &o.slug), entry);
@@ -128,7 +130,8 @@ impl Deciding {
         let mut out = Vec::new();
         for u in self.take_used() {
             if let Some(h) = cache.hits.as_mut() {
-                h.rows.extend(u.rows.iter().map(|r| (u.version.clone(), *r)));
+                h.rows
+                    .extend(u.rows.iter().map(|r| (u.version.clone(), *r)));
                 h.attachments.extend(u.attachment.iter().cloned());
             }
             out.push(u.version);

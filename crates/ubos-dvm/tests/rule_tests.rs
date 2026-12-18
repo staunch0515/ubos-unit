@@ -725,8 +725,11 @@ fn failing_tests_block_the_merge_of_rule_changes() {
             (&json!(1), &json!(1)),
             "{backend}"
         );
+        // BPA 1.0-rc10 (STD-LGS-047): `branch` is the target, `base` the sandbox with the
+        // merged state
+        assert_eq!(r["branch"], json!("main"), "{backend}");
         assert!(
-            r["branch"]
+            r["base"]
                 .as_str()
                 .expect("base")
                 .starts_with("sandbox/test-"),

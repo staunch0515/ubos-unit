@@ -161,14 +161,33 @@ fn evidence(a: &mut Adapter, object: u32) -> Value {
         .or_else(|| trail.as_array())
         .cloned()
         .unwrap_or_else(|| panic!("no trail in {trail}"));
-    items
+    let mut e = items
         .last()
         .map(|x| x["why"]["approvals"].clone())
-        .unwrap_or(Value::Null)
+        .unwrap_or(Value::Null);
+    // BPA 1.0-rc10 (STD-LGS-043): an item carries the decisions that counted
+    for item in e.as_array_mut().into_iter().flatten() {
+        let decisions = item["decisions"].as_array().cloned().unwrap_or_default();
+        assert_eq!(
+            decisions.len(),
+            item["approvers"].as_array().map_or(0, Vec::len)
+        );
+        item.as_object_mut().expect("item").remove("decisions");
+    }
+    e
 }
 
-/// Without a declaration a change set is approved as BPA 1.0-rc9 says (STD-VER-020): one
-/// approval by any principal is final. The item takes the members of STD-LGS-043, and the
+/// The default requirement of a change set into `main` (STD-VER-020 since 1.0-rc10): one
+/// approval by a principal that made none of its changes.
+fn default_requirement(submitted: &Value) {
+    let r = submitted["requirements"].as_array().expect("requirements");
+    assert_eq!(r.len(), 1, "{submitted}");
+    assert_eq!(r[0]["step"], json!("approval"));
+    assert_eq!(r[0]["count"], json!(1));
+}
+
+/// Without a declaration a change set into `main` needs one approval by a principal that
+/// made none of its changes (STD-VER-020 since BPA 1.0-rc10). The item takes the members of STD-LGS-043, and the
 /// merge commit carries the evidence.
 #[test]
 fn without_a_declaration_one_approval_is_final() {
@@ -177,7 +196,7 @@ fn without_a_declaration_one_approval_is_final() {
         start(a, None);
         let submitted = propose(a, 10, ALICE);
         assert_eq!(submitted["state"], json!("submitted"), "{backend}");
-        assert_eq!(submitted.get("requirements"), None, "{backend}");
+        default_requirement(&submitted);
         let r = approve(
             a,
             10,
@@ -189,7 +208,8 @@ fn without_a_declaration_one_approval_is_final() {
         assert_eq!(
             r["approvals"],
             json!([{"approver": BOB, "decision": "approve", "preview": submitted["preview"],
-                "at": NOW, "auth_level": "strong", "comment": "looks right"}]),
+                "at": NOW, "auth_level": "strong", "comment": "looks right",
+                "step": "approval", "counts_for": [0]}]),
             "{backend}"
         );
         let merged = must(a, 10, "merge", json!({}));
@@ -370,7 +390,7 @@ fn a_changed_declaration_voids_earlier_approvals() {
         ok(a, "principal", json!({"did": BOB, "roles": ["reviewer"]}));
         ok(a, "principal", json!({"did": CAROL, "roles": ["auditor"]}));
         let submitted = propose(a, 10, ALICE);
-        assert_eq!(submitted.get("requirements"), None, "{backend}");
+        default_requirement(&submitted);
         // a sheet reaches the target before the change set is decided
         sheet(
             a,
