@@ -32,7 +32,7 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
     pending_change, work_timer, delegation, \
-    connector_call, connector_exchange, workflow_wait, workflow_event";
+    connector_call, connector_exchange, workflow_wait, workflow_event, saga_outcome";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -2612,6 +2612,15 @@ impl PgStore {
                 if !f.work.is_empty() {
                     tx.put_work(&f.branch, &f.work.rows, &p.events).await?;
                 }
+                // an outcome of a saga attempt whose key another transaction took is not
+                // recorded twice: the flush fails like a moved head (STD-TXN-081, the
+                // fence of a timeout)
+                for o in &p.outcomes {
+                    if !tx.put_saga_outcome(o).await? {
+                        tx.rollback().await?;
+                        return Ok(false);
+                    }
+                }
                 if !tx
                     .cas_branch_head(
                         p.branch_id,
@@ -2731,6 +2740,47 @@ struct Plan {
     timers: Vec<TimerRow>,
     /// The event records of the work items written (`workflow_event`).
     events: Vec<EventRow>,
+    /// The outcomes of saga attempts the commit records (`saga_outcome`).
+    outcomes: Vec<OutcomeRow>,
+}
+
+/// A row of `saga_outcome`; the record itself is a chunk.
+struct OutcomeRow {
+    branch: String,
+    saga: String,
+    step: String,
+    attempt: i32,
+    phase: String,
+    outcome: String,
+    record: Hash,
+}
+
+/// The rows and the record chunks of saga outcomes.
+fn outcome_rows(
+    chunks: &Chunks,
+    outcomes: &[Value],
+) -> Result<(Vec<OutcomeRow>, Vec<ChunkRow>), BpaError> {
+    let text = |v: &Value, k: &str| {
+        v.get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (mut rows, mut recs) = (Vec::new(), Vec::new());
+    for o in outcomes {
+        let chunk = chunks.prepare(canonical(o)?.as_bytes())?;
+        rows.push(OutcomeRow {
+            branch: text(o, "branch"),
+            saga: text(o, "saga"),
+            step: text(o, "step"),
+            attempt: i32::try_from(o["attempt"].as_u64().unwrap_or_default()).unwrap_or(i32::MAX),
+            phase: text(o, "phase"),
+            outcome: text(o, "outcome"),
+            record: chunk.content_id,
+        });
+        recs.push(chunk);
+    }
+    Ok((rows, recs))
 }
 
 /// A row of `workflow_event`; the record itself is a chunk.
@@ -2773,6 +2823,26 @@ fn event_rows(
 }
 
 impl PgTx {
+    /// Record the outcome of a saga attempt when its key is free; false when it is taken.
+    async fn put_saga_outcome(&mut self, o: &OutcomeRow) -> Result<bool, BpaError> {
+        let r = sqlx::query("INSERT INTO saga_outcome (tenant_id, vae_id, branch, saga, step, attempt, phase, outcome, record) \
+             VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7, $8, $9) \
+             ON CONFLICT (tenant_id, vae_id, branch, saga, step, attempt, phase) DO NOTHING")
+            .bind(&self.scope.tenant)
+            .bind(&self.scope.vae)
+            .bind(&o.branch)
+            .bind(&o.saga)
+            .bind(&o.step)
+            .bind(o.attempt)
+            .bind(&o.phase)
+            .bind(&o.outcome)
+            .bind(&o.record[..])
+            .execute(&mut *self.tx)
+            .await
+            .map_err(db)?;
+        Ok(r.rows_affected() == 1)
+    }
+
     /// Replace the timers and the correlation rows of work items on a branch and store or
     /// replace event records (DSN-DVM-751, -752), inside this transaction.
     async fn put_work(
@@ -2920,6 +2990,8 @@ impl Plan {
         }
         let (events, event_chunks) = event_rows(chunks, &f.work.events)?;
         chunk_rows.extend(event_chunks);
+        let (outcomes, outcome_chunks) = outcome_rows(chunks, &f.work.outcomes)?;
+        chunk_rows.extend(outcome_chunks);
         let mut timers = Vec::new();
         for t in &f.timers {
             let key = t["key"].as_array().cloned().unwrap_or_default();
@@ -3073,6 +3145,7 @@ impl Plan {
             edges,
             timers,
             events,
+            outcomes,
         })
     }
 
@@ -4373,14 +4446,51 @@ impl Store for PgStore {
     }
     fn put_work(&mut self, branch: &str, write: &crate::WorkWrite) -> Result<(), BpaError> {
         let (events, chunks) = event_rows(&self.chunks, &write.events)?;
+        let (outcomes, outcome_chunks) = outcome_rows(&self.chunks, &write.outcomes)?;
         let backend = self.backend.clone();
         let (branch, rows) = (branch.to_string(), write.rows.clone());
         self.rt.block_on(async move {
             let mut tx = backend.begin().await?;
             tx.put_chunks(&chunks).await?;
+            tx.put_chunks(&outcome_chunks).await?;
             tx.put_work(&branch, &rows, &events).await?;
+            for o in &outcomes {
+                tx.put_saga_outcome(o).await?;
+            }
             tx.commit().await
         })
+    }
+    // ---- recorded outcomes of saga attempts (PH-2 step 6c; migration 0023) ----
+    fn saga_outcome(&mut self, key: &Value) -> Result<Option<Value>, BpaError> {
+        let text = |k: &str| key.get(k).and_then(Value::as_str).unwrap_or_default();
+        Ok(self
+            .saga_outcome_rows(
+                text("branch"),
+                text("saga"),
+                Some((
+                    text("step"),
+                    i32::try_from(key["attempt"].as_u64().unwrap_or_default()).unwrap_or(i32::MAX),
+                    text("phase"),
+                )),
+            )?
+            .pop())
+    }
+    fn put_saga_outcome(&mut self, rec: &Value) -> Result<bool, BpaError> {
+        let (mut rows, chunks) = outcome_rows(&self.chunks, std::slice::from_ref(rec))?;
+        let Some(row) = rows.pop() else {
+            return Ok(false);
+        };
+        let backend = self.backend.clone();
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            tx.put_chunks(&chunks).await?;
+            let stored = tx.put_saga_outcome(&row).await?;
+            tx.commit().await?;
+            Ok(stored)
+        })
+    }
+    fn saga_outcomes(&mut self, branch: &str, saga: &str) -> Result<Vec<Value>, BpaError> {
+        self.saga_outcome_rows(branch, saga, None)
     }
     fn next_counter(&mut self, key: &str) -> Result<u64, BpaError> {
         let row = self
@@ -4570,6 +4680,43 @@ fn timer_row(r: &PgRow) -> Result<Value, BpaError> {
 }
 
 impl PgStore {
+    /// The records of `saga_outcome` of a saga on a branch, or the one under a key, in the
+    /// order recorded.
+    fn saga_outcome_rows(
+        &mut self,
+        branch: &str,
+        saga: &str,
+        key: Option<(&str, i32, &str)>,
+    ) -> Result<Vec<Value>, BpaError> {
+        if !ubos_types::names::matches("uuid", saga) {
+            return Ok(Vec::new());
+        }
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT record FROM saga_outcome \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch = $3 AND saga = $4::uuid \
+                       AND ($5::text IS NULL OR (step = $5 AND attempt = $6 AND phase = $7)) \
+                     ORDER BY seq",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(branch)
+                .bind(saga)
+                .bind(key.map(|k| k.0))
+                .bind(key.map(|k| k.1))
+                .bind(key.map(|k| k.2))
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in &rows {
+            out.push(self.record_chunk(hash_col(r.try_get(0).map_err(db)?)?)?);
+        }
+        Ok(out)
+    }
+
     /// A record stored as a chunk (the records of `connector_call` and
     /// `connector_exchange`).
     fn record_chunk(&mut self, id: Hash) -> Result<Value, BpaError> {

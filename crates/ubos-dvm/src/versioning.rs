@@ -71,6 +71,8 @@ pub fn process(
         // held effects a commit releases (STD-TXN-060): set by the kernel only
         m.remove("precommit");
         m.remove("effects_as");
+        // and the outcome a step process of a saga records with its commit (STD-TXN-081)
+        m.remove(crate::sagas::OUTCOME_MEMBER);
     }
     let explicit = p.get("process_id").is_some_and(|v| !v.is_null());
     if explicit
@@ -176,6 +178,8 @@ pub fn record(
                 "idempotency_key",
                 "approvals",
                 "workflow",
+                "saga",
+                "saga_step",
             ] {
                 if let Some(v) = p.p.get(k)
                     && !v.is_null()

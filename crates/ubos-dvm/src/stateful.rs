@@ -1218,6 +1218,8 @@ fn create(
             .map(|m| m.to.clone())
             .unwrap_or_else(|| s(body, "initial").unwrap_or_default().to_string())
     });
+    // STD-TXN-080: the state of a saga is written by its execution only
+    crate::sagas::guard(&class, ch)?;
     crate::rules::apply_defaults(
         repo,
         tx,
@@ -1287,6 +1289,8 @@ fn update(
     if o.kind == "system" && ch.get(SYSTEM_MARK) != Some(&json!(true)) {
         return Err(BpaError::new("LOGIC.FORBIDDEN_TARGET", oid));
     }
+    // STD-TXN-080: the state of a saga is written by its execution only
+    crate::sagas::guard(&o.class, ch)?;
     if s(ch, "base").is_none() {
         return Err(BpaError::new(
             "MODEL.DECLARATION_INCOMPLETE",
@@ -1783,6 +1787,7 @@ pub(crate) fn commit_on(
     }
     // STD-CLS-001, DSN-DVM-111: unique keys (PH-2 step 0b-3)
     let table_warnings: Vec<Value>;
+    let saga_warnings: Vec<Value>;
     {
         let written: Vec<(String, String)> = result["versions"]
             .as_object()
@@ -1803,6 +1808,10 @@ pub(crate) fn commit_on(
         // STD-TXN-090, DSN-DVM-751, -752 (PH-2 step 6d): workflow definitions, and the
         // timers and correlation keys of the work items written
         crate::timers::commit_hook(&mut repo, &mut tx, input, now_, &written)?;
+        // STD-TXN-080, -081 (PH-2 step 6c): the sagas written, their timers and the
+        // outcome the process of the commit records under its key
+        saga_warnings =
+            crate::sagas::commit_hook(&mut repo, &mut tx, &process.p, input, now_, &written)?;
     }
     let written_classes: Vec<String> = result["versions"]
         .as_object()
@@ -1847,7 +1856,11 @@ pub(crate) fn commit_on(
                 max_violations,
             },
         )?;
-        let warnings: Vec<Value> = warnings.into_iter().chain(table_warnings).collect();
+        let warnings: Vec<Value> = warnings
+            .into_iter()
+            .chain(saga_warnings)
+            .chain(table_warnings)
+            .collect();
         if !warnings.is_empty() {
             result["warnings"] = Value::Array(warnings);
         }

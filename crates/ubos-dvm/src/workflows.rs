@@ -1080,6 +1080,7 @@ impl Engine {
                 &ubos_store::WorkWrite {
                     rows: Vec::new(),
                     events: vec![record],
+                    outcomes: Vec::new(),
                 },
             )?;
             return Ok(result);

@@ -120,6 +120,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "deliver_event",
     "complete_task",
     "migrate_workflow",
+    // BPA 1.0-rc10 (PH-2 step 6c, DEC-105): sagas (STD-TXN-080, -081)
+    "run_saga",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -453,6 +455,12 @@ impl Adapter {
             "deliver_event" => self.engine.deliver_event(i)?,
             "complete_task" => self.engine.complete_task(i)?,
             "migrate_workflow" => self.engine.migrate_workflow(i)?,
+            // STD-TXN-080, -081 (PH-2 step 6c, DEC-105): sagas; `sagas`, `saga` and
+            // `saga_resolve` are kernel host API (FR-TXN-064)
+            "run_saga" => self.engine.run_saga(i)?,
+            "sagas" => self.engine.sagas(i)?,
+            "saga" => self.engine.saga(i)?,
+            "saga_resolve" => self.engine.saga_resolve(i)?,
             "workflow" => self.engine.workflow(i)?,
             "timers_claim" => self.engine.timers_claim(i)?,
             "timer_fire" => self.engine.timer_fire(i)?,

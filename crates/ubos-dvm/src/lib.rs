@@ -29,6 +29,7 @@ pub mod proofs;
 pub mod relations;
 pub mod rule_tests;
 pub mod rules;
+pub mod sagas;
 pub mod sheets;
 pub mod simulation;
 pub mod stateful;

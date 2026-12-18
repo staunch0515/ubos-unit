@@ -57,12 +57,16 @@ pub struct WorkWrite {
     /// Event records the commit settles (`{event_id, branch, event_type, key, state, …}`),
     /// stored or replaced by identifier.
     pub events: Vec<Value>,
+    /// Outcomes of saga attempts the commit records (STD-TXN-081; `sagas`): each is
+    /// recorded once under its key, and a flush with an outcome whose key is taken fails
+    /// like a moved head.
+    pub outcomes: Vec<Value>,
 }
 
 impl WorkWrite {
     /// Whether the flush writes nothing for work items.
     pub fn is_empty(&self) -> bool {
-        self.rows.is_empty() && self.events.is_empty()
+        self.rows.is_empty() && self.events.is_empty() && self.outcomes.is_empty()
     }
 }
 
@@ -139,6 +143,9 @@ pub fn put_write<S: Store + ?Sized>(
         if !(waits.is_empty() && s.meta(WAITS)?.is_none()) {
             s.put_meta(WAITS, &Value::Array(waits))?;
         }
+    }
+    for o in &w.outcomes {
+        crate::sagas::put(s, o)?;
     }
     put_events(s, &w.events)
 }
@@ -393,6 +400,7 @@ mod tests {
                 json!({"event_id": "e1", "branch": "b", "event_type": "Paid", "key": "\"k\"",
                 "state": "buffered", "arrived_at": "2026-03-01T00:00:00.000000Z"}),
             ],
+            outcomes: vec![],
         };
         s.put_work("b", &w).expect("write");
         assert_eq!(s.work_timers("i1").expect("timers")[0]["branch"], "b");
@@ -435,6 +443,7 @@ mod tests {
                     ..Default::default()
                 }],
                 events: vec![],
+                outcomes: vec![],
             },
         )
         .expect("clear");

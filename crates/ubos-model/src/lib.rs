@@ -110,6 +110,14 @@ fn enum_field(name: &str, allowed: &[&str]) -> Value {
     f
 }
 
+/// The field, not required.
+fn optional(mut f: Value) -> Value {
+    if let Some(m) = f.as_object_mut() {
+        m.remove("required");
+    }
+    f
+}
+
 /// An optional list field with the given item type.
 fn list_field(name: &str, item_type: Value) -> Value {
     let mut f = field(name, "list", false);
@@ -548,6 +556,38 @@ fn genesis() -> BTreeMap<String, Value> {
                 ext_json("migrations"),
             ],
         ),
+        // STD-TXN-080 (BPA 1.0-rc8, DEC-092; PH-2 step 6c, DEC-105): a saga lists its
+        // steps and holds its state, which only the saga's execution writes; `escalated`
+        // since 1.0-rc10 (STD-TXN-081).
+        g(
+            "Saga",
+            Some("definition"),
+            Some("Object"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("steps", "json", true),
+                optional(enum_field("recovery", &["backward", "forward"])),
+                field("max_attempts", "integer", false),
+                optional(enum_field(
+                    "status",
+                    &[
+                        "pending",
+                        "running",
+                        "compensating",
+                        "completed",
+                        "compensated",
+                        "failed",
+                        "escalated",
+                    ],
+                )),
+                ext_json("completed"),
+                ext_json("compensated"),
+                ext_json("current"),
+                ext_json("error"),
+                ext_json("log"),
+            ],
+        ),
     ];
     list.into_iter()
         .map(|d| (s(&d, "name").unwrap_or_default().to_string(), d))
@@ -583,6 +623,7 @@ pub fn is_genesis(name: &str) -> bool {
             | "SimulationRun"
             | "WorkflowDefinition"
             | "WorkflowInstance"
+            | "Saga"
     )
 }
 

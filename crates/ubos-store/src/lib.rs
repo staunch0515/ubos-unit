@@ -28,6 +28,7 @@ pub mod node;
 mod pg;
 pub mod physical;
 pub mod projection;
+pub mod sagas;
 pub mod verify;
 pub mod work;
 pub use work::{WorkRows, WorkWrite};
@@ -867,6 +868,23 @@ pub trait Store {
     ) -> Result<bool, BpaError> {
         work::remove_timer(self, branch, target, step)
     }
+    // ---- recorded outcomes of saga attempts (STD-TXN-081; PH-2 step 6c, DEC-105). The
+    // defaults keep them under settings keys; the PostgreSQL adapter keeps the table
+    // `saga_outcome`. ----
+
+    /// The outcome recorded under the key `{branch, saga, step, attempt, phase}`.
+    fn saga_outcome(&mut self, key: &Value) -> Result<Option<Value>, BpaError> {
+        sagas::get(self, key)
+    }
+    /// Record an outcome `{branch, saga, step, attempt, phase, outcome, …}` when its key is
+    /// free. Returns false, storing nothing, when the key has an outcome.
+    fn put_saga_outcome(&mut self, rec: &Value) -> Result<bool, BpaError> {
+        sagas::put(self, rec)
+    }
+    /// The recorded outcomes of a saga on a branch, in the order recorded.
+    fn saga_outcomes(&mut self, branch: &str, saga: &str) -> Result<Vec<Value>, BpaError> {
+        sagas::list(self, branch, saga)
+    }
     /// Add one to a counter of the VAE's settings and return it (1 the first time). The
     /// increment is atomic on a shared backend: two engines never get the same number
     /// (the epoch of generated process identifiers, finding S5-10).
@@ -1224,6 +1242,13 @@ impl Store for MemStore {
             && !expired(&known, f.commit["tx_time"].as_str().unwrap_or_default())
         {
             return Ok(false);
+        }
+        // an outcome of a saga attempt whose key is taken is not recorded twice: the flush
+        // fails like a moved head (STD-TXN-081, the fence of a timeout)
+        for o in &f.work.outcomes {
+            if sagas::get(self, o)?.is_some() {
+                return Ok(false);
+            }
         }
         let Some(b) = self.branches.get_mut(&f.branch) else {
             return Ok(false);

@@ -1402,6 +1402,7 @@ impl Engine {
             if self
                 .work_object(crate::workflows::INSTANCE_CLASS, &id)?
                 .is_none()
+                && self.work_object(crate::sagas::SAGA_CLASS, &id)?.is_none()
             {
                 drop_timer(self)?;
             }

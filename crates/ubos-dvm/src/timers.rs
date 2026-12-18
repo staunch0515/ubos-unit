@@ -234,6 +234,14 @@ impl Engine {
                 Ok(json!({"fired": fired, "kind": "workflow", "branch": branch,
                     "instance": target, "step": step}))
             }
+            Some(crate::sagas::SAGA_CLASS) => {
+                // the timeout of the current attempt or the resumption of a saga no
+                // execution advanced (STD-TXN-081, DSN-NOD-230): both resume the saga,
+                // whose transitions replace its rows
+                let fired = self.saga_timer(&branch, &target)?;
+                Ok(json!({"fired": fired, "kind": "saga", "branch": branch,
+                    "saga": target, "step": step}))
+            }
             Some(TASK_CLASS) if branch == crate::tasks::BRANCH => {
                 let ctx = json!({"process": {"kind": "schedule", "trigger": {"type": "schedule"}}});
                 let applied = self.escalate_timer(&ctx, &row)?;

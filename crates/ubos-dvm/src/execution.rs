@@ -2151,6 +2151,17 @@ impl Engine {
             &self.principal,
         )?;
         self.next_process = next;
+        // STD-TXN-081 (PH-2 step 6c): a step process of a saga records its outcome once
+        // under its key; an invocation under a key that has an outcome does nothing
+        let saga_key = match replay {
+            None => crate::sagas::key_of(&branch, &p.p)?,
+            Some(_) => None,
+        };
+        if let Some(k) = &saga_key
+            && let Some(rec) = self.store.saga_outcome(k)?
+        {
+            return Ok(crate::sagas::taken(&rec));
+        }
         // STD-TXN-040 for executions (PH-1 step 15c, DEC-076): a process naming an
         // idempotency key commits once; a repeated request returns the stored result. The
         // request hash is over what was asked, not over the changes it produced.
@@ -2356,6 +2367,12 @@ impl Engine {
                         // the commit names the fence it passed, for the sweep
                         pc["precommit"] = json!(p.id);
                     }
+                    if let Some(k) = &saga_key {
+                        // the outcome is recorded in the commit of the effect; a key
+                        // taken meanwhile (a timeout) fails the flush (STD-TXN-081)
+                        pc[crate::sagas::OUTCOME_MEMBER] =
+                            crate::sagas::outcome(k, "ok", result.clone(), Some(&p.id));
+                    }
                     let pr = Process {
                         id: p.id.clone(),
                         explicit: p.explicit,
@@ -2423,6 +2440,19 @@ impl Engine {
                         return Engine::compare_replay(&core, &result, &j);
                     }
                     let held = pending.is_some();
+                    // STD-TXN-081: a step process that made no change records its outcome
+                    // alone, before its effects are released; when the key was taken
+                    // meanwhile (its timeout), it does nothing
+                    if let Some(k) = &saga_key
+                        && cseq.is_none()
+                        && !held
+                    {
+                        let mut o = crate::sagas::outcome(k, "ok", result.clone(), Some(&p.id));
+                        o["recorded_at"] = json!(self.now);
+                        if !self.store.put_saga_outcome(&o)? {
+                            return self.saga_fenced(&core, i, &p, k, attempt, &mut machine);
+                        }
+                    }
                     let mut out = self.finish(
                         &core,
                         i,
@@ -2460,6 +2490,15 @@ impl Engine {
                     // compensated, last call first, whether the attempt is retried or the
                     // process fails
                     let called = called_connectors(&core);
+                    // STD-TXN-081: the key of the step process was taken while it ran (the
+                    // timeout of its attempt was recorded, or another invocation
+                    // committed): its commit was refused, and it does nothing
+                    if RETRY_CODES.contains(&e.code)
+                        && let Some(k) = &saga_key
+                        && self.store.saga_outcome(k)?.is_some()
+                    {
+                        return self.saga_fenced(&core, i, &p, k, attempt, &mut machine);
+                    }
                     if RETRY_CODES.contains(&e.code)
                         && let Some((scope, key, hash)) = &idem
                         && let Some(result) = self.replay(scope, key, hash)?
@@ -2490,10 +2529,44 @@ impl Engine {
                     if called {
                         self.compensate_calls(&p.id, true)?;
                     }
+                    // STD-TXN-081: a failed attempt is recorded under its key and is
+                    // final; a failure of the node is not an outcome of the step
+                    if let Some(k) = &saga_key
+                        && !e.code.starts_with("NOD.")
+                    {
+                        let mut o = crate::sagas::outcome(k, "error", json!(e.code), Some(&p.id));
+                        o["recorded_at"] = json!(self.now);
+                        self.store.put_saga_outcome(&o)?;
+                    }
                     return Err(e);
                 }
             }
         }
+    }
+
+    /// The end of a step process of a saga whose key was taken while it ran
+    /// (STD-TXN-081): nothing of it is committed, the calls it made before its commit are
+    /// compensated, and it answers with the outcome recorded under its key.
+    fn saga_fenced(
+        &mut self,
+        core: &Core,
+        i: &Value,
+        p: &Process,
+        key: &Value,
+        attempt: u64,
+        machine: &mut crate::process::Machine,
+    ) -> Result<Value, BpaError> {
+        if !machine.phase.is_terminal() {
+            machine
+                .fire(crate::process::Event::Fault)
+                .map_err(|e| BpaError::new("LOGIC.NOT_AVAILABLE", e))?;
+        }
+        self.finish(core, i, p, None, None, "cancelled", attempt, machine, false)?;
+        if called_connectors(core) {
+            self.compensate_calls(&p.id, true)?;
+        }
+        let rec = self.store.saga_outcome(key)?.unwrap_or(Value::Null);
+        Ok(crate::sagas::taken(&rec))
     }
 
     /// Record the process, its effects, the metering record and the journal. With `held`
