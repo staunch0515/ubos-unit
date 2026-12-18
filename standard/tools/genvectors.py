@@ -51,7 +51,9 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'resolve_view', 'index_lag',                                    # 1.0-rc8 (DEC-095)
             'delegation', 'fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals',
             'ledger_rollup', 'ledger_hierarchy', 'ingest', 'projections', 'balance',
-            'rebuild_projection', 'verify_projections')                                           # 1.0-rc9 (DEC-101)
+            'rebuild_projection', 'verify_projections',                                           # 1.0-rc9 (DEC-101)
+            'withdraw_pending_change', 'attach_rule', 'detach_rule', 'attachments', 'rule_scope',
+            'rule_tests')                                                                         # 1.0-rc10 (DEC-105)
 
 
 # Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and

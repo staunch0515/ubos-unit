@@ -28,6 +28,13 @@ LEDGER_MUTATIONS = ('close_period', 'reopen_period', 'match', 'unmatch', 'restat
 LEDGER_PERMISSIONS = {'close_period': 'period.close', 'reopen_period': 'period.close', 'match': 'ledger.match',
                       'unmatch': 'ledger.match', 'restate': 'restate', 'ingest': 'ledger.ingest',
                       'rebuild_projection': 'projection.rebuild'}
+# STD-PROTO-014, -015 (1.0-rc10, DEC-105, findings W-10, G-9): approvals, delegations, workflows
+# and rule tests as request kinds
+WORK_MUTATIONS = ('approve', 'withdraw', 'delegation', 'start_workflow', 'deliver_event', 'complete_task',
+                  'rule_tests')
+WORK_PERMISSIONS = {'approve': 'change.approve', 'delegation': 'delegation.give', 'start_workflow': 'workflow.start',
+                    'deliver_event': 'event.deliver', 'complete_task': 'task.complete', 'rule_tests': 'rule.test'}
+WORK_QUERIES = ('pending_change',)
 LEDGER_QUERIES = ('fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals', 'ledger_hierarchy',
                   'ledger_rollup', 'balance', 'projections')
 
@@ -212,8 +219,8 @@ class Ubtp:
 
     def _mutate(self, s, b):
         branch = b.get('branch', 'main')
-        kinds = [k for k in ('port', 'commit') + VERSIONING + LEDGER_MUTATIONS if k in b]
-        if any(k in b for k in VERSIONING + LEDGER_MUTATIONS):
+        kinds = [k for k in ('port', 'commit') + VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS if k in b]
+        if any(k in b for k in VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS):
             if len(kinds) != 1:
                 # the details text is that of the released vectors (1.0-rc4); since 1.0-rc9 the
                 # request kinds of the ledger mechanisms are further alternatives
@@ -228,6 +235,10 @@ class Ubtp:
             if known is not None:
                 if known[0] != h:
                     _err('TXN.IDEMPOTENCY_MISMATCH')
+                if known[1].get('pending'):
+                    # 1.0-rc10 (finding B-5): a deferred request repeated under its key answers
+                    # with its pending change as it is now
+                    return dict(known[1], pending=self._ubtp_pending(known[1]['pending']['pending_change_id']))
                 return known[1]
         if b.get('base') is not None:
             head = self.commits[self._branch(branch)['head']]['cseq']
@@ -240,6 +251,8 @@ class Ubtp:
             body = self._versioning(s, b, kinds[0], branch, extra)
         elif kinds[0] in LEDGER_MUTATIONS:
             body = self._ledger_mutation(s, b, kinds[0], branch, extra)
+        elif kinds[0] in WORK_MUTATIONS:
+            body = self._work_mutation(s, b, kinds[0], branch, extra)
         elif 'commit' in b:
             c = b['commit']
             if not isinstance(c, dict) or not isinstance(c.get('changes'), list):
@@ -266,17 +279,16 @@ class Ubtp:
                  'process': self._ubtp_process(s, dict(extra, process_id=pid)), 'ctx': self._ctx(s)}
             if s.grants is not None:
                 i['grants'] = s.grants
-            try:
-                r = self.execute(i)
-            except BpaError as e:
-                if e.code == 'RULE.DECISION_REQUIRES':
-                    # the stored pending change and its approval come with PH-2 (FR-FLOW-042)
-                    body = {'process_id': pid, 'pending': {'pending_change_id': pid, 'steps': e.detail.get('steps', [])},
-                            'commits': [], 'versions': {}, 'warnings': [], 'result': None}
-                    if key is not None:
-                        s.idem[key] = (h, body)
-                    return body
-                raise
+            # 1.0-rc10 (finding B-6): a port call over UBTP always defers — when the decision
+            # requires steps the changes are stored as a pending change and the response carries it
+            i['defer'] = True
+            r = self.execute(i)
+            if r.get('pending'):
+                body = {'process_id': pid, 'pending': self._ubtp_pending(r['pending']['pending_change_id']),
+                        'commits': [], 'versions': {}, 'warnings': [], 'result': None}
+                if key is not None:
+                    s.idem[key] = (h, body)
+                return body
             commits, versions = [], {}
             if r.get('cseq'):
                 c = self.commits[self._commit_at(branch, r['cseq'])]
@@ -349,6 +361,55 @@ class Ubtp:
             body['process_id'] = pid
         return body
 
+    # -- approvals, delegations, workflows and rule tests (STD-PROTO-014, since 1.0-rc10) --
+
+    def _ubtp_pending(self, pcid):
+        view = self.pending_change({'pending_change_id': pcid})
+        steps = []
+        for r in view['requirements']:
+            if r['step'] not in steps:
+                steps.append(r['step'])
+        return dict(view, steps=steps)
+
+    def _work_mutation(self, s, b, kind, branch, extra):
+        v = b[kind]
+        if not isinstance(v, dict):
+            _err('MODEL.INVALID_VALUE', '%s is a map' % kind)
+        if b.get('validate_only'):
+            _err('MODEL.INVALID_VALUE', 'validate_only applies to port and commit')
+        if any(k in v for k in ('process', 'principal', 'approver', 'delegator', 'branch', 'roles')):
+            _err('MODEL.INVALID_VALUE', 'the principal and the branch come from the session and the message')
+        perm = WORK_PERMISSIONS.get(kind)
+        if s.grants is not None and perm is not None and perm not in s.grants:
+            _err('IAM.DENIED', '%s needs the %s permission' % (kind, perm))
+        before = set(self.commits)
+        i = dict(v)
+        if kind == 'approve':
+            i['approver'] = s.principal
+            if s.role is not None:
+                i['roles'] = [s.role]
+            r = self.approve(i)
+        elif kind == 'withdraw':
+            r = self.withdraw_pending_change(dict(i, principal=s.principal))
+        elif kind == 'delegation':
+            r = self.delegation(dict(i, delegator=s.principal))
+        elif kind == 'complete_task':
+            r = self.complete_task(dict(i, branch=branch, principal=s.principal))
+        elif kind == 'rule_tests':
+            r = self.rule_tests(dict(i, branch=branch))
+        else:
+            r = getattr(self, kind)(dict(i, branch=branch, process=self._ubtp_process(s, extra)))
+        commits, versions = [], {}
+        for cid in [c for c in self.commits if c not in before]:
+            c = self.commits[cid]
+            if c['branch'] != branch:
+                continue
+            commits.append(c['commit_id'])
+            for oid in sorted(c.get('ops') or {}):
+                if oid in c['state']['objects']:
+                    versions[oid] = c['state']['objects'][oid]['head']
+        return {'commits': commits, 'versions': versions, 'warnings': [], 'result': r}
+
     # -- ledger requests (STD-PROTO-014, since 1.0-rc9) --
 
     def _ledger_mutation(self, s, b, kind, branch, extra):
@@ -403,10 +464,17 @@ class Ubtp:
 
     def _query(self, s, b):
         kinds = [k for k in ('read', 'query', 'view', 'explain', 'history', 'timeline', 'diff') + INTROSPECTION
-                 + LEDGER_QUERIES if k in b]
-        if any(k in b for k in INTROSPECTION + LEDGER_QUERIES):
+                 + LEDGER_QUERIES + WORK_QUERIES if k in b]
+        if any(k in b for k in INTROSPECTION + LEDGER_QUERIES + WORK_QUERIES):
             if len(kinds) != 1:
                 _err('MODEL.INVALID_VALUE', 'query carries exactly one request kind')
+            if kinds[0] == 'pending_change':
+                # STD-PROTO-015 (1.0-rc10): a pending change, read by its requester and by
+                # the principals who may decide on it; the item is the stored pending change
+                v = b[kinds[0]]
+                if not isinstance(v, dict):
+                    _err('MODEL.INVALID_VALUE', 'pending_change is a map')
+                return {'items': [self._ubtp_pending(v.get('pending_change_id'))], 'evaluated_at': {}}
             if kinds[0] in LEDGER_QUERIES:
                 # STD-PROTO-015 (1.0-rc9): the reads of the ledger mechanisms, one item each
                 v = b[kinds[0]]

@@ -83,5 +83,283 @@ def sagas(g):
       saga([dict(step('a', 'credit', amount=1), on_timeout='compensate')]), 'MODEL.INVALID_VALUE')
 
 
+def approvals(g):
+    from . import approvals as ap, flow, history as hi
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET, APPROVER
+    from .sheets import sheet
+    from .execution import asset, fn
+    ex, approve, pending, read, commit = ap.ex, ap.approve, ap.pending, ap.read, ap.commit
+    MAKER, CHECKER, CHECKER2, PC, cs = ap.MAKER, ap.CHECKER, ap.CHECKER2, ap.PC, hi.cs
+    CHECKER3 = 'did:ubos:acme:01900000-0000-7000-8000-000000000023'
+    SETUP = [{'op': 'set_now', 'input': {'now': NOW}}]
+
+    from .common import cls, field
+    from .model import port
+    account = cls('Account', [field('name', 'text', True), field('balance', 'decimal'), field('status', 'text')],
+                  ports=[port('rename', 'acme.acct#rename', params=[field('name', 'text', True)]),
+                         dict(port('close', 'acme.acct#close'), emits=['AccountClosed'])],
+                  events=[{'name': 'AccountClosed', 'description': 'an account was closed'}])
+    CLASSES = [account if c['name'] == 'Account' else c for c in RULE_CLASSES]
+
+    def S(clause, desc, steps, classes=None, also=()):
+        g.vector(clause, desc, setup=SETUP + [{'op': 'load_genesis', 'input': {'classes': classes or CLASSES}}, FB],
+                 steps=steps, prototype=False, also=also)
+
+    # a host program that consults a decision table and emits an event before it writes
+    acct = asset(80, 'acme.acct', {
+        'rename': fn([{'do': 'read.get', 'args': {'target': 'self_id'}},
+                      {'do': 'commit.update', 'args': {'target': 'self_id', 'set': {'name': 'params.name'}}},
+                      {'return': 'params.name'}], ['name']),
+        'close': fn([{'do': 'read.get', 'args': {'target': 'self_id'}},
+                     {'do': 'run.decision', 'args': {'table': '"ubos://acme/DecisionTable/fee-tiers"',
+                                                     'inputs': {'amount': '"2500"'}}, 'as': 'o'},
+                     {'do': 'commit.update', 'args': {'target': 'self_id', 'set': {'status': '"closed"'}}},
+                     {'do': 'emit.event', 'args': {'type': '"AccountClosed"', 'subject': 'self_id', 'payload': {}}},
+                     {'return': 'o.tier'}])})
+    deploy = [commit([acct, ap.ACC, ap.FEE])]
+
+    def needs(src):
+        return deploy + [commit([sheet(SHEET, 'd', src)])]
+
+    def delegation(delegator, delegate, error=None, **kw):
+        return op('delegation', None, error, delegator=delegator, delegate=delegate, **kw)
+
+    def withdraw(principal=MAKER, error=None, details=False, **kw):
+        s = op('withdraw_pending_change', None, error, pending_change_id=PC, principal=principal, **kw)
+        if details:
+            s['details'] = True
+        return s
+    outbox = op('outbox', None, None)
+    head = op('commit_info', None, None, branch=BR)
+    one, two = 'Account { approvals: 1; }', 'Account { approvals: 2; }'
+
+    # ---- STD-TXN-060: content of a pending change, effects, withdrawal, events (B-2, B-4, B-7, T-7) ----
+    S('STD-TXN-060', 'the effects of a deferred process are released with the applying commit, not at the request',
+      needs(one) + [ex(), outbox, approve(), outbox])
+    S('STD-TXN-060', 'a rejected pending change releases no effect of its process; the rejection emits an event',
+      needs(one) + [ex(), approve(decision='reject', comment='not now'), outbox])
+    S('STD-TXN-060', 'the applying commit lists the decision table versions the deferred process evaluated',
+      needs(one) + [ex(), approve(), head], also=('STD-LGS-040',))
+    S('STD-TXN-060', 'the requester withdraws a pending change; its approvals are void and later decisions find it withdrawn',
+      needs(two) + [ex(), approve(), withdraw(reason='entered twice'), approve(CHECKER2), read(), outbox])
+    S('STD-TXN-060', 'only the requester withdraws a pending change', needs(one) + [
+        ex(), withdraw(CHECKER, error='IAM.DENIED', details=True), pending()])
+    S('STD-TXN-060', 'a pending change that is no longer pending is not withdrawn', needs(one) + [
+        ex(), approve(), withdraw(), read()])
+    S('STD-TXN-060', 'the applying commit applies the lifecycle transition of the deferred process',
+      [commit([flow.ASSET, flow.lifecycle(), flow.inv()]), commit([sheet(SHEET, 'd', 'Invoice { approvals: 1; }')]),
+       flow.ex('submit', defer=True, branch=BR, process={'process_id': PC, 'initiator': MAKER}),
+       op('read', None, None, branch=BR, object_id=uid(1)), approve(),
+       op('read', None, None, branch=BR, object_id=uid(1)), head],
+      classes=flow.CLASSES, also=('STD-ISA-017',))
+    S('STD-TXN-060', 'an expired pending change emits an event when its expiry is observed',
+      needs('Account { approvals: {count: 1, expires_in: "P1D"}; }') + [
+          ex(), op('set_now', None, None, now='2026-03-17T10:00:00.000000Z'), pending(), outbox])
+
+    # ---- STD-LGS-043: the approval evidence is content of the commit (C-2, C-3, C-7, G-2) ----
+    S('STD-LGS-043', 'the applying commit carries the approval evidence: the pending change, its preview, the approvers and their decisions',
+      needs(two) + [delegation(CHECKER3, CHECKER2), ex(), approve(comment='checked', auth_level='strong'),
+                    approve(CHECKER2, on_behalf_of=CHECKER3), head])
+    S('STD-LGS-043', 'the commit record shows the approval evidence as content of the commit',
+      needs(one) + [ex(), approve(), op('commit_record', None, None, branch=BR)])
+    S('STD-LGS-043', 'the merge commit of a change set carries the approval evidence of the change set',
+      [cs('open', uid(40), source=BR, target='main', title='promote'), cs('submit', uid(40)),
+       cs('approve', uid(40), approver=APPROVER, comment='looks right', auth_level='strong'),
+       cs('merge', uid(40)), op('commit_info', None, None, branch='main')], also=('STD-VER-020',))
+
+    # ---- STD-LGS-041: delegations at the commit (C-11), change sets (G-4, G-10) ----
+    S('STD-LGS-041', 'a delegation revoked before the final approval voids the approvals when the change is applied',
+      needs(two) + [delegation(CHECKER3, CHECKER2), ex(), approve(CHECKER2, on_behalf_of=CHECKER3),
+                    delegation(CHECKER3, CHECKER2, revoke=True), approve(), read()])
+    S('STD-LGS-041', 'a revoked delegation is refused for a new approval',
+      needs(one) + [delegation(CHECKER3, CHECKER2), delegation(CHECKER3, CHECKER2, revoke=True), ex(),
+                    approve(CHECKER2, on_behalf_of=CHECKER3, error='IAM.DELEGATION_EXPIRED', details=True)])
+    S('STD-LGS-041', 'revoking a delegation that was not given is not found',
+      deploy + [delegation(CHECKER3, CHECKER2, revoke=True, error='IAM.NOT_FOUND')])
+    BASE, FX = 'feature/base', 'feature/x'
+    base = [{'op': 'create_branch', 'input': {'name': BASE, 'from': 'main'}}]
+
+    def on_base(src):
+        return base + [commit([acct, ap.ACC, ap.FEE, sheet(SHEET, 'd', src)], branch=BASE),
+                       {'op': 'create_branch', 'input': {'name': FX, 'from': BASE}},
+                       op('read', 'r', None, branch=FX, object_id=uid(1)),
+                       commit([{'op': 'update', 'object_id': uid(1), 'base': {'$ref': 'r/version_hash'},
+                                'body': {'balance': '90'}}], branch=FX),
+                       cs('open', uid(40), source=FX, target=BASE, title='balance')]
+    S('STD-LGS-041', 'a universal block declares the approvals of change sets as of any other class',
+      on_base('* { approvals: 2; }') + [cs('submit', uid(40)), cs('approve', uid(40), approver=CHECKER),
+                                         cs('approve', uid(40), approver=CHECKER2), cs('merge', uid(40))],
+      also=('STD-VER-021',))
+    S('STD-LGS-041', 'the approvals of a change set follow the declaration for ChangeSet: an approver without an eligible role is denied',
+      on_base('ChangeSet { approvals: {count: 1, roles: ["controller"]}; }') + [
+          cs('submit', uid(40)), dict(cs('approve', uid(40), error='IAM.DENIED', approver=CHECKER, roles=['clerk']), details=True),
+          cs('approve', uid(40), approver=CHECKER2, roles=['controller'])], also=('STD-VER-021',))
+
+    # ---- STD-LGS-042: separation of duties for change sets (G-1, G-4) ----
+    fa = [{'op': 'create_branch', 'input': {'name': 'feature/a', 'from': 'main'}},
+          hi.commit([create(uid(1), 'Account', 'a-1', {'name': 'Acme', 'balance': '100', 'status': 'open'})],
+                    branch='feature/a', process={'process_id': uid(601), 'initiator': CHECKER2})]
+
+    def denied(approver, **kw):
+        return dict(cs('approve', uid(40), error='IAM.DENIED', approver=approver, **kw), details=True)
+    S('STD-LGS-042', 'the opener of a change set cannot approve it', fa + [
+        cs('open', uid(40), source='feature/a', target='main', title='account', principal=MAKER),
+        cs('submit', uid(40), principal=CHECKER), denied(MAKER)], also=('STD-VER-021',))
+    S('STD-LGS-042', 'the submitter of a change set cannot approve it', fa + [
+        cs('open', uid(40), source='feature/a', target='main', title='account', principal=MAKER),
+        cs('submit', uid(40), principal=CHECKER), denied(CHECKER)], also=('STD-VER-021',))
+    S('STD-LGS-042', 'the author of a commit that a change set brings cannot approve it', fa + [
+        cs('open', uid(40), source='feature/a', target='main', title='account', principal=MAKER),
+        cs('submit', uid(40), principal=CHECKER), denied(CHECKER2), cs('approve', uid(40), approver=CHECKER3),
+        cs('merge', uid(40))], also=('STD-VER-021',))
+    S('STD-LGS-042', 'a maker of a change set cannot approve it through a delegation', fa + [
+        delegation(MAKER, CHECKER3),
+        cs('open', uid(40), source='feature/a', target='main', title='account', principal=MAKER),
+        cs('submit', uid(40), principal=CHECKER), denied(CHECKER3, on_behalf_of=MAKER)], also=('STD-VER-021',))
+    S('STD-LGS-042', 'a principal who performed an incompatible duty on an object the change set changes cannot approve it',
+      base + [commit([acct, ap.ACC, ap.FEE], branch=BASE),
+              ex('rename', pid=2, defer=False, initiator=CHECKER, branch=BASE, params={'name': 'Acme Ltd'}),
+              commit([sheet(SHEET, 'd', 'ChangeSet { approvals: {count: 1, incompatible: ["rename"]}; }')], branch=BASE),
+              {'op': 'create_branch', 'input': {'name': FX, 'from': BASE}},
+              op('read', 'r', None, branch=FX, object_id=uid(1)),
+              commit([{'op': 'update', 'object_id': uid(1), 'base': {'$ref': 'r/version_hash'},
+                       'body': {'balance': '90'}}], branch=FX),
+              cs('open', uid(40), source=FX, target=BASE, title='balance'), cs('submit', uid(40)),
+              denied(CHECKER), cs('approve', uid(40), approver=CHECKER2)], also=('STD-VER-021',))
+
+    # ---- STD-VER-020, -021: change-set approvals (G-1, G-3, G-4) ----
+    S('STD-VER-020', 'a rejected change set cannot be merged; the rejection is recorded as a decision', fa + [
+        cs('open', uid(40), source='feature/a', target='main', title='account'), cs('submit', uid(40)),
+        cs('reject', uid(40), approver=APPROVER, comment='not yet'),
+        cs('merge', uid(40), error='FLOW.TRANSITION_NOT_ALLOWED'), cs('get', uid(40))])
+    S('STD-VER-021', 'a change set into a protected branch needs one approval by a principal other than its makers',
+      fa + [cs('open', uid(40), source='feature/a', target='main', title='account', principal=MAKER),
+            cs('submit', uid(40), principal=MAKER), denied(MAKER), cs('approve', uid(40), approver=CHECKER)])
+    S('STD-VER-021', 'a change set into an unprotected branch without a declaration takes one approval by any principal',
+      base + [commit([acct, ap.ACC, ap.FEE], branch=BASE), {'op': 'create_branch', 'input': {'name': FX, 'from': BASE}},
+              op('read', 'r', None, branch=FX, object_id=uid(1)),
+              commit([{'op': 'update', 'object_id': uid(1), 'base': {'$ref': 'r/version_hash'},
+                       'body': {'balance': '90'}}], branch=FX),
+              cs('open', uid(40), source=FX, target=BASE, title='balance', principal=MAKER),
+              cs('submit', uid(40), principal=MAKER), cs('approve', uid(40), approver=MAKER), cs('merge', uid(40))])
+    S('STD-VER-021', 'a change of the declared requirements voids the approvals of a change set',
+      on_base('ChangeSet { approvals: 1; }') + [
+          cs('submit', uid(40)), cs('approve', uid(40), approver=CHECKER),
+          op('read', 's', None, branch=BASE, object_id=SHEET),
+          commit([{'op': 'update', 'object_id': SHEET, 'base': {'$ref': 's/version_hash'},
+                   'body': {'source': 'ChangeSet { approvals: 2; }'}}], branch=BASE),
+          cs('get', uid(40)), cs('merge', uid(40), error='FLOW.TRANSITION_NOT_ALLOWED')])
+    S('STD-VER-021', 'approvals of a change set older than expires_in are void',
+      on_base('ChangeSet { approvals: {count: 2, expires_in: "P1D"}; }') + [
+          cs('submit', uid(40)), cs('approve', uid(40), approver=CHECKER),
+          op('set_now', None, None, now='2026-03-17T10:00:00.000000Z'), cs('get', uid(40))])
+    S('STD-VER-021', 'a delegation revoked before the merge voids the approvals of a change set',
+      on_base('ChangeSet { approvals: 1; }') + [
+          delegation(CHECKER3, CHECKER2), cs('submit', uid(40)),
+          cs('approve', uid(40), approver=CHECKER2, on_behalf_of=CHECKER3),
+          delegation(CHECKER3, CHECKER2, revoke=True),
+          cs('merge', uid(40), error='IAM.DELEGATION_EXPIRED'), cs('get', uid(40))])
+
+
+def ubtp(g):
+    from . import ubtp as ub, approvals as ap
+    from .sheets import sheet
+    U, hs, mutate, vmut, query, commit, BR, FX, PID = ub.U, ub.hs, ub.mutate, ub.vmut, ub.query, ub.commit, ub.BR, ub.FX, ub.PID
+    MAKER, CHECKER, CHECKER2 = ap.MAKER, ap.CHECKER, ap.CHECKER2
+    T = 'ubos://acme/Account/a-1'
+    acct = create(uid(1), 'Account', 'a-1', {'name': 'Acme', 'balance': '100', 'status': 'open'})
+
+    def S(clause, desc, steps, classes=None, also=()):
+        g.vector(clause, desc, setup=[{'op': 'set_now', 'input': {'now': NOW}},
+                                      {'op': 'load_genesis', 'input': {'classes': classes or ub.CLASSES}}, ub.FB],
+                 steps=steps, prototype=False, also=also)
+
+    def needs(src='Account { approvals: 1; }'):
+        return [commit([ub.ACCT, acct, sheet(ub.SHEET, 'd', src)])]
+    close = {'target': T, 'name': 'close'}
+    rd = {'op': 'read', 'input': {'branch': BR, 'object_id': uid(1)}}
+    pc = {'$ref': PID}
+    request = U([hs(principal=MAKER), mutate(1, port=close, idempotency_key='k')], 'u', session='maker')
+
+    # ---- STD-PROTO-010: a port call always defers (B-6); replay of a deferred request (B-5) ----
+    S('STD-PROTO-010', 'a port call that requires approval stores a pending change and answers with it', needs() + [
+        request, op('pending_change', None, None, pending_change_id=pc),
+        op('approve', None, None, pending_change_id=pc, approver=CHECKER), rd], also=('STD-TXN-060',))
+    S('STD-PROTO-010', 'a deferred request repeated under its idempotency key answers with its pending change as it is now',
+      needs() + [request, op('approve', None, None, pending_change_id=pc, approver=CHECKER),
+                 U([mutate(2, port=close, idempotency_key='k')], session='maker'), rd],
+      also=('STD-TXN-060',))
+
+    # ---- STD-PROTO-014: approvals, delegations and workflows as request kinds (W-10, G-9) ----
+    S('STD-PROTO-014', 'approve decides on a pending change as the session principal; the final approval applies it',
+      needs() + [request, U([hs(principal=CHECKER), vmut(1, 'approve', {'pending_change_id': pc, 'comment': 'checked'})],
+                           session='checker'), rd])
+    S('STD-PROTO-014', 'approve needs the change.approve permission when the credentials carry grants',
+      needs() + [request, U([hs(principal=CHECKER, grants=('read',)), vmut(1, 'approve', {'pending_change_id': pc})],
+                           session='checker')])
+    S('STD-PROTO-014', 'the requester of a pending change cannot approve it over UBTP',
+      needs() + [request, U([hs(principal=MAKER), vmut(1, 'approve', {'pending_change_id': pc})], session='again')])
+    S('STD-PROTO-014', 'a rejection over UBTP discards the pending change',
+      needs() + [request, U([hs(principal=CHECKER), vmut(1, 'approve', {'pending_change_id': pc, 'decision': 'reject',
+                                                                        'comment': 'not now'})], session='checker'), rd])
+    S('STD-PROTO-014', 'withdraw takes a pending change back for its requester',
+      needs() + [request, U([hs(principal=MAKER), vmut(1, 'withdraw', {'pending_change_id': pc, 'reason': 'entered twice'})],
+                           session='again'), rd])
+    S('STD-PROTO-014', 'withdraw by another principal is denied',
+      needs() + [request, U([hs(principal=CHECKER), vmut(1, 'withdraw', {'pending_change_id': pc})], session='checker')])
+    S('STD-PROTO-014', 'the principal of an approval comes from the session, not from the body',
+      needs() + [request, U([hs(principal=CHECKER), vmut(1, 'approve', {'pending_change_id': pc, 'approver': CHECKER2})],
+                           session='checker')])
+    S('STD-PROTO-014', 'delegation gives and revokes a delegation of the session principal',
+      needs('Account { approvals: {count: 1, principals: ["%s"]}; }' % CHECKER) + [
+          U([hs(principal=CHECKER), vmut(1, 'delegation', {'delegate': CHECKER2})], session='checker'), request,
+          U([vmut(2, 'delegation', {'delegate': CHECKER2, 'revoke': True})], session='checker'),
+          U([hs(principal=CHECKER2), vmut(1, 'approve', {'pending_change_id': pc, 'on_behalf_of': CHECKER})],
+            session='delegate')])
+    S('STD-PROTO-014', 'start_workflow, complete_task and deliver_event run a workflow instance over UBTP',
+      [{'op': 'create_branch', 'input': {'name': wf.BR, 'from': 'main'}},
+       wf.commit([wf.WFA, wf.ACC1, wf.ACC2] + wf.DEFS),
+       U([hs(principal=MAKER), vmut(1, 'start_workflow', {'definition': uid(60), 'instance_id': wf.I1,
+                                                           'variables': {'amount': 500, 'ref': 'p-1'}}, branch=wf.BR)],
+         session='maker'),
+       U([hs(principal=wf.CHECKER), vmut(1, 'complete_task', {'instance': wf.I1, 'step': 'review', 'data': True},
+                                         branch=wf.BR),
+          vmut(2, 'deliver_event', {'event_id': 'e-1', 'event_type': 'PaymentSettled', 'key': 'p-1',
+                                    'payload': {'settled': 'p-1'}}, branch=wf.BR)], session='checker'),
+       {'op': 'read', 'input': {'branch': wf.BR, 'object_id': wf.A2}}], classes=wf.WF_CLASSES, also=('STD-TXN-091',))
+    S('STD-PROTO-014', 'complete_task needs the task.complete permission when the credentials carry grants',
+      [{'op': 'create_branch', 'input': {'name': wf.BR, 'from': 'main'}},
+       wf.commit([wf.WFA, wf.ACC1, wf.ACC2] + wf.DEFS), wf.start(uid(60), amount=500, ref='p-1'),
+       U([hs(principal=wf.CHECKER, grants=('read',)),
+          vmut(1, 'complete_task', {'instance': wf.I1, 'step': 'review', 'data': True}, branch=wf.BR)])],
+      classes=wf.WF_CLASSES)
+
+    # the change-set vectors of 1.0-rc4 that 1.0-rc10 supersedes (the genesis class ChangeSet changed)
+    c2 = ub.cr(2, 'beta', {'country': 'CA', 'rating': 1})
+    fx = [{'op': 'create_branch', 'input': {'name': FX, 'from': BR}}, commit([c2], branch=FX)]
+    cso = lambda n: vmut(n, 'change_set', {'action': 'open', 'id': uid(700), 'source': FX, 'title': 'beta'})  # noqa: E731
+    csa = lambda n, a: vmut(n, 'change_set', {'action': a, 'id': uid(700)})  # noqa: E731
+    S('STD-PROTO-014', 'a change set is opened and submitted by one principal, approved by another and merged', fx + [
+        U([hs(principal=MAKER), cso(1), csa(2, 'submit')], session='maker'),
+        U([hs(principal=ub.DID), csa(1, 'approve'), csa(2, 'merge')], session='checker'),
+        {'op': 'read', 'input': {'branch': BR, 'object_id': uid(2)}}])
+    S('STD-PROTO-014', 'get returns the state of a submitted change set', fx + [
+        U([hs(principal=MAKER), cso(1), csa(2, 'submit'), csa(3, 'get')])])
+    S('STD-PROTO-014', 'approving a change set needs the changeset.approve permission when the grants do not carry it', fx + [
+        U([hs(grants=('read',)), cso(1), csa(2, 'submit'), csa(3, 'approve')])])
+    S('STD-PROTO-014', 'a change set action out of its state is rejected with the transition error', fx + [
+        U([hs(), cso(1), csa(2, 'merge')])])
+
+    # ---- STD-PROTO-015: the pending change as a query ----
+    S('STD-PROTO-015', 'pending_change returns the stored pending change with its requirements and approvals',
+      needs('Account { approvals: 2; }') + [
+          request, U([hs(principal=CHECKER), vmut(1, 'approve', {'pending_change_id': pc}),
+                      query(2, pending_change={'pending_change_id': pc})], session='checker')])
+    S('STD-PROTO-015', 'pending_change of an unknown pending change is not found',
+      needs() + [U([hs(), query(1, pending_change={'pending_change_id': uid(999)})])])
+
+
 def cases(g):
     sagas(g)
+    approvals(g)
+    ubtp(g)
