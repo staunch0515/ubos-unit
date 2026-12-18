@@ -189,7 +189,12 @@ fn start(a: &mut Adapter) {
     commit(
         a,
         BRANCH,
-        json!([dated(create(TIERS, "DecisionTable", "tiers", tiers("20.00")))]),
+        json!([dated(create(
+            TIERS,
+            "DecisionTable",
+            "tiers",
+            tiers("20.00")
+        ))]),
     );
     call(a, "p-1", "rate", RATE_1);
     ok(a, "set_now", json!({"now": DAY2}));
@@ -201,7 +206,11 @@ fn start(a: &mut Adapter) {
 
 /// The candidate branch with the medium fee of the table raised.
 fn candidate_table(a: &mut Adapter) {
-    ok(a, "create_branch", json!({"name": CANDIDATE, "from": BRANCH}));
+    ok(
+        a,
+        "create_branch",
+        json!({"name": CANDIDATE, "from": BRANCH}),
+    );
     let base = read(a, CANDIDATE, TIERS)["version_hash"].clone();
     commit(
         a,
@@ -212,14 +221,24 @@ fn candidate_table(a: &mut Adapter) {
 
 /// The candidate branch with a sheet.
 fn candidate_sheet(a: &mut Adapter, n: u32, source: &str) {
-    if a.execute("branch_info", &json!({"branch": CANDIDATE})).is_err() {
-        ok(a, "create_branch", json!({"name": CANDIDATE, "from": BRANCH}));
+    if a.execute("branch_info", &json!({"branch": CANDIDATE}))
+        .is_err()
+    {
+        ok(
+            a,
+            "create_branch",
+            json!({"name": CANDIDATE, "from": BRANCH}),
+        );
     }
     commit(
         a,
         CANDIDATE,
-        json!([create(n, "GovernanceSheet", &format!("sheet-{n}"),
-            json!({"name": format!("acme.s{n}"), "description": "d", "layer": "tenant", "source": source}))]),
+        json!([create(
+            n,
+            "GovernanceSheet",
+            &format!("sheet-{n}"),
+            json!({"name": format!("acme.s{n}"), "description": "d", "layer": "tenant", "source": source})
+        )]),
     );
 }
 
@@ -250,9 +269,20 @@ fn a_rule_change_is_simulated_over_history() {
         );
         let results = r["results"].as_array().expect("results");
         let ids: Vec<&Value> = results.iter().map(|x| &x["process_id"]).collect();
-        assert_eq!(ids, [&json!(uuid(RATE_1)), &json!(uuid(RATE_2)), &json!(uuid(SETTLE_1))]);
+        assert_eq!(
+            ids,
+            [
+                &json!(uuid(RATE_1)),
+                &json!(uuid(RATE_2)),
+                &json!(uuid(SETTLE_1))
+            ]
+        );
         let changed: Vec<&Value> = results.iter().map(|x| &x["changed"]).collect();
-        assert_eq!(changed, [&json!(true), &json!(false), &json!(false)], "{backend}");
+        assert_eq!(
+            changed,
+            [&json!(true), &json!(false), &json!(false)],
+            "{backend}"
+        );
         assert_eq!(r["changed"], json!(1), "{backend}");
         for x in results {
             assert_eq!(x["actual"]["outcome"], json!("committed"), "{backend}");
@@ -262,10 +292,17 @@ fn a_rule_change_is_simulated_over_history() {
             results[0]["actual"]["result_hash"], results[0]["simulated"]["result_hash"],
             "{backend}"
         );
-        assert_eq!(r["window"], json!({"from": "2026-11-01", "to": "2026-12-01"}));
+        assert_eq!(
+            r["window"],
+            json!({"from": "2026-11-01", "to": "2026-12-01"})
+        );
 
         // DSN-DVM-761: the differences of the changed call, old and new values
-        let d = ok(a, "simulation_diff", json!({"branch": BRANCH, "run_id": uuid(200)}));
+        let d = ok(
+            a,
+            "simulation_diff",
+            json!({"branch": BRANCH, "run_id": uuid(200)}),
+        );
         let ps = d["processes"].as_array().expect("processes");
         assert_eq!(ps.len(), 1, "{backend} {d}");
         assert_eq!(ps[0]["process_id"], json!(uuid(RATE_1)));
@@ -289,15 +326,27 @@ fn a_rule_change_is_simulated_over_history() {
         let info = ok(a, "branch_info", json!({"branch": sandbox}));
         assert_eq!(info["kind"], json!("sandbox"), "{backend}");
         let binding = ok(a, "commit_info", json!({"branch": sandbox}))["rule_binding"].clone();
-        assert_eq!(binding["tables"].as_array().map(Vec::len), Some(1), "{backend} {binding}");
+        assert_eq!(
+            binding["tables"].as_array().map(Vec::len),
+            Some(1),
+            "{backend} {binding}"
+        );
         let job = ok(a, "process_info", json!({"process_id": r["process_id"]}));
         assert_eq!(job["kind"], json!("job"));
         assert_eq!(job["state"], json!("committed"));
-        let child = ok(a, "process_info", json!({"process_id": results[0]["rerun"]}));
+        let child = ok(
+            a,
+            "process_info",
+            json!({"process_id": results[0]["rerun"]}),
+        );
         assert_eq!(child["parent_process"], r["process_id"], "{backend}");
         assert_eq!(child["initiator"], json!(ALICE), "{backend}");
         let journal = ok(a, "journal", json!({"process_id": results[0]["rerun"]}));
-        assert_eq!(journal["context"]["profile"], json!("simulation"), "{backend}");
+        assert_eq!(
+            journal["context"]["profile"],
+            json!("simulation"),
+            "{backend}"
+        );
 
         // a selection by port, and a window that ends before the third day
         let r = simulate(a, 201, json!({"select": {"port": "settle"}}));
@@ -335,7 +384,12 @@ fn a_budget_gives_partial_results_with_coverage() {
         let stored = read(a, BRANCH, 211);
         assert_eq!(stored["body"]["coverage"], r["coverage"], "{backend}");
         // a simulation has a budget
-        for budget in [Value::Null, json!({}), json!({"processes": 0}), json!({"units": 5})] {
+        for budget in [
+            Value::Null,
+            json!({}),
+            json!({"processes": 0}),
+            json!({"units": 5}),
+        ] {
             let e = fails(
                 a,
                 "simulate",
@@ -343,7 +397,10 @@ fn a_budget_gives_partial_results_with_coverage() {
             );
             assert_eq!(e.code, "MODEL.DECLARATION_INCOMPLETE", "{backend} {budget}");
         }
-        assert!(a.execute("read", &json!({"branch": BRANCH, "object_id": uuid(212)})).is_err());
+        assert!(
+            a.execute("read", &json!({"branch": BRANCH, "object_id": uuid(212)}))
+                .is_err()
+        );
     }
 }
 
@@ -364,7 +421,11 @@ fn a_simulation_releases_nothing_and_observes_nothing() {
         ok(a, "set_now", json!({"now": DAY4}));
         candidate_table(a);
         let before = ok(a, "outbox", json!({}));
-        assert_eq!(before["effects"].as_array().map(Vec::len), Some(1), "{backend}");
+        assert_eq!(
+            before["effects"].as_array().map(Vec::len),
+            Some(1),
+            "{backend}"
+        );
         let r = simulate(a, 220, json!({}));
         assert_eq!(r["coverage"]["processes"], json!(4), "{backend}");
         // DSN-DVM-760 acceptance: the re-run of `settle` emitted its event, and nothing
@@ -378,9 +439,16 @@ fn a_simulation_releases_nothing_and_observes_nothing() {
             .expect("settle");
         assert_eq!(settle["changed"], json!(false), "{backend}");
         let journal = ok(a, "journal", json!({"process_id": settle["rerun"]}));
-        assert_eq!(journal["outputs"]["effects"], json!(["ParcelSettled"]), "{backend}");
+        assert_eq!(
+            journal["outputs"]["effects"],
+            json!(["ParcelSettled"]),
+            "{backend}"
+        );
         let child = ok(a, "process_info", json!({"process_id": settle["rerun"]}));
-        assert!(child.get("effects").is_none_or(|e| *e == json!(0)), "{backend}");
+        assert!(
+            child.get("effects").is_none_or(|e| *e == json!(0)),
+            "{backend}"
+        );
         // FR-DEV-042: the observation of the historical call is served from its journal
         let quote = r["results"]
             .as_array()
@@ -388,10 +456,18 @@ fn a_simulation_releases_nothing_and_observes_nothing() {
             .iter()
             .find(|x| x["process_id"] == json!(uuid(QUOTE_1)))
             .expect("quote");
-        assert_eq!(quote["simulated"]["outcome"], json!("committed"), "{backend} {quote}");
+        assert_eq!(
+            quote["simulated"]["outcome"],
+            json!("committed"),
+            "{backend} {quote}"
+        );
         assert_eq!(quote["changed"], json!(false), "{backend}");
         let sandbox = quote["branch"].as_str().expect("branch");
-        assert_eq!(read(a, sandbox, P2)["body"]["note"], json!("1.5"), "{backend}");
+        assert_eq!(
+            read(a, sandbox, P2)["body"]["note"],
+            json!("1.5"),
+            "{backend}"
+        );
     }
 }
 
@@ -399,7 +475,12 @@ fn a_simulation_releases_nothing_and_observes_nothing() {
 struct Counting(AtomicU64);
 
 impl Connectors for Counting {
-    fn call(&self, _connector: &str, _operation: &str, _request: &Value) -> Result<Value, BpaError> {
+    fn call(
+        &self,
+        _connector: &str,
+        _operation: &str,
+        _request: &Value,
+    ) -> Result<Value, BpaError> {
         let n = self.0.fetch_add(1, Ordering::SeqCst) + 1;
         Ok(json!({"code": format!("ok-{n}")}))
     }
@@ -453,9 +534,17 @@ fn a_simulation_calls_no_connector() {
             .unwrap_or_else(|e| panic!("{backend}: {e}"));
         assert_eq!(connector.0.load(Ordering::SeqCst), 1, "{backend}");
         assert_eq!(r["coverage"]["processes"], json!(1), "{backend}");
-        assert_eq!(r["results"][0]["simulated"]["outcome"], json!("committed"), "{backend} {r}");
+        assert_eq!(
+            r["results"][0]["simulated"]["outcome"],
+            json!("committed"),
+            "{backend} {r}"
+        );
         assert_eq!(r["results"][0]["changed"], json!(false), "{backend} {r}");
-        assert_eq!(recorder.effects.lock().expect("effects").len(), released, "{backend}");
+        assert_eq!(
+            recorder.effects.lock().expect("effects").len(),
+            released,
+            "{backend}"
+        );
         // the whole history, with the calls that emit: still nothing released or called
         vae.simulate(
             &ctx,
@@ -464,7 +553,11 @@ fn a_simulation_calls_no_connector() {
         )
         .unwrap_or_else(|e| panic!("{backend}: {e}"));
         assert_eq!(connector.0.load(Ordering::SeqCst), 1, "{backend}");
-        assert_eq!(recorder.effects.lock().expect("effects").len(), released, "{backend}");
+        assert_eq!(
+            recorder.effects.lock().expect("effects").len(),
+            released,
+            "{backend}"
+        );
     }
 }
 
@@ -492,7 +585,10 @@ fn a_run_is_evidence_linked_to_its_change_set() {
                 "budget": {"processes": 10}, "change_set": uuid(71)}),
         );
         assert_eq!(e.code, "IAM.NOT_FOUND", "{backend}");
-        assert!(a.execute("read", &json!({"branch": BRANCH, "object_id": uuid(240)})).is_err());
+        assert!(
+            a.execute("read", &json!({"branch": BRANCH, "object_id": uuid(240)}))
+                .is_err()
+        );
 
         let r = simulate(a, 240, json!({"change_set": uuid(70)}));
         // every call is denied by the candidate sheet
@@ -526,8 +622,15 @@ fn a_run_is_evidence_linked_to_its_change_set() {
         // collide with the first run's
         simulate(a, 241, json!({"change_set": uuid(70)}));
         let cs = read(a, BRANCH, 70);
-        assert_eq!(cs["body"]["simulations"], json!([uuid(240), uuid(241)]), "{backend}");
-        assert_eq!(read(a, BRANCH, 241)["slug"], json!(format!("sim-{}", uuid(241))));
+        assert_eq!(
+            cs["body"]["simulations"],
+            json!([uuid(240), uuid(241)]),
+            "{backend}"
+        );
+        assert_eq!(
+            read(a, BRANCH, 241)["slug"],
+            json!(format!("sim-{}", uuid(241)))
+        );
 
         // runs are written by `simulate` only, once per identifier
         let e = fails(
@@ -553,13 +656,25 @@ fn the_impact_of_a_rule_change_is_counted_by_class() {
         start(a);
         // a table change alone changes no effective declaration
         candidate_table(a);
-        let r = ok(a, "rule_impact", json!({"source": CANDIDATE, "target": BRANCH}));
+        let r = ok(
+            a,
+            "rule_impact",
+            json!({"source": CANDIDATE, "target": BRANCH}),
+        );
         assert_eq!(r["rules"], json!(0), "{backend}");
         assert_eq!(r["total"], json!(0), "{backend}");
         // FR-RULE-074, DSN-DVM-763: a sheet over the parcels above an amount changes the
         // declarations of one parcel; the crates are not named by the rule
-        candidate_sheet(a, 61, "Parcel[this.amount > 1000] { audit_level: \"strict\"; }");
-        let r = ok(a, "rule_impact", json!({"source": CANDIDATE, "target": BRANCH}));
+        candidate_sheet(
+            a,
+            61,
+            "Parcel[this.amount > 1000] { audit_level: \"strict\"; }",
+        );
+        let r = ok(
+            a,
+            "rule_impact",
+            json!({"source": CANDIDATE, "target": BRANCH}),
+        );
         assert_eq!(
             r,
             json!({"source": CANDIDATE, "target": BRANCH, "rules": 1, "counts": {"Parcel": 1},
@@ -569,8 +684,16 @@ fn the_impact_of_a_rule_change_is_counted_by_class() {
         // the count equals a full evaluation of the cascade on both branches
         let mut full = 0;
         for n in [P1, P2, 30, 31] {
-            let old = ok(a, "cascade", json!({"branch": BRANCH, "object_id": uuid(n)}));
-            let new = ok(a, "cascade", json!({"branch": CANDIDATE, "object_id": uuid(n)}));
+            let old = ok(
+                a,
+                "cascade",
+                json!({"branch": BRANCH, "object_id": uuid(n)}),
+            );
+            let new = ok(
+                a,
+                "cascade",
+                json!({"branch": CANDIDATE, "object_id": uuid(n)}),
+            );
             if old["properties"] != new["properties"] {
                 full += 1;
             }
@@ -578,8 +701,16 @@ fn the_impact_of_a_rule_change_is_counted_by_class() {
         assert_eq!(r["total"], json!(full), "{backend}");
         // a universal sheet selects every class with instances, the logic asset included
         candidate_sheet(a, 62, "* { read_only: true; }");
-        let r = ok(a, "rule_impact", json!({"source": CANDIDATE, "target": BRANCH}));
-        assert_eq!(r["counts"], json!({"Crate": 2, "Logic": 1, "Parcel": 2}), "{backend} {r}");
+        let r = ok(
+            a,
+            "rule_impact",
+            json!({"source": CANDIDATE, "target": BRANCH}),
+        );
+        assert_eq!(
+            r["counts"],
+            json!({"Crate": 2, "Logic": 1, "Parcel": 2}),
+            "{backend} {r}"
+        );
         // a budget of objects ends the count
         let r = ok(
             a,

@@ -27,6 +27,7 @@
 
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use ubos_model::Registry;
 use ubos_types::{BpaError, content_id, names};
@@ -71,6 +72,26 @@ pub fn is_rule_class(reg: &Registry, class: &str) -> bool {
 /// The name of the sandbox branch of the `n`-th re-run of a simulation run.
 pub fn sandbox_branch(run_id: &str, n: usize) -> String {
     format!("sandbox/sim-{run_id}-{n}")
+}
+
+/// The identifier of a process of a simulation run, derived from the run: 0 is the
+/// simulation itself, `n` its `n`-th re-run. A run names its processes the same way on
+/// every node and in every session, and two runs never share one.
+pub fn process_of(run_id: &str, n: usize) -> String {
+    let mut h = Sha256::new();
+    h.update(b"ubos.simulation.v1\0");
+    h.update(run_id.as_bytes());
+    h.update((n as u64).to_be_bytes());
+    let d: [u8; 32] = h.finalize().into();
+    let x: String = d[..16].iter().map(|b| format!("{b:02x}")).collect();
+    format!(
+        "{}-{}-4{}-8{}-{}",
+        &x[..8],
+        &x[8..12],
+        &x[13..16],
+        &x[17..20],
+        &x[20..32]
+    )
 }
 
 /// A date bound of the window: absent, or a date.
@@ -193,7 +214,10 @@ impl Engine {
 
     /// The rule objects of a branch at its head (the candidates of a simulation), by
     /// object identifier.
-    pub fn rule_objects(&mut self, branch: &str) -> Result<BTreeMap<String, ObjectState>, BpaError> {
+    pub fn rule_objects(
+        &mut self,
+        branch: &str,
+    ) -> Result<BTreeMap<String, ObjectState>, BpaError> {
         self.objects_below(branch, RULE_CLASSES)
     }
 
@@ -343,6 +367,7 @@ impl Engine {
         call: &Call,
         sandbox: &str,
         job: &str,
+        child: String,
     ) -> Result<(Value, String), BpaError> {
         let j = &call.journal;
         let mut inv = j["invocation"].clone();
@@ -359,8 +384,6 @@ impl Engine {
             m.remove("defer");
             m.remove("rerun_of");
         }
-        self.next_process += 1;
-        let child = format!("00000000-0000-4000-8000-{:012x}", self.next_process);
         let mut process = json!({"process_id": child, "parent_process": job,
             "trigger": {"type": "job", "ref": job}});
         let initiator = call.initiator.clone().or_else(|| {
@@ -397,7 +420,11 @@ impl Engine {
     }
 
     /// `simulate {source, target?, from?, to?, select?: {port}, budget: {processes,
-    /// units?}, run_id, change_set?, process?}` (STD-LGS-044, STD-CONF-005).
+    /// units?}, run_id, change_set?, candidates?, process?}` (STD-LGS-044, STD-CONF-005).
+    ///
+    /// `candidates` names further classes whose objects on the source are written to the
+    /// sandbox branches with the rules (`["Logic"]` simulates changed logic, FR-DEV-041);
+    /// their versions are listed in `rule_versions` with those of the rules.
     ///
     /// The window is `from <= day < to` over the days of the calls. `budget.processes`
     /// bounds the calls re-run; `budget.units`, when given, stops the run once the re-runs
@@ -449,14 +476,36 @@ impl Engine {
         }
         let port = input.get("select").and_then(|x| s(x, "port"));
         let calls = self.port_calls(&target, from.as_deref(), to.as_deref(), port)?;
-        let candidates = self.rule_objects(&source)?;
+        // the candidates: the rules of the source and, when asked for, its objects of
+        // further classes (changed logic, FR-DEV-041)
+        let mut roots: Vec<&str> = RULE_CLASSES.to_vec();
+        for c in input["candidates"].as_array().into_iter().flatten() {
+            let name = c.as_str().unwrap_or_default();
+            let kind = self.registry.class(name)?.kind.clone();
+            if matches!(kind.as_deref(), Some("system" | "ledger")) {
+                return Err(BpaError::new(
+                    "MODEL.INVALID_VALUE",
+                    format!("{name} is not a class of candidates"),
+                ));
+            }
+            roots.push(name);
+        }
+        let candidates = self.objects_below(&source, &roots)?;
         let rule_versions: Vec<&str> = candidates.values().map(|o| o.head.as_str()).collect();
 
         // the simulation is a process of kind `job`; the re-runs are its children
+        let mut named = input
+            .get("process")
+            .filter(|p| p.is_object())
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        if named.get("process_id").is_none_or(Value::is_null) {
+            named["process_id"] = json!(process_of(&run_id, 0));
+        }
         let mut next = self.next_process;
         let mut p = crate::versioning::process(
             self.store.as_mut(),
-            input.get("process"),
+            Some(&named),
             "job",
             &mut next,
             &self.principal,
@@ -490,7 +539,10 @@ impl Engine {
             return Err(e);
         }
 
-        let changed = results.iter().filter(|r| r["changed"] == json!(true)).count();
+        let changed = results
+            .iter()
+            .filter(|r| r["changed"] == json!(true))
+            .count();
         let mut coverage = json!({"processes": results.len(), "selected": calls.len(),
             "complete": results.len() == calls.len()});
         if let (Some(first), Some(last)) = (results.first(), results.last()) {
@@ -544,7 +596,11 @@ impl Engine {
             repo.object_by_slug(target, head, RUN_CLASS, &short)?
                 .is_some()
         };
-        let slug = if taken { format!("sim-{run_id}") } else { short };
+        let slug = if taken {
+            format!("sim-{run_id}")
+        } else {
+            short
+        };
         self.system_commit(&json!({"branch": target, "changes": [{"op": "create",
             "object_id": run_id, "class": RUN_CLASS, "slug": slug, "body": body}]}))?;
         Ok(())
@@ -573,7 +629,7 @@ impl Engine {
             &json!({"name": sandbox, "from": target, "time": at}),
         )?;
         self.write_candidates(&sandbox, candidates)?;
-        let (inv, child) = self.rerun_invocation(call, &sandbox, job)?;
+        let (inv, child) = self.rerun_invocation(call, &sandbox, job, process_of(run_id, n))?;
         self.simulation = Some(Recorded {
             records: call.journal["records"]
                 .as_array()
@@ -758,7 +814,7 @@ impl Engine {
         if rules > 0 {
             let mut classes: BTreeSet<String> = BTreeSet::new();
             if every_class {
-                classes.extend(self.instances.iter().cloned());
+                classes.extend(self.registry.subclasses("Object"));
             } else {
                 for t in &types {
                     classes.insert(t.clone());
@@ -798,7 +854,9 @@ impl Engine {
         }
         let total: u64 = counts.values().sum();
         let counts: Map<String, Value> = counts.into_iter().map(|(k, v)| (k, json!(v))).collect();
-        Ok(json!({"source": source, "target": target, "rules": rules, "counts": counts,
-            "total": total, "evaluated": evaluated, "skipped": skipped, "complete": complete}))
+        Ok(
+            json!({"source": source, "target": target, "rules": rules, "counts": counts,
+            "total": total, "evaluated": evaluated, "skipped": skipped, "complete": complete}),
+        )
     }
 }

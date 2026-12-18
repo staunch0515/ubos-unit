@@ -374,7 +374,9 @@ impl Core {
             Some(n) => Ok(records.remove(n)["result"].take()),
             None => Err(BpaError::new(
                 "LOGIC.CONNECTOR_UNAVAILABLE",
-                format!("a simulation performs no {name}: the historical process recorded no such call"),
+                format!(
+                    "a simulation performs no {name}: the historical process recorded no such call"
+                ),
             )),
         })
     }
