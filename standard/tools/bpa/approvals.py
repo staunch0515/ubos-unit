@@ -383,7 +383,9 @@ class Approvals:
             return
         self._record(p, 'committed', (rec['target_branch'], cid))
         p['effects'] = copy.deepcopy(rec.get('effects') or [])
-        self._effects(p, rec['target_branch'], cid)
+        # erratum F-1 of 1.0-rc10: the items keep the effect identifiers of the deferring
+        # process, `<deferring process>/<n>`, as `emit.event` answered them
+        self._effects(p, rec['target_branch'], cid, owner=rec['process_id'])
         rec['state'] = 'applied'
         rec['cseq'] = res['cseq']
         self._pc_event(rec, 'PendingChangeApplied')

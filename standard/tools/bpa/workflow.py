@@ -146,11 +146,14 @@ class Workflow:
 
     # ---- outbox (STD-TXN-050) and became-effective events (STD-TIME-050) ----
 
-    def _effects(self, p, branch, cid):
-        rec = self.processes[p['process_id']]
+    def _effects(self, p, branch, cid, owner=None):
+        # `owner`: the process whose effect identifiers the items carry — the deferring process
+        # when the commit applies a pending change (STD-TXN-060 since 1.0-rc10, finding B-2)
+        owner = owner or p['process_id']
+        rec = self.processes[owner]
         for e in p.get('effects') or []:
             rec['effects'] += 1
-            item = {'effect_id': '%s/%d' % (p['process_id'], rec['effects']), 'type': e['type'],
+            item = {'effect_id': '%s/%d' % (owner, rec['effects']), 'type': e['type'],
                     'branch': branch, 'cseq': self.commits[cid]['cseq']}
             for k in ('object_id', 'payload'):
                 if e.get(k) is not None:

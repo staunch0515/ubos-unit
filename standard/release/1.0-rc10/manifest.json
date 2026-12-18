@@ -1,6 +1,6 @@
 {
   "clauses": 247,
-  "content_id": "sha256:d09eea7f70e1c7b5ff654cbf33ad8c72acf0a7176a68e8f4c8b9b0af2735a6b0",
+  "content_id": "sha256:8882f9e125650b36d608a63bafd1e68a93dcc90ddfe6c90eced171f4a7020c40",
   "files": [
     {
       "path": "release/1.0-rc10/coverage.md",
@@ -8,7 +8,7 @@
     },
     {
       "path": "release/1.0-rc10/notes.md",
-      "sha256": "6de378af53eba63fe80f8e34960569ae1aece107f86ccf9c94b638c281ddb04d"
+      "sha256": "91c42dae363e98bac6d59d910be96882557d5c112e7aa72d0e364298d6787f3a"
     },
     {
       "path": "release/1.0-rc10/scope.json",
@@ -6376,7 +6376,7 @@
     },
     {
       "path": "vectors/governance/VER-CONF-2205.json",
-      "sha256": "d190e2fd2c4f4b5ffc91af29c3b255da424dd3d42236e78e385d7ed0c40902cc"
+      "sha256": "0c874e994c790c51ca0cfe8e4d189d1e0625a1b99f3a7eeb334892135aaca361"
     },
     {
       "path": "vectors/governance/VER-CONF-2206.json",

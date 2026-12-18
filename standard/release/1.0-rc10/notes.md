@@ -127,6 +127,16 @@ Every other vector of BPA 1.0-rc9 is unchanged and passes on the reference model
 release; 57 of them are kept as released where the model now returns more than they expect
 (subset matching).
 
+## Errata
+
+Defects found by the kernel parts while the candidate is open (DEC-101 item 3, DEC-105); the
+tag `bpa-v1.0.0-rc10` is not yet set, so vectors that 1.0-rc10 added are corrected in place,
+and vectors released in BPA 1.0-rc9 are untouched.
+
+| Date | Finding | Erratum |
+|---|---|---|
+| 2026-12-18 | F-1 of PH-2 step 6b | **Effect identifiers of a deferred process** (STD-TXN-060, B-2). The clause says that the outbox items of the deferring process are written by the applying commit "with their effect identifiers of the deferring process"; the reference model (`tools/bpa/approvals.py`) wrote them under the identifier of the applying process, and VER-CONF-2205 expected `<applying process>/1`. The clause is unchanged. The reference model now releases the held effects as `<deferring process>/<n>`, the identifiers `emit.event` answered at the request, and VER-CONF-2205 expects them. No other vector changed. VER-CONF-2205 is new in 1.0-rc10 and is not superseded (STD-CONF-030 protects the vectors of a released version). |
+
 ## Known limits
 
 - **Kernel.** The vectors added in 1.0-rc10 are not tagged `prototype` and have not run on the kernel; its conformance test stays on BPA 1.0-rc9 until part 6f (EXIT-2-01).
