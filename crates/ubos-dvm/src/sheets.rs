@@ -126,28 +126,36 @@ pub fn check_sheets(
     written: &[(String, String)],
     cache: &mut Cache,
 ) -> Result<(), BpaError> {
-    let wr: BTreeSet<String> = written
+    let class_of = |oid: &str| tx.state.objects.get(oid).map(|o| o.class.as_str());
+    let mut wr: BTreeSet<String> = written
         .iter()
-        .filter(|(oid, _)| {
-            tx.state
-                .objects
-                .get(oid)
-                .is_some_and(|o| SHEET_CLASSES.contains(&o.class.as_str()))
-        })
+        .filter(|(oid, _)| class_of(oid).is_some_and(|c| SHEET_CLASSES.contains(&c)))
         .map(|(oid, _)| oid.clone())
         .collect();
+    // 1.0-rc10 (finding M-11): an attachment written changes where its sheet applies
+    for (oid, vh) in written {
+        if class_of(oid) == Some(crate::attachments::ATTACHMENT_CLASS)
+            && let Some(rule) = crate::attachments::rule_of(repo, Some(tx), vh)?
+            && class_of(&rule) == Some("GovernanceSheet")
+        {
+            wr.insert(rule);
+        }
+    }
     if wr.is_empty() {
         return Ok(());
     }
     let classes: &Registry = repo.reg;
     let set = live_versions(repo, Some(tx), &tx.state, None, classes, cache)?;
+    let periods = crate::attachments::periods(repo, Some(tx), &set.attachments)?;
     let reg = ubos_rules::Registry::new(&set.properties)?;
     let mut order: Vec<&SheetRef> = set.refs.iter().collect();
     order.sort_by_key(|r| !wr.contains(&r.id));
     for r in order {
         ubos_rules::check_sheet(&r.sheet.sheet, classes, &reg)?;
     }
-    ubos_rules::check_set(&reg, classes, &set.refs, &wr)
+    ubos_rules::check_set(&reg, classes, &set.refs, &wr, &|a, b| {
+        crate::attachments::together(&periods, a, b)
+    })
 }
 
 /// True when a compiled qualifier expression holds on an object; an evaluation failure

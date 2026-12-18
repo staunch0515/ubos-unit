@@ -49,6 +49,7 @@
 //!   that [`Engine::tick`](crate::stateful::Engine) fires at the end, if the period still
 //!   ends there.
 
+use crate::sheets::version_of;
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -325,6 +326,75 @@ pub(crate) fn bound(
     Ok(out.into_iter().collect())
 }
 
+/// A period of an attachment: `(from, to, scope)`.
+type Period = (String, Option<String>, Value);
+
+/// The periods of the attachments of a state by the rule they name; a rule with an
+/// attachment and no period (every period taken back) has an empty list.
+pub(crate) fn periods(
+    repo: &mut Repo<'_>,
+    tx: Option<&Tx>,
+    attached: &[(String, ObjectState)],
+) -> Result<BTreeMap<String, Vec<Period>>, BpaError> {
+    let mut out: BTreeMap<String, Vec<Period>> = BTreeMap::new();
+    for (_, o) in attached {
+        let Some(head) = rec(repo, tx, &o.head)? else {
+            continue;
+        };
+        let list = out.entry(head.rule.clone()).or_default();
+        for seg in &o.timeline {
+            let scope = rec(repo, tx, &seg.version)?
+                .and_then(|r| r.scope.clone())
+                .unwrap_or_else(|| json!({}));
+            list.push((seg.from.clone(), seg.to.clone(), scope));
+        }
+    }
+    Ok(out)
+}
+
+/// The rule a version of an attachment names.
+pub(crate) fn rule_of(
+    repo: &mut Repo<'_>,
+    tx: Option<&Tx>,
+    vh: &str,
+) -> Result<Option<String>, BpaError> {
+    Ok(rec(repo, tx, vh)?.map(|r| r.rule.clone()))
+}
+
+/// STD-LGS-022 since 1.0-rc10 (finding M-11): two sheets can apply together unless their
+/// attachments keep them apart — an attached sheet without a period never applies, and
+/// two attached sheets apply together only where two of their periods overlap with scopes
+/// that do not exclude each other.
+pub(crate) fn together(periods: &BTreeMap<String, Vec<Period>>, a: &str, b: &str) -> bool {
+    let (pa, pb) = (periods.get(a), periods.get(b));
+    if pa.is_none() && pb.is_none() {
+        return true;
+    }
+    if pa.is_some_and(Vec::is_empty) || pb.is_some_and(Vec::is_empty) {
+        return false;
+    }
+    let (Some(pa), Some(pb)) = (pa, pb) else {
+        return true;
+    };
+    let lt = |x: &str, y: &Option<String>| y.as_deref().is_none_or(|y| x < y);
+    let names = |s: &Value, k: &str| -> Vec<String> {
+        s.get(k)
+            .and_then(Value::as_array)
+            .map(|l| l.iter().filter_map(Value::as_str).map(str::to_string).collect())
+            .unwrap_or_default()
+    };
+    pa.iter().any(|(fa, ta, sa)| {
+        pb.iter().any(|(fb, tb, sb)| {
+            lt(fa, tb)
+                && lt(fb, ta)
+                && ["vaes", "branch_kinds"].iter().all(|k| {
+                    let (x, y) = (names(sa, k), names(sb, k));
+                    x.is_empty() || y.is_empty() || x.iter().any(|n| y.contains(n))
+                })
+        })
+    })
+}
+
 fn scope_check(reg: &Registry, scope: &Value, table: bool) -> Result<(), BpaError> {
     let Some(m) = scope.as_object() else {
         return Err(invalid("scope is {vaes?, branch_kinds?, classes?}"));
@@ -436,12 +506,45 @@ fn ends(tl: &[Segment]) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The event of the end of a period (STD-LGS-046, 1.0-rc10): its identifier is
+/// `attachment-ended/{branch}/{object}/{to}` (`withdrawn` for a period taken back), its
+/// payload `{rule, valid_to}` (no `valid_to` for a period taken back).
 fn ended(branch: &str, oid: &str, rule: &str, to: Option<&str>, tail: &str) -> Value {
+    let mut payload = json!({"rule": rule});
+    if let Some(to) = to {
+        payload["valid_to"] = json!(to);
+    }
     json!({
         "effect_id": format!("attachment-ended/{branch}/{oid}/{tail}"),
         "type": ENDED_EVENT, "branch": branch, "object_id": oid,
-        "payload": {"rule": rule, "valid_to": to},
+        "payload": payload,
     })
+}
+
+/// True when an earlier version of the object already ended it at `to`: the event of
+/// that end may have been released, and an effect identifier is released once.
+fn ended_before(
+    repo: &mut Repo<'_>,
+    tx: &Tx,
+    head: &str,
+    to: Option<&str>,
+) -> Result<bool, BpaError> {
+    let mut next = version_of(repo, Some(tx), head)?
+        .get("predecessor")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    while let Some(vh) = next {
+        let v = version_of(repo, Some(tx), &vh)?;
+        if v["tombstone"] == json!(true) && to.is_none_or(|to| s(&v["valid"], "from") == Some(to))
+        {
+            return Ok(true);
+        }
+        next = v
+            .get("predecessor")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+    }
+    Ok(false)
 }
 
 /// The ends the attachments written by a commit gained (FR-RULE-062): `(timers, events)`.
@@ -475,7 +578,11 @@ pub(crate) fn period_ends(
             .map(|r| r.rule.clone())
             .unwrap_or_default();
         if o.timeline.is_empty() && !before.is_empty() {
-            let mut e = ended(branch, oid, &rule, None, &format!("withdrawn/{}", tx.cseq));
+            let tail = match ended_before(repo, tx, &o.head, None)? {
+                true => format!("withdrawn/{}", tx.cseq),
+                false => "withdrawn".to_string(),
+            };
+            let mut e = ended(branch, oid, &rule, None, &tail);
             e["cseq"] = json!(tx.cseq);
             events.push(e);
             continue;
@@ -486,7 +593,11 @@ pub(crate) fn period_ends(
                 continue;
             }
             if to.as_str() <= today {
-                let mut e = ended(branch, oid, &rule, Some(&to), &format!("{to}/{}", tx.cseq));
+                let tail = match ended_before(repo, tx, &o.head, Some(&to))? {
+                    true => format!("{to}/{}", tx.cseq),
+                    false => to.clone(),
+                };
+                let mut e = ended(branch, oid, &rule, Some(&to), &tail);
                 e["cseq"] = json!(tx.cseq);
                 events.push(e);
             } else {

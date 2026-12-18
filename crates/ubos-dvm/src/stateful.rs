@@ -1575,6 +1575,8 @@ pub(crate) fn commit_on(
             json!({"objects": stale}),
         ));
     }
+    // the versions of the creates with a closed period (their heads are the ends)
+    let mut closed: Vec<(String, String)> = Vec::new();
     for ch in &changes {
         let deriv = derivation_of(&mut repo, &tx, ch, &process.id, max_inputs)?;
         let rid = deriv.as_ref().map(|d| d.id.as_str());
@@ -1615,6 +1617,33 @@ pub(crate) fn commit_on(
                     .map(|x| x.from.clone());
                 if a.is_some() {
                     Repo::op(&mut tx, oid, "create", from.as_deref(), None);
+                }
+                // BPA 1.0-rc10 (finding M-7): a create with a closed period is the create
+                // and the end of the object at `to` in one change
+                if let Some(to) = ch.get("valid").and_then(|v| s(v, "to")) {
+                    if from.as_deref().is_none_or(|a| a >= to) {
+                        return Err(BpaError::new("MODEL.INVALID_VALUE", "empty period"));
+                    }
+                    let created = result["versions"][oid].clone();
+                    closed.push((
+                        oid.to_string(),
+                        created.as_str().unwrap_or_default().to_string(),
+                    ));
+                    let end = json!({"op": "end", "object_id": oid, "base": created,
+                        "valid": {"from": to}});
+                    ended.push((oid.to_string(), to.to_string()));
+                    update(
+                        &mut repo,
+                        &mut tx,
+                        &end,
+                        "end",
+                        &default_valid,
+                        &mut result,
+                        None,
+                        &lcs,
+                        &flow,
+                    )?;
+                    Repo::op(&mut tx, oid, "end", Some(to), None);
                 }
             }
             op @ ("hide" | "unhide") => {
@@ -1801,6 +1830,7 @@ pub(crate) fn commit_on(
             })
             .unwrap_or_default();
         crate::keys::check(&mut repo, &mut tx, reg, &written, refs_indexed)?;
+        let written: Vec<(String, String)> = written.into_iter().chain(closed.clone()).collect();
         // STD-LGS-040, DSN-DVM-722: the declarations of the decision tables written, with
         // their gaps and overlaps as warnings (FR-RULE-042)
         table_warnings = crate::tables::check_written(&mut repo, &tx, &written)?;

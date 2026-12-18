@@ -426,7 +426,6 @@ impl Engine {
             })
             .cloned()
             .collect();
-        crate::sheets::check_sheets(&mut repo, tx, &sheets, &mut self.rules)?;
         // finding M-8 of step 5b: the attachments the merge or revert brings name a rule of
         // the result, keep it, and are well formed, as at a commit
         let attachments: Vec<(String, String)> = changed
@@ -438,6 +437,17 @@ impl Engine {
                     .map(|o| (oid.clone(), o.head.clone()))
             })
             .collect();
+        // 1.0-rc10 (finding M-11): with the sheets the attachments it brings name
+        let sheets: Vec<(String, String)> = sheets
+            .into_iter()
+            .chain(attachments.iter().cloned().filter(|(oid, _)| {
+                tx.state
+                    .objects
+                    .get(oid)
+                    .is_some_and(|o| o.class == crate::attachments::ATTACHMENT_CLASS)
+            }))
+            .collect();
+        crate::sheets::check_sheets(&mut repo, tx, &sheets, &mut self.rules)?;
         crate::attachments::check_written(&mut repo, tx, &attachments)?;
         Ok(())
     }

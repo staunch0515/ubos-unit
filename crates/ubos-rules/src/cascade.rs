@@ -118,12 +118,14 @@ fn candidates_of(
 /// STD-LGS-022 at commit: over the live sheets, when the sheets `written` are committed,
 /// a locked declaration overlapped by a higher-layer declaration of the same path is
 /// `RULE.LOCKED_OVERRIDE`, and two candidates of equal rank from different sheets with
-/// different values of an `override` property are `RULE.AMBIGUOUS_CASCADE`.
+/// different values of an `override` property are `RULE.AMBIGUOUS_CASCADE`. `together`
+/// tells whether two sheets (by identifier) can apply together at all (STD-LGS-046).
 pub fn check_set(
     reg: &Registry,
     classes: &Classes,
     sheets: &[SheetRef],
     written: &BTreeSet<String>,
+    together: &dyn Fn(&str, &str) -> bool,
 ) -> Result<(), BpaError> {
     let mut by_path: BTreeMap<String, Vec<(usize, usize, usize, Candidate)>> = BTreeMap::new();
     for (i, sh) in sheets.iter().enumerate() {
@@ -148,6 +150,10 @@ pub fn check_set(
                 if !types.types(classes, &x.type_name, &y.type_name)?
                     || !qualifiers_may_overlap(x, y)?
                 {
+                    continue;
+                }
+                // 1.0-rc10 (finding M-11): sheets their attachments keep apart never meet
+                if !together(&a.sheet, &b.sheet) {
                     continue;
                 }
                 for (lo, hi) in [(a, b), (b, a)] {
