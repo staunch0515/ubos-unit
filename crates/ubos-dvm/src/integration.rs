@@ -27,7 +27,7 @@
 //! idempotency key `comp:<process>:<seq>`. A compensation that cannot be made now is
 //! released as an effect `connector.compensation` (`<process>/c<seq>`), which the host
 //! delivers until it is acknowledged ([`Engine::deliver_connector_effect`]). The
-//! compensations are recorded with the calls and in the process record.
+//! compensations are recorded with the calls and shown by `process_info`.
 //!
 //! A process that never ends (its node stopped) leaves its record `open` or `committing`
 //! with a lease. [`Engine::sweep_connector_calls`] decides such records after the lease:
@@ -167,9 +167,7 @@ pub fn check_connector(c: &Value) -> Result<(), BpaError> {
                         .get("compensation_reason")
                         .is_some_and(crate::pending::truthy) =>
                 {
-                    return Err(incomplete(
-                        "compensation none states compensation_reason",
-                    ));
+                    return Err(incomplete("compensation none states compensation_reason"));
                 }
                 _ => {}
             }
@@ -183,10 +181,7 @@ pub fn check_connector(c: &Value) -> Result<(), BpaError> {
                 "the compensation of {name} names an operation"
             )));
         }
-        if !op
-            .get("redact")
-            .is_none_or(|r| r.is_null() || r.is_array())
-        {
+        if !op.get("redact").is_none_or(|r| r.is_null() || r.is_array()) {
             return Err(invalid("redact lists fields"));
         }
     }
@@ -196,9 +191,7 @@ pub fn check_connector(c: &Value) -> Result<(), BpaError> {
                 .all(|a| a.as_str().is_some_and(|a| LEVELS.contains(&a)))
         })
     {
-        return Err(invalid(
-            "allowed_classifications are classification levels",
-        ));
+        return Err(invalid("allowed_classifications are classification levels"));
     }
     for (k, member) in [
         ("retry", "max_attempts"),
@@ -470,7 +463,9 @@ impl Engine {
         let responses = i["responses"]
             .as_array()
             .filter(|l| l.iter().all(Value::is_object))
-            .ok_or_else(|| invalid("responses is a list of {status, body} or {unavailable: true}"))?;
+            .ok_or_else(|| {
+                invalid("responses is a list of {status, body} or {unavailable: true}")
+            })?;
         let op = s(i, "operation").unwrap_or_default();
         let key = stub_key(&oid, op);
         let mut all = self
@@ -830,7 +825,8 @@ impl Engine {
         for call in calls.iter().rev() {
             let seq = call["seq"].as_u64().unwrap_or_default();
             let round = call["round"].as_u64().unwrap_or_default();
-            let mut item = json!({"connector": call["connector"], "operation": call["operation"], "seq": seq});
+            let mut item =
+                json!({"connector": call["connector"], "operation": call["operation"], "seq": seq});
             let comp = s(call, "compensation").unwrap_or("none").to_string();
             item["compensation"] = json!(comp);
             if comp == "none" {
@@ -892,13 +888,16 @@ impl Engine {
             m.remove("base_cseq");
         }
         self.put_calls(&mut rec)?;
-        self.record_compensations(process, &rec)?;
         Ok(made)
     }
 
-    /// The compensations of a process in its process record (`compensations`, with
-    /// `outcome`), when the process has one.
-    fn record_compensations(&mut self, process: &str, rec: &Value) -> Result<(), BpaError> {
+    /// The compensations made for a process so far as `process_info` shows them
+    /// (STD-TXN-051 "Records": `compensations`, with `outcome`); none for a process that
+    /// compensated nothing.
+    pub(crate) fn compensations_of(&mut self, process: &str) -> Result<Option<Value>, BpaError> {
+        let Some(rec) = self.store.connector_calls_rec(process)? else {
+            return Ok(None);
+        };
         let list: Vec<Value> = rec["compensations"]
             .as_array()
             .into_iter()
@@ -911,24 +910,7 @@ impl Engine {
                 c
             })
             .collect();
-        if list.is_empty() {
-            return Ok(());
-        }
-        if let Some(mut p) = self.store.process_rec(process)? {
-            p["compensations"] = Value::Array(list);
-            self.store.put_process_rec(process, &p)?;
-        }
-        Ok(())
-    }
-
-    /// The compensations made for a process so far, into its process record: called
-    /// when the process record is written after them (a process that ends after a
-    /// retried attempt).
-    pub(crate) fn sync_compensations(&mut self, process: &str) -> Result<(), BpaError> {
-        match self.store.connector_calls_rec(process)? {
-            Some(rec) => self.record_compensations(process, &rec),
-            None => Ok(()),
-        }
+        Ok((!list.is_empty()).then_some(Value::Array(list)))
     }
 
     /// Decide the record of a process that did not end: a `committing` record whose
@@ -1052,7 +1034,7 @@ impl Engine {
     }
 
     /// A queued compensation was delivered: its outcome is `ok` in the record of the
-    /// calls and in the process record.
+    /// calls, which `process_info` shows.
     fn compensation_delivered(&mut self, process: &str, effect: &str) -> Result<(), BpaError> {
         for _ in 0..CAS_ATTEMPTS {
             let Some(mut rec) = self.store.connector_calls_rec(process)? else {
@@ -1066,7 +1048,7 @@ impl Engine {
                 }
             }
             if self.put_calls(&mut rec)? {
-                return self.record_compensations(process, &rec);
+                return Ok(());
             }
         }
         Ok(())

@@ -249,6 +249,10 @@ impl Engine {
         if kids > 0 {
             out.insert("children".into(), json!(kids));
         }
+        // STD-TXN-051: the compensations of the calls the process made before its commit
+        if let Some(c) = self.compensations_of(process_id)? {
+            out.insert("compensations".into(), c);
+        }
         Ok(Value::Object(out))
     }
 

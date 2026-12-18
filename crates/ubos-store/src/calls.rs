@@ -59,11 +59,7 @@ pub fn put<S: Store + ?Sized>(
 
 /// The processes whose record is unsettled with a lease that passed at `now`, oldest
 /// first.
-pub fn due<S: Store + ?Sized>(
-    s: &mut S,
-    now: &str,
-    limit: usize,
-) -> Result<Vec<String>, BpaError> {
+pub fn due<S: Store + ?Sized>(s: &mut S, now: &str, limit: usize) -> Result<Vec<String>, BpaError> {
     let ids = s
         .meta(INDEX)?
         .and_then(|v| v.as_array().cloned())

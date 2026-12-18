@@ -296,8 +296,22 @@ fn the_final_approval_applies_the_change_with_its_effects() {
         assert_eq!(done["cseq"], after["cseq"], "{backend}: {after}");
         assert_eq!(status(a), json!("settled"), "{backend}");
         // the effects of the deferred process are released by the applying commit
-        assert_eq!(effects(a, "ItemSettled").len(), 1, "{backend}");
-        assert_eq!(effects(a, "PendingChangeApplied").len(), 1, "{backend}");
+        // under the effect identifiers of the deferring process (STD-TXN-060)
+        let settled = effects(a, "ItemSettled");
+        assert_eq!(settled.len(), 1, "{backend}");
+        assert_eq!(
+            settled[0]["effect_id"],
+            json!(format!("{}/1", uuid(101))),
+            "{backend}"
+        );
+        assert_eq!(settled[0]["cseq"], after["cseq"], "{backend}");
+        let told = effects(a, "PendingChangeApplied");
+        assert_eq!(told.len(), 1, "{backend}");
+        assert_eq!(
+            told[0]["effect_id"],
+            json!(format!("pending-change/{}/PendingChangeApplied", uuid(101))),
+            "{backend}"
+        );
         // an applied pending change never changes again
         let late = ok(
             a,
@@ -494,6 +508,8 @@ fn a_rejection_and_a_withdrawal_are_final() {
             json!({"pending_change_id": uuid(102), "principal": ALICE, "reason": "wrong item"}),
         );
         assert_eq!(gone["state"], json!("withdrawn"), "{backend}: {gone}");
+        assert_eq!(gone["withdrawn_by"], json!(ALICE), "{backend}");
+        assert_eq!(gone["withdraw_reason"], json!("wrong item"), "{backend}");
         assert_eq!(
             approve(a, 102, BOB)["state"],
             json!("withdrawn"),

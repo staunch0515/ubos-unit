@@ -1887,9 +1887,9 @@ impl EngineHost<'_> {
         // object of the class `Connector`; a bare name is a connector the host registered
         // (DSN-NOD-301)
         if d.name == "call.connector"
-            && a.get("connector").and_then(Value::as_str).is_some_and(|c| {
-                c.starts_with("ubos://") || names::matches("uuid", c)
-            })
+            && a.get("connector")
+                .and_then(Value::as_str)
+                .is_some_and(|c| c.starts_with("ubos://") || names::matches("uuid", c))
         {
             return self.call_connector(core, d, a);
         }
@@ -1930,11 +1930,15 @@ impl EngineHost<'_> {
         d: &Instruction,
         a: &Map<String, Value>,
     ) -> Result<Value, BpaError> {
-        use crate::integration::{CALL_EFFECT, CONNECTOR, classified, conforms, is_connector_class};
+        use crate::integration::{
+            CALL_EFFECT, CONNECTOR, classified, conforms, is_connector_class,
+        };
         let unknown = || not_found("unknown Connector");
         let args = Value::Object(a.clone());
         let reference = a.get("connector").cloned().unwrap_or(Value::Null);
-        let oid = self.target_id(core, &reference, true)?.ok_or_else(unknown)?;
+        let oid = self
+            .target_id(core, &reference, true)?
+            .ok_or_else(unknown)?;
         let o = self
             .object(core, &oid)?
             .filter(|o| is_connector_class(&self.e.registry, &o.class))
@@ -1944,11 +1948,7 @@ impl EngineHost<'_> {
             return Err(unknown());
         }
         let c = &v["body"];
-        let uri = format!(
-            "ubos://{}/{CONNECTOR}/{}",
-            self.e.store.authority(),
-            o.slug
-        );
+        let uri = format!("ubos://{}/{CONNECTOR}/{}", self.e.store.authority(), o.slug);
         // FR-LOGIC-102: the asset names the connector among its capabilities
         let listed = core.frames.last().is_some_and(|f| {
             f.asset["capabilities"]
@@ -2437,7 +2437,6 @@ impl Engine {
                         // the process ended: nothing more is compensated; the
                         // compensations of its retried attempts are in its record
                         self.calls_settle(&p.id)?;
-                        self.sync_compensations(&p.id)?;
                     }
                     if let Some(view) = pending {
                         // one task per requirement, once the deferring process has ended
