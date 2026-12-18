@@ -6,6 +6,10 @@
       "description": "instruction ABI version used",
       "type": "string"
     },
+    "approvals": {
+      "description": "approval evidence {pending_change_id | change_set_id, preview, approvers, decisions} (STD-LGS-043; since 1.0-rc10)",
+      "type": "array"
+    },
     "author": {
       "description": "principal DID",
       "type": "string"
@@ -53,6 +57,10 @@
     "rule_binding": {
       "description": "content-id of DAT-RuleBinding",
       "type": "string"
+    },
+    "rule_tests": {
+      "description": "{tests, passed} of the rule tests that gated the merge (STD-LGS-047; since 1.0-rc10)",
+      "type": "object"
     },
     "signatures": {
       "description": "DAT-Signature items: author, and node co-signature where required",

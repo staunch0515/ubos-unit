@@ -67,6 +67,8 @@
 - **Satisfies:** FR-RULE-041, FR-RULE-043
 - **Notes:** Since 1.0-rc8 (DEC-091): the table is evaluated as in STD-LGS-040, in its version valid at `asof`, and the result is its `outputs`; the versions of the tables a process evaluated are listed in the `tables` member of the rule binding of its commit (STD-TIME-040). An unknown table is `IAM.NOT_FOUND`.
 
+  Since 1.0-rc10 (DEC-105; findings T-8, T-9, M-5, M-6 of PH-2 step 5): the table is an object of `DecisionTable` or of a class below it, named by its canonical URI; a URI of another tenant names no table (`IAM.NOT_FOUND`). Where attachments name the table, the version is the one its attachment in force chooses, and the table fails with `QRY.NOT_FOUND_AT_TIME` when no attachment in force includes the context (STD-LGS-046). The L1 function `decide` evaluates a table in guards and sheets (STD-LGS-045).
+
 ### STD-ISA-054 — `run.validate`
 - **Clause:** Evaluates validations, invariants and commit-point declarations for proposed changes without committing, and returns all findings (the validation preview).
 

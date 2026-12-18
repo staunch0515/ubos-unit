@@ -10,10 +10,18 @@
       "description": "DAT-Change items with bases (versions stored as chunks)",
       "type": "array"
     },
+    "effects": {
+      "description": "effects of the deferring process, released with the applying commit (since 1.0-rc10)",
+      "type": "array"
+    },
     "expires_at": {
       "description": "expiry; always set since 1.0-rc9",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
       "type": "string"
+    },
+    "flow": {
+      "description": "{transitions, guards, tables, attachments} of the deferring process, for the applying commit (since 1.0-rc10)",
+      "type": "object"
     },
     "preview": {
       "description": "content-id of validation and diff at request time",
@@ -24,14 +32,7 @@
       "type": "array"
     },
     "state": {
-      "description": "pending | applied | rejected | expired | invalidated",
-      "enum": [
-        "pending",
-        "applied",
-        "rejected",
-        "expired",
-        "invalidated"
-      ],
+      "description": "pending | applied | rejected | expired | invalidated | withdrawn (withdrawn since 1.0-rc10)",
       "type": "string"
     },
     "superseded_by": {
@@ -44,6 +45,14 @@
     },
     "target_branch": {
       "description": "branch name",
+      "type": "string"
+    },
+    "withdraw_reason": {
+      "description": "reason given with the withdrawal (since 1.0-rc10)",
+      "type": "string"
+    },
+    "withdrawn_by": {
+      "description": "principal DID of the requester who withdrew it (since 1.0-rc10)",
       "type": "string"
     }
   },

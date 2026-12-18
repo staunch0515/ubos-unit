@@ -123,6 +123,8 @@ DAT-PropertyDecl:
 - **Satisfies:** FR-RULE-012
 - **Notes:** Since 1.0-rc2 (DEC-066). The context is `{vae, branch_kind, channel, role, principal_kind}`; an absent key matches no `=` or `in` condition; `branch_kind` defaults to the kind of the branch evaluated. A sheet's `scope` lists are each optional and mean any when absent; `classes` applies when it intersects the object's linearization. A sheet is effective at a coordinate when the sheet object is live there, as a read of it would be (STD-TIME-013): its valid time covers `asof` and it exists at `time`. `:state` matches the object's `state` member (a field named `state`, or the lifecycle state once the class has a lifecycle); `:tag(x)` matches when the object's `tags` member (a list of texts) contains `x`; `:rel(m)[e]` resolves the reference member `m` at the same coordinate and evaluates `e` on the referenced object, any of them for a list, and does not match an empty or dangling reference. A qualifier whose evaluation fails (a null member, a type error at run time) does not match. At authoring, a qualifier is type-checked against the class of its type selector (`LOGIC.TYPE_ERROR`), `:rel` needs a reference member (`MODEL.INVALID_VALUE`), and an attribute or relation qualifier on a `RawDocument` class is `RULE.UNTYPED_ACCESS`.
 
+  Since 1.0-rc10 (DEC-105, findings M-1 and T-11 of PH-2 step 5): a sheet that an attachment object names applies only where, besides its own scope and validity, an attachment in force includes the context (STD-LGS-046); a declaration MAY be computed by a decision table (STD-LGS-045).
+
 ### STD-LGS-021 — Specificity
 - **Clause:** The specificity of a selector MUST be the tuple `(d, a, s, x)`, compared lexicographically:
   - `d` = depth of the type-selector class (0 for `*`);
@@ -149,6 +151,8 @@ DAT-PropertyDecl:
 - **Conformance vectors:** VER-CONF-4985…5024
 - **Satisfies:** FR-RULE-021, FR-RULE-023, FR-TEN-042
 - **Notes:** Authoring-time ambiguity detection covers selectors that can match the same object. Implementations use a conservative overlap analysis. Since 1.0-rc2 (DEC-066): among locked declarations the lowest layer wins and among unlocked declarations the highest layer wins; position compares within one sheet only (a later block, then a later declaration). Equal-rank candidates from different sheets with the same value are not ambiguous. The checks run when a sheet or property declaration is committed, over the live sheets of the branch: two selectors may overlap unless their type selectors are disjoint (two non-trait classes, neither in the other's linearization, with no concrete class carrying both), or their `:state` qualifiers name different states, or a `:ctx` condition on the same key with `=` or `in` admits no common value; attribute, tag and relation qualifiers are assumed to overlap. The commit that creates an overlap of a locked declaration with a declaration of the same property path in a higher layer fails with `RULE.LOCKED_OVERRIDE`, whichever sheet it writes; an ambiguity met at evaluation that the analysis did not detect is `RULE.AMBIGUOUS_CASCADE` at evaluation. Since 1.0-rc7 (DEC-084): the checks also run on the sheets and property declarations a merge or a revert changes in the target, over the live sheets of the merged state, and fail the merge or revert with the same errors; `merge_preview` reports them among its validation results (STD-VER-055, -057).
+
+  Since 1.0-rc10 (DEC-105, findings M-11 and T-11 of PH-2 step 5): the checks leave out a pair of sheets that their attachments keep apart (STD-LGS-046), and compare a computed declaration by its text (STD-LGS-045).
 
 ### STD-LGS-023 — Explanation object
 - **Clause:** For any object and property, the implementation MUST produce `DAT-CascadeExplanation`: the matching candidates in rank order, each with `won` and a `reason` among `won`, `combined`, `same_value`, `locked_elsewhere`, `lower_layer`, `less_specific`, `lower_priority` and `earlier_position`.
@@ -296,6 +300,11 @@ DAT-TableWarning:
     - A principal eligible for none of the `approval` requirements is denied (`not_eligible`); one out of sequence in a requirement it is eligible for is denied (`out_of_sequence`).
   - **Expiry.** Without `expires_in` the default expiry of STD-TXN-060 applies.
 
+  Since 1.0-rc10 (DEC-104, DEC-105; findings C-11 of PH-2 step 4, G-4 and G-10 of step 5):
+  - **Delegations at the commit** (C-11). The delegation of an approval given on behalf MUST hold when the approval is given and again when the change is applied: a delegation that ended or was revoked in between invalidates the pending change with `IAM.DELEGATION_EXPIRED` (STD-TXN-060), and returns a change set to `submitted` with its approvals void (STD-VER-021). The adapter operation `delegation` takes `revoke: true`, which ends the delegation of the pair at once (`IAM.NOT_FOUND` when there is none).
+  - **Change sets** (G-4). The requirements of a change set are those the sheets of its target declare for the change set object (STD-VER-021), fixed when it is submitted. `count`, `roles`, `principals`, `order`, `incompatible` and `expires_in` apply to its approvals as to those of a pending change: an approval older than `expires_in` voids the approvals, and requirements that differ from the fixed ones when the change set is next read or acted on do the same.
+  - **Universal blocks** (G-10). `ChangeSet` is a class like every other, so a block that selects every class (`* { approvals: … }`) also declares requirements for change sets. There is no exception: a VAE that wants other requirements for change sets declares them for `ChangeSet`.
+
 ### STD-LGS-042 — Separation of duties
 - **Clause:** An approval MUST be denied (`IAM.DENIED` with `details.sod`) when one of these holds for the approver or the principal named in `on_behalf_of`:
   - it initiated the pending change (`maker_checker`);
@@ -308,6 +317,8 @@ DAT-TableWarning:
 - **Satisfies:** FR-FLOW-043
 - **Notes:** The incompatible-duty matrix is declared per action through `approvals.incompatible`; organisation-wide matrices are sheets that set it on the classes concerned. Since 1.0-rc8 (DEC-091). Since 1.0-rc9 (DEC-101, findings A-5, A-7): separation of duties is evaluated at each decision and at the commit; a principal who approved, or was acted for, and then makes a committed call of an incompatible port on the object invalidates the pending change when its application is attempted. The `maker_checker` and `one_decision_per_principal` checks cannot change after the decision.
 
+  Since 1.0-rc10 (DEC-105, finding G-4 of PH-2 step 5): for a change set the makers take the place of the requester in `maker_checker` — the principal who opened it, the one who submitted it and the authors of the commits of the source that the target does not have (STD-VER-021) — and `incompatible_duty` is evaluated on the objects its preview changes, when an approval is given and again at the merge.
+
 ### STD-LGS-043 — Approval evidence
 - **Clause:** Every approval or rejection MUST be recorded as a `DAT-Approval` item with:
   - the approver, `on_behalf_of` when delegated, and the decision;
@@ -316,17 +327,23 @@ DAT-TableWarning:
 
   An approval request MUST name the preview it decides on; when that is not the current preview of the pending change, the request MUST be denied (`IAM.DENIED`, details `{approval: preview_mismatch}`) and nothing is recorded.
 
-  Change-set approvals (STD-VER-021) and pending-change approvals MUST use the same item. A pending change's approvals become void when it is invalidated (STD-TXN-060), and the voided items stay visible. The commit that applies a pending change MUST reference the pending change, its preview and the approvers.
+  Change-set approvals (STD-VER-021) and pending-change approvals MUST use the same item. A pending change's approvals become void when it is invalidated (STD-TXN-060), and the voided items stay visible. The commit that applies a pending change, and the merge commit of a change set that had requirements, MUST carry the approval evidence in the commit record that its identifier covers: what was approved, its preview, the approvers and their decisions.
 - **Grammar / Schema:** `DAT-Approval`
 - **Conformance vectors:** VER-CONF-5165…5179
 - **Satisfies:** FR-FLOW-044, FR-FLOW-045, FR-FLOW-046, DSN-DVM-742
 - **Notes:** The default authentication level of the adapter is `basic`. A pending-change approval also records its `step`. Change-set approvals record `auth_level` and `comment` when given. Since 1.0-rc8 (DEC-091). Since 1.0-rc9 (DEC-101, findings A-3, A-7): the adapter operation `approve` takes `preview`; a vector that gives none decides on the current preview, which the adapter reads first. A pending-change approval of step `approval` also records `counts_for` (STD-LGS-041). The approvals of an invalidated pending change are listed as `voided` and count neither for it nor for its re-run.
 
+  Since 1.0-rc10 (DEC-102, DEC-105; findings C-2, C-3, C-7 of PH-2 step 4, G-2 of step 5):
+  - **Evidence** (C-2, C-7). The member `approvals` of the commit record (`DAT-Commit`) is a list with one item `{pending_change_id | change_set_id, preview, approvers, decisions}`; `decisions` lists the approving items with `approver`, `decision`, `at` and, when set, `on_behalf_of`, `auth_level`, `comment`, `signature` and `step`. The member is part of the content the commit identifier is computed from, so the identifiers of applying commits and of such merge commits differ from those of 1.0-rc9; a commit without evidence has no such member and keeps its identifier.
+  - **Views** (C-3). The adapter operations `commit_info` and `commit_record`, and the `commit_info` query of UBTP (STD-PROTO-015), show the member; an implementation's log views SHOULD show it too.
+  - **Change sets** (G-2). A rejection of a change set that has requirements is recorded as an item with the decision `reject`; the approvals of a change set record `auth_level`, `comment`, `step` and `counts_for` like those of a pending change.
+
 ### STD-LGS-044 — Simulation of rule changes
 - **Clause:** A simulation MUST:
   - select the historical port calls of a target branch in a window and by an optional port, in commit order;
-  - re-run each, up to a budget of processes, in the `simulation` profile on a sandbox branch created from the target as of just before the call's commit, with the candidate rules of the source branch: the objects of `GovernanceSheet`, `PropertyDecl` and `DecisionTable` on it;
-  - compare each simulated outcome (`committed` with the result hash, or `failed` with the error code) with the actual one;
+  - re-run each, up to a budget of processes, in the `simulation` profile on a sandbox branch created from the target as of just before the call's commit, with the candidate rules of the source branch: the objects of `GovernanceSheet`, `PropertyDecl`, `DecisionTable` and `RuleAttachment`, and of the classes below them, on it;
+  - re-run each also without the candidate rules, as the control;
+  - compare each simulated outcome (`committed` or `pending` with the result hash, or `failed` with the error code) with that of the control;
   - report `changed` per call.
 
   Effects of the re-runs MUST NOT be released. When the budget ends before the selection, the result MUST state the coverage: the calls covered, those selected, `complete` and the dates covered. Every run MUST be stored as an object of the genesis System class `SimulationRun` with:
@@ -339,6 +356,17 @@ DAT-TableWarning:
 - **Conformance vectors:** VER-CONF-5180…5199
 - **Satisfies:** FR-RULE-071, FR-RULE-072, FR-RULE-073, DSN-DVM-760, DSN-DVM-761, DSN-DVM-762
 - **Notes:** The budget counts processes; CPU and time budgets are the node's (DSN-DVM-762). The sandbox branches stay as evidence. Since 1.0-rc8 (DEC-091).
+
+  Since 1.0-rc10 (DEC-105; findings S5-1, S5-2, S5-4, S5-5, S5-7, S5-8, S5-12, S5-13, S5-14 of PH-2 step 5, with S5-3 and G-8 as built in step 5):
+  - **Control** (S5-4). Each call is re-run twice on sandbox branches of its own, with and without the candidates, so that the kind and the policy of a sandbox branch cannot count as a change. Each result is `{process_id, date, actual, control, simulated, changed}`; `changed` compares `simulated` with `control`, and `actual` is the recorded outcome of the historical call. The budget counts the calls covered, not the re-runs.
+  - **Recorded request and clock** (S5-2, S5-14). A re-run takes the recorded invocation of the call — `defer` included, so a call that stored a pending change has the outcome `pending` — and the `now` its journal recorded (STD-CTX-012). Pending changes stored by re-runs are not kept.
+  - **Valid time of candidates** (S5-3, G-8). The candidates keep their valid time on the sandbox: a candidate applies to a re-run only where it is valid at the date of the call. A rule that starts on the day it was written is not valid for earlier calls; to simulate it over a past window it is backdated on the source branch.
+  - **Ended rules** (S5-5). A rule that is ended or deleted on the source is ended on the sandbox from the same date.
+  - **Failed calls** (S5-1). The error code of a failed process is recorded with its journal (`outputs.error`), so the actual outcome of a failed call is `failed` with its code. A call that failed before 1.0-rc10 has no recorded code.
+  - **Candidate classes** (S5-13). Objects of classes below the rule classes are candidates; rule tests (STD-LGS-047) are not.
+  - **Checks before the run** (S5-8, S5-12). A simulation fails before anything runs when the target is archived (`VER.BRANCH_ARCHIVED`), when the change set named is unknown (`IAM.NOT_FOUND`) or when it is not a change set of the source and the target (`MODEL.INVALID_VALUE`); no run is stored then.
+  - **Approvals of the change set** (S5-7). Storing the run and linking it from the change set MUST NOT void the approvals of that change set: the run is a System object and the link a member of the change set object, and neither is part of the preview (STD-VER-021).
+  - **Sandbox names.** The sandbox branches of a run are `sandbox/sim-{run}-{n}` and `sandbox/sim-{run}-{n}-control`, `{run}` being the first eight characters of the run identifier in the vectors; an implementation MAY use the whole identifier.
 
 ### STD-LGS-046 — Rule attachments
 - **Clause:** A governance sheet or a decision table MAY be attached to a scope for a valid-time period by an object of the genesis Definition class `RuleAttachment` below `ConfigAsset` (`DAT-RuleAttachment`). The period of an attachment is the valid time of the object, in dates; it is *in force* at `(asof, time)` when the object has a segment covering `asof` in the state at `time`, so an attachment takes effect from the transaction time of the commit that wrote it (FR-RULE-061).

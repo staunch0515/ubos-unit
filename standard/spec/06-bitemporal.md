@@ -33,6 +33,8 @@
 - **Satisfies:** FR-TIME-022, FR-TIME-025, FR-TIME-051
 - **Notes:** The table is the formal model of the bitemporal update semantics. The implementation's `temporal_index` is a materialisation of it (AR-016).
 
+  Since 1.0-rc10 (DEC-105, finding M-7 of PH-2 step 5): a create MAY give a closed period, `valid: {from, to}`. It is `create(v, from)` followed by `end(to)` in the same change, so the object exists for `[from, to)` only; an empty period fails with `MODEL.INVALID_VALUE`. A time-boxed rule attachment (STD-LGS-046) is written this way.
+
 ### STD-TIME-012 — As-of resolution
 - **Clause:** Reading o on X with `asof = a` and `time = t` MUST return the version of the segment of `TL(o, X, t)` that contains a. If no segment contains a, o is not found at those coordinates (`QRY.NOT_FOUND_AT_TIME` when o exists at other coordinates). The defaults are `a = now` (as a date in the business time zone for date granularity) and `t = head`.
 - **Grammar / Schema:** —
@@ -94,11 +96,14 @@
 - **Satisfies:** FR-TIME-061, FR-FLOW-032
 - **Notes:** Since 1.0-rc3 (DEC-071): `guards` lists the guard evaluations of the transitions and ports the commit's process executed, `{guard: "<transition>/<name>" | "<port>/<index>", result: true}` (a failed guard stages nothing, so only passed guards reach a commit); `classes` lists the version of the lifecycle object of a changed object's class as `{class: Lifecycle, object_id, class_version}`. Since 1.0-rc7 (DEC-084): `sheets` lists the versions of the governance sheets that apply to the objects the commit enforcement evaluated (STD-LGS-030); a commit that evaluates none omits it.
 
+  Since 1.0-rc10 (DEC-105; findings T-7, T-11, M-1 of PH-2 step 5, B-4 of step 4): `tables` also lists the table versions consulted by `decide` in guards and in computed declarations (STD-LGS-045) and by decision steps of workflows; `attachments` lists the versions of the rule attachments through which a sheet applied or a table version was chosen (STD-LGS-046). The commit that applies a pending change lists the guards, tables and attachments of the deferring process (STD-TXN-060).
+
 ```yaml
 DAT-RuleBinding:
   classes: { type: list, required: true, description: "content-ids of class and extension versions" }
   sheets: { type: list, required: false, description: "content-ids of sheet versions" }
   tables: { type: list, required: false, description: "content-ids of decision table versions" }
+  attachments: { type: list, required: false, description: "content-ids of rule attachment versions (since 1.0-rc10)" }
   policies: { type: list, required: false, description: "content-ids of policy set versions" }
   logic: { type: list, required: false, description: "content-ids of logic asset versions" }
   guards: { type: list, required: false, description: "guard evaluations {guard, result}" }
@@ -144,6 +149,8 @@ DAT-RuleBinding:
   - Since 1.0-rc9 (DEC-101, finding L-10): **order and seed.** "The order of the processes' first commits" is the order of their first commits on the source branch's first-parent line; processes are not ordered by identifier. A re-run takes the recorded invocation with a new entropy seed, the SHA-256 of `"ubos.restate.v1"`, one zero byte, the 32 bytes of the recorded seed and the UTF-8 name of the correction branch, so that the identifiers it generates differ from those of the original run and are the same in every implementation. The earlier note that a correction branch is protected is withdrawn: the kinds that are protected are those of STD-VER-012, and a restatement runs the logic versions of its mode whether or not they are verified there.
   - **Process (finding R-6).** A restatement is itself a process of kind `job` whose record carries `restatement: {source, branch, mode}`; the result names it as `process_id`. Every re-run is a child of it (`parent_process`, trigger `job`), so the lineage of a restated result leads to the restatement and to the original process.
   - **Failure (finding L-11).** A restatement is not atomic. When a re-run fails, the restatement fails with that error, its process is recorded as `failed`, and the correction branch keeps the commits of the re-runs before it. The source branch is unchanged; the branch is abandoned or the restatement repeated under another branch name (an existing name fails with `TXN.ALREADY_EXISTS`).
+
+  Since 1.0-rc10 (DEC-105, finding E-4 of PH-2 step 4): a restatement is always a recorded process (STD-TXN-001), whatever the process of the request says, because its re-runs are linked to it; an implementation assigns the process identifier when the caller gives none.
 
 ### STD-TIME-050 — Emission
 - **Clause:** For classes that declare `emit_became_effective`, the implementation MUST emit, at least once, a `BecameEffective` event for each version segment start in the future at commit time, when wall-clock time reaches it. If the segment is removed before then, no event is emitted. A segment start is in the future when it is after the commit date (date granularity) or the commit instant. The event is emitted when the wall clock reaches the start and the segment still starts there with the same version, through the outbox (STD-TXN-050) with effect ID `became-effective/<branch>/<object_id>/<start>` (DEC-041).

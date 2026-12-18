@@ -334,6 +334,14 @@ def ubtp(g):
           vmut(1, 'complete_task', {'instance': wf.I1, 'step': 'review', 'data': True}, branch=wf.BR)])],
       classes=wf.WF_CLASSES)
 
+    rt = create(uid(60), 'RuleTest', 't-60', {'name': 'two approvals', 'kind': 'declarations', 'rules': [ub.SHEET],
+                                              'given': {'object': T}, 'expect': {'properties': {'approvals': 2}}})
+    S('STD-PROTO-014', 'rule_tests runs the rule tests of the branch and needs the rule.test permission under grants',
+      needs('Account { approvals: 2; }') + [commit([rt]),
+                                            U([hs(principal=MAKER), vmut(1, 'rule_tests', {})], session='maker'),
+                                            U([hs(principal=CHECKER, grants=('read',)), vmut(1, 'rule_tests', {})],
+                                              session='checker')], also=('STD-LGS-047',))
+
     # the change-set vectors of 1.0-rc4 that 1.0-rc10 supersedes (the genesis class ChangeSet changed)
     c2 = ub.cr(2, 'beta', {'country': 'CA', 'rating': 1})
     fx = [{'op': 'create_branch', 'input': {'name': FX, 'from': BR}}, commit([c2], branch=FX)]

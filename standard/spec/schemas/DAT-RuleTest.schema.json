@@ -1,0 +1,43 @@
+{
+  "$id": "DAT-RuleTest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "description": {
+      "description": "description",
+      "type": "string"
+    },
+    "expect": {
+      "description": "the expected outcome, by kind; or {error: code}"
+    },
+    "given": {
+      "description": "the input, by kind"
+    },
+    "kind": {
+      "description": "declarations | decision | validation | table",
+      "enum": [
+        "declarations",
+        "decision",
+        "validation",
+        "table"
+      ],
+      "type": "string"
+    },
+    "name": {
+      "description": "test name",
+      "type": "string"
+    },
+    "rules": {
+      "description": "object identifiers of the sheets, tables and attachments the test is attached to",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "kind",
+    "rules",
+    "given",
+    "expect"
+  ],
+  "title": "DAT-RuleTest",
+  "type": "object"
+}

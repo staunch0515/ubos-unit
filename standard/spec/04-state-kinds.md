@@ -294,6 +294,8 @@ DAT-LedgerNode:
   - An unknown projection is `IAM.NOT_FOUND`; a `key` that does not give exactly the group fields is `MODEL.INVALID_VALUE`.
   - Since 1.0-rc9 (DEC-101, findings P-1, P-2, P-4).
 
+  Since 1.0-rc10 (DEC-105, findings E-7, E-8 of PH-2 step 4): the name of a projection is a slug (STD-FND-016); a declaration without a name fails with `MODEL.DECLARATION_INCOMPLETE` and one with another name with `MODEL.INVALID_NAME`. The result of `verify_projections` MAY carry members beyond `findings` (counts of what was checked, say); vectors compare `findings`.
+
 ```yaml
 DAT-Projection:
   name: { type: text, required: true, description: "name, unique in the VAE" }

@@ -78,6 +78,7 @@
   | Collections | `any`, `all`, `count`, `sum`, `min`, `max`, `filter`, `map`, `first`, `distinct`, `sort_by` |
   | References | `ref(uri)` (read at the same coordinates, charged as `read.get`), `exists(uri)` |
   | Identifiers | `luhn_valid`, `iso7064_mod97_10`, `isin_valid`, `lei_valid`, `iban_valid` |
+  | Rules | `decide(table, v1, …, vn)` (STD-LGS-045; since 1.0-rc10) |
 - **Grammar / Schema:** —
 
   Details fixed by DEC-043:
@@ -92,6 +93,8 @@
 - **Conformance vectors:** VER-CONF-4540…4699
 - **Satisfies:** FR-LOGIC-035, FR-LOC-041, FR-LOC-042, FR-MODEL-046
 - **Notes:** Buk-registered pure functions extend the library under namespaced names (FR-LOGIC-035). Since 1.0-rc9 (DEC-101, finding L-1): the `cal` and `rate_ref` arguments name a calendar or a rate object. Where the evaluation is given no calendar or rate under the name, the name MUST be the canonical URI of a stored calendar (STD-KIND-030) or rate object (STD-KIND-029), which is read at the coordinates of the evaluation (its branch, commit and valid date) in queries (STD-EXPR-010) and in the expressions of programs (STD-CTX-022); each name is read once per evaluation and charged like `ref`. A name that resolves to neither fails with `MODEL.REFERENCE_INVALID`. The version read is evidence of the evaluation, as for `ref`. Expressions evaluated at commit (validations, guards, sheets) are given their calendars and rates and do not read stored ones in 1.0-rc9.
+
+  Since 1.0-rc10 (DEC-105; findings T-11 of PH-2 step 5, E-3 of step 4): `decide` evaluates a decision table where the state of an object is available (STD-LGS-045). The amount of `money(amount, cur)` is an integer or a decimal; text is a type error (`LOGIC.TYPE_ERROR`), also when it reads as a decimal — a decimal field of an object is a decimal, not text.
 
 ### STD-EXPR-010 — Criteria query object
 - **Clause:** Criteria queries MUST be expressed as `DAT-Query`. The textual form is `from <Class> [only] where <expr> order by <path> [asc|desc], … limit n`. Both forms MUST be equivalent.

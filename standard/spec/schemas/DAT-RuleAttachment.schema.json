@@ -1,0 +1,33 @@
+{
+  "$id": "DAT-RuleAttachment",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "description": {
+      "description": "description",
+      "type": "string"
+    },
+    "priority": {
+      "description": "rank among the attachments of a table in force, default 0",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "rule": {
+      "description": "object identifier of the governance sheet or decision table attached; never changes",
+      "type": "string"
+    },
+    "scope": {
+      "description": "{vaes?, branch_kinds?, classes?}; classes not for a table"
+    },
+    "version": {
+      "description": "version hash of the table pinned for the period (tables only)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule"
+  ],
+  "title": "DAT-RuleAttachment",
+  "type": "object"
+}

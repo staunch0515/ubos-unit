@@ -1,0 +1,46 @@
+{
+  "$id": "DAT-SagaOutcome",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "attempt": {
+      "description": "attempt, from 1",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "code": {
+      "description": "error code of a failed or timed-out attempt",
+      "type": "string"
+    },
+    "outcome": {
+      "description": "ok | error | timed_out",
+      "enum": [
+        "ok",
+        "error",
+        "timed_out"
+      ],
+      "type": "string"
+    },
+    "phase": {
+      "description": "forward | compensate",
+      "enum": [
+        "forward",
+        "compensate"
+      ],
+      "type": "string"
+    },
+    "step": {
+      "description": "name of the step",
+      "type": "string"
+    }
+  },
+  "required": [
+    "step",
+    "attempt",
+    "phase",
+    "outcome"
+  ],
+  "title": "DAT-SagaOutcome",
+  "type": "object"
+}

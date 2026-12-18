@@ -173,7 +173,7 @@ DAT-Derivation:
   - if the bases are unchanged, validation passes and separation of duties still holds for the approvals (STD-LGS-042), the changes are committed with the approvals referenced;
   - otherwise the pending change becomes `invalidated`, its approvals are void, and approvers are notified (FR-FLOW-045).
 
-  The final states are `applied`, `rejected`, `expired` and `invalidated`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection or expiry discards the pending change.
+  The final states are `applied`, `rejected`, `expired`, `invalidated` and `withdrawn`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection, expiry or withdrawal discards the pending change. The effects the deferring process emitted MUST be held with the pending change and released with the applying commit, and never otherwise.
 - **Grammar / Schema:** `DAT-PendingChange`
 - **Conformance vectors:** VER-CONF-2190…2214
 - **Satisfies:** FR-FLOW-042, FR-FLOW-044
@@ -197,6 +197,17 @@ DAT-Derivation:
   - **Result of the deferring process.** The process that stored the pending change ends `committed` with `pending` in its result and no commit; an implementation MAY name this state `deferred` internally.
   - **Limit.** The bases cover the objects the change writes. An object that the decision read and the change does not write (a threshold, a counterparty) may change without invalidating the pending change.
 
+  Since 1.0-rc10 (DEC-105; findings B-2, B-3, B-4, B-5, B-7 and C-11 of PH-2 step 4, T-7 of step 5):
+  - **Content** (B-4). Beyond the staged changes a pending change holds what the applying commit needs: the lifecycle transitions and the guard evaluations of the deferring process, the versions of the decision tables it evaluated and of the attachments it went through (`flow`), and the effects it emitted (`effects`). The applying commit applies the transitions and lists the guards, tables and attachments in its rule binding (STD-TIME-040) as the commit of the process would have.
+  - **Effects** (B-2). The outbox items of the deferring process are written by the applying commit, with their effect identifiers of the deferring process. A pending change that ends `rejected`, `expired`, `invalidated` or `withdrawn` releases none.
+  - **Validation at the request** (B-3). An implementation MAY validate the staged changes when the pending change is requested, as a dry run of the commit rules, and fail the request with the error of the commit; the validation at the application is the one required.
+  - **Repeated request** (B-5). A deferred request repeated under its idempotency key (STD-TXN-040) answers with its pending change in its current state and stores nothing.
+  - **Withdrawal** (B-7). The requester, and no other principal (`IAM.DENIED`, details `{withdraw: requester_only}`), MAY withdraw a pending change that is `pending`: it ends `withdrawn` with `withdrawn_by` and the reason given, and its approvals are listed as `voided`. A withdrawal of a pending change in a final state returns its state.
+  - **Events** (B-7). Every transition emits one event through the outbox: `PendingChangeRequested`, `PendingChangeApplied`, `PendingChangeRejected`, `PendingChangeExpired`, `PendingChangeInvalidated` or `PendingChangeWithdrawn`, with the effect identifier `pending-change/{id}/{type}` and the payload `{pending_change_id, state, initiator, expires_at, approvers}` and, when set, `invalid_reason`, `supersedes`, `superseded_by` and `cseq`. The payload names principals and never the changes. An expiry or an invalidation is emitted when the implementation establishes it, at the latest at the next read or decision.
+  - **Commit-time checks** (C-11). Besides the `incompatible_duty` check, the applying process checks again the delegation of every approval given on behalf: when the delegation has ended or was revoked, the pending change is invalidated with `invalid_reason` `IAM.DELEGATION_EXPIRED` (STD-LGS-041).
+  - **Application window** (B-7). An implementation MAY report the window between the final approval and the end of the applying process as a state `applying` internally; in the interface the pending change is `pending`.
+  - **Adapter.** `withdraw_pending_change {pending_change_id, principal, reason}` returns the pending change.
+
 ```yaml
 DAT-PendingChange:
   target_branch: { type: text, required: true, description: "branch name" }
@@ -204,7 +215,11 @@ DAT-PendingChange:
   preview: { type: text, required: true, description: "content-id of validation and diff at request time" }
   requirements: { type: list, required: true, description: "approval requirements from decisions" }
   approvals: { type: list, required: false, description: "DAT-Approval items" }
-  state: { type: enum, required: true, description: "pending | applied | rejected | expired | invalidated" }
+  state: { type: enum, required: true, description: "pending | applied | rejected | expired | invalidated | withdrawn (withdrawn since 1.0-rc10)" }
+  flow: { type: composite, required: false, description: "{transitions, guards, tables, attachments} of the deferring process, for the applying commit (since 1.0-rc10)" }
+  effects: { type: list, required: false, description: "effects of the deferring process, released with the applying commit (since 1.0-rc10)" }
+  withdrawn_by: { type: text, required: false, description: "principal DID of the requester who withdrew it (since 1.0-rc10)" }
+  withdraw_reason: { type: text, required: false, description: "reason given with the withdrawal (since 1.0-rc10)" }
   expires_at: { type: instant, required: true, description: "expiry; always set since 1.0-rc9" }
   supersedes: { type: text, required: false, description: "the invalidated pending change this one re-runs (since 1.0-rc9)" }
   superseded_by: { type: text, required: false, description: "the pending change of the re-run (since 1.0-rc9)" }

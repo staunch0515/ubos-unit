@@ -2,6 +2,10 @@
   "$id": "DAT-RuleBinding",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "attachments": {
+      "description": "content-ids of rule attachment versions (since 1.0-rc10)",
+      "type": "array"
+    },
     "classes": {
       "description": "content-ids of class and extension versions",
       "type": "array"

@@ -9,6 +9,10 @@
     "description": {
       "description": "details"
     },
+    "makers": {
+      "description": "principal DIDs who opened or submitted it or authored the commits it brings (since 1.0-rc10)",
+      "type": "array"
+    },
     "merged_commit": {
       "description": "commit id after merge",
       "type": "string"
@@ -16,6 +20,10 @@
     "preview": {
       "description": "content-id of the latest DAT-MergePreview",
       "type": "string"
+    },
+    "requirements": {
+      "description": "approval requirements fixed at submit, as those of a pending change (STD-LGS-041; since 1.0-rc10)",
+      "type": "array"
     },
     "selection": {
       "description": "accepted object ids for partial acceptance",

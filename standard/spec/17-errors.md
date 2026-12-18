@@ -105,6 +105,7 @@ DAT-Error:
   | `FLOW.PORT_UNAVAILABLE` | port not available in the lifecycle state (since 1.0-rc3) | no | yes | 409 |
   | `FLOW.EFFECT_FAILED` | an entry or exit effect of a transition failed (since 1.0-rc3) | no | yes | 422 |
   | `FLOW.FIELD_RULE_VIOLATED` | a per-state field rule: a read-only field written or a required field missing (since 1.0-rc3) | no | yes | 422 |
+  | `FLOW.STEP_TIMED_OUT` | the timeout of a saga step attempt passed before its process recorded an outcome (since 1.0-rc10) | no | yes | 409 |
   | `EVT.UNKNOWN_EVENT_TYPE` | undeclared event | no | yes | 422 |
   | `QRY.SCAN_LIMIT` | unindexed scan too large | no | yes | 422 |
   | `QRY.INVALID_QUERY` | malformed query | no | yes | 400 |
@@ -144,4 +145,4 @@ DAT-Error:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-6010…6199
 - **Satisfies:** AR-026, NR-USE-006
-- **Notes:** System chapters may register additional codes in their own areas (`FUND.*` belongs to the fund-operations Buk). All codes appear in the generated index. Since 1.0-rc9 (DEC-101, finding P-2, L-8): `ANL.PROJECTION_STALE` carries `details` `{projection, min_commit, watermark}` (STD-KIND-033), and `LEDG.UNBALANCED` `details.groups` (STD-KIND-024).
+- **Notes:** System chapters may register additional codes in their own areas (`FUND.*` belongs to the fund-operations Buk). All codes appear in the generated index. Since 1.0-rc9 (DEC-101, finding P-2, L-8): `ANL.PROJECTION_STALE` carries `details` `{projection, min_commit, watermark}` (STD-KIND-033), and `LEDG.UNBALANCED` `details.groups` (STD-KIND-024). Since 1.0-rc10 (DEC-105, finding S-4): `FLOW.STEP_TIMED_OUT` is the code of the recorded outcome `timed_out` of a saga step attempt and of the `error` of a saga it ends (STD-TXN-081).

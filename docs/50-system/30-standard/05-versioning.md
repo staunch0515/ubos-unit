@@ -15,7 +15,7 @@ depends_on: [UBS-STD-02, UBS-STD-04]
 - **Grammar / Schema:** `DAT-Commit`
 - **Conformance vectors:** VER-CONF-1200…1219
 - **Satisfies:** FR-VER-011, FR-VER-014
-- **Notes:** —
+- **Notes:** Since 1.0-rc10 (DEC-102, DEC-105; findings C-2, C-3 of PH-2 step 4, G-5 of step 5): the commit record carries `approvals`, the approval evidence of a commit made on approvals (STD-LGS-043), and `rule_tests`, the summary `{tests, passed}` of the rule tests that gated a merge (STD-LGS-047). Both are part of the content the commit identifier is computed from and are absent from every other commit, whose identifier is as before.
 
 ```yaml
 DAT-Commit:
@@ -34,6 +34,8 @@ DAT-Commit:
   message: { type: text, required: false, description: "free text" }
   reason_code: { type: text, required: false, description: "registered code; required for non-human initiators" }
   change_set: { type: reference, required: false, description: "change set merged by this commit" }
+  approvals: { type: list, required: false, description: "approval evidence {pending_change_id | change_set_id, preview, approvers, decisions} (STD-LGS-043; since 1.0-rc10)" }
+  rule_tests: { type: composite, required: false, description: "{tests, passed} of the rule tests that gated the merge (STD-LGS-047; since 1.0-rc10)" }
   signatures: { type: list, required: true, description: "DAT-Signature items: author, and node co-signature where required" }
 DAT-Change:
   op: { type: enum, required: true, description: "create | update | end | move | append | hide | unhide" }
@@ -139,11 +141,11 @@ DAT-BranchRef:
   | `approved` | merge | `merged` | preview unchanged since approval |
   | `open`, `submitted` | abandon | `abandoned` | — |
 
-  The genesis class `ChangeSet` is a concrete class below `Object` with write policy `direct`; the object is written on the target branch and holds the lifecycle state in `state`. The merge rules of STD-VER-011 apply when the change set is opened. An action from a state the table does not list MUST fail with `FLOW.TRANSITION_NOT_ALLOWED`. A submit whose preview has conflicts fails with `VER.MERGE_CONFLICT`, one whose preview does not validate with the error of the first violation. Without the Governance profile, one approval is final (DEC-041).
+  The genesis class `ChangeSet` is a concrete class below `Object` with write policy `direct`; the object is written on the target branch and holds the lifecycle state in `state`. The merge rules of STD-VER-011 apply when the change set is opened. An action from a state the table does not list MUST fail with `FLOW.TRANSITION_NOT_ALLOWED`. A submit whose preview has conflicts fails with `VER.MERGE_CONFLICT`, one whose preview does not validate with the error of the first violation. Without the Governance profile, the requirements of a change set are the default of STD-VER-021 (DEC-041; since 1.0-rc10, DEC-104).
 - **Grammar / Schema:** `DAT-ChangeSet`
 - **Conformance vectors:** VER-CONF-1300…1329
 - **Satisfies:** FR-VER-031, FR-VER-034
-- **Notes:** —
+- **Notes:** Since 1.0-rc10 (DEC-104, DEC-105; findings G-1, G-3 of PH-2 step 5): the genesis class `ChangeSet` declares `requirements` and `makers`, which are fixed when the change set is submitted and fixed again whenever its approvals are invalidated (STD-VER-021). `approve (final)` is the approval that meets every requirement; `reject` of a change set with requirements is recorded as an approval item with the decision `reject` (STD-LGS-043). Because the class declaration changed, the commits that write a change set have other identifiers than in 1.0-rc9.
 
 ```yaml
 DAT-ChangeSet:
@@ -153,6 +155,8 @@ DAT-ChangeSet:
   description: { type: document, required: false, description: "details" }
   preview: { type: text, required: false, description: "content-id of the latest DAT-MergePreview" }
   approvals: { type: list, required: false, description: "DAT-Approval references" }
+  requirements: { type: list, required: false, description: "approval requirements fixed at submit, as those of a pending change (STD-LGS-041; since 1.0-rc10)" }
+  makers: { type: list, required: false, description: "principal DIDs who opened or submitted it or authored the commits it brings (since 1.0-rc10)" }
   simulations: { type: list, required: false, description: "simulation run URIs" }
   selection: { type: list, required: false, description: "accepted object ids for partial acceptance" }
   merged_commit: { type: text, required: false, description: "commit id after merge" }
@@ -160,11 +164,19 @@ DAT-ChangeSet:
 ```
 
 ### STD-VER-021 — Approval invalidation
-- **Clause:** Each approval MUST record the content ID of the merge preview it approved. When the source head or the relevant target state changes so that the preview content ID changes, all approvals MUST be invalidated and the change set returned to `submitted`. The check is made at the latest when the change set is next read or acted on (DEC-041).
+- **Clause:** Each approval MUST record the content ID of the merge preview it approved. When the source head or the relevant target state changes so that the preview content ID changes, all approvals MUST be invalidated and the change set returned to `submitted`. The check is made at the latest when the change set is next read or acted on (DEC-041). A change set into a protected branch (STD-VER-012) MUST have at least one approval by a principal who is not one of its makers before it is merged, unless the governance sheets of the target declare other requirements for it.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-1330…1339
 - **Satisfies:** FR-VER-032, FR-FLOW-045
 - **Notes:** Unrelated target changes that do not alter the preview keep approvals valid. Since 1.0-rc9 (DEC-101, findings A-2, A-8): this holds for change sets, whose preview is the merge preview. The preview of a pending change (STD-TXN-060) contains the bases of its changes, so every change of an object it writes changes the preview and voids its approvals, and no approval survives a re-run. "The relevant target state" is the state the preview is computed from; objects that a decision only read are not part of it.
+
+  Since 1.0-rc10 (DEC-104 item 1, DEC-105; findings G-1, G-3, G-4, G-10 of PH-2 step 5), change sets and pending changes use one approval mechanism:
+  - **Requirements.** When a change set is submitted, its requirements are computed as those of a pending change (STD-LGS-041) from the kernel properties `approvals`, `second_person` and `signature` that the sheets of the target give the change set object, with the port name `merge`. Without such a declaration a protected target (`main`, `release`, `overlay`) requires one approval, and another target requires none: there one approval by any principal is final, as in 1.0-rc9. There is no declaration that removes the requirement on a protected target; `approvals: 0` is no declaration.
+  - **Makers.** The makers are the principal who opened the change set, the one who submitted it and the authors of the commits on the source that the target does not have. An approval by a maker, or on behalf of one, is denied with `maker_checker` (STD-LGS-042). A VAE with a single principal can therefore not merge a change set into a protected branch.
+  - **Decisions.** Eligibility, order, delegation, `one_decision_per_principal` and `incompatible_duty` are those of STD-LGS-041 and -042, and the items are those of STD-LGS-043. The change set becomes `approved` when every requirement is met.
+  - **Invalidation.** Besides a changed preview, the approvals are void when the requirements computed now differ from the fixed ones and when an approval is older than `expires_in`; the change set returns to `submitted` with the requirements and makers fixed anew.
+  - **Merge.** The merge checks `incompatible_duty` and the delegations again (STD-TXN-060). When one fails, the merge fails with its error, the approvals are void and the change set returns to `submitted`. The merge commit carries the approval evidence with `change_set_id` (STD-LGS-043).
+  - **Not part of the preview.** The change set object itself, with its `simulations`, and System objects written on the target (a simulation run, STD-LGS-044) are not part of the preview.
 
 ### STD-VER-022 — Partial acceptance
 - **Clause:** When `selection` is set, the merge MUST include only the selected objects and entries. The selection MUST be closed under references created in the change set: if a selected object references an object created in the source and absent from the target, that object MUST also be selected (`VER.SELECTION_NOT_CLOSED`). Unselected changes MUST remain on the source, in a new change set.

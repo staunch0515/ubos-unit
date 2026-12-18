@@ -155,7 +155,7 @@ DAT-Derivation:
   - if the bases are unchanged, validation passes and separation of duties still holds for the approvals (STD-LGS-042), the changes are committed with the approvals referenced;
   - otherwise the pending change becomes `invalidated`, its approvals are void, and approvers are notified (FR-FLOW-045).
 
-  The final states are `applied`, `rejected`, `expired` and `invalidated`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection or expiry discards the pending change.
+  The final states are `applied`, `rejected`, `expired`, `invalidated` and `withdrawn`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection, expiry or withdrawal discards the pending change. The effects the deferring process emitted MUST be held with the pending change and released with the applying commit, and never otherwise.
 - **Grammar / Schema:** `DAT-PendingChange`
 - **Conformance vectors:** VER-CONF-2190…2214
 - **Satisfies:** FR-FLOW-042, FR-FLOW-044
@@ -179,6 +179,17 @@ DAT-Derivation:
   - **Result of the deferring process.** The process that stored the pending change ends `committed` with `pending` in its result and no commit; an implementation MAY name this state `deferred` internally.
   - **Limit.** The bases cover the objects the change writes. An object that the decision read and the change does not write (a threshold, a counterparty) may change without invalidating the pending change.
 
+  Since 1.0-rc10 (DEC-105; findings B-2, B-3, B-4, B-5, B-7 and C-11 of PH-2 step 4, T-7 of step 5):
+  - **Content** (B-4). Beyond the staged changes a pending change holds what the applying commit needs: the lifecycle transitions and the guard evaluations of the deferring process, the versions of the decision tables it evaluated and of the attachments it went through (`flow`), and the effects it emitted (`effects`). The applying commit applies the transitions and lists the guards, tables and attachments in its rule binding (STD-TIME-040) as the commit of the process would have.
+  - **Effects** (B-2). The outbox items of the deferring process are written by the applying commit, with their effect identifiers of the deferring process. A pending change that ends `rejected`, `expired`, `invalidated` or `withdrawn` releases none.
+  - **Validation at the request** (B-3). An implementation MAY validate the staged changes when the pending change is requested, as a dry run of the commit rules, and fail the request with the error of the commit; the validation at the application is the one required.
+  - **Repeated request** (B-5). A deferred request repeated under its idempotency key (STD-TXN-040) answers with its pending change in its current state and stores nothing.
+  - **Withdrawal** (B-7). The requester, and no other principal (`IAM.DENIED`, details `{withdraw: requester_only}`), MAY withdraw a pending change that is `pending`: it ends `withdrawn` with `withdrawn_by` and the reason given, and its approvals are listed as `voided`. A withdrawal of a pending change in a final state returns its state.
+  - **Events** (B-7). Every transition emits one event through the outbox: `PendingChangeRequested`, `PendingChangeApplied`, `PendingChangeRejected`, `PendingChangeExpired`, `PendingChangeInvalidated` or `PendingChangeWithdrawn`, with the effect identifier `pending-change/{id}/{type}` and the payload `{pending_change_id, state, initiator, expires_at, approvers}` and, when set, `invalid_reason`, `supersedes`, `superseded_by` and `cseq`. The payload names principals and never the changes. An expiry or an invalidation is emitted when the implementation establishes it, at the latest at the next read or decision.
+  - **Commit-time checks** (C-11). Besides the `incompatible_duty` check, the applying process checks again the delegation of every approval given on behalf: when the delegation has ended or was revoked, the pending change is invalidated with `invalid_reason` `IAM.DELEGATION_EXPIRED` (STD-LGS-041).
+  - **Application window** (B-7). An implementation MAY report the window between the final approval and the end of the applying process as a state `applying` internally; in the interface the pending change is `pending`.
+  - **Adapter.** `withdraw_pending_change {pending_change_id, principal, reason}` returns the pending change.
+
 ```yaml
 DAT-PendingChange:
   target_branch: { type: text, required: true, description: "branch name" }
@@ -186,7 +197,11 @@ DAT-PendingChange:
   preview: { type: text, required: true, description: "content-id of validation and diff at request time" }
   requirements: { type: list, required: true, description: "approval requirements from decisions" }
   approvals: { type: list, required: false, description: "DAT-Approval items" }
-  state: { type: enum, required: true, description: "pending | applied | rejected | expired | invalidated" }
+  state: { type: enum, required: true, description: "pending | applied | rejected | expired | invalidated | withdrawn (withdrawn since 1.0-rc10)" }
+  flow: { type: composite, required: false, description: "{transitions, guards, tables, attachments} of the deferring process, for the applying commit (since 1.0-rc10)" }
+  effects: { type: list, required: false, description: "effects of the deferring process, released with the applying commit (since 1.0-rc10)" }
+  withdrawn_by: { type: text, required: false, description: "principal DID of the requester who withdrew it (since 1.0-rc10)" }
+  withdraw_reason: { type: text, required: false, description: "reason given with the withdrawal (since 1.0-rc10)" }
   expires_at: { type: instant, required: true, description: "expiry; always set since 1.0-rc9" }
   supersedes: { type: text, required: false, description: "the invalidated pending change this one re-runs (since 1.0-rc9)" }
   superseded_by: { type: text, required: false, description: "the pending change of the re-run (since 1.0-rc9)" }
@@ -220,17 +235,45 @@ DAT-Approval:
   - **Timeouts.** A step whose process ends by a limit termination (`LOGIC.LIMIT_EXCEEDED`) has timed out.
   - **Commits.** Every state transition is one commit, before and after each step process. On resumption, a step whose process committed is not run again; its recorded outcome is used. The adapter operation `run_saga` runs or resumes a saga; with `interrupt_after: n` it stops after n commits, as a crash would.
 
+  Since 1.0-rc10 (DEC-105, findings S-3, S-4, S-6):
+  - **Timeouts.** A step MAY declare `timeout` and `on_timeout`; a saga then also ends `escalated`. Recorded outcomes, timeouts, the retry of compensations and concurrent executions are specified by STD-TXN-081.
+  - **States.** Every started saga ends: `completed`, `compensated`, `failed` or `escalated`. Under backward recovery it ends `completed` or `compensated` unless a compensation fails for the last time or a step that declares escalation times out. `compensated` means that every declared compensation of a completed step has run once; the effect of a completed step without a compensation stays in place.
+  - **Attempts.** `max_attempts` also bounds the attempts of each compensation (STD-TXN-081).
+
 ```yaml
 DAT-Saga:
   name: { type: text, required: true, description: "name" }
-  steps: { type: list, required: true, description: "{name, process, compensation} items; process and compensation are {target, port, params}" }
+  steps: { type: list, required: true, description: "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params}; timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)" }
   recovery: { type: enum, required: false, description: "backward (default) | forward" }
-  max_attempts: { type: integer, required: false, description: "attempts per step under forward recovery (default 1)" }
-  status: { type: enum, required: false, description: "pending | running | compensating | completed | compensated | failed (written by the execution)" }
+  max_attempts: { type: integer, required: false, description: "attempts per step under forward recovery and, since 1.0-rc10, per compensation (default 1)" }
+  status: { type: enum, required: false, description: "pending | running | compensating | completed | compensated | failed | escalated (written by the execution; escalated since 1.0-rc10)" }
   completed: { type: list, required: false, description: "names of the completed steps (written by the execution)" }
   compensated: { type: list, required: false, description: "names of the compensated steps (written by the execution)" }
   current: { type: composite, required: false, description: "{step, attempt, phase} of the step in progress (written by the execution)" }
-  error: { type: composite, required: false, description: "the failed step and error code (written by the execution)" }
+  error: { type: composite, required: false, description: "the failed or timed-out step and error code; `compensation: {step, code, attempts}` when a compensation failed or timed out (written by the execution)" }
+```
+
+### STD-TXN-081 — Saga outcomes, timeouts and concurrent executions
+- **Clause:** The outcome of every step process and compensation process of a saga — committed, failed or timed out — MUST be recorded durably once under the key `(saga, step, attempt, phase)`. The saga's execution MUST act only on recorded outcomes, and an invocation under a key that has an outcome MUST do nothing. When the timeout of an attempt passes and no outcome is recorded under its key, the execution MUST first record the outcome `timed_out` under that key, on the branch of the step, and only then take the action the step declares; when the process recorded its outcome first, the timeout is void and the saga continues with the recorded outcome. Every state transition of a saga MUST be a commit whose base is the head of the saga object (STD-TXN-021); an execution whose commit conflicts MUST read the saga object again, and every decision MUST be derived from the saga object and the recorded outcomes. A failed or timed-out compensation MUST be attempted again, under a new attempt, until `max_attempts` attempts are used.
+- **Grammar / Schema:** `DAT-SagaOutcome`; `DAT-Saga` (STD-TXN-080)
+- **Conformance vectors:** VER-CONF-2815…2839
+- **Satisfies:** FR-TXN-061, FR-TXN-062, FR-TXN-063
+- **Notes:** Since 1.0-rc10 (DEC-105, findings S-1…S-6 of the saga model, `saga.tla`):
+  - **Outcomes** (S-2). An outcome is `ok` (the process committed; the outcome is recorded in the commit of its effect), `error` (the process failed; `code` is its error code) or `timed_out` (`code` is `FLOW.STEP_TIMED_OUT`). A failed attempt is final: it is never run again under its key, and a retry is a new attempt. The process record of a step (STD-TXN-001) carries `saga` and `saga_step`, also when the process failed.
+  - **Timeouts** (S-1, S-4). The timeout of an attempt runs from the commit that makes it the saga's `current` attempt. A step without `timeout` has the default of the implementation, which MUST be documented and MAY be none; the vectors run without a default. An attempt has timed out when `timed_out` is recorded under its key, or when its process ended by a limit termination (`LOGIC.LIMIT_EXCEEDED`, STD-TXN-080).
+  - **Action** (S-4). With `on_timeout: fail`, the default, a timed-out attempt is handled as a failed one under the saga's recovery: compensation under backward recovery, the next attempt or `failed` under forward recovery. With `on_timeout: escalate` the saga ends `escalated`, with `error.step` and `error.code` of the timed-out step; the saga waits for manual resolution and no compensation runs.
+  - **Fence** (S-1). Recording `timed_out` under the key fences the attempt: a step process that would still commit finds the key taken and does nothing. An implementation whose step processes run on another branch or VAE records the outcome there, in the commit of the effect.
+  - **Compare-and-set** (S-5). Two executions of the same saga (a restarted node and a slow one) are kept apart by the base of each transition; a lease on the saga is an optimisation, not a safety condition.
+  - **Compensations** (S-6). The timeout of a step also applies to each attempt of its compensation, with the same fence. A compensation that fails or times out is retried under the next attempt; after `max_attempts` attempts the saga ends `failed`, with `error.compensation: {step, code, attempts}`. A compensation that times out on a step with `on_timeout: escalate` ends the saga `escalated`. Under backward recovery the commit of a saga in which a step without a compensation is followed by another step returns a warning (`MODEL.DECLARATION_INCOMPLETE`, severity `warning`, `name` the step; STD-LGS-030).
+  - **Adapter.** `run_saga` returns `outcomes`, the recorded outcomes of the saga in the order recorded. `commits` counts the commits of the saga's transitions and of the step processes that committed; the record of a failed or timed-out outcome is not counted. `execute` with `process: {saga, saga_step: {step, attempt, phase}}` invokes a step process as a late or repeated invocation would: under a key that has an outcome it runs nothing and returns `{result, attempts: 0, saga_outcome: {outcome, code?}}`; under a free key the process runs and its outcome is recorded.
+
+```yaml
+DAT-SagaOutcome:
+  step: { type: text, required: true, description: "name of the step" }
+  attempt: { type: integer, required: true, description: "attempt, from 1" }
+  phase: { type: enum, required: true, description: "forward | compensate" }
+  outcome: { type: enum, required: true, description: "ok | error | timed_out" }
+  code: { type: text, required: false, description: "error code of a failed or timed-out attempt" }
 ```
 
 ### STD-TXN-090 — Workflow definitions and instances

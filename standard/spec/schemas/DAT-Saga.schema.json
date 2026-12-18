@@ -15,11 +15,11 @@
       "type": "object"
     },
     "error": {
-      "description": "the failed step and error code (written by the execution)",
+      "description": "the failed or timed-out step and error code; `compensation: {step, code, attempts}` when a compensation failed or timed out (written by the execution)",
       "type": "object"
     },
     "max_attempts": {
-      "description": "attempts per step under forward recovery (default 1)",
+      "description": "attempts per step under forward recovery and, since 1.0-rc10, per compensation (default 1)",
       "type": [
         "integer",
         "string"
@@ -34,11 +34,11 @@
       "type": "string"
     },
     "status": {
-      "description": "pending | running | compensating | completed | compensated | failed (written by the execution)",
+      "description": "pending | running | compensating | completed | compensated | failed | escalated (written by the execution; escalated since 1.0-rc10)",
       "type": "string"
     },
     "steps": {
-      "description": "{name, process, compensation} items; process and compensation are {target, port, params}",
+      "description": "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params}; timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)",
       "type": "array"
     }
   },
