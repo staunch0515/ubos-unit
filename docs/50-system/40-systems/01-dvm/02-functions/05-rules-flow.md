@@ -306,7 +306,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-081, FR-FLOW-082, FR-FLOW-083
 
 ### DSN-DVM-745 — Delegation
-- **Statement:** Delegation objects (FR-FLOW-091) MUST have scope, validity and a delegate; the context MUST carry the delegation chain; expired delegations MUST fail with `IAM.DELEGATION_EXPIRED`. Delegation MUST NOT exceed the delegator's rights (FR-FLOW-092): for an approval made on behalf of a delegator, the delegator MUST be eligible and the approval counts once, for the delegator (STD-LGS-041).
+- **Statement:** Delegation records of the VAE (FR-FLOW-091), kept with their revisions, MUST have scope, validity and a delegate; the context MUST carry the delegation chain; expired delegations MUST fail with `IAM.DELEGATION_EXPIRED`. Delegation MUST NOT exceed the delegator's rights (FR-FLOW-092): for an approval made on behalf of a delegator, the delegator MUST be eligible and the approval counts once, for the delegator (STD-LGS-041).
 - **Rationale:** FR-FLOW-091, FR-FLOW-092, FR-FLOW-093.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
@@ -314,7 +314,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given a delegation that ended yesterday, when used, then `IAM.DELEGATION_EXPIRED` is returned.
 - **Verification:** CONF, SEC
 - **Origin:** FR-FLOW-091, FR-FLOW-092, FR-FLOW-093
-- **Phase note:** PH-2 step 4d (DEC-101, finding W-1; proposed, pending the owner's confirmation): the kernel keeps delegations as directory records of the VAE with their revisions (table `delegation`, migration 0020; adapter operation `delegation` of BPA 1.0-rc9, STD-LGS-041), not as objects on a branch: a delegation is a fact about principals, in force on every branch, and its history is kept for the access review (FR-FLOW-093). If confirmed, "Delegation objects" is reworded to "delegation records"; if not, delegations become System-kind objects in a later step. Not yet built (findings C-6, C-11): the amount limit of a delegation's scope for approvals, and the check of the delegation again at the commit.
+- **Phase note:** PH-2 step 4d (DEC-101, finding W-1; confirmed by DEC-102): the kernel keeps delegations as directory records of the VAE with their revisions (table `delegation`, migration 0020; adapter operation `delegation` of BPA 1.0-rc9, STD-LGS-041), not as objects on a branch: a delegation is a fact about principals, in force on every branch, and its history is kept for the access review (FR-FLOW-093). The statement was reworded accordingly (DEC-102). Not yet built (findings C-6, C-11): the amount limit of a delegation's scope for approvals, and the check of the delegation again at the commit (C-11: next release candidate, DEC-102).
 
 ### DSN-DVM-746 — Approval formal model
 - **Statement:** The approval and deferred-commit protocol MUST be modelled formally with properties: no commit without valid approvals; stale approvals never count; SoD always holds, at each decision and at the commit. The model MUST show that every pending change ends in one of the four final states `applied`, `rejected`, `expired` or `invalidated`.

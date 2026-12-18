@@ -126,3 +126,5 @@ Choices made in 4c and reported: `approval_tasks` is off in the engine and on in
 - **Not built in step 4.** STD-ISA-081 (E-2); the amount limit of delegations for approvals (C-6); the unification of change-set approvals (C-8); timers in the flush, leases and recomputation (W-2…W-4); HTTP suites for the pending and work routes; row-level visibility of tasks and pending changes beyond the objects of their requirements (step 8, with R-3).
 - **Formal model.** `approval.tla` was run at the bounds of CI after `SoDAtCommit` was added; the stated bound and the state `withdrawn` (B-7) follow with 1.0-rc10.
 - Open items of step 3 that remain: `verify/reports/ph2-3/` §4 (projection jobs, hierarchies, periods, ingestion) apart from those closed by 1.0-rc9.
+
+**Owner decision (2026-12-18, DEC-102).** The default suggestions of §3 were confirmed: B-1 and W-1 keep the records and DSN-DVM-550 and DSN-DVM-745 are reworded; B-6, C-2, C-3 and C-11 go into the next release candidate (step 6); C-1 to step 8; C-4 to step 12; C-8 to step 5; the UBTP permission names and the rewording of FR-LEDG-052 are accepted.

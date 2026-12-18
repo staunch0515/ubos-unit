@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-12. This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-18. This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -237,12 +237,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 6. **Accounting review** (external): chart of accounts and expected results of the sample
    company (EXIT-2-16); findings become finance version 1.1.
 7. **Owner, after PH-2 step 4** (`docs/reports/ph2-step4-report-zh.md` §4): sign the tag
-   `bpa-v1.0.0-rc9` on the merge commit of step 4 (DEC-101); confirm the UBTP permission names
-   `period.close`, `ledger.match`, `ledger.ingest`, `restate`, `projection.rebuild`; review the
-   rewording of FR-LEDG-052 (D-2); have the kernel's ISO 4217 table checked against the
-   published list before step 9 (L-3); decide B-1 and W-1 (records instead of objects), B-6
-   (a port `mutate` over UBTP stores a pending change), C-1…C-4, C-8 and C-11
-   (`verify/reports/ph2-4/` §3).
+   `bpa-v1.0.0-rc9` on the merge commit of step 4 (DEC-101); have the kernel's ISO 4217 table
+   checked against the published list before step 9 (L-3). The other items of §4 were decided
+   with the default suggestions on 2026-12-18 (DEC-102).
 
 ## 5. Open items
 

@@ -25,6 +25,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-099 | Dispositions after PH-2 step 3a–3d: findings L-1…L-12 and design items D-1…D-5 go into the next release candidate (1.0-rc9) with the A-* and S-* findings of DEC-097; `FxRate` is a genesis class and the scenario documents no longer list it as a Buk class; the currency table is checked against ISO 4217 before step 9; development paused after 3a–3d | Accepted |
 | DEC-100 | PH-2 step 3 complete: balance projections (3e), Server routes IF-NOD-025 and the principal-context fix R-2 (3f), all 1,747 claimed vectors pass on PostgreSQL; findings P-1…P-7 and R-1, R-3…R-6 go into 1.0-rc9 or the named steps | Accepted |
 | DEC-101 | PH-2 step 4 (approvals and work) in parts 4a–4e: BPA 1.0-rc9 opened on 1.0-rc8 with the fixes of findings A-1…A-8, L-1…L-12, P-1…P-7 and R-1, R-4…R-6 as proposed (4a); deferred commits and pending changes (4b); approval requirements, separation of duties re-checked when applied, evidence (4c); tasks, work queues, SLAs, escalation, delegation (4d); claims, PostgreSQL run, report (4e) | Accepted |
+| DEC-102 | PH-2 step 4 complete: pending changes and delegations are kernel records (B-1, W-1); dispositions of findings B-6, C-1…C-4, C-8, C-11; UBTP permission names and the rewording of FR-LEDG-052 accepted | Accepted |
 
 ---
 
@@ -367,3 +368,24 @@ DEC-090 on follow.
   - Implementing step 4 on the frozen 1.0-rc8 wording and correcting later was rejected: A-1, A-4 and A-5 change the behaviour of deferred commits.
   - One candidate per finding area was rejected: each candidate needs notes and a signed tag.
 - **Affects:** STD-TXN-060, STD-VER-021, STD-LGS-041, STD-LGS-042, STD-LGS-043, DSN-DVM-550, DSN-DVM-551, DSN-DVM-552, DSN-DVM-746, DSN-DVM-421, DSN-DVM-423, DSN-DVM-440, FR-LEDG-052, STD-KIND-029, STD-KIND-030, STD-KIND-031, STD-KIND-032, STD-KIND-033, STD-ERR-002, EXIT-2-01, DEC-089, DEC-096, DEC-097, DEC-099, DEC-100
+
+### DEC-102 — PH-2 step 4 complete and dispositions of its findings
+- **Date:** 2026-12-18 · **Status:** Accepted
+- **Context:** Step 4 (DEC-101) is complete: BPA 1.0-rc9 is released, the kernel implements it, and 1,881 claimed vectors pass in memory and on PostgreSQL with identical outcomes (`verify/reports/ph2-4/`). The step recorded findings B-1…B-10, W-1…W-11, C-1…C-11 and E-1…E-8 with proposed dispositions. The owner confirmed the default suggestions of the step report (`docs/reports/ph2-step4-report-zh.md` §4) on 2026-12-18.
+- **Decision:**
+  1. **Records, not objects (B-1, W-1).** A pending change is a durable record of the VAE (table `pending_change`), and a delegation is a directory record of the VAE with its revisions (table `delegation`); neither is an object on a branch. DSN-DVM-550 and DSN-DVM-745 are reworded accordingly.
+  2. **UBTP deferral (B-6).** A UBTP `mutate` whose decision requires approval stores the pending change and answers with it; the wording of the Protocol clause is corrected in the next release candidate (step 6).
+  3. **Duty index (C-1).** The incompatible-duty check gets an index with a migration in step 8 (protection); until then it scans the journals.
+  4. **Approval evidence (C-2, C-3).** In the next release candidate the evidence becomes part of the committed content covered by the commit identity and is shown by `commit_record` and `log`.
+  5. **Principal directory (C-4).** The Server's identity registry is the single source; it writes the kernel directory of each VAE. Built in step 12 (identity edge) with listing, security-log entries and a route.
+  6. **One approval mechanism (C-8).** Change-set approvals are moved onto the approval path of step 4c in step 5 (DSN-DVM-740, FR-FLOW-046).
+  7. **Delegation at the commit (C-11).** A delegation is checked again when a pending change is applied, like the incompatible-duty check; clause and vectors in the next release candidate.
+  8. **Accepted as built.** The UBTP permission names `period.close`, `ledger.match`, `ledger.ingest`, `restate` and `projection.rebuild` (4a), and the reworded FR-LEDG-052 (D-2).
+  9. **Other findings.** The remaining findings keep the target steps of `verify/reports/ph2-4/README.md` §3; the ISO 4217 table is still checked before step 9 (DEC-099).
+- **Consequences:**
+  - Step 5 (decision tables and rule operations) includes C-8. The next release candidate (step 6) carries B-6, C-2, C-3, C-11 with the saga findings S-1…S-6.
+  - The phase notes of DSN-DVM-550 and DSN-DVM-745 that were pending the owner's confirmation are settled.
+- **Alternatives considered:**
+  - Pending changes as System-kind objects on a branch of their own were rejected: they add commits to an internal branch for every request and give no property the record lacks.
+  - Changing the kernel to match the rc9 wording of B-6 was rejected: a UBTP client could then not start an approval.
+- **Affects:** DSN-DVM-550, DSN-DVM-745, DSN-DVM-740, DSN-DVM-741, FR-FLOW-046, FR-LEDG-052, STD-TXN-060, STD-LGS-041, STD-LGS-043, STD-PROTO-014, DEC-099, DEC-101
