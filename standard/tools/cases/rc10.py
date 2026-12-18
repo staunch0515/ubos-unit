@@ -477,8 +477,155 @@ def tables(g):
       'MODEL.INVALID_VALUE')
 
 
+def attachments(g):
+    from . import approvals as ap
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET
+    from .sheets import sheet, cascade
+    table, f, commit, ex, approve = ap.table, ap.f, ap.commit, ap.ex, ap.approve
+    SETUP = [{'op': 'set_now', 'input': {'now': NOW}}]
+    TODAY, TOMORROW, APRIL = '2026-03-15', '2026-03-16', '2026-04-01'
+    DAY2 = '2026-03-16T10:00:00.000000Z'
+    S2 = uid(901)
+
+    def S(desc, steps, also=(), clause='STD-LGS-046'):
+        g.vector(clause, desc, setup=SETUP + [{'op': 'load_genesis', 'input': {'classes': RULE_CLASSES}}, FB],
+                 steps=steps, prototype=False, also=also)
+
+    def att(n, rule, frm=None, to=None, **body):
+        ch = create(uid(n), 'RuleAttachment', 'att-%d' % n, dict({'rule': rule}, **body))
+        if frm or to:
+            ch['valid'] = {k: v for k, v in (('from', frm), ('to', to)) if v}
+        return ch
+
+    def end(n, label, day):
+        return {'op': 'end', 'object_id': uid(n), 'base': {'$ref': '%s/version_hash' % label}, 'valid': {'from': day}}
+    rd = lambda n, label=None: op('read', label, None, branch=BR, object_id=uid(n))  # noqa: E731
+    now = lambda t: op('set_now', None, None, now=t)  # noqa: E731
+    outbox = op('outbox', None, None)
+    head = op('commit_info', None, None, branch=BR)
+    two = sheet(SHEET, 'd', 'Account { approvals: 2; }')
+    base = [commit([ap.ACCT, ap.ACC, two])]
+    casc = lambda **kw: cascade(uid(1), branch=BR, **kw)  # noqa: E731
+    scope = lambda **kw: op('rule_scope', None, None, branch=BR, rule=SHEET, **kw)  # noqa: E731
+
+    # ---- periods ----
+    S('an attached sheet applies only while an attachment is in force',
+      base + [casc(), commit([att(50, SHEET, APRIL)]), casc(), casc(asof=APRIL)], also=('STD-LGS-020',))
+    S('a time-boxed attachment is a create with a closed period; after its end the sheet stops applying and an event is emitted',
+      base + [commit([att(50, SHEET, TODAY, TOMORROW)]), casc(), outbox, now(DAY2), casc(), outbox],
+      also=('STD-TIME-011',))
+    S('the end of an attachment that the clock has reached is an event of the commit',
+      base + [commit([att(50, SHEET, '2026-03-01', '2026-03-10')]), outbox, casc()])
+    S('detaching ends the attachment from a date; a rule whose every attachment was detached applies nowhere',
+      base + [commit([att(50, SHEET, '2026-03-01')]), rd(50, 'a'), commit([end(50, 'a', TOMORROW)]), casc(),
+              casc(asof=TOMORROW), scope(), scope(asof=TOMORROW)])
+    S('an attachment that starts in the future emits BecameEffective at its start',
+      base + [commit([att(50, SHEET, TOMORROW)]), outbox, now(DAY2), outbox], also=('STD-TIME-050',))
+    S('an attachment detached from a future date emits the event when the date arrives, once',
+      base + [commit([att(50, SHEET, TODAY)]), rd(50, 'a'), commit([end(50, 'a', '2026-03-20')]), outbox,
+              now('2026-03-20T08:00:00.000000Z'), casc(), outbox, now('2026-03-21T08:00:00.000000Z'), outbox])
+    # ---- scopes ----
+    S('an attachment scoped to a VAE applies in that VAE only',
+      base + [commit([att(50, SHEET, scope={'vaes': ['tokyo']})]), casc(), casc(ctx={'vae': 'tokyo'}),
+              scope(vae='tokyo'), scope()])
+    S('an attachment scoped to branch kinds applies on branches of those kinds only',
+      base + [commit([att(50, SHEET, scope={'branch_kinds': ['main']})]), casc(), scope(), scope(branch_kind='main')])
+    S('an attachment scoped to classes applies to objects of those classes only',
+      [commit([ap.ACCT, ap.ACC, create(uid(2), 'Customer', 'c-1', {'name': 'Cust'}),
+               sheet(SHEET, 'd', '* { approvals: 2; }')]),
+       commit([att(50, SHEET, scope={'classes': ['Customer']})]), casc(), cascade(uid(2), branch=BR),
+       scope(**{'class': 'Account'}), scope(**{'class': 'Customer'})])
+    S('of two attachments of a sheet one in force is enough',
+      base + [commit([att(50, SHEET, scope={'vaes': ['tokyo']}), att(51, SHEET, scope={'branch_kinds': ['feature']})]),
+              casc(), op('attachments', None, None, branch=BR, rule=SHEET)])
+    # ---- the rule binding ----
+    S('the commit lists the versions of the attachments its sheets applied through',
+      base + [commit([att(50, SHEET)]), rd(1, 'o'),
+              commit([{'op': 'update', 'object_id': uid(1), 'base': {'$ref': 'o/version_hash'}, 'body': {'balance': '90'}}]),
+              head], also=('STD-TIME-040',))
+    S('the attachment versions of a deferred process stay with its pending change to the applying commit',
+      base + [commit([att(50, SHEET)]), ex(), approve(), approve(ap.CHECKER2), head],
+      also=('STD-TIME-040', 'STD-TXN-060'))
+    # ---- tables ----
+    v2 = lambda label: {'op': 'update', 'object_id': uid(70), 'base': {'$ref': '%s/version_hash' % label},  # noqa: E731
+                        'body': {'rows': [{'when': {}, 'then': {'tier': 'flat', 'fee': '1.00'}}]}}
+    dt = lambda error=None, **kw: op('decide_table', None, error, branch=BR, table=uid(70),  # noqa: E731
+                                     inputs={'amount': '2500'}, **kw)
+    S('an attached table is evaluated only where an attachment is in force',
+      [commit([ap.FEE]), dt(), commit([att(50, uid(70), APRIL)]), dt(error='QRY.NOT_FOUND_AT_TIME'), dt(asof=APRIL)],
+      also=('STD-LGS-040',))
+    S('an attachment pins a version of its table for its period',
+      [commit([ap.FEE]), op('read', 't', None, branch=BR, object_id=uid(70)), commit([v2('t')]), dt(),
+       commit([att(50, uid(70), version={'$ref': 't/version_hash'})]), dt()], also=('STD-LGS-040',))
+    S('of several attachments of a table in force the highest priority decides',
+      [commit([ap.FEE]), op('read', 't', None, branch=BR, object_id=uid(70)), commit([v2('t')]),
+       commit([att(50, uid(70), version={'$ref': 't/version_hash'}, priority=5), att(51, uid(70), priority=1)]), dt(),
+       op('attachments', None, None, branch=BR, rule=uid(70))], also=('STD-LGS-040',))
+    S('the commit of a process lists the attachment through which the version of its table was chosen',
+      [commit([ap.FEE, ap.ACC, ap.ACCT]), commit([att(50, uid(70))]),
+       commit([create(uid(85), 'Logic', 'acme-fees', {
+           'name': 'acme.fees', 'tier': 'host', 'abi': '1.0', 'capabilities': ['run', 'read', 'commit'],
+           'profile': 'standard', 'state': 'committed', 'exports': ['main'], 'source': {'functions': {'main': {
+               'params': [], 'body': [
+                   {'do': 'read.get', 'args': {'target': '"ubos://acme/Account/a-1"'}},
+                   {'do': 'run.decision', 'args': {'table': '"ubos://acme/DecisionTable/fee-tiers"',
+                                                   'inputs': {'amount': '"2500"'}}, 'as': 'o'},
+                   {'do': 'commit.update', 'args': {'target': '"ubos://acme/Account/a-1"', 'set': {'status': 'o.tier'}}},
+                   {'return': 'o.tier'}]}}}})]),
+       op('execute', None, None, branch=BR, asset='acme.fees', function='main', args=[],
+          process={'process_id': uid(600)}, entropy_seed='00' * 32), head], also=('STD-TIME-040', 'STD-ISA-053'))
+    # ---- the check at the commit ----
+    def bad(desc, changes, error, pre=()):
+        S(desc, base + list(pre) + [commit(changes, error=error)])
+    bad('the rule of an attachment is a governance sheet or a decision table', [att(50, uid(1))], 'MODEL.REFERENCE_INVALID')
+    bad('the rule of an attachment does not change',
+        [{'op': 'update', 'object_id': uid(50), 'base': {'$ref': 'a/version_hash'}, 'body': {'rule': uid(70)}}],
+        'MODEL.INVALID_VALUE', pre=[commit([ap.FEE, att(50, SHEET)]), rd(50, 'a')])
+    bad('a scope has the members vaes, branch_kinds and classes only', [att(50, SHEET, scope={'branches': ['main']})],
+        'MODEL.INVALID_VALUE')
+    bad('scope.classes names declared classes', [att(50, SHEET, scope={'classes': ['Nothing']})], 'MODEL.INVALID_VALUE')
+    bad('the attachment of a table has no classes', [ap.FEE, att(50, uid(70), scope={'classes': ['Account']})],
+        'MODEL.INVALID_VALUE')
+    bad('a pinned version is a version of the table', [ap.FEE, att(50, uid(70), version='sha256:' + '0' * 64)],
+        'MODEL.INVALID_VALUE')
+    bad('a closed period ends after it starts', [att(50, SHEET, TODAY, TODAY)], 'MODEL.INVALID_VALUE')
+    S('an attachment is written on a protected branch through a change set',
+      [commit([two], branch='main', error='VER.CHANGE_SET_REQUIRED'),
+       commit([two]), commit([att(50, SHEET)]),
+       op('change_set', None, None, action='open', id=uid(40), source=BR, target='main', title='attach'),
+       op('change_set', None, None, action='submit', id=uid(40)),
+       op('change_set', None, None, action='approve', id=uid(40), approver=ap.CHECKER),
+       op('change_set', None, None, action='merge', id=uid(40)),
+       op('attachments', None, None, branch='main'),
+       op('read', 'a', None, branch='main', object_id=uid(50)),
+       commit([end(50, 'a', TODAY)], branch='main', error='VER.CHANGE_SET_REQUIRED')], also=('STD-VER-012',))
+    # ---- queries ----
+    S('attachments lists the periods in force, or every period with history',
+      base + [commit([att(50, SHEET, '2026-03-01', '2026-03-10'), att(51, SHEET, TODAY, scope={'vaes': ['acme']})]),
+              op('attachments', None, None, branch=BR), op('attachments', None, None, branch=BR, rule=SHEET, history=True),
+              op('attachments', None, 'IAM.NOT_FOUND', branch=BR, rule=uid(1))])
+    S('rule_scope of a rule without attachments gives its own scope',
+      [commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { approvals: 2; }', scope={'branch_kinds': ['feature']})]),
+       scope(), scope(branch_kind='main')])
+    # ---- the authoring checks (M-11) ----
+    other = sheet(S2, 'e', 'Account { audit_level: "strict"; }')
+    base2 = [commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { audit_level: "basic"; }')])]
+    S('two sheets whose attachments never apply together are not ambiguous',
+      base2 + [commit([att(50, SHEET, '2026-01-01', '2026-04-01')]),
+              commit([other], error='RULE.AMBIGUOUS_CASCADE'),
+              commit([other, att(51, S2, '2026-04-01')]), casc(), casc(asof='2026-04-01')], also=('STD-LGS-022',))
+    S('an attachment that brings two conflicting sheets together is refused',
+      base2 + [commit([att(50, SHEET, '2026-01-01', '2026-04-01')]), commit([other, att(51, S2, '2026-04-01')]),
+              commit([att(52, S2, '2026-03-01', '2026-03-20')], error='RULE.AMBIGUOUS_CASCADE')], also=('STD-LGS-022',))
+    S('attachments scoped to different VAEs keep two sheets apart',
+      base2 + [commit([att(50, SHEET, scope={'vaes': ['tokyo']})]),
+              commit([other, att(51, S2, scope={'vaes': ['hq']})]), casc(ctx={'vae': 'tokyo'}), casc(ctx={'vae': 'hq'})],
+      also=('STD-LGS-022',))
+
+
 def cases(g):
     sagas(g)
     approvals(g)
     ubtp(g)
     tables(g)
+    attachments(g)

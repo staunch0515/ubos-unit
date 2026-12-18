@@ -161,6 +161,7 @@ class Workflow:
         return frm <= (self._today() if self._decl(cls).get('valid_time', 'date') == 'date' else self.now)
 
     def _schedule(self, branch, cid, st, result):
+        self._att_ends(branch, st, result)          # STD-LGS-046 (1.0-rc10)
         for oid in result['versions']:
             o = st['objects'].get(oid)
             if o is None or not self._decl(o['class']).get('emit_became_effective'):
@@ -173,6 +174,10 @@ class Workflow:
     def _tick(self):
         keep = []
         for s in getattr(self, 'schedule', []):
+            if s['key'][0] == 'end' and len(s['key']) == 4 and s['class'] == 'RuleAttachment':
+                if self._att_tick(s):
+                    keep.append(s)
+                continue
             branch, oid, f, vh = s['key']
             if not self._due(f, s['class']):
                 keep.append(s)

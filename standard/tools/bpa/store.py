@@ -28,6 +28,7 @@ from .flow import Flow
 from .ubtp import Ubtp
 from .periods import Periods
 from .tables import Tables
+from .attachments import Attachments
 from .approvals import Approvals
 from .workflows import Workflows
 from .lenses import Lenses
@@ -131,7 +132,7 @@ def tl_at(tl, asof):
     return None
 
 
-class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Approvals, Workflows, Lenses, Protection, Integration,
+class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Attachments, Approvals, Workflows, Lenses, Protection, Integration,
             Search, Ledger):
     DEFAULT_PRINCIPAL = PRINCIPAL
     def __init__(self):
@@ -244,7 +245,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                                 'CloseArtefact', 'MatchRecord', 'DecisionTable', 'SimulationRun',
                                 'WorkflowDefinition', 'WorkflowInstance', 'Saga', 'Quarantine', 'QuarantineRelease',
                                 'Lens', 'Connector', 'NotificationTemplate', 'View',
-                                'FxRate', 'BusinessCalendar', 'LedgerNode']:
+                                'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment']:
             eff[n] = effective_class(list(decls.values()), n)
         for n, e in eff.items():
             old = self.classes.get(n)
@@ -652,6 +653,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         state per object and the guard evaluations to record in the rule binding."""
         self._flow = flow or {}
         self._tables_seen = []
+        self._att_bound = []
         br = self._branch(branch)
         head = self.commits[br['head']]
         view, prov, _ = self._view(branch, br['head'])
@@ -675,6 +677,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             warnings = self._enforce(branch, st, view, result, p, via_change_set)
             warnings = warnings + self._saga_warnings(st)       # STD-TXN-081 (1.0-rc10)
             warnings = warnings + self._table_warnings(st)      # STD-LGS-040 (1.0-rc10)
+            self._check_attachments(view, st)                   # STD-LGS-046 (1.0-rc10)
             if warnings:
                 result['warnings'] = warnings
             self._write_policy(branch, st, result, via_change_set)
@@ -810,6 +813,11 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             set(getattr(self, '_tables_seen', None) or [])     # 1.0-rc10: also those `decide` read
         if tables:
             out['tables'] = sorted(tables)
+        # STD-LGS-046 (1.0-rc10): the attachment versions the evaluation went through
+        atts = set((getattr(self, '_flow', None) or {}).get('attachments') or []) | \
+            set(getattr(self, '_att_bound', None) or [])
+        if atts:
+            out['attachments'] = sorted(atts)
         guards = (getattr(self, '_flow', None) or {}).get('guards') or []
         if guards:
             out['guards'] = list(guards)
@@ -863,6 +871,12 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         self._op(oid, 'create', a)
         if rid:
             self._derived.append(('object', oid, vh, rid))
+        # 1.0-rc10 (finding M-7): a create with a closed period is the create and the end
+        # of the object at `to` in one change
+        if valid.get('to') is not None:
+            if not a < valid['to']:
+                raise BpaError('MODEL.INVALID_VALUE', 'empty period')
+            self._end_object(st, oid, valid['to'], result)
 
     def _update(self, st, ch, result, op):
         oid = ch.get('object_id')

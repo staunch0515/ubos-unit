@@ -63,7 +63,7 @@ class Approvals:
                # table versions it evaluated and the effects it emitted, which are released
                # with the applying commit and not at the request
                'flow': {'transitions': copy.deepcopy(run.transitions), 'guards': copy.deepcopy(run.guards),
-                        'tables': copy.deepcopy(run.tables)},
+                        'tables': copy.deepcopy(run.tables), 'attachments': copy.deepcopy(run.attachments)},
                'effects': copy.deepcopy(run.effects)}
         # 1.0-rc9 (A-4): every pending change expires; without `expires_in` after the default
         exp = [r['expires_in'] for r in reqs if r.get('expires_in')] or [DEFAULT_EXPIRY]

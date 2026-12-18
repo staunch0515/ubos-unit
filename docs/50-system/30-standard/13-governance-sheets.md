@@ -340,6 +340,37 @@ DAT-TableWarning:
 - **Satisfies:** FR-RULE-071, FR-RULE-072, FR-RULE-073, DSN-DVM-760, DSN-DVM-761, DSN-DVM-762
 - **Notes:** The budget counts processes; CPU and time budgets are the node's (DSN-DVM-762). The sandbox branches stay as evidence. Since 1.0-rc8 (DEC-091).
 
+### STD-LGS-046 — Rule attachments
+- **Clause:** A governance sheet or a decision table MAY be attached to a scope for a valid-time period by an object of the genesis Definition class `RuleAttachment` below `ConfigAsset` (`DAT-RuleAttachment`). The period of an attachment is the valid time of the object, in dates; it is *in force* at `(asof, time)` when the object has a segment covering `asof` in the state at `time`, so an attachment takes effect from the transaction time of the commit that wrote it (FR-RULE-061).
+  - **Attached mode.** A rule that no attachment object of the state names applies as STD-LGS-020 and STD-LGS-040 say. A rule named by at least one attachment object of the state — whatever its period, ended attachments included — is *attached*: a sheet MUST then apply only where, besides its own scope and validity, an attachment in force at `asof` includes the context; a table MUST then be evaluated only where an attachment in force includes the context, and fail with `QRY.NOT_FOUND_AT_TIME` otherwise.
+  - **Scope.** `scope` is `{vaes, branch_kinds, classes}` as for a sheet (STD-LGS-002): each list optional, an absent list meaning any. `classes` includes the context when it meets the linearization of the object evaluated; a table is evaluated for a process and not for an object, so the attachment of a table MUST NOT have `classes`.
+  - **Tables.** Of several attachments of a table in force for the context, the one with the highest `priority`, then the latest start of its period, then the largest object identifier decides. It MAY pin a `version` of the table for its period; without a pin the table is evaluated in its version valid at `asof`.
+  - **End.** After the end of its period an attachment MUST stop applying without further action, and the event `RuleAttachmentEnded` with the payload `{rule, valid_to}` MUST be emitted once per end: with the commit when the end has been reached, otherwise when the date arrives, if the period still ends there (FR-RULE-062). The class emits `BecameEffective` at a future start (STD-TIME-050).
+  - **Binding.** The versions of the attachments through which a sheet applied or a table version was chosen MUST be listed, sorted, in `attachments` of the rule binding of the commit (STD-TIME-040), and stay with a pending change to the applying commit (STD-TXN-060).
+  - **Query.** The effective scope of a rule MUST be queryable (FR-RULE-063).
+- **Grammar / Schema:** `DAT-RuleAttachment`
+- **Conformance vectors:** VER-CONF-5885…5914
+- **Satisfies:** FR-RULE-061, FR-RULE-062, FR-RULE-063, DSN-DVM-710
+- **Notes:** Since 1.0-rc10 (DEC-105, findings M-1, M-4, M-5, M-6, M-7, M-9, M-11 of PH-2 step 5; M-2 and M-3 as DEC-104 decided):
+  - **Writing.** An attachment is written like every object: a create, with a closed period for a time-boxed attachment (STD-VER-001: `valid: {from, to}`), and an `end` to detach from a date. Being a `ConfigAsset`, it is written on a protected branch through a change set (STD-VER-012) and merges like every object; the checks below also run on the attachments a merge brings.
+  - **Check at the commit.** `rule` is the object identifier of a governance sheet or of a decision table (or of a class below it) of the state (`MODEL.REFERENCE_INVALID`) and never changes (`MODEL.INVALID_VALUE`). `scope` has no other members, each a list of names, and `classes` names declared classes; `version` is a live version of the table named (`MODEL.INVALID_VALUE` each).
+  - **Attached by existence (M-2).** There is no flag on the rule: a rule whose every attachment was detached applies nowhere, and the history of the attachments explains every state. Deleting nothing, an author returns a rule to the unattached mode only on a branch where no attachment object names it.
+  - **Dates (M-3).** Periods are dates in the VAE business time zone, like every rule validity of BPA 1.0.
+  - **Ended attachments (M-9).** The version that ends an attachment carries the body of the version before it, so the rule of an ended attachment is read from its head.
+  - **Contexts.** The VAE of the context is the tenant of the store unless the request context says otherwise, and the branch kind is that of the branch evaluated. The scopes of BPA 1.0 are VAEs, branch kinds and classes (FR-RULE-063); a single named branch is not a scope (M-4).
+  - **Authoring checks (M-11).** The static checks of STD-LGS-022 leave out a pair of sheets that their attachments keep apart: an attached sheet without any period, or two attached sheets no two periods of which overlap with `vaes` and `branch_kinds` that do not exclude each other. A commit or a merge that writes an attachment runs the checks for the sheet it names.
+  - **Operations.** `attachments {branch, rule, asof, history}` returns `{asof, attachments}` with `{attachment, version, rule, scope, rule_version, priority, valid_from, valid_to, in_force}` items sorted by rule, start and identifier: those in force at `asof` (default: today), or every period with `history`. `rule_scope {branch, rule, asof, class, vae, branch_kind}` returns `{rule, rule_class, asof, rule_version, own_scope, attached, attachments, applies}`, where `applies` answers for the context given (without `class` the class lists are left out of the answer). Both take the snapshot selectors; an unknown rule is `IAM.NOT_FOUND`.
+  - **Withdrawn periods.** An attachment ended from its start has no period left; the event is then emitted without `valid_to`.
+
+```yaml
+DAT-RuleAttachment:
+  rule: { type: text, required: true, description: "object identifier of the governance sheet or decision table attached; never changes" }
+  scope: { type: json, required: false, description: "{vaes?, branch_kinds?, classes?}; classes not for a table" }
+  version: { type: text, required: false, description: "version hash of the table pinned for the period (tables only)" }
+  priority: { type: integer, required: false, description: "rank among the attachments of a table in force, default 0" }
+  description: { type: text, required: false, description: "description" }
+```
+
 ## 6. Relations, access and masking
 
 ### STD-LGS-050 — Authorization relations

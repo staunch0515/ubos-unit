@@ -209,7 +209,7 @@ class Flow:
                     a['decision'] = r['outcome']
                 else:
                     ptypes = {q['name']: q for q in p.get('params') or []}
-                    with self._deciding(st, self._today()):     # guards may consult tables (1.0-rc10)
+                    with self._deciding(st, self._today(), branch=branch):     # guards may consult tables (1.0-rc10)
                         failed = [g for g in p.get('guards') or [] if not guard_ok(classes, cls, g, body, ptypes, {}, ctx)]
                         if p.get('transition') and p['transition'] in transitions:
                             failed += ['%s/%s' % (p['transition'], g['name'])

@@ -364,11 +364,10 @@ class Workflows:
                 from .store import tl_at
                 st = self._state(branch)[0]
                 _, o = self._table(st, s['table'])
-                seg = tl_at(o['timeline'], self._today())
-                if seg is None:
-                    raise BpaError('QRY.NOT_FOUND_AT_TIME', 'no version of the table today')
+                toid, o = self._table(st, s['table'])
+                tvh = self._table_version(st, toid, o, self._today(), branch)
                 inputs = {k: self._wx(d, e, body['variables']) for k, e in s['inputs'].items()}
-                out = evaluate(self.versions[seg[2]]['body'], inputs)['outputs']
+                out = evaluate(self.versions[tvh]['body'], inputs)['outputs']
                 value = out.get(s['output']) if isinstance(out, dict) else None
                 nxt = s['branches'].get(value if isinstance(value, str) else canonical(value), s['default'])
             else:

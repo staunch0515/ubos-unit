@@ -599,7 +599,7 @@ def _candidates_of(reg, classes, sheet, sheet_id, sheet_version, body):
     return out
 
 
-def check_set(reg, classes, sheets, written):
+def check_set(reg, classes, sheets, written, together=None):
     """Static checks of a set of live sheets when `written` (sheet ids) are committed:
     ambiguity and locked overrides between overlapping selectors (STD-LGS-022)."""
     cands = []
@@ -615,6 +615,9 @@ def check_set(reg, classes, sheets, written):
                 if a['sheet'] == b['sheet'] or (a['sheet'] not in written and b['sheet'] not in written):
                     continue
                 if not may_overlap(classes, a['sel'], b['sel']):
+                    continue
+                # 1.0-rc10 (finding M-11): sheets their attachments keep apart never meet
+                if together is not None and not together(a['sheet'], b['sheet']):
                     continue
                 for lo, hi in ((a, b), (b, a)):
                     if lo['locked'] and LAYERS.index(hi['layer']) > LAYERS.index(lo['layer']):
@@ -704,6 +707,9 @@ class Sheets:
         if written is None:
             written = {oid for oid, _ in self._written
                        if st['objects'][oid]['class'] in ('GovernanceSheet', 'PropertyDecl')}
+            # 1.0-rc10 (finding M-11): an attachment written changes where its sheet applies
+            written |= {self.versions[vh]['body'].get('rule') for oid, vh in self._written
+                        if st['objects'][oid]['class'] == 'RuleAttachment'} & set(self._sheet_objects(st))
         if not written:
             return
         reg = registry(self._property_decls(st))
@@ -715,7 +721,7 @@ class Sheets:
         for sid, (vh, body) in sheets.items():
             if sid not in written:
                 check_sheet(body['ast'], classes, reg=reg)
-        check_set(reg, classes, sheets, written)
+        check_set(reg, classes, sheets, written, lambda a, b: self._may_apply_together(st, a, b))
 
     def _check_merged_sheets(self, T, st):
         """STD-LGS-022 on the sheets and property declarations a merge or a revert changes
@@ -724,6 +730,9 @@ class Sheets:
                    if o['class'] in ('GovernanceSheet', 'PropertyDecl')
                    and (T['objects'].get(oid) or {}).get('head') != o['head']}
         live = {oid for oid in changed if not self.versions[st['objects'][oid]['head']]['tombstone']}
+        live |= {self.versions[o['head']]['body'].get('rule') for oid, o in st['objects'].items()
+                 if o['class'] == 'RuleAttachment' and (T['objects'].get(oid) or {}).get('head') != o['head']} \
+            & set(self._sheet_objects(st))
         self._check_sheets(st, live)
 
     # -- matching (STD-LGS-020) --
@@ -822,6 +831,12 @@ class Sheets:
         for sid, (vh, sbody) in self._sheet_objects(st, asof).items():
             if not self._sheet_applies(sbody, ctx, branch, lin):
                 continue
+            # STD-LGS-046 (1.0-rc10): an attached sheet applies through an attachment in force
+            ok, att = self._sheet_attached_ok(st, sid, asof, ctx, branch, lin)
+            if not ok:
+                continue
+            for a in att:
+                self._att_bind(a)
             bindings.append(vh)
             for bi, b in enumerate(sbody['ast']['blocks']):
                 hits = [s for s in b['selectors'] if self._matches(st, asof, classes, s, object_id, o, body, ctx, state)]
@@ -831,7 +846,7 @@ class Sheets:
                 for di, d in enumerate(b['declarations']):
                     if computed(d['value']):
                         # 1.0-rc10 (finding T-11): the outputs of a decision table for this object
-                        with self._deciding(st, asof):
+                        with self._deciding(st, asof, branch=branch):
                             v = _expr.eval_expr({'expr': d['value'][DECIDE], 'classes': classes, 'class': o['class'],
                                                  'this': body, 'ctx': ctx}, typed_ref=lambda uri: None)['value']
                         d = dict(d, value=v)
@@ -904,7 +919,14 @@ class Sheets:
 
     def cascade(self, branch, object_id, ctx=None, sel=None):
         """The effective declarations of an object in a context (STD-LGS-020, -022)."""
-        out, ev, _, _, _, bindings = self._cascade(branch, object_id, ctx, sel)
+        # 1.0-rc10 (STD-LGS-046, finding M-5): the bindings carry the versions of the
+        # attachments the sheets applied through, sorted, after the sheet versions
+        saved, self._att_bound = getattr(self, '_att_bound', None), []
+        try:
+            out, ev, _, _, _, bindings = self._cascade(branch, object_id, ctx, sel)
+            bindings = list(bindings) + sorted(self._att_bound)
+        finally:
+            self._att_bound = saved
         return {'properties': {p: v for p, (v, _) in out.items()}, 'bindings': bindings, 'evaluated_at': ev}
 
     def explain_cascade(self, branch, object_id, prop, ctx=None, sel=None):

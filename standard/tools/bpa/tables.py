@@ -326,7 +326,7 @@ class Tables:
         return out
 
     @contextlib.contextmanager
-    def _deciding(self, st, asof, sink=None):
+    def _deciding(self, st, asof, sink=None, branch=None):
         """STD-LGS-040 (1.0-rc10, finding T-11): while the block runs, the L1 function `decide`
         reads the decision tables of `st` in their versions valid at `asof`; the versions
         consulted are added to `sink` and to the tables of the commit in progress."""
@@ -336,14 +336,12 @@ class Tables:
         def reader(ref):
             if not isinstance(ref, str) or not ref.startswith('ubos://'):
                 raise BpaError('MODEL.INVALID_VALUE', 'decide names its table by a canonical URI')
-            _, o = self._table(st, ref)
-            seg = tl_at(o['timeline'], asof)
-            if seg is None:
-                raise BpaError('QRY.NOT_FOUND_AT_TIME', 'no version of the table at asof')
+            oid, o = self._table(st, ref)
+            vh = self._table_version(st, oid, o, asof, branch)
             for s in (sink, getattr(self, '_tables_seen', None), getattr(self, '_run_tables', None)):
-                if s is not None and seg[2] not in s:
-                    s.append(seg[2])
-            return self.versions[seg[2]]['body']
+                if s is not None and vh not in s:
+                    s.append(vh)
+            return self.versions[vh]['body']
         expr.DECIDE.append(reader)
         try:
             yield
@@ -355,7 +353,5 @@ class Tables:
         from .store import tl_at
         st = self._state(i.get('branch', 'main'), i)[0]
         oid, o = self._table(st, i.get('table'))
-        seg = tl_at(o['timeline'], i.get('asof') or self._today())
-        if seg is None:
-            raise BpaError('QRY.NOT_FOUND_AT_TIME', 'no version of the table at asof')
-        return evaluate(self.versions[seg[2]]['body'], i.get('inputs'))
+        vh = self._table_version(st, oid, o, i.get('asof') or self._today(), i.get('branch', 'main'))
+        return evaluate(self.versions[vh]['body'], i.get('inputs'))

@@ -130,6 +130,12 @@ GENESIS = {
                                      'unique', 'first', 'priority', 'collect']}),
                                  _f('aggregator', 'enum', constraints={'allowed_values': ['sum', 'min', 'max', 'count']}),
                                  _f('description', 'text', True)]},
+    # STD-LGS-046 (BPA 1.0-rc10, DEC-105, finding M-1): the attachment of a rule to a scope
+    # for a valid-time period is a Definition object below ConfigAsset
+    'RuleAttachment': {'name': 'RuleAttachment', 'kind': 'definition', 'parent': 'ConfigAsset', 'abstract': False,
+                       'emit_became_effective': True,
+                       'fields': [_f('rule', 'text', True), _f('scope', 'json'), _f('version', 'text'),
+                                  _f('priority', 'integer'), _f('description', 'text')]},
     'SimulationRun': {'name': 'SimulationRun', 'kind': 'system', 'parent': 'SystemObject', 'abstract': False,
                       'fields': [_f('source', 'text', True), _f('target', 'text', True), _f('window', 'json', True),
                                  _f('budget', 'json', True), _f('rule_versions', 'json', True),

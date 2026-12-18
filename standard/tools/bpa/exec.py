@@ -106,6 +106,8 @@ class Run:
         self.transitions, self.guards = {}, []
         self.tables = []                        # STD-ISA-053 (1.0-rc8): decision table versions
         store._run_tables = self.tables         # 1.0-rc10: also those the cascade and guards consult
+        self.attachments = []                   # STD-LGS-046 (1.0-rc10): attachment versions
+        store._run_attachments = self.attachments
         self.connector_calls = []               # STD-TXN-051 (1.0-rc8): pre-commit calls made
         self.connector_n = 0                    # STD-ISA-090 (1.0-rc8): calls counted by metering
         self.notifications = []                 # STD-ISA-071 (1.0-rc8): notifications requested
@@ -694,7 +696,7 @@ class Run:
         body = self.pending[oid]['body'] if oid in self.pending else self.s.versions[self.state()['objects'][oid]['head']]['body']
         # STD-ISA-050 (1.0-rc3): the port's guards, L1 booleans over this, params and ctx
         ptypes = {q['name']: q for q in port.get('params') or []}
-        with self.s._deciding(self.state(), self.context['asof'], self.tables):
+        with self.s._deciding(self.state(), self.context['asof'], self.tables, self.branch):
             failed = [g for g in port.get('guards') or []
                       if not guard_ok(list(self.s.decls.values()), cls, g, body, ptypes, a.get('params') or {}, self.decision_ctx())]
         if failed:
@@ -736,7 +738,7 @@ class Run:
         classes = list(self.s.decls.values())
         ptypes = {q['name']: q for q in decl.get('params') or []}
         params, ctx = frame.args or {}, self.decision_ctx()
-        with self.s._deciding(self.state(), self.context['asof'], self.tables):
+        with self.s._deciding(self.state(), self.context['asof'], self.tables, self.branch):
             failed = [{'name': g['name'], 'message': g.get('message', g['name'])} for g in tr.get('guards') or []
                       if not guard_ok(classes, cls, g['rule'], body, ptypes, params, ctx)]
         if failed:
@@ -799,13 +801,11 @@ class Run:
         st = self.state()
         oid, o = self.s._table(st, self.target_id(a['table']) if not str(a['table']).startswith('ubos://') else a['table'])
         self.authorize(d['authorization'], TABLE_CLASS)
-        seg = tl_at(o['timeline'], a.get('asof') or self.context['asof'])
-        if seg is None:
-            raise BpaError('QRY.NOT_FOUND_AT_TIME', 'no version of the table at asof')
-        body = self.s.versions[seg[2]]['body']
+        vh = self.s._table_version(st, oid, o, a.get('asof') or self.context['asof'], self.branch)
+        body = self.s.versions[vh]['body']
         self.per_item(d, len(body.get('rows') or []))
-        if seg[2] not in self.tables:
-            self.tables.append(seg[2])
+        if vh not in self.tables:
+            self.tables.append(vh)
         return evaluate(body, a['inputs'])['outputs']
 
     def i_run_validate(self, a, d):
@@ -1126,7 +1126,8 @@ class Exec:
                     p['serializable'] = i.get('serializable', False)
                     p['reads'] = dict(run.reads)
                     _, cid = self._do_commit(branch, run.uow, p, flow={'transitions': run.transitions, 'guards': run.guards,
-                                                                       'tables': run.tables})
+                                                                       'tables': run.tables,
+                                                                       'attachments': run.attachments})
             except BpaError as e:
                 self._deferring = None
                 if replay is not None:
