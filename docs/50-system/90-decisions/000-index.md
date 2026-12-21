@@ -29,6 +29,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-103 | PH-2 step 5 (decision tables and rule operations) in parts 5a–5e on the frozen BPA 1.0-rc9: decision tables (5a), attachments with effective periods (5b), simulation and `forge simulate` (5c), rule tests and coverage with one approval mechanism for change sets (5d, C-8), claims and records (5e); DSN-DVM-724 (DMN) moved to PH-3 | Accepted |
 | DEC-104 | PH-2 step 5 complete (1,912 claimed vectors pass in memory and on PostgreSQL); dispositions T-3, T-11, M-2, M-3, G-1, G-10: DSN-DVM-722 reworded, tables usable from sheets and guards and a non-maker default approval of change sets in the next release candidate, attached mode by existence and date periods kept, universal sheet blocks apply to change sets | Accepted |
 | DEC-105 | PH-2 step 6 (durable work) in parts 6a–6f: BPA 1.0-rc10 opened on 1.0-rc9 with the clause findings of steps 2, 4 and 5 (6a); post-commit effects, pre-commit calls and bulk (6b); sagas (6c); workflows, timers in the flush with leases (6d); replay and backfill (6e); claims and records (6f) | Accepted |
+| DEC-106 | PH-2 step 6 complete (2,123 claimed vectors of 1.0-rc10 pass in memory and on PostgreSQL); dispositions WF-1, WF-2, WF-5, RP-3, RP-9, `ask.model` in replays, rc10 permission names, G-1 without opt-out, simulation at the recorded `now`, AL-8 | Accepted |
 
 ---
 
@@ -430,3 +431,19 @@ DEC-090 on follow.
 - **Consequences:** The kernel of steps 7–9 implements 1.0-rc10; the conformance test takes it as the release in implementation.
 - **Alternatives considered:** Deferring the clause findings to the 1.0 release was rejected: sagas (S-1…S-6) and change-set approval (G-1) change kernel behaviour built in this step.
 - **Affects:** STD-TXN-050, STD-TXN-051, STD-TXN-070, STD-TXN-080, STD-TXN-090, STD-TXN-091, STD-TXN-092, STD-VER-021, STD-LGS-020, STD-PROTO-014, DSN-DVM-534, DSN-DVM-535, DSN-DVM-536, DSN-DVM-564, DSN-DVM-565, DSN-DVM-566, DSN-DVM-750, DSN-DVM-751, DSN-DVM-752, DSN-DVM-753, DSN-NOD-230, IF-DVM-035, DEC-089, DEC-097, DEC-102, DEC-104
+
+### DEC-106 — PH-2 step 6 complete and dispositions of its findings
+- **Date:** 2026-12-21 · **Status:** Accepted
+- **Context:** Step 6 (DEC-105) is complete: BPA 1.0-rc10 is released with erratum F-1, and the kernel implements it — calls before commit with compensation, sagas, workflows and timers with leases, replay and backfill, and the rc10 alignment of steps 4 and 5. The conformance test runs on 1.0-rc10; 2,123 claimed vectors pass in memory and on PostgreSQL with identical outcomes (`verify/reports/ph2-6/`). The owner confirmed the default suggestions of the step report (`docs/reports/ph2-step6-report-zh.md` §4) on 2026-12-21.
+- **Decision:**
+  1. **WF-1.** Timer steps gain a `due` expression (business calendars, recomputed when a calendar changes) in the next release candidate.
+  2. **WF-2.** Dialogues (FR-FLOW-071): a clause for a port answering "input required" with a typed form in the next release candidate, then the kernel, before the forms of step 14.
+  3. **WF-5.** A workflow step failing three times with the same error suspends its instance and creates an operations task, as jobs do (DEC-076); clause in the next release candidate.
+  4. **RP-3.** The journal records the whole trigger, and every journal replay restores it; clause and vectors in the next release candidate.
+  5. **RP-9.** The kernel outbox is the authority for replay; the node's event log is a copy, and replay beyond its retention falls back to the outbox (step 12).
+  6. **`ask.model` in replays.** Model calls in replayed deliveries are suppressed by default, like connector calls, unless the subscription allows effects (step 12).
+  7. **Accepted as built.** The permission names of 1.0-rc10 (`change.approve`, `delegation.give`, `workflow.start`, `event.deliver`, `task.complete`, `rule.test`); G-1 without an opt-out (a single-principal VAE uses unprotected branches or a second principal); simulation re-runs at the recorded `now` (the window-start option stays with step 16, G-8); the applying process takes the next sequential identifier, kept as `applying_process` (AL-8), added to `DAT-PendingChange` in the next release candidate.
+  8. **Other findings.** The remaining findings keep the target steps of `verify/reports/ph2-6/README.md` §3.
+- **Consequences:** The next release candidate carries WF-1, WF-2, WF-5, RP-3, AL-8 with the clause findings of step 6. The owner signs `bpa-v1.0.0-rc10`, which freezes it.
+- **Alternatives considered:** An opt-out of G-1 for single-principal VAEs was rejected: it removes what a protected branch guarantees.
+- **Affects:** STD-TXN-060, STD-TXN-091, STD-CTX-012, FR-FLOW-063, FR-FLOW-071, FR-EVT-073, DSN-DVM-551, DSN-DVM-735, DSN-DVM-751, DSN-NOD-206, DEC-076, DEC-104, DEC-105

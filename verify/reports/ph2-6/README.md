@@ -154,3 +154,5 @@ Closed, by the clauses of 6a and the kernel parts: S-1…S-6 (DEC-097); B-2…B-
 - **For 1.0-rc11 (step 7).** F-2, F-6; SG-1…SG-5, SG-9, SG-10; WF-3, WF-9 and, after the decisions, WF-1, WF-2, WF-5; RP-1, RP-2 and, after the decision, RP-3; AL-3…AL-6, AL-8, AL-9.
 - **Not built in step 6.** Dialogues (FR-FLOW-071, DSN-DVM-735); STD-CTX-031; Server, Control and Workspace surfaces for sagas and workflows; the node's delivery of connector effects and its sweep jobs; a backfill job kind; the fault tests and benchmarks named in §2; C-6 and C-10 of step 4.
 - Open items of steps 4 and 5 that remain: `verify/reports/ph2-4/` §4, `verify/reports/ph2-5/` §4.
+
+**Owner decision (2026-12-21, DEC-106).** The default suggestions of the step report were confirmed: WF-1, WF-2, WF-5, RP-3 and AL-8 go into the next release candidate; RP-9 and model calls in replays to step 12; the rc10 permission names, G-1 without opt-out and simulation at the recorded `now` are kept.

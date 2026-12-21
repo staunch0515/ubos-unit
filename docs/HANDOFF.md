@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-18. This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-21. This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -242,14 +242,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    with the default suggestions on 2026-12-18 (DEC-102).
 8. **Owner, after PH-2 step 5**: the items of `docs/reports/ph2-step5-report-zh.md` §4 were
    decided with the default suggestions on 2026-12-18 (DEC-104).
-9. **Owner, after PH-2 step 6** (`docs/reports/ph2-step6-report-zh.md` §4): sign the tag
-   `bpa-v1.0.0-rc10` on the merge commit of step 6, which freezes the candidate; decide the
-   ten items of the report — the `due` member of timer steps (WF-1), dialogues (WF-2), the
-   poison policy of workflow steps (WF-5), the trigger in the journal replay (RP-3), the
-   source of a replay (RP-9), `ask.model` in replayed deliveries, the permission names of
-   1.0-rc10, G-1 without opt-out, simulation at the recorded `now`, and the identifier of
-   the applying process (AL-8). The coordinating session then writes the decision record
-   that closes step 6.
+9. **Owner, after PH-2 step 6**: sign the tag `bpa-v1.0.0-rc10` on the merge commit of
+   step 6, which freezes the candidate. The ten items of `docs/reports/ph2-step6-report-zh.md`
+   §4 were decided with the default suggestions on 2026-12-21 (DEC-106).
 
 ## 5. Open items
 
