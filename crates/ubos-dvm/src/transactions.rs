@@ -640,7 +640,16 @@ impl Engine {
                     (None, x) | (x, None) => x,
                     (Some(x), Some(y)) => Some(x.min(y)),
                 };
-                out.push(segment(&mut repo, from, to, &seg.version)?);
+                // STD-CLS-061 (1.0-rc12, finding DM-9): each segment in the schema
+                // version asked for, the current one otherwise
+                if input.get("schema_version").is_some_and(|v| !v.is_null()) {
+                    let v = repo.stored_version(&seg.version)?;
+                    let mut x = segment_of(&v, from, to, &seg.version);
+                    crate::lenses::lens_read(&self.registry, &mut x, &v, input)?;
+                    out.push(x);
+                } else {
+                    out.push(segment(&mut repo, from, to, &seg.version)?);
+                }
             }
         }
         Ok(json!({"segments": out, "evaluated_at": ev}))

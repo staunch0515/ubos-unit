@@ -33,7 +33,7 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// and change-set approvals of step 5 as standardised; DEC-107 and DEC-108: BPA 1.0-rc11
 /// with the lenses of PH-2 step 7b, the Buk package lifecycle of step 7c and the poison
 /// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed).
-const NEXT_RELEASE: &str = "1.0-rc11";
+const NEXT_RELEASE: &str = "1.0-rc12";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",

@@ -97,7 +97,7 @@ type RefRow = (String, String, Vec<u8>, String);
 
 /// The `index_since` entry of the reference rows (PH-2 step 0b): `index_usable` of
 /// lineage `@ref` and field `rows`.
-const REF_SINCE: &str = "@ref.rows";
+pub(crate) const REF_SINCE: &str = "@ref.rows";
 
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
@@ -923,7 +923,8 @@ impl Engine {
         let mut repo = Repo::new(self.store.as_mut(), &self.registry);
         let seg = at(&o.timeline, &a)
             .ok_or_else(|| BpaError::new("QRY.NOT_FOUND_AT_TIME", "no segment at asof"))?;
-        let version = repo.version(&seg.version)?;
+        // the stored record: the read may name a schema version (STD-CLS-061)
+        let version = repo.stored_version(&seg.version)?;
         let mut out =
             crate::transactions::segment_of(&version, &seg.from, seg.to.as_deref(), &seg.version);
         // STD-CLS-061: the body in the schema version asked for (default: the current one)

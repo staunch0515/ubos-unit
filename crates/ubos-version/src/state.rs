@@ -444,8 +444,17 @@ impl<'a> Repo<'a> {
     }
 
     /// Several versions at once, by hash (the candidates of a query; step 13d).
+    /// Each record is given as a read gives it, in the current schema version of its
+    /// class ([`Repo::version`]).
     pub fn versions(&mut self, hashes: &[String]) -> Result<HashMap<String, Value>, BpaError> {
-        Ok(self.store.versions(hashes)?.into_iter().collect())
+        let found = self.store.versions(hashes)?;
+        if self.reg.no_steps() {
+            return Ok(found.into_iter().collect());
+        }
+        found
+            .into_iter()
+            .map(|(h, v)| Ok((h, self.reg.to_current(v)?)))
+            .collect()
     }
 
     /// The small members of a commit record, without its write set (step 13d).
@@ -998,9 +1007,29 @@ impl<'a> Repo<'a> {
             .collect())
     }
 
-    /// A version record by hash.
+    /// A version record by hash, as every read gives it (STD-CLS-061 since 1.0-rc12,
+    /// findings LN-3 and DM-5): the body in the current schema version of its class,
+    /// through the lenses of the steps taken since it was stored. Queries, the reads of a
+    /// process, the base of an update or an end, `this` and `old` of a rule and the rows
+    /// of a field index all start here, so none of them sees a stored shape.
+    /// [`Repo::stored_version`] gives the record as it is stored.
     pub fn version(&mut self, hash: &str) -> Result<Value, BpaError> {
+        let v = self.store.version(hash)?;
+        self.reg.to_current(v)
+    }
+
+    /// A version record by hash as it is stored: the read in a schema version asked for,
+    /// `history` and `diff`, which report stored versions (STD-CLS-061).
+    pub fn stored_version(&mut self, hash: &str) -> Result<Value, BpaError> {
         self.store.version(hash)
+    }
+
+    /// A stored version record, looking first at the versions of an open transaction.
+    pub fn stored_version_in(&mut self, tx: &Tx, hash: &str) -> Result<Value, BpaError> {
+        match tx.version_ix.get(hash) {
+            Some(i) => Ok(tx.versions[*i].1.clone()),
+            None => self.stored_version(hash),
+        }
     }
 
     /// Create a branch at a commit of another branch (STD-VER-010, -013).

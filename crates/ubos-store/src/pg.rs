@@ -3536,6 +3536,65 @@ impl Store for PgStore {
             tx.commit().await
         })
     }
+    fn replace_field_rows(
+        &mut self,
+        branch: &str,
+        cseq: u64,
+        classes: &[String],
+        rows: &[(String, String, Vec<u8>, String)],
+    ) -> Result<(), BpaError> {
+        let Some(bid) = self.branch_id(branch)? else {
+            return Err(db(format!("unknown branch {branch}")));
+        };
+        let backend = self.backend.clone();
+        let stepped = classes.to_vec();
+        let names: Vec<String> = rows.iter().map(|r| r.0.clone()).collect();
+        let fields: Vec<String> = rows.iter().map(|r| r.1.clone()).collect();
+        let keys: Vec<Vec<u8>> = rows.iter().map(|r| r.2.clone()).collect();
+        let ids: Vec<String> = rows.iter().map(|r| r.3.clone()).collect();
+        // one transaction: the open rows of the classes close and the rows over the
+        // lensed bodies open, or nothing changes
+        self.rt.block_on(async move {
+            let mut tx = backend.begin().await?;
+            sqlx::query("DELETE FROM field_index WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND class_name = ANY($4::text[]) AND cseq_to = $5 AND cseq_from >= $6")
+                .bind(&backend.scope.tenant)
+                .bind(&backend.scope.vae)
+                .bind(bid)
+                .bind(&stepped)
+                .bind(int(OPEN))
+                .bind(int(cseq))
+                .execute(&mut *tx.tx)
+                .await
+                .map_err(db)?;
+            sqlx::query("UPDATE field_index SET cseq_to = $6 WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND branch_id = $3 AND class_name = ANY($4::text[]) AND cseq_to = $5")
+                .bind(&backend.scope.tenant)
+                .bind(&backend.scope.vae)
+                .bind(bid)
+                .bind(&stepped)
+                .bind(int(OPEN))
+                .bind(int(cseq))
+                .execute(&mut *tx.tx)
+                .await
+                .map_err(db)?;
+            for start in (0..ids.len()).step_by(10_000) {
+                let end = (start + 10_000).min(ids.len());
+                sqlx::query("INSERT INTO field_index (tenant_id, vae_id, branch_id, class_name, field, value_key, object_id, cseq_from, cseq_to) SELECT $1::uuid, $2::uuid, $3, t.c, t.f, t.k, t.o::uuid, $4, $5 FROM unnest($6::text[], $7::text[], $8::bytea[], $9::text[]) AS t(c, f, k, o) ON CONFLICT DO NOTHING")
+                    .bind(&backend.scope.tenant)
+                    .bind(&backend.scope.vae)
+                    .bind(bid)
+                    .bind(int(cseq))
+                    .bind(int(OPEN))
+                    .bind(&names[start..end])
+                    .bind(&fields[start..end])
+                    .bind(&keys[start..end])
+                    .bind(&ids[start..end])
+                    .execute(&mut *tx.tx)
+                    .await
+                    .map_err(db)?;
+            }
+            tx.commit().await
+        })
+    }
     fn field_scan(
         &mut self,
         branch: &str,
