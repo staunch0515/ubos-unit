@@ -352,6 +352,10 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    were decided with the default suggestions on 2026-12-22 (DEC-112): nothing is fixed before
    the acceptance of PH-2; every item goes to 1.0-rc12 or PH-3. The tag `bpa-v1.0.0-rc11` is
    still to be signed (item 10). Next: the plan of step 23.
+15. **Owner, PH-2 acceptance** (`docs/reports/ph2-acceptance-report-zh.md`, DEC-113): EXIT-2-02,
+   -20 and -21 are met; EXIT-2-15 is not yet met (AC-2: SCN-004 over UBTP; AC-5: 13 Must
+   requirements with incomplete evidence). Recommended: a short closing round 23d (AC-1…AC-5)
+   before the acceptance decision.
 
 ## 5. Open items
 
