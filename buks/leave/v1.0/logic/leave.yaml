@@ -18,6 +18,9 @@
 #   close          year_not_ended          FLOW.TRANSITION_NOT_ALLOWED
 #   open_balance   already_opened          TXN.ALREADY_EXISTS
 #
+# The kernel checks the state of a request before the logic runs, so not_pending and
+# not_cancellable come before the other reasons of their ports.
+#
 # Fixed objects of the seed: the policy 1eafe000-0000-4000-8000-000000000002, the tables
 # ...021 (approver ladder) and ...022 (approval levels), the calendar
 # ubos://acme/BusinessCalendar/leave; a leave type has its code as slug.
@@ -533,9 +536,8 @@ assets:
         # FR-LEAVE-044: a step is due at the end of the due day and escalates at the
         # start of the next day, to the next approver of the ladder; with nobody left the
         # request stays where it is. The escalation is dated by the due day, not by the
-        # clock, so a timer that fires late gives the same result. The result is the day
-        # of the assignment the workflow waits for next, or null when it has nothing to
-        # wait for.
+        # clock, so a timer that fires late gives the same result. The result is the due
+        # day the workflow waits for next, or null when it has nothing to wait for.
         escalate_request:
           params: []
           body:
@@ -543,12 +545,13 @@ assets:
             - if: 'r.state != "pending"'
               then: [{return: 'null'}]
             - if: 'this.due_on >= today()'
-              then: [{return: 'this.assigned_on'}]
+              then: [{return: 'this.due_on'}]
             - {let: next, value: 'this.level + 1'}
             - if: 'next >= count(this.ladder, a -> true)'
               then: [{return: 'null'}]
             - {let: day, value: 'add_days(this.due_on, 1)'}
             - {do: read.get, args: {target: '"1eafe000-0000-4000-8000-000000000002"'}, as: policy}
+            - {let: due, value: 'add_business_days(day, policy.fields.escalation_business_days, "ubos://acme/BusinessCalendar/leave")'}
             - do: commit.update
               args:
                 target: 'self_id'
@@ -556,7 +559,7 @@ assets:
                   level: 'next'
                   approver: 'this.ladder[next]'
                   assigned_on: 'day'
-                  due_on: 'add_business_days(day, policy.fields.escalation_business_days, "ubos://acme/BusinessCalendar/leave")'
+                  due_on: 'due'
                   actions: 'this.actions + 1'
             - do: commit.create
               args:
@@ -570,7 +573,7 @@ assets:
                   level: 'next'
                   from_approver: 'this.approver'
                   to_approver: 'this.ladder[next]'
-            - {return: 'day'}
+            - {return: 'due'}
 
         # FR-LEAVE-023 (1): a request of the closed year that is still pending is
         # rejected with the reason year_end, dated the last day of the year; the result is

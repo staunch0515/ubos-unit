@@ -25,31 +25,31 @@ tests:
               body:
                 name: leave.escalation
                 description: >-
-                  Escalation of a leave request (FR-LEAVE-044): the current approver has the
-                  business days of the policy; at the start of the next day the request goes to
-                  the next approver of its ladder. One instance per request, started after the
-                  submission with the request and the day of its assignment.
+                  Escalation of a leave request (FR-LEAVE-044): a step is due at the end of its due
+                  day — the second business day after its assignment, which the request holds — and
+                  at the start of the next day the request goes to the next approver of its
+                  ladder. One instance per request, started after the submission with the request
+                  and its due day; a timer on a day is due when the day has ended.
                 variables:
                   - {name: request, type: text}
-                  - {name: assigned_on, type: date}
-                  - {name: business_days, type: integer, default: 2}
+                  - {name: due_on, type: date}
                 start: wait
                 steps:
                   wait:
                     type: timer
-                    due: 'add_business_days(params.assigned_on, params.business_days, "ubos://acme/BusinessCalendar/leave")'
+                    due: params.due_on
                     next: escalate
                   escalate:
                     type: action
                     target: 1eafe000-0000-4000-8000-000000000002
                     port: escalate
                     params: {request: params.request}
-                    result: assigned_on
+                    result: due_on
                     next: route
                   route:
                     type: decision
                     cases:
-                      - {when: params.assigned_on is null, next: done}
+                      - {when: params.due_on is null, next: done}
                     default: wait
                   done: {type: end}
       - &organisation
@@ -82,7 +82,7 @@ tests:
         input: {branch: feature/forge, ctx: {principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e3"}, target: 1eafe000-0000-4000-8000-0000000000e3, port: request_leave, params: {leave_type: annual, first_day: "2026-01-19", last_day: "2026-01-23"}}
         expect: {match: subset, result: {result: {fields: {days: 5, steps: [0, 1], approver: 1eafe000-0000-4000-8000-0000000000e2, due_on: "2026-01-05"}}}}
       - op: start_workflow
-        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f1, variables: {request: {$ref: r1/result/object_id}, assigned_on: "2026-01-01"}}
+        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f1, variables: {request: {$ref: r1/result/object_id}, due_on: {$ref: r1/result/fields/due_on}}}
       # on the due day the step is still with the manager
       - {advance: 4d}
       - {op: set_now, input: {now: "2026-01-05T08:00:00.000000Z"}}
@@ -135,14 +135,14 @@ tests:
         input: {branch: feature/forge, ctx: {principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e4"}, target: 1eafe000-0000-4000-8000-0000000000e4, port: request_leave, params: {leave_type: annual, first_day: "2026-02-02", last_day: "2026-02-06"}}
         expect: {match: subset, result: {result: {fields: {days: 5, due_on: "2026-01-09"}}}}
       - op: start_workflow
-        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f2, variables: {request: {$ref: r2/result/object_id}, assigned_on: "2026-01-07"}}
+        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f2, variables: {request: {$ref: r2/result/object_id}, due_on: {$ref: r2/result/fields/due_on}}}
       # A3. nobody to escalate to: the HR approver's own request stays with his head
       - op: execute
         label: r3
         input: {branch: feature/forge, ctx: {principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000ea"}, target: 1eafe000-0000-4000-8000-0000000000ea, port: request_leave, params: {leave_type: annual, first_day: "2026-02-02", last_day: "2026-02-02"}}
         expect: {match: subset, result: {result: {fields: {ladder: [1eafe000-0000-4000-8000-0000000000e9]}}}}
       - op: start_workflow
-        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f3, variables: {request: {$ref: r3/result/object_id}, assigned_on: "2026-01-07"}}
+        input: {branch: feature/forge, definition: 1eafe000-0000-4000-8000-000000000041, instance_id: 1eafe000-0000-4000-8000-0000000000f3, variables: {request: {$ref: r3/result/object_id}, due_on: {$ref: r3/result/fields/due_on}}}
       - {advance: 3d}
       - {op: set_now, input: {now: "2026-01-10T00:00:00.000000Z"}}
       - op: read

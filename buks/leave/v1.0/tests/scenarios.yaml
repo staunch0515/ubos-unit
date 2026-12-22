@@ -202,7 +202,7 @@ tests:
       - *grant
       - *as_e03
       - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-19', last_day: '2026-01-23'}}, expect: {match: subset, result: {result: {fields: {assigned_on: '2026-01-01', due_on: '2026-01-05', level: 0}}}}}
-      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: escalate, params: {request: 'ubos://acme/LeaveRequest/e03-1'}}, expect: {match: subset, result: {result: '2026-01-01'}}}
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: escalate, params: {request: 'ubos://acme/LeaveRequest/e03-1'}}, expect: {match: subset, result: {result: '2026-01-05'}}}
       - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {level: 0, approver: 1eafe000-0000-4000-8000-0000000000e2, actions: 1}}}}}
       # a request that is not pending has nothing to wait for
       - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: cancel, params: {}}, expect: {match: subset, result: {result: cancelled}}}

@@ -92,7 +92,7 @@ classes:
     label: Leave policy
     description: >-
       The policy values of the organisation that are not rows of a decision table: the
-      HR approver and the escalation delay (FR-LEAVE-011, -044). One object, slug
+      HR approver and the escalation delay in business days (FR-LEAVE-011, -044). One object, slug
       leave-policy; it is also the target of the steps of the escalation workflow.
     namespace: leave
     parent: DataObject
@@ -117,7 +117,7 @@ classes:
         impl: leave.logic#setup
         params: []
       - name: escalate
-        description: The step of the escalation workflow — reassign the request to the next approver of its ladder when its current approver did not decide in time (FR-LEAVE-044); the result is the day of the assignment the workflow waits for next, or null
+        description: The step of the escalation workflow — reassign the request to the next approver of its ladder when its current approver did not decide in time (FR-LEAVE-044); the result is the due day the workflow waits for next, or null
         kind: command
         permission: leave.escalate
         impl: leave.logic#escalate
