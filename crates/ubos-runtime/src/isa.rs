@@ -27,6 +27,8 @@ pub struct Instruction {
     pub per_item: u64,
     /// Required authorization action, or `none`.
     pub authorization: String,
+    /// The clause that defines the instruction.
+    pub clause: String,
     /// The declaration as `instructions` reports it (without the clause).
     pub decl: Value,
 }
@@ -119,6 +121,7 @@ fn catalogue() -> &'static Catalogue {
                 base_cost: d["cost"]["base"].as_u64().unwrap_or_default(),
                 per_item: d["cost"]["per_item"].as_u64().unwrap_or_default(),
                 authorization: d["authorization"].as_str().unwrap_or("none").to_string(),
+                clause: d["clause"].as_str().unwrap_or_default().to_string(),
                 name,
                 decl,
             });

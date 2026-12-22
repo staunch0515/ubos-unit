@@ -7,7 +7,7 @@ use crate::execution::{EngineHost, code_identity};
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use ubos_expr::{Env, Ty};
 use ubos_runtime::program::{self, STATEMENTS, SYSTEM};
 use ubos_runtime::{Core, Frame, Replay, isa};
@@ -103,8 +103,32 @@ pub fn analyse(body: &Value) -> Result<Vec<Value>, BpaError> {
         "host" => {
             let funcs = src["functions"].as_object().cloned().unwrap_or_default();
             let name = s(body, "name").unwrap_or_default();
+            let mut calls: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
             for (fname, fun) in &funcs {
-                walk_host(fun.get("body"), 1, fname, fun, name, &caps, &mut f)?;
+                let mut w = HostWalk {
+                    fname,
+                    fun,
+                    asset_name: name,
+                    caps: &caps,
+                    funcs: &funcs,
+                    calls: &mut calls,
+                };
+                walk_host(fun.get("body"), 1, &mut w, &mut f)?;
+            }
+            // 1.0-rc12 (finding LV-7): a function that reaches itself through `call`
+            // statements declares `max_depth`
+            for (fname, fun) in &funcs {
+                let mut seen: BTreeSet<String> = BTreeSet::new();
+                let mut todo: Vec<String> =
+                    calls.get(fname).into_iter().flatten().cloned().collect();
+                while let Some(g) = todo.pop() {
+                    if seen.insert(g.clone()) {
+                        todo.extend(calls.get(&g).into_iter().flatten().cloned());
+                    }
+                }
+                if seen.contains(fname) && unbounded(fun) {
+                    f.push(json!({"rule": "unbounded_recursion", "function": fname}));
+                }
             }
         }
         "l2" => {
@@ -171,15 +195,30 @@ pub fn analyse(body: &Value) -> Result<Vec<Value>, BpaError> {
     Ok(f)
 }
 
+/// The function a walk of the static analysis is in.
+struct HostWalk<'a> {
+    fname: &'a str,
+    fun: &'a Value,
+    asset_name: &'a str,
+    caps: &'a [&'a str],
+    funcs: &'a Map<String, Value>,
+    /// The functions each function calls by a `call` statement.
+    calls: &'a mut BTreeMap<String, BTreeSet<String>>,
+}
+
+/// True for a function without a `max_depth`.
+fn unbounded(fun: &Value) -> bool {
+    fun.get("max_depth")
+        .is_none_or(|v| v.is_null() || v == &json!(false) || v == &json!(0))
+}
+
 fn walk_host(
     stmts: Option<&Value>,
     depth: usize,
-    fname: &str,
-    fun: &Value,
-    asset_name: &str,
-    caps: &[&str],
+    w: &mut HostWalk<'_>,
     f: &mut Vec<Value>,
 ) -> Result<(), BpaError> {
+    let (fname, fun, asset_name, caps) = (w.fname, w.fun, w.asset_name, w.caps);
     if depth > MAX_NESTING {
         f.push(json!({"rule": "nesting_depth", "function": fname}));
         return Ok(());
@@ -209,16 +248,24 @@ fn walk_host(
             if name == "run.logic"
                 && st["args"].get("asset").and_then(Value::as_str)
                     == Some(&format!("\"{asset_name}\""))
-                && fun
-                    .get("max_depth")
-                    .is_none_or(|v| v.is_null() || v == &json!(false) || v == &json!(0))
+                && unbounded(fun)
             {
                 f.push(json!({"rule": "unbounded_recursion", "function": fname}));
             }
         }
+        if kinds[0] == "call" {
+            let callee = s(st, "call").unwrap_or_default();
+            w.calls
+                .entry(fname.to_string())
+                .or_default()
+                .insert(callee.to_string());
+            if !w.funcs.contains_key(callee) {
+                f.push(json!({"rule": "unknown_function", "function": fname, "calls": callee}));
+            }
+        }
         for key in ["then", "else", "body", "try", "catch"] {
             if st.get(key).is_some() {
-                walk_host(st.get(key), depth + 1, fname, fun, asset_name, caps, f)?;
+                walk_host(st.get(key), depth + 1, w, f)?;
             }
         }
         for key in ["let", "if", "in", "repeat", "return"] {

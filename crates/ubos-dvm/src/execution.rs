@@ -448,6 +448,9 @@ impl<'a> EngineHost<'a> {
                             port: frame.port.clone(),
                             impl_class: None,
                             params: BTreeMap::new(),
+                            param_types: frame.param_types.clone(),
+                            origin_port: frame.port.as_ref().map(|p| format!("{cls}.{p}")),
+                            internal: false,
                         };
                         program::run_function(core, self, fr, &params)?;
                         body = Value::Object(self.head_body(core, &oid)?);
@@ -869,6 +872,19 @@ impl<'a> EngineHost<'a> {
             .map(|(a, b)| (a.to_string(), b.to_string()))
             .unwrap_or((implementation.to_string(), String::new()));
         let (asset, vh) = self.asset(core, &name)?;
+        // STD-ISA-050 (1.0-rc12, finding LV-8): the declared types of the parameters
+        let mut param_types = BTreeMap::new();
+        if let Some(p) = self.registry(core)?.class(cls)?.ports.get(port) {
+            for q in p.decl["params"].as_array().into_iter().flatten() {
+                if let Some(n) = s(q, "name") {
+                    param_types.insert(
+                        n.to_string(),
+                        ubos_expr::field_type(q, self.e.registry.value_types()),
+                    );
+                }
+            }
+        }
+        let impl_class = s(found, "class").map(str::to_string);
         let frame = Frame {
             asset,
             vh: Some(vh),
@@ -877,8 +893,12 @@ impl<'a> EngineHost<'a> {
             this: Some(body),
             cls: Some(cls.to_string()),
             port: Some(port.to_string()),
-            impl_class: s(found, "class").map(str::to_string),
+            // STD-CTX-001 (1.0-rc12, finding LV-12): the port whose logic runs
+            origin_port: Some(format!("{}.{port}", impl_class.as_deref().unwrap_or(cls))),
+            impl_class,
             params: BTreeMap::new(),
+            param_types,
+            internal: false,
         };
         program::run_function(core, self, frame, params)
     }
@@ -919,14 +939,16 @@ impl<'a> EngineHost<'a> {
         core.pending.insert(
             oid.clone(),
             Pending {
-                class: cls,
-                slug,
+                class: cls.clone(),
+                slug: slug.clone(),
                 body: fields,
                 change: Some(idx),
                 update: None,
             },
         );
-        Ok(json!({"object_id": oid, "version": null}))
+        // 1.0-rc12 (findings LV-4, DM-8): the URI of the object, for a reference to it
+        let uri = format!("ubos://{}/{cls}/{slug}", self.e.store.authority());
+        Ok(json!({"object_id": oid, "version": null, "uri": uri}))
     }
 
     fn base_of(&self, core: &Core, oid: &str, given: Option<&Value>) -> Result<Value, BpaError> {
@@ -1194,8 +1216,10 @@ impl<'a> EngineHost<'a> {
             let cls = self.class_of(core, &oid)?;
             self.permit(core, &d.authorization, &cls, Some(&oid))?;
             if let Some(p) = core.pending.get(&oid) {
+                // 1.0-rc12 (findings LV-4, DM-8): the staged body of the process
                 json!({"object_id": oid, "class": cls, "version": null, "fields": p.body, "valid": null,
-                    "resolved_from": {"branch": core.branch, "commit": null}})
+                    "resolved_from": {"branch": core.branch, "commit": null},
+                    "slug": p.slug, "pending": true})
             } else {
                 let seg = self
                     .segment(core, &oid)?
@@ -1216,6 +1240,7 @@ impl<'a> EngineHost<'a> {
                 if let Some(st) = v.get("state").filter(|x| !x.is_null()) {
                     out["state"] = st.clone();
                 }
+                out["slug"] = v["slug"].clone();
                 out
             }
         };
@@ -1231,6 +1256,17 @@ impl<'a> EngineHost<'a> {
         }
         let bytes = canonical(&out["fields"])?.len() as u64;
         core.per_item(d, bytes.div_ceil(1024))?;
+        // 1.0-rc12 (findings LV-4, DM-8): the slug and the canonical URI of the object read
+        if out.get("slug").is_none_or(Value::is_null) {
+            let vh = s(&out, "version").unwrap_or_default().to_string();
+            out["slug"] = self.version(&vh)?["slug"].clone();
+        }
+        out["uri"] = json!(format!(
+            "ubos://{}/{}/{}",
+            self.e.store.authority(),
+            s(&out, "class").unwrap_or_default(),
+            s(&out, "slug").unwrap_or_default()
+        ));
         Ok(out)
     }
 
@@ -1374,6 +1410,8 @@ impl<'a> EngineHost<'a> {
         let mut out = json!({
             "principal_kind": c["principal_kind"], "channel": c["channel"], "vae": c["vae"],
             "branch_kind": self.e.branch_meta(&core.branch)?.kind,
+            // 1.0-rc12 (finding LV-5): the principal of the process
+            "principal": c["principal"],
         });
         if let Some(r) = c.get("role").filter(|v| !v.is_null()) {
             out["role"] = r.clone();

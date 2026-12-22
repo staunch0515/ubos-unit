@@ -3,7 +3,7 @@
 //!
 //! A program is JSON `{"functions": {name: {"params": [..], "body": [statement, ..],
 //! "retryable": bool}}}`; a statement is one of `let`, `do`, `if`, `each`, `repeat`, `try`,
-//! `return`, `fail`. A template is JSON whose strings are L1 expressions.
+//! `return`, `fail`, `call` (a function of the same asset, since BPA 1.0-rc12). A template is JSON whose strings are L1 expressions.
 
 use crate::isa::{self, Instruction, Limits};
 use serde_json::{Map, Value, json};
@@ -14,12 +14,14 @@ use ubos_expr::model::types::BpaError;
 use ubos_expr::{Env, Evaluator, Resolver, Ty, Val, check, from_json, parse, to_json};
 
 /// Statement kinds.
-pub const STATEMENTS: &[&str] = &["let", "do", "if", "each", "repeat", "try", "return", "fail"];
+pub const STATEMENTS: &[&str] = &[
+    "let", "do", "if", "each", "repeat", "try", "return", "fail", "call",
+];
 /// Roots of L1 paths; never assignable.
 pub const ROOTS: &[&str] = &["this", "ctx", "params", "old"];
 /// Identity parameters come from the context, never from arguments (STD-CTX-002).
 pub const IDENTITY: &[&str] = &["tenant", "vae", "principal", "on_behalf_of"];
-/// Instructions implemented in BPA 1.0-rc1.
+/// The instructions the kernel implements (STD-CONF-004).
 pub const IMPLEMENTED: &[&str] = &[
     "commit.create",
     "commit.update",
@@ -49,6 +51,9 @@ pub const IMPLEMENTED: &[&str] = &[
     "search.query",
     // BPA 1.0-rc8, PH-2 step 5a (DEC-103)
     "run.decision",
+    // BPA 1.0-rc12, PH-3 step 2 (DEC-117, findings LV-10, LV-6)
+    "read.balance",
+    "run.workflow",
 ];
 /// System instructions and their determinism class.
 pub const SYSTEM: &[(&str, &str)] = &[
@@ -92,6 +97,15 @@ pub struct Frame {
     pub impl_class: Option<String>,
     /// Parameters.
     pub params: BTreeMap<String, Val>,
+    /// The declared types of the parameters of the port (STD-ISA-050, 1.0-rc12): a
+    /// parameter arrives in its declared type.
+    pub param_types: BTreeMap<String, Ty>,
+    /// The port whose logic runs in the frame, `Class.port` (STD-CTX-001, 1.0-rc12): the
+    /// origin of the writes of the frame; a called function inherits it.
+    pub origin_port: Option<String>,
+    /// True for a function called by a `call` statement of its own asset: it need not be
+    /// exported (STD-CTX-024, 1.0-rc12).
+    pub internal: bool,
 }
 
 /// An object created or updated in the unit of work.
@@ -177,6 +191,11 @@ pub struct Core {
     pub process_id: String,
     /// Process kind.
     pub process_kind: String,
+    /// The origin of the write of each object of the unit of work (STD-CTX-001,
+    /// 1.0-rc12): `{origin, origin_port, origin_asset}` of the frame that wrote it last.
+    pub origins: BTreeMap<String, Value>,
+    /// The workflow instances `run.workflow` created in the unit of work (STD-ISA-056).
+    pub starts: Vec<String>,
     /// The re-evaluation mode recorded in the derivations of the process (STD-TIME-041):
     /// `as_effective` unless a restatement runs the process in another mode.
     pub mode: String,
@@ -285,6 +304,8 @@ impl Core {
             context: Value::Null,
             process_id: process_id.to_string(),
             process_kind: process_kind.to_string(),
+            origins: BTreeMap::new(),
+            starts: Vec::new(),
             mode: "as_effective".to_string(),
         })
     }
@@ -479,6 +500,15 @@ impl Core {
         if (self.uow.len() as u64).saturating_add(1) > self.limits.changes {
             return Err(BpaError::new("LOGIC.LIMIT_EXCEEDED", "changes per commit"));
         }
+        if let (Some(oid), Some(f)) = (s(&change, "object_id"), self.frames.last()) {
+            // STD-CTX-001 (1.0-rc12, finding LV-12): where the write of the object comes from
+            let mut o = json!({"origin": if f.origin_port.is_some() { "port" } else { "logic" },
+                "origin_asset": f.asset.get("name").cloned().unwrap_or(Value::Null)});
+            if let Some(p) = &f.origin_port {
+                o["origin_port"] = json!(p);
+            }
+            self.origins.insert(oid.to_string(), o);
+        }
         if matches!(s(&change, "op"), Some("create" | "update" | "append")) {
             let vh = self.frames.last().and_then(|f| f.vh.clone());
             change["derivation"] =
@@ -645,7 +675,7 @@ pub fn run_function(
         .into_iter()
         .flatten()
         .any(|e| e.as_str() == Some(fname.as_str()) || s(e, "name") == Some(fname.as_str()));
-    let Some(fun) = fun.filter(|_| exported) else {
+    let Some(fun) = fun.filter(|_| exported || frame.internal) else {
         return Err(BpaError::new(
             "LOGIC.FORBIDDEN_CAPABILITY",
             format!("function {fname} is not exported"),
@@ -668,20 +698,17 @@ pub fn run_function(
         Value::Object(m) => m.clone(),
         _ => Map::new(),
     };
+    // STD-ISA-050 (1.0-rc12, finding LV-8): a parameter of a port has its declared type; a
+    // value that does not have the form of the type stays as it is
+    let types = frame.param_types.clone();
+    let typed = |n: &String, v: &Value| from_json(types.get(n).unwrap_or(&Ty::Any), v);
     let mut params: BTreeMap<String, Val> = names
         .iter()
-        .map(|n| {
-            (
-                n.clone(),
-                from_json(&Ty::Any, given.get(n).unwrap_or(&Value::Null)),
-            )
-        })
+        .map(|n| (n.clone(), typed(n, given.get(n).unwrap_or(&Value::Null))))
         .collect();
     if frame.port.is_some() {
         for (k, v) in &given {
-            params
-                .entry(k.clone())
-                .or_insert_with(|| from_json(&Ty::Any, v));
+            params.entry(k.clone()).or_insert_with(|| typed(k, v));
         }
     }
     frame.params = params;
@@ -740,6 +767,48 @@ fn block(
                             format!("{name} cannot be assigned"),
                         ));
                     }
+                    let mut val = from_json(&Ty::Any, &res);
+                    // 1.0-rc12 (finding LV-8): the fields of a read have the types of the class
+                    if s(st, "do") == Some("read.get")
+                        && let (Val::Map(m), Some(cls), Some(fields)) =
+                            (&mut val, s(&res, "class"), res.get("fields"))
+                        && let Ok(t) = host.class_type(cls)
+                    {
+                        m.insert("fields".to_string(), from_json(&t, fields));
+                    }
+                    scope.insert(name.to_string(), val);
+                }
+            }
+            "call" => {
+                // 1.0-rc12 (finding LV-7): a function of the same asset, exported or not
+                let f = core.frame().clone();
+                let callee = s(st, "call").unwrap_or_default();
+                if f.asset["source"]["functions"].get(callee).is_none() {
+                    return Err(BpaError::with_details(
+                        "MODEL.REFERENCE_INVALID",
+                        json!({"reason": "the asset has no such function", "function": callee}),
+                    ));
+                }
+                let args = template(core, host, st.get("args").unwrap_or(&json!([])), scope)?;
+                let inner = Frame {
+                    asset: f.asset,
+                    vh: f.vh,
+                    fname: Some(callee.to_string()),
+                    oid: f.oid,
+                    this: f.this,
+                    cls: f.cls,
+                    origin_port: f.origin_port,
+                    internal: true,
+                    ..Frame::default()
+                };
+                let res = run_function(core, host, inner, &args)?;
+                if let Some(name) = s(st, "as") {
+                    if ROOTS.contains(&name) {
+                        return Err(BpaError::new(
+                            "LOGIC.CONTEXT_IMMUTABLE",
+                            format!("{name} cannot be assigned"),
+                        ));
+                    }
                     scope.insert(name.to_string(), from_json(&Ty::Any, &res));
                 }
             }
@@ -781,10 +850,21 @@ fn block(
                             return Err(e);
                         }
                         if let Some(name) = s(st, "as") {
+                            // 1.0-rc12 (findings LV-11, DM-6): the details as a map
+                            let details = e
+                                .details
+                                .as_ref()
+                                .filter(|d| d.is_object())
+                                .cloned()
+                                .unwrap_or_else(|| json!({}));
                             scope.insert(
                                 name.to_string(),
                                 Val::Map(
-                                    [("code".to_string(), Val::Text(e.code.to_string()))].into(),
+                                    [
+                                        ("code".to_string(), Val::Text(e.code.to_string())),
+                                        ("details".to_string(), from_json(&Ty::Any, &details)),
+                                    ]
+                                    .into(),
                                 ),
                             );
                         }
@@ -802,7 +882,34 @@ fn block(
                 let Some(code) = isa::registered(s(st, "fail").unwrap_or_default()) else {
                     return Err(invalid("unregistered error code"));
                 };
-                return Err(BpaError::new(code, s(st, "message").unwrap_or_default()));
+                // 1.0-rc12 (findings LV-11, DM-6): the details of a failure are a map of
+                // expressions; the message is a member of them
+                let mut details = match st.get("details").filter(|d| !d.is_null()) {
+                    None => Map::new(),
+                    Some(d @ Value::Object(m)) if !m.is_empty() => {
+                        match template(core, host, d, scope)? {
+                            Value::Object(m) => m,
+                            _ => Map::new(),
+                        }
+                    }
+                    Some(Value::Object(_)) => Map::new(),
+                    Some(_) => {
+                        return Err(invalid(
+                            "the details of a failure are a map of expressions",
+                        ));
+                    }
+                };
+                let message = s(st, "message").unwrap_or_default();
+                if st.get("message").is_some_and(|m| !m.is_null()) {
+                    details
+                        .entry("message".to_string())
+                        .or_insert_with(|| st["message"].clone());
+                }
+                let mut e = BpaError::new(code, message);
+                if !details.is_empty() {
+                    e.details = Some(Value::Object(details));
+                }
+                return Err(e);
             }
         }
     }
@@ -879,10 +986,14 @@ pub fn instruction(
     }
     core.charge(d.base_cost)?;
     if !IMPLEMENTED.contains(&name) && !host.implements(name) {
-        return Err(BpaError::new(
+        // STD-CONF-004 (1.0-rc12, finding K11-3): the catalogue is the vocabulary of the
+        // ABI; an instruction the implementation does not claim answers so
+        let mut e = BpaError::with_details(
             "LOGIC.NOT_AVAILABLE",
-            format!("{name} is not available in BPA 1.0-rc1"),
-        ));
+            json!({"instruction": name, "clause": d.clause}),
+        );
+        e.message = format!("{name} is not claimed by this implementation");
+        return Err(e);
     }
     *core.families.entry(fam.to_string()).or_insert(0) += 1;
     host.instruction(core, d, &args)
