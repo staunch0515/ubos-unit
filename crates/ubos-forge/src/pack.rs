@@ -46,8 +46,8 @@ pub fn explain(e: &BpaError) -> String {
     out
 }
 
-/// A path segment from a name: lower case, words joined by `-` (`LeaveRequest` →
-/// `leave-request`, `acme.leave` → `acme-leave`).
+/// A path segment from a name: lower case, words joined by `-` (`PurchaseOrder` →
+/// `purchase-order`, `acme.stock` → `acme-stock`).
 pub fn segment(name: &str) -> String {
     let mut out = String::new();
     let mut prev_lower = false;

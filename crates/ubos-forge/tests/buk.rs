@@ -11,7 +11,7 @@ use std::process::Command;
 use ubos_dvm::Adapter;
 
 const NOW: &str = "2026-12-01T09:00:00.000000Z";
-const NAME: &str = "acme.leave";
+const NAME: &str = "acme.stock";
 const KEY: &str = "1111111111111111111111111111111111111111111111111111111111111111";
 const MAKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000020";
 const CHECKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000021";
@@ -216,13 +216,13 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
         &mut a,
         "commit",
         json!({"branch": "main", "changes": [{"op": "create", "object_id": OLD,
-            "class": "LeaveItem", "slug": "old", "body": {"title": "Old", "quantity": 3}}]}),
+            "class": "StockItem", "slug": "old", "body": {"title": "Old", "quantity": 3}}]}),
     );
     let e = a
         .execute(
             "commit",
             &json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x802),
-                "class": "LeaveItem", "slug": "bad", "body": {"title": "Bad", "quantity": 0}}]}),
+                "class": "StockItem", "slug": "bad", "body": {"title": "Bad", "quantity": 0}}]}),
         )
         .expect_err("the validation of the class");
     assert_eq!(e.code, "RULE.VALIDATION_FAILED");
@@ -241,7 +241,7 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
         "version = \"0.1.0\"",
         "version = \"0.2.0\"",
     );
-    let model = project.join("model/leave.yaml");
+    let model = project.join("model/stock.yaml");
     replace(&model, "schema_version: 1", "schema_version: 2");
     replace(
         &model,
@@ -250,7 +250,7 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
     );
     let mut text = std::fs::read_to_string(&model).expect("model");
     text.push_str(
-        "lenses:\n  - class: LeaveItem\n    from: 1\n    to: 2\n    ops:\n      - {op: default, field: priority, value: normal}\n",
+        "lenses:\n  - class: StockItem\n    from: 1\n    to: 2\n    ops:\n      - {op: default, field: priority, value: normal}\n",
     );
     std::fs::write(&model, text).expect("model");
     replace(
@@ -258,14 +258,14 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
         "quantity: 1}",
         "quantity: 1, priority: low}",
     );
-    let tests = project.join("tests/leave.yaml");
+    let tests = project.join("tests/stock.yaml");
     replace(&tests, "quantity: 2}}", "quantity: 2, priority: high}}");
     replace(&tests, "quantity: 0}}", "quantity: 0, priority: high}}");
     std::fs::create_dir_all(project.join("views")).expect("views");
     std::fs::write(
         project.join("views/items.yaml"),
         format!(
-            "objects:\n  - object_id: {VIEW}\n    class: View\n    slug: items\n    body: {{name: acme.leave.items, description: All items}}\n"
+            "objects:\n  - object_id: {VIEW}\n    class: View\n    slug: items\n    body: {{name: acme.stock.items, description: All items}}\n"
         ),
     )
     .expect("view");
@@ -279,9 +279,9 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
     assert_eq!(
         kinds,
         [
-            ("class", "classes/leave-item"),
-            ("object", "lenses/leave-item-2"),
-            ("migration", "migrations/leave-item-2"),
+            ("class", "classes/stock-item"),
+            ("object", "lenses/stock-item-2"),
+            ("migration", "migrations/stock-item-2"),
             ("scenario", "scenarios/items"),
             ("seed", "seed/sample"),
             ("object", "views/items"),
@@ -316,12 +316,12 @@ fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
         .execute(
             "commit",
             &json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x803),
-                "class": "LeaveItem", "slug": "new", "body": {"title": "New"}}]}),
+                "class": "StockItem", "slug": "new", "body": {"title": "New"}}]}),
         )
         .expect_err("priority is required");
     assert_eq!(e.code, "MODEL.CONSTRAINT_VIOLATED");
     let view = call(&mut a, "read", json!({"branch": "main", "object_id": VIEW}));
-    assert_eq!(view["body"]["name"], "acme.leave.items");
+    assert_eq!(view["body"]["name"], "acme.stock.items");
 }
 
 #[test]
