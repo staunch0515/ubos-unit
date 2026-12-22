@@ -46,12 +46,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-014 — Lifecycle evolution
 - **Statement:** When a lifecycle changes, existing objects MUST keep their current state. Removing or renaming a state that is in use MUST require a state mapping in the lens (FR-MODEL-082).
 - **Rationale:** Process changes must not orphan objects.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given 40 objects in `review` and a lifecycle that removes `review`, when committed without a mapping, then it fails with `MODEL.LENS_REQUIRED`.
 - **Verification:** CONF
 - **Origin:** IMP-04
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-FLOW-015 — Lifecycle inheritance
 - **Statement:** A subclass MAY add states, transitions, guards and effects to an inherited lifecycle. It MUST NOT remove inherited states or transitions.
@@ -95,12 +96,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-023 — Batch invocation
 - **Statement:** A command port MUST be invocable on a set of objects. The caller chooses `atomic` (all or nothing) or `independent` mode, and the platform returns a per-item result.
 - **Rationale:** Bulk approvals and updates.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-Approver
 - **Acceptance:**
   1. Given 20 objects of which 2 fail guards, when invoked `independent`, then 18 succeed and 2 report errors. When invoked `atomic`, none succeed.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-FLOW-024 — Available actions with reasons
 - **Statement:** For an object and a principal, the platform MUST list the ports that are available now, and for unavailable ports the reason (state, guard, permission, decision).
@@ -296,12 +298,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-071 — Actions that ask for input
 - **Statement:** An action MAY return `needs_input` with a typed request (a schema and a message) instead of completing. The caller supplies the input to continue the same action instance within a timeout. No state MUST be committed before completion.
 - **Rationale:** Interactive decisions such as "choose the account to credit" without splitting the action.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, WSP, SDK
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, WSP, SDK
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given an action that needs an account, when the user supplies it, then the action completes in one commit. On timeout nothing is committed.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-19
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-FLOW-072 — Dialogues for agents
 - **Statement:** Dialogue requests MUST be machine-readable so that agents can answer them or escalate them to humans.

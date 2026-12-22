@@ -222,12 +222,13 @@ Terminology used in this file:
 ### FR-TIME-053 — Upcoming changes
 - **Statement:** The platform MUST list future-effective versions across a VAE or class, ordered by effective time.
 - **Rationale:** Operations teams review what changes next week.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given 3 future-dated changes, when "upcoming" is requested, then they are listed with their effective dates and change sets.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## CAP-TIME-06 — Rule-version binding
 

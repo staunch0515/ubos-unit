@@ -36,12 +36,13 @@ depends_on: [UBS-REQ-06]
 - **Statement:** The Server cluster MUST sustain high commit and append throughput on disjoint objects.
 - **Target:** At least 2,000 simple commits/s and at least 5,000 ledger entries/s (batched per process), sustained 30 minutes with p99 commit latency ≤ 150 ms; ENV-REF-SERVER.
 - **Rationale:** Dealing peaks and batch postings.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given the load generator, when run, then the throughput and latency targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-004 — Branch creation time
 - **Statement:** Branch creation MUST be constant-time.
@@ -146,56 +147,61 @@ depends_on: [UBS-REQ-06]
 - **Statement:** Full-text search MUST reflect commits quickly.
 - **Target:** p95 ≤ 5 s from commit to searchable; ENV-REF-SERVER.
 - **Rationale:** FR-QRY-023.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given commits under load, when polled, then 95% are searchable within 5 s.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-014 — View payload latency
 - **Statement:** Server-driven UI payloads MUST be delivered quickly.
 - **Target:** p95 ≤ 150 ms server time for detail views with up to 5 related lists; client-perceived p95 ≤ 1 s on ENV-REF-WAN.
 - **Rationale:** Usable UI.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given WL-FIN-M, when detail views are loaded, then the targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-015 — Subscription update latency
 - **Statement:** Live subscriptions MUST push changes promptly.
 - **Target:** Commit → client update p95 ≤ 1 s on ENV-REF-WAN.
 - **Rationale:** Live dashboards and collaboration.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD, SDK
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, SDK
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given subscribed clients, when changes commit, then 95% arrive within 1 s.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-016 — Developer loop time
 - **Statement:** The Forge edit–check–test loop MUST be fast.
 - **Target:** ≤ 10 s for a reference Buk of 100 classes, 200 rules and 50 tests on ENV-REF-BOX.
 - **Rationale:** FR-DEV-013.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the reference Buk, when the loop is timed, then ≤ 10 s.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-017 — Simulation throughput
 - **Statement:** Historical simulation MUST process realistic windows in reasonable time.
 - **Target:** At least 1,000 replayed processes per minute per application node; a one-month ledger re-evaluation simulation on WL-FIN-M completes within 30 minutes on ENV-REF-SERVER.
 - **Rationale:** SCN-106.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG, DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG, DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given the simulation job, when run, then the targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-PERF-018 — Sync efficiency
 - **Statement:** Sync MUST transfer data in proportion to the difference.
@@ -282,12 +288,13 @@ depends_on: [UBS-REQ-06]
 - **Statement:** A VAE MUST support large numbers of objects and versions.
 - **Target:** PH-2: 50,000,000 current objects and 500,000,000 versions with NR-PERF targets met. PH-4: 200,000,000 current objects and 2,000,000,000 versions, with tiering.
 - **Rationale:** Large fund administrators and contract repositories.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a synthetic dataset of the stated size, when NR-PERF-001, NR-PERF-002 and NR-PERF-008 are run, then they pass.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-SCAL-002 — Tenants per cell
 - **Statement:** A Cell MUST host many small tenants.
@@ -304,34 +311,37 @@ depends_on: [UBS-REQ-06]
 - **Statement:** A Server cluster MUST support many concurrent users.
 - **Target:** 5,000 concurrent active sessions with subscriptions on ENV-REF-SERVER with NR-PERF-014 met.
 - **Rationale:** Enterprise deployments.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given simulated users, when benchmarked, then the targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-SCAL-004 — Horizontal scaling
 - **Statement:** Application nodes MUST scale horizontally.
 - **Target:** Read throughput scales from 1 to 8 application nodes with at least 0.8 linear efficiency; commit throughput with at least 0.6 efficiency on disjoint objects.
 - **Rationale:** Growth without redesign.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given 1, 2, 4 and 8 nodes, when benchmarked, then the efficiency targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-SCAL-005 — Model size
 - **Statement:** A VAE MUST support large models.
 - **Target:** 5,000 classes, 20,000 extensions, 10,000 governance-sheet blocks and 5,000 logic assets with NR-PERF-009 met.
 - **Rationale:** Many Buks in one VAE.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a synthetic model of that size, when used, then the targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-SCAL-006 — Branch count
 - **Statement:** A VAE MUST support many branches.
@@ -384,23 +394,25 @@ depends_on: [UBS-REQ-06]
 - **Statement:** Full history MUST be affordable.
 - **Target:** For WL-GENERIC-10M (10% monthly change over 24 months), total authoritative storage ≤ 3.5× the size of the current state alone, with chunking and deduplication.
 - **Rationale:** IMP-03 must deliver real savings.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given the workload, when storage is measured, then the ratio ≤ 3.5.
 - **Verification:** BENCH
 - **Origin:** IMP-03
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-COST-002 — Idle footprint
 - **Statement:** Nodes MUST be lightweight at idle.
 - **Target:** Box idle memory ≤ 300 MB; Server application node idle memory ≤ 512 MB; Box idle CPU ≤ 1%.
 - **Rationale:** Laptops and dense hosting.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PersonalUser, PER-PlatformOperator
 - **Acceptance:**
   1. Given idle nodes for 10 minutes, when measured, then the targets hold.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
 
 ### NR-COST-003 — Small-tenant footprint
 - **Statement:** Small tenants in a Cell MUST have a small marginal resource footprint.

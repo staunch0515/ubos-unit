@@ -65,12 +65,13 @@ Reading order:
 ### DSN-NOD-205 — Delivery masking
 - **Statement:** Event payloads MUST be masked per recipient principal at delivery time (FR-IAM-063), not at commit time.
 - **Rationale:** Recipients with different rights see different payloads.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given two webhook subscribers with different rights, when an event with a masked field is delivered, then only the privileged one receives the value.
 - **Verification:** SEC
 - **Origin:** FR-IAM-063, FR-NTF-012
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### DSN-NOD-206 — Replay to a subscription
 - **Statement:** Operators MUST be able to replay events of a time or `cseq` range to one subscription (FR-EVT-071), marked as replays so handlers with external effects can skip them (FR-EVT-073).
@@ -145,12 +146,13 @@ Reading order:
 ### DSN-NOD-222 — Fairness and limits
 - **Statement:** Job claiming MUST round-robin across tenants and queues and respect per-tenant concurrency limits (FR-EVT-034).
 - **Rationale:** FR-EVT-034.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given one tenant with 100,000 queued jobs, when another tenant enqueues one job, then it starts within 1 s.
 - **Verification:** BENCH
 - **Origin:** FR-EVT-034, NR-PERF-022
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### DSN-NOD-223 — Retry policies and poison detection
 - **Statement:** Jobs MUST follow declared retry policies (fixed, exponential with jitter, max attempts) (FR-EVT-051). A job failing with the same error signature N times (default 3) across different nodes MUST be marked poison and dead-lettered early (FR-EVT-053).
@@ -347,33 +349,36 @@ Reading order:
 ### DSN-NOD-304 — Mapping definitions
 - **Statement:** Mapping definitions (FR-INT-042) MUST be compiled to expression-language transforms and evaluated in the DVM, so mappings are deterministic and replayable.
 - **Rationale:** FR-INT-042.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a mapping, when replayed with a recorded response, then the same objects result.
 - **Verification:** CONF
 - **Origin:** FR-INT-042
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### DSN-NOD-305 — Bank and fund file formats
 - **Statement:** The node MUST include parsers for US bank statements in BAI2 and ISO 20022 camt.053/camt.054, plus MT940/MT942 (FR-INT-071, FR-INT-072); generators for NACHA ACH files, ISO 20022 pain.001 and positive-pay files (FR-INT-074); and a configurable CSV/fixed-width profile for other institution files (FR-INT-073). Every parser MUST produce idempotent ingestion keys (DSN-DVM-446).
 - **Rationale:** Basic Finance needs bank reconciliation and payments (DEC-022).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
 - **Personas:** PER-Accountant
 - **Acceptance:**
   1. Given sample BAI2, camt.053 and MT940 files, when ingested twice, then statement lines exist once, and parsing errors are reported per line.
   2. Given a payment run, when a NACHA file is generated, then it passes a NACHA format validator.
 - **Verification:** CONF, SCN
 - **Origin:** FR-INT-071, FR-INT-072, FR-INT-073, FR-INT-074, FR-LEDG-074
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### DSN-NOD-306 — Credential lifecycle for connectors
 - **Statement:** Connector credentials (API keys, OAuth tokens with refresh, certificates) MUST be refreshed automatically before expiry and alert on failure (FR-INT-044).
 - **Rationale:** FR-INT-044.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an OAuth token expiring in 5 minutes, when the refresh job runs, then a new token is stored, and calls continue.
 - **Verification:** CONF
 - **Origin:** FR-INT-044
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## Files
 
@@ -401,42 +406,46 @@ Reading order:
 ### DSN-NOD-322 — Malware scanning and type checks
 - **Statement:** Uploaded files MUST be quarantined until scanned (ClamAV-compatible scanner service or cloud scanner adapter) (FR-FILE-021) and type-checked by content sniffing against the declared field types (FR-FILE-022). Infected files MUST be rejected and reported.
 - **Rationale:** FR-FILE-021, FR-FILE-022.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given the EICAR test file, when uploaded, then it is rejected, and no commit references it.
 - **Verification:** SEC
 - **Origin:** FR-FILE-021, FR-FILE-022
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-323 — Previews
 - **Statement:** The node MUST generate previews (images, PDF first pages, office document renderings through a sandboxed converter) asynchronously and store them as derived chunks (FR-FILE-031).
 - **Rationale:** FR-FILE-031.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a DOCX upload, when processed, then a preview is available within 30 s.
 - **Verification:** BENCH
 - **Origin:** FR-FILE-031
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-324 — Text extraction
 - **Statement:** Text extraction (PDF, office formats, OCR for images when enabled) MUST run in a sandboxed process and feed the text index (FR-FILE-032), respecting classification.
 - **Rationale:** FR-FILE-032.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a scanned PDF with OCR enabled, when processed, then its text is searchable.
 - **Verification:** CONF
 - **Origin:** FR-FILE-032
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-325 — File classification and encryption
 - **Statement:** Files MUST inherit the classification of their field; personal-classified files MUST be encrypted with the subject key (DSN-DVM-830) (FR-FILE-013).
 - **Rationale:** FR-FILE-013.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a subject erasure, when the subject's ID document is read, then it is erased.
 - **Verification:** SEC
 - **Origin:** FR-FILE-013, FR-PROOF-071
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-326 — Path aliases and mountable views
 - **Statement:** The node MUST expose VFS path aliases over objects (STD-ADDR-004) (FR-FILE-041) and a WebDAV-compatible read-only mount of saved queries and document folders (FR-FILE-042).
@@ -463,22 +472,24 @@ Reading order:
 ### DSN-NOD-340 — Text index adapter
 - **Statement:** The text index adapter MUST implement `index.text` (IF-DVM-056) with an embedded Tantivy index per tenant on Server and Box, and an OpenSearch adapter for Cell. Index documents MUST carry authorization attributes for residual filtering.
 - **Rationale:** FR-QRY-021, FR-QRY-022.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given 1 M documents, when searched with a residual filter, then only visible hits are returned before the DVM re-check.
 - **Verification:** CONF, BENCH
 - **Origin:** FR-QRY-021, FR-QRY-022
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-341 — Index freshness
 - **Statement:** Indexers MUST follow commits through the outbox and meet NR-PERF-013 freshness; the index MUST expose its watermark `cseq`.
 - **Rationale:** FR-QRY-023, NR-PERF-013.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given continuous writes, when searched, then the watermark lags by less than the NR target.
 - **Verification:** BENCH
 - **Origin:** FR-QRY-023, NR-PERF-013
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-342 — Vector index adapter
 - **Statement:** The vector adapter MUST implement `index.vector` with pgvector (Server) or an embedded HNSW index (Box), with embeddings computed through AGT only for classifications allowed to be embedded (FR-QRY-033).
@@ -493,94 +504,103 @@ Reading order:
 ### DSN-NOD-343 — Tenant isolation of derived stores
 - **Statement:** Search indexes MUST be separate per tenant (separate index or partition with tenant filter enforced by the adapter) (FR-TEN-022).
 - **Rationale:** FR-TEN-022.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given the isolation test suite, when run against search, then no cross-tenant hit occurs.
 - **Verification:** SEC
 - **Origin:** FR-TEN-022, FR-TEN-023
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-344 — Index rebuild
 - **Statement:** Every derived index MUST be rebuildable from committed state (AR-015) with an online rebuild that swaps atomically.
 - **Rationale:** AR-015.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a deleted index directory, when rebuilt, then search results equal those before deletion.
 - **Verification:** FAULT
 - **Origin:** AR-015, FR-ANL-021
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## Notifications and action messages
 
 ### DSN-NOD-360 — Notification rules runtime
 - **Statement:** Notification rules (FR-NTF-011) MUST be evaluated for released events and deadline timers, resolving recipients through saved queries and relations, and producing notification records.
 - **Rationale:** FR-NTF-011.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a rule "notify fund managers when NAV is approved", when a NAV is approved, then each manager receives one notification.
 - **Verification:** CONF
 - **Origin:** FR-NTF-011
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-361 — Permission-aware content
 - **Statement:** Notification content MUST be rendered per recipient with that recipient's permissions and masking (FR-NTF-012); recipients who cannot see the object get no notification.
 - **Rationale:** FR-NTF-012.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a recipient who lost access before delivery, when delivered, then no notification is sent.
 - **Verification:** SEC
 - **Origin:** FR-NTF-012, FR-IAM-063
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-362 — Channels and fallbacks
 - **Statement:** Channels MUST include in-app, e-mail (SMTP and provider APIs), mobile push (APNs, FCM), Slack and Microsoft Teams (FR-NTF-021), with declared fallbacks (FR-NTF-022).
 - **Rationale:** FR-NTF-021, FR-NTF-022, CTR-071.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given push delivery failure, when fallback is e-mail, then an e-mail is sent.
 - **Verification:** FAULT
 - **Origin:** FR-NTF-021, FR-NTF-022
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-363 — Delivery records
 - **Statement:** Each delivery attempt MUST be recorded with channel, status, provider message ID and time (FR-NTF-013).
 - **Rationale:** FR-NTF-013.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a notification, when inspected, then all attempts and statuses are visible.
 - **Verification:** CONF
 - **Origin:** FR-NTF-013
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-364 — Preferences and digests
 - **Statement:** Delivery MUST respect user preferences and quiet hours, and group low-priority notifications into digests on schedule (FR-NTF-031, FR-NTF-032).
 - **Rationale:** FR-NTF-031, FR-NTF-032.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD, WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a user with a daily digest, when 20 low-priority events occur, then one digest is sent.
 - **Verification:** CONF
 - **Origin:** FR-NTF-031, FR-NTF-032
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### DSN-NOD-365 — Action messages
 - **Statement:** Action messages (FR-OFFICE-061) MUST carry signed, single-use, version-bound action tokens (FR-OFFICE-063). Executing the action MUST authenticate the user (or require sign-in) and run through the DVM like any action (FR-OFFICE-062).
 - **Rationale:** FR-OFFICE-061, FR-OFFICE-062, FR-OFFICE-063.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given an approve link for version V, when the object changed to V+1, then the action is refused and the user sees the new version.
 - **Verification:** SEC, CONF
 - **Origin:** FR-OFFICE-061, FR-OFFICE-062, FR-OFFICE-063
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### DSN-NOD-366 — Inbound e-mail
 - **Statement:** Inbound e-mail to per-object addresses MUST create records or thread messages through a verified handler, with attachments scanned (FR-INT-061, FR-OFFICE-064).
 - **Rationale:** FR-INT-061, FR-OFFICE-064.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ContractManager
 - **Acceptance:**
   1. Given an e-mail to a contract's address, when received, then it appears in the contract's thread.
 - **Verification:** SCN
 - **Origin:** FR-INT-061, FR-OFFICE-064
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## Retention, holds and WORM
 

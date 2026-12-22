@@ -241,12 +241,13 @@ Reading order:
 ### DSN-DVM-624 — Quarantine
 - **Statement:** Assets whose failure rate over a sliding window exceeds a threshold (default 50% of at least 20 runs) MUST be quarantined automatically (STD-CTX-031); calls MUST then fail with `LOGIC.ASSET_QUARANTINED` until a governed release.
 - **Rationale:** FR-LOGIC-064.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an asset failing 15 of 20 runs, when the next call occurs, then it is rejected, and an event is emitted.
 - **Verification:** CONF
 - **Origin:** FR-LOGIC-064, STD-CTX-031
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### DSN-DVM-625 — Script complexity limits
 - **Statement:** The loader MUST reject scripts over the size and complexity limits (AST nodes, nesting depth, function count) with `LOGIC.SCRIPT_TOO_COMPLEX`.
@@ -295,22 +296,24 @@ Reading order:
 ### DSN-DVM-633 — Journal sampling for low-risk processes
 - **Statement:** Classes MAY declare a journal policy (always, on-derivation, sampled, never). Processes that write ledgers or derived values MUST always be journaled.
 - **Rationale:** Storage cost where replay is not needed (NR-COST-001).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a class with policy "never" that posts to a ledger, when committed, then a journal is stored anyway.
 - **Verification:** CONF
 - **Origin:** NR-COST-001, FR-LOGIC-072
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### DSN-DVM-634 — Debug replay
 - **Statement:** Replay MUST support a debug mode that emits an instruction trace (instruction, arguments hash, result hash, metering) for Forge's time-travel debugger.
 - **Rationale:** Developer loop (NR-PERF-016).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a failed process, when replayed in debug mode, then the trace ends at the failing instruction.
 - **Verification:** CONF
 - **Origin:** NR-PERF-016, STD-CTX-012
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## Logic assets and static analysis
 
@@ -357,12 +360,13 @@ Reading order:
 ### DSN-DVM-644 — Re-check on model change
 - **Statement:** When a model change is committed, active assets that reference changed classes MUST be re-type-checked; failures MUST block the model change on protected branches.
 - **Rationale:** Model and logic stay consistent.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a field removal used by an active script, when committed to `main`, then it fails listing the script.
 - **Verification:** CONF
 - **Origin:** FR-MODEL-027, FR-LOGIC-042
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ### DSN-DVM-645 — Parameter validation
 - **Statement:** Asset parameters MUST be declared with types; forbidden parameter kinds (secrets, raw identities) MUST be rejected with `LOGIC.PARAMETER_FORBIDDEN`.
@@ -377,12 +381,13 @@ Reading order:
 ### DSN-DVM-646 — Deprecation warnings
 - **Statement:** Calls to deprecated assets MUST succeed but add a warning to the process result and a metric per caller.
 - **Rationale:** FR-LOGIC-084.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a deprecated asset, when called, then the result carries a deprecation warning.
 - **Verification:** CONF
 - **Origin:** FR-LOGIC-084
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## Connectors
 

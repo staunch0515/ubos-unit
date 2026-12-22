@@ -123,12 +123,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-034 — Post-install configuration
 - **Statement:** Buks MUST be able to declare required configuration (for example connector credentials or calendars). The platform MUST guide administrators through it and MUST keep the affected features disabled until it is complete.
 - **Rationale:** Working installations.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a missing credential, when a dependent action is invoked, then it fails with `PKG.CONFIGURATION_INCOMPLETE`.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ## CAP-PKG-04 — Upgrade
 
@@ -155,12 +156,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-043 — Staged rollout
 - **Statement:** Upgrades MUST support staged rollout across VAEs (for example `uat` before `prod`) with gates.
 - **Rationale:** Operational safety.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** CTL, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** CTL, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a two-stage plan, when stage 1 fails its gate, then stage 2 does not start.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-PKG-044 — Upgrade rollback
 - **Statement:** An upgrade MUST be revertible by reverting its merge. Data written after the upgrade under the new schema MUST be retained and readable through the lenses.
@@ -187,12 +189,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-052 — Deprecation notices
 - **Statement:** Publishers MUST be able to deprecate Buk versions with a message and an end-of-support date, shown to installers and administrators.
 - **Rationale:** Lifecycle communication.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** EXC, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** EXC, STU
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a deprecated version, when installed, then a warning is shown.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-PKG-053 — Dependency protection
 - **Statement:** Removing a Buk that others depend on MUST be refused until the dependants are removed or upgraded.
@@ -226,12 +229,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-062 — Production installs need verification
 - **Statement:** Installing into `main` or `release` lines MUST require a verified Buk version. Unverified Buks MAY be installed only in sandbox VAEs.
 - **Rationale:** Safety.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an unverified Buk, when installed into `prod`, then it is refused.
 - **Verification:** CONF
 - **Origin:** EXT-RFC
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-PKG-063 — Reproducible verification
 - **Statement:** Anyone MUST be able to re-run verification from the archive and obtain the same result.
@@ -269,12 +273,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-073 — Genesis upgrades
 - **Statement:** Genesis Buks MUST upgrade through the normal Buk upgrade process.
 - **Rationale:** No special paths.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given a new `system` Buk version, when a node upgrades, then it merges as an upgrade change set.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ## CAP-PKG-08 — Licence hooks
 
@@ -365,106 +370,116 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-INT-021 — Generated REST endpoints
 - **Statement:** The platform MUST generate REST endpoints per class (read, query, create where permitted) and per port (invoke), mapped to UBTP semantics.
 - **Rationale:** Integration with tools that expect REST.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a new port, when merged, then its endpoint is available without deployment.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-022 — OpenAPI documentation
 - **Statement:** The REST facade MUST publish OpenAPI 3.1 documents per VAE (FR-MODEL-103) filtered by the caller's permissions.
 - **Rationale:** Self-describing APIs.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a caller, when fetching the document, then only permitted operations are described.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-023 — Problem details
 - **Statement:** REST errors MUST use RFC 9457 problem details, carrying the platform error code and explanation.
 - **Rationale:** Standard error handling.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a validation failure, when returned, then the body is `application/problem+json` with the code.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## CAP-INT-03 — Webhooks
 
 ### FR-INT-031 — Signed outbound webhooks
 - **Statement:** Outbound webhooks MUST be signed with HMAC-SHA256 over timestamp and body, MUST include event IDs, and MUST retry with backoff.
 - **Rationale:** Secure integration.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a receiver verifying signatures, when a webhook arrives, then the signature validates, and replays older than the tolerance are rejectable.
 - **Verification:** CONF, SEC
 - **Origin:** L40:SPEC-20
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-032 — Verified inbound webhooks
 - **Statement:** Inbound webhook endpoints MUST verify signatures or tokens, map payloads to ports through declared mappings, and deduplicate by event ID.
 - **Rationale:** Safe ingestion.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given an unsigned request, when received, then it is rejected, and a security event is logged.
 - **Verification:** SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-033 — Webhook management
 - **Statement:** Administrators MUST be able to view webhook deliveries, failures and retries, and to re-drive failed deliveries.
 - **Rationale:** Operability.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** CTL, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** CTL, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a failed delivery, when re-driven, then a new attempt is logged.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## CAP-INT-04 — Connector framework
 
 ### FR-INT-041 — Connector types
 - **Statement:** The connector framework MUST support HTTP (REST and SOAP), SFTP, SMTP and IMAP, Kafka-compatible brokers and cloud queues, and read-only relational database access, each with typed operations.
 - **Rationale:** Real-world integration (SCN-108).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given an SFTP connector, when polled, then new files are ingested and recorded.
 - **Verification:** CONF, SCN
 - **Origin:** L40:SPEC-17
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-042 — Mapping definitions
 - **Statement:** Mappings between external payloads and classes MUST be versioned declarative objects with L1 transformations, and MUST be testable with samples.
 - **Rationale:** Maintainable integration.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a sample statement file, when the mapping test runs, then the expected lines are produced.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-043 — Rate limits and quotas
 - **Statement:** Connectors MUST respect declared rate limits and external quotas, queueing or failing predictably.
 - **Rationale:** Good citizenship with external APIs.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given 10 requests per second allowed, when 50 are issued, then the throughput stays at or below 10 per second.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-044 — Credential lifecycle
 - **Statement:** Connector credentials MUST be managed as secrets (FR-IAM-091), with rotation reminders and test-connection operations.
 - **Rationale:** Operability and security.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an expiring credential, when 14 days remain, then administrators are notified.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## CAP-INT-05 — Event streaming out
 
@@ -523,12 +538,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-INT-063 — Outbound e-mail templates
 - **Statement:** Outbound e-mail MUST use versioned templates with bindings, and MUST be sent through configured providers with delivery tracking.
 - **Rationale:** Consistent communication.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a template change, when merged, then the next e-mails use it.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ## CAP-INT-07 — Financial adapters
 
@@ -577,29 +593,32 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-INT-081 — OAuth client credentials
 - **Statement:** Service integrations MUST authenticate with OAuth 2.1 client credentials or API keys bound to service principals.
 - **Rationale:** Standard machine authentication.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given client credentials, when a token is requested, then it carries the configured scopes.
 - **Verification:** CONF, SEC
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-082 — Scopes
 - **Statement:** Credentials MUST carry scopes that restrict the classes, ports and VAEs they can use, in addition to the principal's policies.
 - **Rationale:** Defence in depth.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a read-only scope, when a write is attempted, then it is denied.
 - **Verification:** SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-INT-083 — Rotation without downtime
 - **Statement:** Credentials MUST support overlapping validity for rotation.
 - **Rationale:** Zero-downtime rotation.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given two valid credentials during rotation, when either is used, then it succeeds until the old one expires.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.

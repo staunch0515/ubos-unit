@@ -88,32 +88,35 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-ANL-031 — Report definitions
 - **Statement:** Reports MUST be versioned objects combining a query or projection, parameters (including `asof` and `time`), a layout, and output formats (screen, PDF, XLSX, CSV).
 - **Rationale:** Operational and regulatory reporting.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-DataAnalyst, PER-FundOperationsManager
 - **Acceptance:**
   1. Given the report "holdings by fund" with `asof`, when run for two dates, then each reflects its date.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### FR-ANL-032 — Reproducible report runs
 - **Statement:** Every report run MUST record parameters and the commit IDs used, so that it can be re-run to identical output.
 - **Rationale:** Regulatory reproducibility.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given a stored run, when re-run with its recorded commits, then the output hash matches.
 - **Verification:** CONF
 - **Origin:** IMP-02
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ### FR-ANL-033 — Scheduled distribution
 - **Statement:** Reports MUST be schedulable, with distribution to users, groups or connectors, under permission checks at run time.
 - **Rationale:** Routine reporting.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a monthly schedule, when run, then recipients without access receive nothing.
 - **Verification:** SCN, SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ## CAP-ANL-04 — Embedded analytics
 
@@ -453,42 +456,46 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PROOF-071 — Per-subject encryption of personal fields
 - **Statement:** Fields classified `personal` or `sensitive_personal` MUST be stored encrypted with a data key specific to the data subject (a person or other subject key declared by the class).
 - **Rationale:** Erasure without rewriting history (DEC-003).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given two persons, when their emails are inspected at storage level, then they are encrypted with different keys.
 - **Verification:** SEC, INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### FR-PROOF-072 — Proofs over ciphertext
 - **Statement:** Hashes and Merkle trees MUST cover the ciphertext (with a per-field commitment), so that destroying keys does not change any hash.
 - **Rationale:** Proofs survive erasure (SCN-016).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given an erased subject, when the affected commits are verified, then all verify.
 - **Verification:** CONF, PROP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### FR-PROOF-073 — Erasure by key destruction
 - **Statement:** An erasure request MUST destroy the subject key in all key stores, commit an erasure record, and cause the affected fields to read as `erased`.
 - **Rationale:** GDPR Art. 17 and CCPA deletion.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given SCN-016, when executed, then the outcomes match.
 - **Verification:** SCN, AUDIT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### FR-PROOF-074 — Key backups honour erasure
 - **Statement:** Key backups MUST expire destroyed keys within a documented window, so that restored backups cannot resurrect erased data after the window.
 - **Rationale:** Complete erasure.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a restore from before the erasure but after the window, when read, then the fields are `erased`.
 - **Verification:** SCN, AUDIT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### FR-PROOF-075 — Erasure respects holds and retention
 - **Statement:** Erasure MUST be refused while a legal hold or a mandatory retention covers the data, with a recorded reason.

@@ -39,12 +39,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-DEV-013 — Fast loop
 - **Statement:** The edit–check–test loop for a typical Buk (100 classes, 200 rules) MUST complete within the NR-PERF developer-loop bound (target: 10 seconds).
 - **Rationale:** PER-LogicDeveloper success signal.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the reference Buk, when benchmarked, then the loop meets the target.
 - **Verification:** BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ## CAP-DEV-02 — Local environment
 
@@ -186,98 +187,107 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-DEV-071 — Language server
 - **Statement:** Forge MUST provide a Language Server Protocol server for LGS, L1 expressions, Rhai logic and view definitions, with diagnostics, completion from the model, hover documentation and go-to-definition.
 - **Rationale:** Productivity.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper, PER-BusinessAnalyst
 - **Acceptance:**
   1. Given a misspelled field, when typed, then the IDE shows the diagnostic.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ### FR-DEV-072 — Editor extension
 - **Statement:** A VS Code-compatible extension SHOULD package the language server, tests and VAE explorer.
 - **Rationale:** Adoption.
-- **Priority:** Could · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Could · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the extension, when installed, then the tests run from the editor.
 - **Verification:** USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ## CAP-DEV-08 — Documentation generation
 
 ### FR-DEV-081 — Generated Buk reference
 - **Statement:** Forge MUST generate reference documentation for a Buk: classes, fields, ports, lifecycles, rules, events and examples, from the model and knowledge.
 - **Rationale:** Documentation stays in sync with the model.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a Buk, when documentation is generated, then every class is documented with its descriptions.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ### FR-DEV-082 — Change logs
 - **Statement:** Forge MUST generate change logs between Buk versions from the diffs and the change-set descriptions.
 - **Rationale:** Upgrade communication.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given two versions, when a change log is generated, then all class changes are listed.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ## CAP-DEV-09 — Debugging and tracing
 
 ### FR-DEV-091 — Execution traces
 - **Statement:** Developers with permission MUST be able to capture step traces of logic executions (instructions, values after masking, timing) and of rule cascades on non-production branches, and on production only with an audit-logged justification.
 - **Rationale:** Diagnose behaviour.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a trace request on a draft, when the action runs, then the trace lists each instruction.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ### FR-DEV-092 — Replay-based debugging
 - **Statement:** Developers MUST be able to replay a production process (FR-LOGIC-073) in a local environment with the recorded inputs, subject to masking.
 - **Rationale:** Reproduce production issues exactly.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a failed production process, when replayed locally, then the same failure occurs.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ## CAP-MIG-01 — Spreadsheet import
 
 ### FR-MIG-011 — Model inference from spreadsheets
 - **Statement:** The importer MUST infer classes, field types, keys and relationships (lookup columns) from XLSX and CSV files, including merged headers and multiple sheets, and MUST propose them for confirmation (SCN-015).
 - **Rationale:** Fast onboarding from spreadsheets.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, STU
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, STU
 - **Personas:** PER-ImplementationConsultant, PER-PersonalUser
 - **Acceptance:**
   1. Given the SCN-015 workbook, when analysed, then the proposal matches the expected classes.
 - **Verification:** SCN, USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-012 — Row-level import results
 - **Statement:** Imports MUST report per row whether it was imported, updated, unchanged or rejected, with reasons.
 - **Rationale:** Trustworthy migration.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given SCN-015, when imported, then 2,391 imported and 9 rejected rows are reported with reasons.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-013 — Idempotent re-import
 - **Statement:** Re-importing the same source MUST match rows by key and MUST create no versions for unchanged rows.
 - **Rationale:** SCN-015 A1.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-PersonalUser
 - **Acceptance:**
   1. Given an unchanged file, when re-imported, then zero new versions are created.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ## CAP-MIG-02 — Document import
 
@@ -308,83 +318,91 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-MIG-031 — Load with history and valid time
 - **Statement:** Bulk loads MUST be able to import historical versions with their original valid times and source timestamps, recorded as provenance. The transaction time is the load time.
 - **Rationale:** Migrating legacy history for bitemporal queries.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given 5 years of price history, when loaded, then `asof` queries for past dates return the migrated values.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-032 — Bulk process semantics
 - **Statement:** Large loads MUST use bulk processes (FR-TXN-015) with an all-or-nothing staging option.
 - **Rationale:** Consistent migrations.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an interrupted load, when resumed, then it completes without duplicates.
 - **Verification:** FAULT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-033 — Opening balances for ledgers
 - **Statement:** Ledger migrations MUST support opening-balance entries with references to legacy sources, as well as full-history import.
 - **Rationale:** Practical accounting cut-over.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given opening balances, when loaded, then the balance projections equal the legacy trial balance.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ## CAP-MIG-04 — Mapping definitions
 
 ### FR-MIG-041 — Versioned mappings
 - **Statement:** Import mappings (source fields to class fields, transformations, lookups, defaults) MUST be versioned objects reusable across imports.
 - **Rationale:** Repeatable migrations (SCN-015).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a saved mapping, when the next file is imported, then it applies without manual steps.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-042 — Mapping tests
 - **Statement:** Mappings MUST have sample-based tests that run before an import executes.
 - **Rationale:** Early error detection.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a failing mapping test, when the import starts, then it is blocked.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ## CAP-MIG-05 — Migration reconciliation
 
 ### FR-MIG-051 — Control totals
 - **Statement:** Every import MUST produce control totals (counts, sums of amount fields, hash totals) for source and target, and MUST flag mismatches.
 - **Rationale:** Audit-grade migration.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant, PER-InternalAuditor
 - **Acceptance:**
   1. Given an import, when finished, then source and target totals are shown side by side.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-052 — Record-level reconciliation
 - **Statement:** The platform MUST support record-level comparison between the legacy extract and the migrated objects, with mismatch reports.
 - **Rationale:** Cut-over sign-off.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an intentionally altered record, when reconciled, then it is reported.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### FR-MIG-053 — Signed migration report
 - **Statement:** A migration run MUST produce a signed report with its mapping version, source hashes, totals and results, retained as evidence.
 - **Rationale:** Regulators ask how legacy data was moved.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a migration, when completed, then the report verifies with the verifier.
 - **Verification:** CONF, AUDIT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.

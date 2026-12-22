@@ -151,12 +151,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-027 — Impact analysis of class changes
 - **Statement:** Before a class change is merged, the platform MUST report the affected subclasses, extensions, sheets, views, logic assets, projections and instance counts per branch.
 - **Rationale:** Parents affect every descendant, so the reviewer must see the blast radius.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, STU, FRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, STU, FRG
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a change to `Agreement`, when impact analysis runs, then `ServiceAgreement`, `NDA`, the views and sheets selecting them, and the instance counts per subclass are listed.
 - **Verification:** SCN, CONF
 - **Origin:** NEW — required for safe governance of shared parents.
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 
 ## CAP-MODEL-03 — Polymorphism
 
@@ -213,12 +214,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-036 — Views are resolved polymorphically
 - **Statement:** For a given object and mode (view, edit, create, list, card, print), the platform MUST select the view declared by the most specific class in the linearization that declares a view for that mode. When no class declares one, a view generated from the effective definition MUST be used.
 - **Rationale:** Subclasses show their extra fields without duplicating every view.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessArchitect, PER-BusinessUser
 - **Acceptance:**
   1. Given an edit view on `Agreement` only, when a `ServiceAgreement` is edited, then the `Agreement` edit view is used, extended with generated sections for the subclass fields.
 - **Verification:** SCN, CONF
 - **Origin:** L40:SPEC-25
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ## CAP-MODEL-04 — Value types and constraints
 
@@ -397,22 +399,24 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-064 — Cross-VAE references
 - **Statement:** A reference to an object in another VAE MUST be stored as a canonical URI. It MUST be allowed only when the target VAE publishes the target class or object to the source VAE.
 - **Rationale:** Federation and VAE trees need references without breaking isolation.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, FED
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, FED
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an unpublished target, when a cross-VAE reference is committed, then it fails with `IAM.NOT_FOUND`.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-RFC, L40:SPEC-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-MODEL-065 — Graph traversal
 - **Statement:** The platform MUST support traversal queries along declared relationships with a depth limit, direction and class filters. Every traversal step MUST apply authorization.
 - **Rationale:** Obligations → agreements → parties → roles is a common navigation.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Acceptance:**
   1. Given depth 3 from an `Obligation`, when traversed to `Party`, then only permitted parties are returned.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-21
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 
 ## CAP-MODEL-07 — Class extension
 
@@ -539,42 +543,46 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 
   and the traits `Addressable`, `Approvable`, `Classifiable` and `Attachable`.
 - **Rationale:** Shared foundations make Buks interoperable (L40:SPEC-29).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect, PER-IsvDeveloper
 - **Acceptance:**
   1. Given a freshly bootstrapped VAE, when the model is listed, then every listed class and trait exists with descriptions.
 - **Verification:** CONF, INSP
 - **Origin:** L40:SPEC-29
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-MODEL-092 — Party–role model
 - **Statement:** A party MUST be able to play any number of roles (for example investor, counterparty, employee, signatory). Roles MUST be `PartyRole` relationship objects with attributes and valid time.
 - **Rationale:** The same organisation is customer, supplier and investor at different times.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given `Acme` as supplier since 2020 and investor since 2026-06, when roles are queried `asof=2026-01-01`, then only supplier is returned.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-29
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-MODEL-093 — Extend, do not redefine
 - **Statement:** Forge MUST warn when a Buk declares a class whose fields overlap an ontology class by more than a configurable threshold (default 60%) and does not extend it.
 - **Rationale:** Duplicate party models fragment data (SCN-304 A1).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper, PER-AiAgent
 - **Acceptance:**
   1. Given a Buk class `Customer` with name, address and email and no parent in the ontology, when checked, then warning `FRG.ONTOLOGY_DUPLICATE` suggests extending `Organisation` or `Person`.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-29
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-MODEL-094 — Ontology evolves as a Buk
 - **Statement:** The ontology MUST be versioned and upgraded with the Buk mechanisms (CAP-PKG-04), including lenses for its class changes.
 - **Rationale:** The ontology is not frozen kernel code.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given ontology 1.1 installed, when 1.2 is released with an additive change, then the upgrade merges into tenants with overlays preserved.
 - **Verification:** SCN
 - **Origin:** L40:SPEC-28
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ## CAP-MODEL-10 — Model introspection and export
 
@@ -605,12 +613,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-103 — OpenAPI export
 - **Statement:** The platform MUST export an OpenAPI 3.1 document for the ports and queries of a selected set of classes. Operation IDs MUST be stable across exports of the same schema versions.
 - **Rationale:** Integration and client generation (IMP-12).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, BRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the fund-operations classes, when exported twice without model changes, then the documents are byte-identical.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ### FR-MODEL-104 — Model graph export
 - **Statement:** The platform MUST export the class graph (inheritance, traits, relationships) as a machine-readable graph (JSON) and as a Mermaid diagram.

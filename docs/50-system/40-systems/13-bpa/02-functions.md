@@ -71,12 +71,13 @@ depends_on: [UBS-SYS-BPA-01]
 ### DSN-BPA-007 — Extension and algorithm registries
 - **Statement:** The steward MUST operate the extension registry (STD-CONF-010, FR-STD-071) and the algorithm registry (STD-CONF-011), each entry with schema, vectors and owner; extensions MAY be promoted into the standard through the change process (FR-STD-072).
 - **Rationale:** FR-STD-043, FR-STD-071, FR-STD-072.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward
 - **Acceptance:**
   1. Given an extension without vectors, when registration is requested, then it is refused.
 - **Verification:** INSP
 - **Origin:** FR-STD-043, FR-STD-071, FR-STD-072, STD-CONF-010, STD-CONF-011
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### DSN-BPA-008 — Certification programme
 - **Statement:** Certification MUST follow STD-CONF-020: signed report submission, reproduction by the steward on a certification environment from the same source, certificate issue for passing profiles, public registry, validity of at most 24 months, recertification on major releases (FR-STD-051, FR-STD-053), and certificate verification by anyone (FR-STD-052).

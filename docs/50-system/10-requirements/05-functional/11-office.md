@@ -38,12 +38,13 @@ chapter 2). Documents, grids and decks are views and logic bound to versioned da
 ### FR-OFFICE-013 — Deterministic rendering
 - **Statement:** Rendering the same document version with the same data commit, temporal parameters and locale MUST produce byte-identical output for each output format. The output MUST carry the document state hash and the data commit ID.
 - **Rationale:** Signatures and seals bind to exact renderings (SCN-204).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-ContractManager, PER-RegulatorExaminer
 - **Acceptance:**
   1. Given two renders with identical inputs on different nodes, when compared, then the hashes match.
 - **Verification:** CONF, PROP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-014 — Collaborative editing of drafts
 - **Statement:** Several users MUST be able to edit the text of a draft Live Doc concurrently with real-time merging. The session state MUST be checkpointed into commits at least every configured interval and on session end.
@@ -164,68 +165,74 @@ chapter 2). Documents, grids and decks are views and logic bound to versioned da
 ### FR-OFFICE-041 — Grid over records
 - **Statement:** A Smart Grid MUST present the result of a saved query as a spreadsheet: one row per object and one column per field, computed column or aggregate. Cell edits are changes to the underlying objects.
 - **Rationale:** An Excel replacement with a real data model (EXT-TRI).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a grid of fee accruals, when a cell is edited, then the underlying object changes through normal validation.
 - **Verification:** SCN
 - **Origin:** EXT-TRI, EXT-WP
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-042 — Computed columns from shared logic
 - **Statement:** Computed columns MUST be backed by L1 expressions or logic assets shared across grids. Cell-local formulas MUST NOT exist.
 - **Rationale:** "Fix the formula in one place" (EXT-TRI).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given SCN-105 A1, when a user tries to edit a column formula, then the grid opens the shared logic as a change set instead.
 - **Verification:** SCN
 - **Origin:** EXT-TRI
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-043 — Validated edits and bulk paste
 - **Statement:** Grid edits, including bulk paste, MUST be validated per cell and per row with explanations. The user commits them in one process or discards them.
 - **Rationale:** Spreadsheet speed with data integrity.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given 500 pasted rows with 3 invalid cells, when committed, then the invalid cells are marked, and nothing commits until they are fixed or excluded.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-044 — Overrides as adjustments
 - **Statement:** Where a computed value on a Ledger-based grid needs correction, the grid MUST create an adjustment entry with a reason. It MUST NOT overwrite the computed value.
 - **Rationale:** SCN-105 step 3.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given an override, when saved, then an adjustment entry exists, and the logic is unchanged.
 - **Verification:** SCN
 - **Origin:** IMP-01
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-045 — Summaries and pivots
 - **Statement:** Grids MUST support group subtotals and pivot views, computed by server aggregation (CAP-QRY-04).
 - **Rationale:** Analysis in place.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a pivot by fund and month, when displayed, then the totals equal the query aggregates.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-046 — XLSX interchange
 - **Statement:** Grids MUST export to XLSX with values, and optionally with a read-only formula sheet documenting the logic. They MUST import XLSX through the migration mapping (CAP-MIG-01).
 - **Rationale:** Coexistence with spreadsheets.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, BRG
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given an export, when opened in a spreadsheet tool, then the values and headers match the grid.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** moved to PH-2 by DEC-025 (Smart Grid for batch journal entry).
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-OFFICE-05 — War Room
 
@@ -348,32 +355,35 @@ chapter 2). Documents, grids and decks are views and logic bound to versioned da
 ### FR-OFFICE-081 — Archival PDF with metadata
 - **Statement:** Documents MUST render to PDF/A-2 or later, with embedded metadata: document ID, version, data commit, temporal parameters, state hash and signature references.
 - **Rationale:** Long-term, verifiable records.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-ContractManager, PER-RegulatorExaminer
 - **Acceptance:**
   1. Given a rendered PDF, when validated, then it conforms to PDF/A, and the metadata is present.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-082 — Office format export
 - **Statement:** Documents MUST export to DOCX and grids to XLSX, with a footer or property that records the source version and hash.
 - **Rationale:** Interoperability with external parties.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-ContractManager
 - **Acceptance:**
   1. Given a DOCX export, when opened, then the text matches the render, and the properties include the hash.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-083 — Print layouts
 - **Statement:** Views MUST support print layouts with page headers, footers, page numbering and temporal stamps.
 - **Rationale:** Formal outputs.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a report, when printed, then each page shows "as of" and "as known on".
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-OFFICE-084 — Accessible documents
 - **Statement:** PDF output MUST be tagged for accessibility (PDF/UA) when the template declares accessible structure.

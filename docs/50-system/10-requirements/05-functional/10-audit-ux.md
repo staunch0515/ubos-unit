@@ -33,12 +33,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-AUD-013 — SIEM export
 - **Statement:** Security and audit events MUST be streamable to external SIEM systems in a documented JSON schema aligned with OCSF, with at-least-once delivery.
 - **Rationale:** Enterprise security operations.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD, BRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, BRG
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a configured sink, when events occur, then they arrive within the NR-OBS bound.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-014 — Audit data immutability
 - **Statement:** Audit records MUST be immutable and retained according to retention policy (minimum defaults per compliance profile).
@@ -55,64 +56,70 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-AUD-021 — Value lineage
 - **Statement:** For any derived value, the platform MUST trace its producing process, logic and rule versions, and input object versions, recursively to a configurable depth.
 - **Rationale:** Explain every number (SCN-103).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-FundAccountant, PER-InternalAuditor
 - **Acceptance:**
   1. Given a NAV per share, when traced, then the valuation, prices, FX rates, accruals and their versions are returned.
 - **Verification:** CONF, SCN
 - **Origin:** L40:SPEC-15, IMP-09
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-022 — Lineage graph API
 - **Statement:** Lineage MUST be retrievable as a graph (nodes are versions and processes, edges are `produced_by`, `depends_on` and `triggered_by`) with filters and depth limits.
 - **Rationale:** Tools and agents consume lineage.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, SDK
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, SDK
 - **Personas:** PER-DataAnalyst, PER-AiAgent
 - **Acceptance:**
   1. Given a depth of 3, when requested, then the graph has no nodes beyond depth 3.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-15
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-023 — Contribution analysis
 - **Statement:** For numeric derived values the platform SHOULD rank input changes by their contribution to the change of the result between two versions.
 - **Rationale:** "Which price moves explain the NAV move?" (SCN-103).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given two NAVs, when contribution is requested, then the top contributors are listed with amounts.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-AUD-03 — Explanations
 
 ### FR-AUD-031 — Standard explanation object
 - **Statement:** Denials, validation failures, guard failures, cascade results and computed values MUST return explanations in one standard structure: code, subject, rule reference and version, evaluated values, a message template and parameters.
 - **Rationale:** Uniform, machine-readable reasoning for users and agents.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Acceptance:**
   1. Given errors from four different sources, when compared, then all share the explanation schema.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-02
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-032 — Localised rendering
 - **Statement:** Explanation messages MUST render in the user's language from templates, and parameters MUST be formatted by locale.
 - **Rationale:** Understandable to business users.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a user with a German locale, when an explanation is shown, then it is in German with German number formats.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-033 — Explanations do not leak
 - **Statement:** Explanations MUST NOT reveal values, objects or rules the recipient may not see. They MUST substitute generic text instead.
 - **Rationale:** Consistency with FR-IAM-043.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a denial by a confidential rule, when shown to a user, then the message says "not permitted by policy" without the rule's content.
 - **Verification:** SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-AUD-04 — Audit views and reports
 
@@ -125,44 +132,48 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
   - retroactive changes;
   - agent activity.
 - **Rationale:** Recurring control testing.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a quarter, when each report is run, then results are produced and exportable.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-042 — Auditor role
 - **Statement:** A read-only auditor role MUST access history, lineage and audit reports across a VAE, subject to masking. It MUST be able to use historical-authorization mode (FR-VER-102).
 - **Rationale:** Independent assurance access.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given the auditor role, when a write is attempted, then it is denied. When reading history, it is allowed.
 - **Verification:** CONF, SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-AUD-05 — Access logging
 
 ### FR-AUD-051 — Read logging for sensitive data
 - **Statement:** Reads of classes or fields marked `log_reads` (default: `personal` and `sensitive_personal`) MUST be logged with principal, object, fields and purpose where provided.
 - **Rationale:** HIPAA and privacy accountability.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a view of a person's date of birth, when the access log is queried, then the entry exists.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### FR-AUD-052 — Export logging
 - **Statement:** Every export, report download and evidence-pack creation MUST be logged with scope, principal and a content hash.
 - **Rationale:** Data exfiltration accountability.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an export, when logged, then the hash matches the exported file.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ## CAP-AUD-06 — Legal hold
 
@@ -243,222 +254,243 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-UX-011 — Views are data
 - **Statement:** User interfaces MUST be described by view objects: layouts, sections and widgets bound to fields, actions, queries and documents. Clients MUST render view payloads delivered by the server and MUST NOT embed business rules.
 - **Rationale:** SDUI: UI changes without client releases (EXT-TRI, L40 hard rule).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, WSP, SDK
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP, SDK
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a view change merged, when a client refreshes, then the new layout appears without a client update.
 - **Verification:** SCN, INSP
 - **Origin:** EXT-TRI, L40:SPEC-25
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-012 — Generated default views
 - **Statement:** For every class and mode without a declared view, the platform MUST generate a usable view from the effective definition (field types, classifications, lifecycle, ports).
 - **Rationale:** Instant usability for new classes (SCN-015).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessArchitect, PER-PersonalUser
 - **Acceptance:**
   1. Given a new class with 10 fields, when opened, then create, edit, detail and list views are available.
 - **Verification:** SCN
 - **Origin:** L40:SPEC-25
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-013 — Payloads respect permissions and state
 - **Statement:** View payloads MUST contain only fields and actions the user may see and use in the object's current state, with read-only and required flags computed server-side.
 - **Rationale:** Clients never decide authorization.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an approver and a clerk, when they open the same invoice, then only the approver's payload contains `approve`.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-TRI, L40:SPEC-25
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-014 — Widget catalogue
 - **Statement:** The set of widgets MUST be a versioned catalogue that every client implements. Views MUST reference only catalogue widgets. Buks MAY register new widgets as sandboxed web components with declared data access.
 - **Rationale:** Consistent rendering across web, desktop and mobile.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, SDK
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, SDK
 - **Personas:** PER-BusinessArchitect, PER-IsvDeveloper
 - **Acceptance:**
   1. Given a view referencing an unknown widget, when committed, then it fails with `UX.UNKNOWN_WIDGET`.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-25
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-015 — Context-aware rendering
 - **Statement:** View resolution MUST consider role, device class, locale and VAE context, in addition to class and mode.
 - **Rationale:** EXT-TRI "context-aware rendering".
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a mobile device, when a detail view is requested, then the mobile variant is chosen if one is declared.
 - **Verification:** CONF
 - **Origin:** EXT-TRI
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-02 — Workspace shell
 
 ### FR-UX-021 — Navigation
 - **Statement:** Workspace MUST provide navigation built from the installed Buks' app definitions and the user's permissions, including favourites and recent items.
 - **Rationale:** Findability.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a user without contract permissions, when navigation loads, then no contract entries appear.
 - **Verification:** SCN, USE
 - **Origin:** L40:SPEC-26
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-022 — Global search and command palette
 - **Statement:** Workspace MUST provide global search across permitted records and a command palette for navigation and available actions.
 - **Rationale:** Speed for frequent users.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given the command palette, when "approve" is typed on an invoice page, then the approve action is offered if it is available.
 - **Verification:** USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-023 — Notification centre
 - **Statement:** Workspace MUST show in-app notifications with read state, links to subjects, and preferences.
 - **Rationale:** CAP-NTF-02 in-app channel.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a new task, when assigned, then a notification appears within the NR-PERF bound.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-03 — Forms, lists, details
 
 ### FR-UX-031 — Forms with live validation
 - **Statement:** Forms MUST validate as the user types, using the server validation preview (FR-RULE-035), and MUST show explanations next to the affected fields.
 - **Rationale:** Immediate feedback with server-side truth.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given an invalid ISIN, when typed, then the field shows the explanation before submission.
 - **Verification:** SCN, USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-032 — Lists
 - **Statement:** Lists MUST support saved queries, filters, sorting, column selection, bulk actions (FR-FLOW-023), totals and export.
 - **Rationale:** Core productivity.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given 20 selected rows, when a bulk action runs, then per-row results are shown.
 - **Verification:** SCN, USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-033 — Detail pages
 - **Statement:** Detail pages MUST show fields, related lists, available actions, a history tab, attachments and comments.
 - **Rationale:** A 360° view of a BPU.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given an agreement, when opened, then obligations, amendments, documents and history are reachable in one page.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-034 — Draft autosave
 - **Statement:** Unsaved form input MUST be preserved across reloads and crashes, locally and, for long forms, as server-side draft objects visible only to the author.
 - **Rationale:** No lost work.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a browser crash mid-form, when reopened, then the input is restored.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-04 — Progressive disclosure
 
 ### FR-UX-041 — Vocabulary by layer
 - **Statement:** User-interface text MUST map platform terms to layer vocabulary (UBS-REQ-01 §5). Business-layer users MUST NOT see the terms `branch`, `merge`, `commit`, `overlay` or `instruction`.
 - **Rationale:** IMP-11.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, STU
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, STU
 - **Personas:** PER-BusinessUser, PER-Approver
 - **Acceptance:**
   1. Given the business-layer UI string catalogue, when scanned, then no forbidden term appears.
 - **Verification:** INSP, USE
 - **Origin:** IMP-11
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-042 — Feature gating by layer
 - **Statement:** Features MUST be gated by layer and permission. Builder and platform tools MUST NOT appear for business-layer users.
 - **Rationale:** Simplicity.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a business user, when the UI loads, then no Studio entries are present.
 - **Verification:** SCN
 - **Origin:** IMP-11
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-043 — "Start a change" experience
 - **Statement:** For classes with `change_set` policy, editing MUST open a guided change: name the change, edit, review the summary, submit. Branch mechanics MUST be hidden.
 - **Rationale:** Governed change made friendly (SCN-101).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given SCN-101, when performed by a business user, then it completes without exposure to branch terms, and the usability task succeeds.
 - **Verification:** SCN, USE
 - **Origin:** IMP-11
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-05 — History and as-of viewer
 
 ### FR-UX-051 — Timeline
 - **Statement:** Every record MUST have a history timeline of versions and transitions with actor, time, reason and a diff per step.
 - **Rationale:** Self-service history (PER-BusinessUser goal).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser, PER-InternalAuditor
 - **Acceptance:**
   1. Given a record with 12 versions, when the timeline opens, then 12 entries show with diffs.
 - **Verification:** SCN, USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-052 — As-of browsing
 - **Statement:** Users with permission MUST be able to set an "as of" date (valid time) and an "as known on" date (transaction time) for a page, and the whole page MUST render in that temporal context, with a clear banner.
 - **Rationale:** Bitemporal questions without writing queries.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-InternalAuditor, PER-FundAccountant
 - **Acceptance:**
   1. Given as-of 2026-10-02, when a fund page is viewed, then all figures are as of that date, and the banner shows both dates.
 - **Verification:** SCN, USE
 - **Origin:** IMP-02
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-053 — Compare versions
 - **Statement:** Users MUST be able to compare any two versions or any two dates of a record side by side.
 - **Rationale:** Investigation.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given two versions, when compared, then the changed fields are highlighted.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-06 — Change review
 
 ### FR-UX-061 — Diff review screen
 - **Statement:** Approvers MUST review changes on a screen that shows the summary, the grouped field-level diffs, the simulation results, the validation outcome, comments, and approve, reject or partial-accept controls.
 - **Rationale:** Informed approvals (SCN-012, SCN-301).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, STU
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, STU
 - **Personas:** PER-Approver, PER-AgentSupervisor
 - **Acceptance:**
   1. Given SCN-301, when reviewed, then the review median time is under 3 minutes in usability tests.
 - **Verification:** USE, SCN
 - **Origin:** IMP-10
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-062 — Simulation presentation
 - **Statement:** Simulation results MUST be presented as business-level differences (for example "14 breaches on 9 dates") with drill-down to items.
 - **Rationale:** Decision support.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP, STU
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, STU
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given SCN-106, when the change set is reviewed, then the simulation summary and drill-down are available.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### FR-UX-063 — Risk highlighting
 - **Statement:** The review screen MUST highlight governed classes, retroactive changes, ledger impacts, masked fields changed and AI-generated items.
 - **Rationale:** Focus attention on risk.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a retroactive price change in a change set, when reviewed, then it carries the "retroactive" badge.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ## CAP-UX-07 — Desktop and mobile clients
 

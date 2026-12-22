@@ -32,7 +32,7 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Goal:** A controller sets up Northwind's books from a standard US chart of accounts and opening balances, reviewed before publication.
 - **Personas:** PER-Controller, PER-Accountant, PER-Approver
 - **Systems:** WSP, STU, BRG, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. A VAE with the genesis and `finance` Buks installed. 2. A spreadsheet of the legacy trial balance at 2025-12-31.
 - **Main flow:**
   1. The controller starts a change "Set up books" → a draft is opened.
@@ -45,12 +45,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The trial balance at 2025-12-31 equals the legacy trial balance to the cent. 2. The chart of accounts has a published version with its approver recorded.
 - **Business rules exercised:** FR-LEDG-051, FR-LEDG-052, FR-MIG-011, FR-MIG-033, FR-MIG-051, FR-VER-031, FR-FLOW-041
 - **Verification:** SCN, USE
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-502 — Journal entry with maker–checker approval
 - **Goal:** A manual journal entry is prepared, approved by a different person and posted; posted lines can never be edited.
 - **Personas:** PER-Accountant, PER-Controller
 - **Systems:** WSP, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. SCN-501 completed. 2. Approval rule: manual entries above 10,000 USD need controller approval.
 - **Main flow:**
   1. The accountant enters an accrual entry of 25,000 USD with two lines and attaches the support document.
@@ -63,12 +64,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The audit trail shows preparer, approver, times and the approved version. 2. The general-ledger sequence has no gaps.
 - **Business rules exercised:** FR-LEDG-011, FR-LEDG-021, FR-LEDG-041, FR-LEDG-051, FR-FLOW-041, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045
 - **Verification:** SCN, SEC
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-503 — Customer invoice to cash receipt
 - **Goal:** Sales are invoiced with state sales tax, cash receipts are applied, and the aging is correct at any date.
 - **Personas:** PER-ReceivablesClerk, PER-Accountant
 - **Systems:** WSP, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. Customers in Texas and Oregon; tax codes for both states.
 - **Main flow:**
   1. The clerk issues an invoice to the Texas customer with taxable and non-taxable lines → tax is computed by the tax code; the invoice posts to receivables, revenue and sales tax payable.
@@ -80,12 +82,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The receivables control account equals the sum of open customer balances. 2. Aging as of any past date is reproducible.
 - **Business rules exercised:** FR-LEDG-013, FR-LEDG-031, FR-RULE-041, FR-TIME-031, FR-OFFICE-081
 - **Verification:** SCN
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-504 — Vendor bill to payment with 1099 tracking
 - **Goal:** Bills are entered, approved and paid once; 1099-reportable payments are tracked.
 - **Personas:** PER-PayablesClerk, PER-Controller
 - **Systems:** WSP, DVM, NOD
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. Vendor "Delta Consulting LLC" marked 1099-NEC reportable with a TIN on file.
 - **Main flow:**
   1. The clerk enters three bills (one for Delta Consulting) and codes them to expense accounts.
@@ -97,12 +100,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The payables control account equals open vendor balances. 2. Each payment references the bills it pays.
 - **Business rules exercised:** FR-LEDG-013, FR-FLOW-041, FR-INT-074, FR-RULE-031, FR-ANL-031
 - **Verification:** SCN
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-505 — Bank reconciliation with statement import
 - **Goal:** The operating bank account is reconciled from an imported statement; matches are immutable and explainable.
 - **Personas:** PER-Accountant, PER-Controller
 - **Systems:** WSP, BRG, NOD, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. January activity from SCN-502…504. 2. A BAI2 or camt.053 statement for January.
 - **Main flow:**
   1. The accountant imports the statement → lines are ingested once, even if the file is imported again.
@@ -113,12 +117,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. Reconciled book balance equals statement balance adjusted for outstanding items. 2. The reconciliation report is reproducible later.
 - **Business rules exercised:** FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-INT-071, FR-INT-072
 - **Verification:** SCN
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-506 — Month-end close and financial statements
 - **Goal:** January is closed with accruals and depreciation, then locked; the statements are produced and reproducible.
 - **Personas:** PER-Accountant, PER-Controller, PER-Executive
 - **Systems:** WSP, DVM, NOD
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. SCN-502…505 completed. 2. Two fixed assets (straight-line, 5 years; double-declining, 7 years).
 - **Main flow:**
   1. The depreciation run posts January depreciation for both assets.
@@ -130,12 +135,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The statements re-run later from their run records produce identical output. 2. The balance sheet balances, and the cash flow statement reconciles to the change in cash.
 - **Business rules exercised:** FR-LEDG-061, FR-LEDG-062, FR-ANL-031, FR-ANL-032, FR-AUD-021, FR-FLOW-011
 - **Verification:** SCN, USE
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-507 — Posting to a closed period and governed reopen
 - **Goal:** Closed periods are protected; corrections go to the current period or through a governed reopen.
 - **Personas:** PER-Accountant, PER-Controller
 - **Systems:** WSP, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. January closed (SCN-506).
 - **Main flow:**
   1. The accountant tries to post an entry dated January 20 → refused ("period closed").
@@ -146,12 +152,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. Both close artefacts exist; the first is marked superseded. 2. Reports "as known at the first close" still reproduce the original January statements.
 - **Business rules exercised:** FR-LEDG-061, FR-LEDG-063, FR-TIME-031, FR-VER-031
 - **Verification:** SCN, SEC
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-508 — Back-dated correction and "as known on" reporting
 - **Goal:** A back-dated correction is visible in current reports while prior reports remain reproducible as originally issued.
 - **Personas:** PER-Controller, PER-ExternalAuditor
 - **Systems:** WSP, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. February is open; a February 5 trial balance was sent to the bank.
 - **Main flow:**
   1. On February 20 the accountant records a correction effective February 3.
@@ -160,12 +167,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. The bank's February 5 figures are reproducible byte for byte.
 - **Business rules exercised:** FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042
 - **Verification:** SCN
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-509 — Accounting rule change simulated against history
 - **Goal:** A change to the approval threshold and to an account-mapping rule is simulated on last quarter before publication.
 - **Personas:** PER-Controller, PER-BusinessAnalyst
 - **Systems:** STU, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. One quarter of activity.
 - **Main flow:**
   1. The controller lowers the manual-entry approval threshold from 10,000 to 5,000 USD and changes the expense-coding rule for software subscriptions.
@@ -174,12 +182,13 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. Entries before the effective date keep their original rule version, which is visible in their explanation.
 - **Business rules exercised:** FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-TIME-064, FR-RULE-022
 - **Verification:** SCN, USE
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-510 — Foreign-currency invoice and period-end revaluation
 - **Goal:** A EUR invoice is booked at the transaction-date rate and revalued at month end under ASC 830.
 - **Personas:** PER-ReceivablesClerk, PER-Accountant
 - **Systems:** WSP, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. EUR/USD rates loaded daily.
 - **Main flow:**
   1. The clerk invoices a German customer 50,000 EUR → the functional-currency amount uses the invoice-date rate.
@@ -190,6 +199,7 @@ is **Northwind Components, Inc.**, a US C-corporation with a calendar fiscal yea
 - **Postconditions (observable):** 1. Transaction and functional amounts are both stored on every line.
 - **Business rules exercised:** FR-LEDG-053, FR-LOC-021, FR-LOC-022, FR-TIME-034
 - **Verification:** SCN
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
 
 ### SCN-511 — Year-end close and CPA audit drill
 - **Goal:** Year-end close is performed, and an external CPA audits the ledger using evidence packs, reproducible reports and the open verifier.

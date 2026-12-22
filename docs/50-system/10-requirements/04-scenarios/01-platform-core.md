@@ -198,7 +198,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** An invoice above a threshold needs two approvals by different people, and the maker cannot approve.
 - **Personas:** PER-BusinessUser, PER-Approver, PER-ComplianceOfficer
 - **Systems:** DVM, WSP
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. The `Invoice` lifecycle is `draft → submitted → approved → paid`. 2. The sheet `Invoice[amount > 50000] { approvals: 2; maker_checker: true; }` is active.
 - **Main flow:**
   1. A user creates and submits an invoice of 80,000 → the transition to `approved` is deferred, and two approval tasks are created.
@@ -211,12 +211,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The audit trail shows maker, approvers, timestamps and the rule versions applied.
 - **Business rules exercised:** FR-FLOW-011, FR-FLOW-041, FR-FLOW-051, FR-RULE-051, FR-UX-061
 - **Verification:** SCN, USE
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 
 ### SCN-013 — Tenant overlay survives a vendor upgrade
 - **Goal:** A customer's customisations survive an ISV upgrade, and real conflicts are reported.
 - **Personas:** PER-ImplementationConsultant, PER-IsvDeveloper, PER-TenantAdministrator
 - **Systems:** DVM, STU, FRG
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. Buk `contracts@1.2.0` is installed. 2. The tenant overlay adds field `cost_center` to `Contract` and overrides the view `Contract.form`.
 - **Main flow:**
   1. The administrator installs `contracts@1.3.0` into a loader branch → the diff against 1.2.0 is shown.
@@ -228,12 +229,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. Tenants that did not override `Contract.form` receive the vendor's new form automatically.
 - **Business rules exercised:** FR-PKG-041, FR-TEN-031, FR-VER-081, FR-VER-051, FR-MODEL-071
 - **Verification:** SCN, PROP
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): tenant customisation lines on overlays (step 11 of UBS-PH-2 §11) and Studio (step 16) are deferred.
 
 ### SCN-014 — Schema evolution with a migration lens
 - **Goal:** A field split does not break old versions, reports or merges.
 - **Personas:** PER-BusinessArchitect, PER-DataAnalyst
 - **Systems:** DVM, FRG
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. `Person.name` (text) holds 10,000 versions across two years.
 - **Main flow:**
   1. The architect changes `Person` to `given_name` and `family_name` and attaches a lens (split forward, join backward).
@@ -245,12 +247,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. Proofs of old versions still verify, because stored bytes did not change.
 - **Business rules exercised:** FR-MODEL-081, FR-VER-051, FR-DEV-041
 - **Verification:** SCN, PROP, CONF
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): its flow is covered in PH-2 by the conformance vectors of the lens clauses and by the upgrade of the `leave` Buk; the scenario itself runs with the Forge 1.0 work.
 
 ### SCN-015 — Spreadsheet import becomes a model and records
 - **Goal:** A team moves a tracking spreadsheet into UBOS in minutes.
 - **Personas:** PER-PersonalUser, PER-ImplementationConsultant
 - **Systems:** BRG, DVM, WSP
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. An XLSX file holds 3 sheets, 2,400 rows, merged header cells and one lookup column.
 - **Main flow:**
   1. The user uploads the file → the importer proposes classes, field types, a relationship for the lookup column and a primary key.
@@ -262,12 +265,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The import mapping is saved as a versioned object for reuse.
 - **Business rules exercised:** FR-MIG-011, FR-MIG-041, FR-MIG-051, FR-UX-011
 - **Verification:** SCN, USE
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### SCN-016 — Privacy erasure by crypto-shredding
 - **Goal:** A data subject's personal data is erased without breaking history integrity.
 - **Personas:** PER-ComplianceOfficer
 - **Systems:** DVM, NOD
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. `Person` fields `email`, `phone` and `date_of_birth` are classified `personal` and encrypted with a per-subject key. 2. No legal hold applies.
 - **Main flow:**
   1. The officer executes the erasure request for subject S → the subject key is destroyed, and an erasure record is committed.
@@ -278,6 +282,7 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. Backups older than the erasure are covered, because the key is absent from all key stores after the key-store retention window.
 - **Business rules exercised:** FR-PROOF-071, FR-AUD-011, FR-IAM-091
 - **Verification:** SCN, INSP, AUDIT
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 
 ### SCN-017 — Backup and point-in-time restore
 - **Goal:** An operator restores a node to a chosen point and proves that the restored state is exact.

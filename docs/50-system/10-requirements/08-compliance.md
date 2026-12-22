@@ -48,24 +48,26 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** All data in transit MUST be encrypted, and all data at rest MUST be encrypted with managed keys.
 - **Control reference:** TSC CC6.1, CC6.7
 - **Rationale:** Confidentiality.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given NR-SEC-004, when verified, then the control is met.
 - **Verification:** AUDIT, SEC
 - **Origin:** DEC-003
 - **Phase note:** PH-2 step 11 (DEC-087): moved from PH-1; PH-1 encrypts at rest (DSN-DVM-002, DEC-048) and seals backups; TLS for data in transit comes with the HA Server and is required before any deployment beyond the development workstation.
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOC2-004 — Malware and vulnerability management
 - **Statement:** Uploaded content MUST be scanned for malware, and vulnerabilities MUST be managed within SLAs.
 - **Control reference:** TSC CC6.8, CC7.1
 - **Rationale:** Threat protection.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given FR-FILE-021 and NR-SEC-008, when evidenced, then the control is met.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOC2-005 — Monitoring and incident response
 - **Statement:** Security events MUST be monitored, alerted and handled under a documented incident-response process with post-incident reviews.
@@ -82,12 +84,13 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Changes to platform software and infrastructure MUST be authorised, tested, approved and traceable. Customer business changes MUST be traceable through change sets.
 - **Control reference:** TSC CC8.1
 - **Rationale:** Integrity of change.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, CTL, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL, DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a sample of releases and change sets, when audited, then approvals and tests are evidenced.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOC2-007 — Availability, backup and recovery
 - **Statement:** Capacity, backups, recovery testing and availability monitoring MUST meet the NR-AVAIL and NR-DUR targets.
@@ -268,56 +271,61 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Incompatible duties MUST be enforced and conflicts reported.
 - **Control reference:** SOX §404; ITGC segregation of duties
 - **Rationale:** Fraud prevention.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given FR-FLOW-043 and FR-AUD-041, when tested, then the SoD enforcement and reports are evidenced.
 - **Verification:** AUDIT, CONF
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOX-003 — Change management for financial logic
 - **Statement:** Changes to financial rules and logic MUST pass review, testing and approval before they are effective, with a complete trail.
 - **Control reference:** SOX §404; ITGC program change
 - **Rationale:** Integrity of financial processing.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given change sets to fee logic, when sampled, then review, tests and approvals are present.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOX-004 — Computer operations
 - **Statement:** Jobs, schedules and interfaces affecting financial data MUST be monitored, with failures handled and evidenced.
 - **Control reference:** SOX §404; ITGC computer operations
 - **Rationale:** Completeness of processing.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a failed NAV job, when handled, then the retry or resolution is evidenced.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOX-005 — Period close controls
 - **Statement:** Period close and reopen MUST be controlled and evidenced (FR-LEDG-061 … FR-LEDG-063).
 - **Control reference:** SOX §404; financial close controls
 - **Rationale:** Reliable reporting.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a close and a governed reopen, when audited, then the evidence is complete.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-SOX-006 — Report reproducibility
 - **Statement:** Financial reports MUST be reproducible from recorded parameters and commits.
 - **Control reference:** SOX §302, §404 (reliability of reported information)
 - **Rationale:** Management certification support.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given FR-ANL-032, when re-run, then the output is identical.
 - **Verification:** CONF
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ## HIPAA — HIPAA Security Rule (for a later healthcare vertical)
 
@@ -393,12 +401,13 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Controllers MUST be able to fulfil access and portability requests.
 - **Control reference:** GDPR Art. 15, Art. 20
 - **Rationale:** Data-subject rights.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given NR-PRIV-002, when tested, then it passes.
 - **Verification:** SCN
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-GDPR-003 — Right to rectification
 - **Statement:** Personal data MUST be correctable, with the correction recorded and with bitemporal effect where appropriate.
@@ -415,12 +424,13 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Erasure MUST be achievable despite immutable history, by crypto-shredding, subject to legal holds and retention exceptions.
 - **Control reference:** GDPR Art. 17(1), 17(3)(b), (e)
 - **Rationale:** The principle-level conflict is resolved by design (DEC-003).
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given SCN-016, when executed, then the outcomes match, and a DPA-ready explanation of the technique exists.
 - **Verification:** SCN, AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-GDPR-005 — Records of processing
 - **Statement:** The platform MUST provide the information controllers need for records of processing activities: classes with personal data, purposes (declared per class), recipients (connectors, agents), transfers and retention.
@@ -437,12 +447,13 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Appropriate technical measures MUST be in place (encryption, integrity, availability, resilience, regular testing).
 - **Control reference:** GDPR Art. 32
 - **Rationale:** Security obligation.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given NR-SEC and NR-DUR items, when mapped, then Art. 32 measures are covered.
 - **Verification:** INSP
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-GDPR-007 — Breach detection and notification support
 - **Statement:** The platform MUST support breach detection and provide the information needed for notification within 72 hours: scope, affected subjects and data categories.
@@ -472,23 +483,25 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** Businesses MUST be able to disclose categories and specific pieces of personal information collected about a consumer.
 - **Control reference:** Cal. Civ. Code §1798.100, §1798.110
 - **Rationale:** US privacy law.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given NR-PRIV-002, when applied, then the disclosure is producible.
 - **Verification:** SCN
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-CCPA-002 — Right to delete and correct
 - **Statement:** Deletion and correction requests MUST be supported through the erasure and rectification mechanisms.
 - **Control reference:** Cal. Civ. Code §1798.105, §1798.106
 - **Rationale:** US privacy law.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given CR-GDPR-003 and CR-GDPR-004 mechanisms, when applied, then CCPA requests are fulfilled.
 - **Verification:** SCN
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-CCPA-003 — Limit use of sensitive personal information
 - **Statement:** Uses of `sensitive_personal` data (for example AI processing and exports) MUST be restrictable by policy per purpose.
@@ -568,12 +581,13 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** User interfaces MUST conform to WCAG 2.2 Level AA.
 - **Control reference:** W3C WCAG 2.2 (Level A and AA success criteria)
 - **Rationale:** Accessibility and procurement.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given NR-ACC-001, when audited, then it passes.
 - **Verification:** AUDIT
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-WCAG-002 — Section 508 and ACR
 - **Statement:** An Accessibility Conformance Report (VPAT 2.x, Section 508 edition) MUST be published for each major release.
@@ -614,23 +628,25 @@ DEC-003: US first, GDPR designed in.
 - **Statement:** The platform MUST provide non-repudiation for commits, approvals and signatures.
 - **Control reference:** NIST SP 800-53 AU-10
 - **Rationale:** Evidence value.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given FR-PROOF-021 and FR-FLOW-044, when mapped, then AU-10 is covered.
 - **Verification:** INSP
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-NIST-003 — Software and information integrity
 - **Statement:** The platform MUST detect unauthorised changes to software and information.
 - **Control reference:** NIST SP 800-53 SI-7
 - **Rationale:** Integrity monitoring.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given NR-DUR-005 and NR-SEC-007, when mapped, then SI-7 is covered.
 - **Verification:** INSP
 - **Origin:** DEC-003
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): compliance evidence follows the production edge and the finance package, which are deferred.
 
 ### CR-NIST-004 — Protection of audit information
 - **Statement:** Audit information MUST be protected from unauthorised access, modification and deletion.

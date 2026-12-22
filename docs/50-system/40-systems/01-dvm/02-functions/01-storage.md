@@ -164,12 +164,13 @@ depends_on: [UBS-SYS-DVM-02, UBS-ARC-04, UBS-STD-08]
 ### DSN-DVM-013 — Garbage handling of unreferenced chunks
 - **Statement:** Chunks written to the object store for processes that later abort MUST be collected by a mark-and-sweep job that removes chunks unreferenced by any version or journal and older than 24 hours. The job MUST never remove referenced or WORM-locked content.
 - **Rationale:** Storage hygiene without risk.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given 1,000 aborted uploads, when the sweep runs after 24 hours, then they are removed, and no referenced chunk is touched.
 - **Verification:** FAULT
 - **Origin:** NEW — hygiene of pre-transaction uploads (DSN-DVM-003)
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## Verification of indexes
 

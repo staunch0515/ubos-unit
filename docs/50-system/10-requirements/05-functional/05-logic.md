@@ -330,12 +330,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-LOGIC-064 — Quarantine of failing assets
 - **Statement:** When an asset version exceeds a configured failure or limit-termination rate within a window, the platform MUST quarantine it for the VAE. Invocations then fail fast with `LOGIC.ASSET_QUARANTINED` until an authorised user releases it, and an alert is raised.
 - **Rationale:** Adaptive immunity (EXT-TRI Book II).
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
 - **Personas:** PER-PlatformOperator, PER-LogicDeveloper
 - **Acceptance:**
   1. Given 20 limit terminations in 5 minutes with a threshold of 10, when the next invocation arrives, then it fails fast, and an alert exists.
 - **Verification:** CONF, FAULT
 - **Origin:** EXT-TRI
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-LOGIC-065 — Tenant isolation in execution
 - **Statement:** Executions of different tenants MUST NOT share mutable state, caches of business data or engine instances with residual state.
@@ -490,12 +491,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-LOGIC-093 — Complexity findings
 - **Statement:** Static analysis SHOULD report cyclomatic complexity, loop nesting and estimated worst-case operations as findings, with thresholds that can block verification by policy.
 - **Rationale:** It catches most runaway risks before run time.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a policy threshold of 20 and an asset with complexity 35, when verified, then verification is blocked.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-LOGIC-094 — Findings are recorded
 - **Statement:** Analysis findings MUST be stored with the asset version and shown in Studio and in the verification record.

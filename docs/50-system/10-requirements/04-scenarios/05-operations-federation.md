@@ -79,7 +79,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** A Server cluster is upgraded to a new kernel minor version without downtime or data conversion stops.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD, DVM
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. A 3-node Server cluster runs kernel 1.4.
 - **Main flow:**
   1. The operator runs the upgrade plan → the compatibility check confirms the storage format and ABI compatibility.
@@ -90,12 +90,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. No failed client requests beyond retried ones. 2. The audit shows the upgrade steps.
 - **Business rules exercised:** FR-OPS-031, FR-STD-041, FR-OPS-051
 - **Verification:** SCN, FAULT
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 
 ### SCN-406 — Disaster recovery failover
 - **Goal:** A regional failure is survived within the RPO and RTO targets.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD
-- **Phase:** PH-2
+- **Phase:** PH-3
 - **Preconditions:** 1. A primary site and a standby site with streaming replication.
 - **Main flow:**
   1. The primary site is lost (simulated) → the operator initiates failover, or the automatic policy triggers it.
@@ -106,6 +107,7 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The measured RPO and RTO are within targets.
 - **Business rules exercised:** FR-OPS-061, FR-OPS-021
 - **Verification:** SCN, FAULT
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 
 ### SCN-407 — Certify a third-party BPA implementation
 - **Goal:** An independent implementation or embedding earns "BPU Compliant" certification.

@@ -19,52 +19,57 @@ depends_on: [UBS-SYS-BRG-01]
 ### DSN-BRG-001 — Spreadsheet import with model inference
 - **Statement:** BRG MUST read XLSX and CSV files, infer candidate classes, fields, types and keys (FR-MIG-011), and present them for confirmation in Studio before any model change is committed on an import branch.
 - **Rationale:** FR-MIG-011, CAP-MIG-01.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, STU
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, STU
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a fund register spreadsheet, when inferred, then decimal, date and reference columns are detected with at least 95% accuracy on the reference corpus.
 - **Verification:** CONF
 - **Origin:** FR-MIG-011
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-002 — Row-level results and idempotent re-import
 - **Statement:** Imports MUST report per row: created, updated, unchanged or failed with reasons (FR-MIG-012); re-importing the same file MUST be idempotent by natural keys and row hashes (FR-MIG-013).
 - **Rationale:** FR-MIG-012, FR-MIG-013.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given the same file imported twice, when the second run completes, then all rows are "unchanged".
 - **Verification:** CONF
 - **Origin:** FR-MIG-012, FR-MIG-013
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-003 — Legacy bulk load with history
 - **Statement:** Bulk loads MUST support loading historical versions with valid time and original timestamps recorded as attributes (FR-MIG-031), run as bulk processes (FR-MIG-032, DSN-DVM-560), and create ledger opening balances as balanced opening entries (FR-MIG-033).
 - **Rationale:** FR-MIG-031, FR-MIG-032, FR-MIG-033.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given 5 years of fee schedule history, when loaded, then as-of queries on the loaded data return the historical values.
 - **Verification:** SCN
 - **Origin:** FR-MIG-031, FR-MIG-032, FR-MIG-033
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-004 — Versioned mappings with tests
 - **Statement:** Mapping definitions MUST be versioned objects (FR-MIG-041) executed through the DVM expression engine, with mapping tests of sample inputs and expected outputs (FR-MIG-042).
 - **Rationale:** FR-MIG-041, FR-MIG-042, CAP-MIG-04.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a mapping change that breaks a test, when saved, then activation is blocked.
 - **Verification:** CONF
 - **Origin:** FR-MIG-041, FR-MIG-042
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-005 — Reconciliation and signed migration report
 - **Statement:** Every migration MUST compute control totals (counts, sums per currency, balances per account) on source and target (FR-MIG-051), record-level reconciliation (FR-MIG-052), and produce a signed migration report sealed against the target commit (FR-MIG-053).
 - **Rationale:** FR-MIG-051, FR-MIG-052, FR-MIG-053, CAP-MIG-05.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a migration with one missing record, when reconciled, then the report shows the difference and the record key.
 - **Verification:** SCN
 - **Origin:** FR-MIG-051, FR-MIG-052, FR-MIG-053
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-006 — Document import
 - **Statement:** BRG MUST convert DOCX templates into Live Doc templates with bindings suggested (FR-MIG-021) and extract clauses into the clause library with AI assistance through AGT, as proposals reviewed by users (FR-MIG-022).
@@ -82,12 +87,13 @@ depends_on: [UBS-SYS-BRG-01]
 ### DSN-BRG-101 — Adapter framework
 - **Statement:** Adapters MUST be packaged as signed components with declared operations, schemas, schedules and capability needs; they run in BRG workers, fetch or receive data through CTR-041, map it, and submit it through CTR-040 with idempotency keys (FR-INT-041).
 - **Rationale:** CAP-INT-04, AR-010.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given an adapter crash mid-file, when restarted, then processing resumes without duplicates.
 - **Verification:** FAULT
 - **Origin:** FR-INT-041, FR-INT-042, AR-010
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-102 — Financial adapters
 - **Statement:** BRG MUST provide adapters that fetch bank statements over SFTP and bank APIs (using NOD parsers for BAI2, camt and MT940) and deliver payment files (NACHA ACH, pain.001, positive pay) (FR-INT-071…074). Custodian and fund-platform adapters are deferred with fund operations (DEC-022).
@@ -102,12 +108,13 @@ depends_on: [UBS-SYS-BRG-01]
 ### DSN-BRG-103 — E-mail and chat
 - **Statement:** BRG MUST provide adapters for Microsoft 365 and Google Workspace mail and for Slack and Teams (FR-INT-062, FR-INT-063), respecting classification for outbound content.
 - **Rationale:** CAP-INT-06.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a restricted field in a template, when sending externally, then it is masked or the send is blocked per policy.
 - **Verification:** SEC
 - **Origin:** FR-INT-062, FR-INT-063
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 
 ### DSN-BRG-104 — Event streaming out
 - **Statement:** BRG MUST publish change feeds to Kafka, Amazon Kinesis and Google Pub/Sub with schema export (FR-INT-053) and per-key ordering (FR-INT-052).

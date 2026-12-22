@@ -240,17 +240,18 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 ### DSN-DVM-734 — Lifecycle evolution
 - **Statement:** A lifecycle change that removes a state MUST declare a mapping for objects in that state; it MUST be applied by a migration process.
 - **Rationale:** FR-FLOW-014.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a removed state with 50 objects in it and no mapping, when committed, then it fails.
 - **Verification:** CONF
 - **Origin:** FR-FLOW-014
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### DSN-DVM-735 — Actions that ask for input
 - **Statement:** A port MAY return a "needs input" result with a typed form request (FR-FLOW-071); the caller resubmits with the answers. For agents, the same request MUST be exposed as a structured dialogue (FR-FLOW-072).
 - **Rationale:** Interactive actions without UI-specific logic.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Acceptance:**
   1. Given a port requiring a reason, when invoked without it, then a typed request for the reason is returned, and nothing is staged.
@@ -258,6 +259,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-071, FR-FLOW-072
 - **Phase note:** PH-2 step 6d (DEC-105): not built. BPA 1.0-rc10 has no form in which a port states that it needs input: an L1 program returns a value of an expression and has no statement that returns a typed request, and no clause says that a result of that form discards the unit of work. The item needs such a clause (a statement of the logic profile and the result of `execute`) before the kernel can realise it; it stays open for the next release candidate.
 - **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 adds the instruction `ask.input` (STD-ISA-101, finding WF-2 of step 6, DEC-106): a call that asks returns `needs_input` with a typed request and a dialogue identifier, nothing is staged, and the caller calls again with the dialogue and the answers; a dialogue expires (`FLOW.DIALOGUE_EXPIRED`). The binding of `needs_input` to the protocol (FR-FLOW-072) is not yet defined.
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 
 ## Approvals, tasks and delegation
 

@@ -130,12 +130,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-025 — Branch lifecycle
 - **Statement:** A branch MUST have the states `active`, `frozen` (read-only) and `archived` (reference hidden, commits retained). The platform MUST detect branches inactive beyond a configurable period and notify their owners.
 - **Rationale:** Stale drafts and agent branches accumulate.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a draft inactive for 90 days, when the housekeeping job runs, then the owner is notified. After a further 30 days the branch is archived, and it can be restored.
 - **Verification:** CONF
 - **Origin:** NEW — branch hygiene at scale.
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-VER-026 — Branch-level permissions
 - **Statement:** Read, write, merge-into and administer permissions MUST be evaluated per branch and branch kind by the policy engine (CAP-IAM-04).
@@ -182,12 +183,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-033 — Review summary
 - **Statement:** A change set MUST provide a summary of counts per class and operation, the classes under `change_set` policy, the ledger entries included, the affected projections and a risk flag list defined by policy.
 - **Rationale:** Reviewers need scale and risk at a glance.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, STU, WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, STU, WSP
 - **Personas:** PER-Approver, PER-AgentSupervisor
 - **Acceptance:**
   1. Given a change set touching 15 products and 1 fee schedule, when summarised, then it shows "Product: 12 updated, 3 created; FeeSchedule: 1 updated (governed)".
 - **Verification:** SCN, USE
 - **Origin:** IMP-10, IMP-11
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-VER-034 — Target drift handling
 - **Statement:** When the target branch moves after submission, the platform MUST recompute the merge preview. A change set whose preview has conflicts MUST NOT be mergeable until they are resolved.
@@ -213,12 +215,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-036 — Comments on change-set items
 - **Statement:** Users MUST be able to comment on a change set and on individual items and fields, with threads and resolution status.
 - **Rationale:** Review is a conversation.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** STU, WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** STU, WSP
 - **Personas:** PER-Approver, PER-BusinessArchitect
 - **Acceptance:**
   1. Given a comment on a field, when the field changes, then the comment is marked "outdated" and stays visible.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## CAP-VER-04 — Diff
 
@@ -235,12 +238,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-042 — Semantic diff
 - **Statement:** Diffs MUST be semantic for keyed lists (elements matched by key), rich documents (text-level changes) and value types (for example a `money` change shows amount and currency).
 - **Rationale:** Positional diffs of lists and documents are unreadable.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, WSP
 - **Personas:** PER-ContractManager, PER-Approver
 - **Acceptance:**
   1. Given a reordered and edited keyed list, when diffed, then one element is shown as changed and the order change as a move, not all elements as changed.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-VER-043 — Large diffs
 - **Statement:** Diffs MUST be pageable and summarisable, with counts computed without materialising all entries.
@@ -255,12 +259,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-044 — Permission-aware diff
 - **Statement:** A diff MUST NOT reveal values the reader may not read. Masked fields MUST be reported as "changed" without values, and invisible objects MUST be omitted without any count leak beyond policy.
 - **Rationale:** Review must not bypass authorization.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a reviewer without `personal` clearance, when a change to `email` is diffed, then the entry shows "email: changed" with no values.
 - **Verification:** CONF, SEC
 - **Origin:** L40:SPEC-22
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-VER-045 — Diff cost proportional to change
 - **Statement:** The cost of diffing two states MUST be proportional to the number of changed objects, not to the total number of objects, by comparing content-addressed structure.
@@ -387,12 +392,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-063 — Pinning to a release
 - **Statement:** An overlay or child VAE MUST be able to follow its parent line either `live` (always the parent head) or `pinned` (a specific release). Pin changes MUST be governed changes.
 - **Rationale:** Regulated tenants adopt vendor changes on their own schedule.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an overlay pinned to `1.2.0`, when the vendor releases `1.3.0`, then the overlay's effective state is unchanged until the pin is updated.
 - **Verification:** CONF, SCN
 - **Origin:** EXT-TRI, L40:SPEC-23
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ### FR-VER-064 — Signed tags
 - **Statement:** Tags on `main` and `release` branches MUST be signed by the tagging principal. Tag signature verification MUST be available offline.
@@ -449,12 +455,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-075 — Dependent process report
 - **Statement:** Before a revert, the platform MUST list the processes triggered by the reverted process (through events, jobs or triggers) that are still in effect, and offer to include them.
 - **Rationale:** Reverting a cause without its effects leaves inconsistency.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given P that triggered Q, when P's revert is previewed, then Q is listed with its changes.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-15
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## CAP-VER-08 — Branch inheritance
 
@@ -511,12 +518,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-VER-086 — Upstream change notification for overrides
 - **Statement:** When the parent line changes an object that a child overrides, the platform MUST flag the override as "upstream changed" and MUST offer a three-way merge of the parent change into the override.
 - **Rationale:** Overrides silently falling behind upstream fixes are a classic customisation trap.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, STU
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a vendor fix to an overridden view, when released, then the tenant's override is flagged, and a merge preview is available.
 - **Verification:** CONF, SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 
 ## CAP-VER-09 — History tiering
 
