@@ -235,6 +235,13 @@ pub trait Store {
     fn branch_names(&mut self) -> Result<Vec<String>, BpaError>;
     /// Create a branch; false when the name exists.
     fn create_branch(&mut self, name: &str, r: &BranchRef) -> Result<bool, BpaError>;
+    /// Remove a branch that nothing was made from (the sandbox of a trial, STD-PKG-020
+    /// since 1.0-rc12): the name no longer names a branch and may be used again; what was
+    /// written on the branch is not readable any more. A store that cannot remove a branch
+    /// leaves it (the default).
+    fn drop_branch(&mut self, _name: &str) -> Result<(), BpaError> {
+        Ok(())
+    }
     /// Write a flush atomically; false (nothing written) when the head moved.
     fn flush(&mut self, f: &Flush) -> Result<bool, BpaError>;
     /// Write consecutive flushes (group commit, DSN-DVM-006); false when a head moved.
@@ -1401,6 +1408,18 @@ impl Store for MemStore {
         self.branches.insert(name.to_string(), r.clone());
         Ok(true)
     }
+    fn drop_branch(&mut self, name: &str) -> Result<(), BpaError> {
+        self.branches.remove(name);
+        self.objects.remove(name);
+        self.by_class.remove(name);
+        self.by_slug.remove(name);
+        self.entries.remove(name);
+        self.field_index.remove(name);
+        self.open_fields.remove(name);
+        self.by_cseq.retain(|(b, _), _| b != name);
+        self.meta.remove(&format!("branch:{name}"));
+        Ok(())
+    }
     fn flush(&mut self, f: &Flush) -> Result<bool, BpaError> {
         let _phase = ubos_types::trace::span("store.flush");
         // a request whose idempotency record another flush wrote meanwhile is not committed
@@ -1913,6 +1932,9 @@ impl Store for Group {
     }
     fn create_branch(&mut self, _name: &str, _r: &BranchRef) -> Result<bool, BpaError> {
         Err(unsupported("create_branch"))
+    }
+    fn drop_branch(&mut self, _name: &str) -> Result<(), BpaError> {
+        Err(unsupported("drop_branch"))
     }
     fn flush(&mut self, f: &Flush) -> Result<bool, BpaError> {
         if !self.overlay.branches.contains_key(&f.branch) {

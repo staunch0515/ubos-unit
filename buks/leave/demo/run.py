@@ -337,7 +337,7 @@ class Demo:
         changes = []
         for port, year, n in which:
             name = "leave-%s-%d" % (port, year)
-            changes.append({"op": "create", "class": "Schedule", "object_id": oid("5c", n), "slug": name, "body": {
+            changes.append({"op": "create", "class": "PlatformSchedule", "object_id": oid("5c", n), "slug": name, "body": {
                 "name": name, "rule": {"cron": GRANT_CRON if port == "grant" else CLOSE_CRON}, "time_zone": "UTC",
                 "run_as": self.jobs_did,
                 "target": {"kind": "port", "port": port, "target": "ubos://acme/LeaveYear/%d" % year, "params": {}}}})
@@ -353,20 +353,24 @@ class Demo:
 
     # ---- 6: the year --------------------------------------------------------------------
     def stored(self):
-        """What the store holds of the requests and of the balances: per object the hash of
-        the stored version — its content identifier, so an equal hash is a stored record
-        that was not rewritten — with the body as the read gives it (since BPA 1.0-rc12 a
-        list is lensed as every read, DM-5: the body is in the current schema version of
-        the class), and the entries of the leave ledger."""
+        """What the store holds of the requests and of the balances, and the entries of the
+        leave ledger. A list gives the bodies in the current schema version (STD-CLS-061
+        since BPA 1.0-rc12), so every request is read in schema version 1, the version it
+        was written in: that read applies no lens and gives the stored body with the hash
+        of the stored version."""
         canon = lambda v: json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=False)  # noqa: E731
         listed = lambda cls: {x["object_id"]: (x["version_hash"], canon(x["body"]))  # noqa: E731
                               for x in self.query({"query": {"from": cls, "limit": 1000}})}
+        requests = {}
+        for r in self.query({"query": {"from": "LeaveRequest", "limit": 1000}}):
+            x = self.query({"read": "ubos://acme/LeaveRequest/" + r["slug"], "schema_version": 1})[0]
+            requests[r["object_id"]] = (x["version_hash"], x.get("schema_version"), canon(x["body"]))
         entries = {}
         for t in TYPES:
             for acc in list(self.emp_oid) + ["leave-type"]:
                 rows = self.query({"ledger": {"class": "LeaveEntry", "ledger_key": {"leave_type": t, "account": acc}}})
                 entries["%s/%s" % (acc, t)] = canon(rows)
-        return {"requests": listed("LeaveRequest"), "balances": listed("LeaveBalance"), "entries": entries}
+        return {"requests": requests, "balances": listed("LeaveBalance"), "entries": entries}
 
     def upgrade(self):
         v10, v11 = self.archives["1.0.0"], self.archives["1.1.0"]
@@ -388,17 +392,13 @@ class Demo:
         # SCN-608 postconditions 1 and 2 (finding AC-1 of step 23): the upgrade rewrote nothing
         after = self.stored()
         written = {s["object_id"]: s["id"] for s in self.requests.values() if s.get("object_id")}
-        # the stored version is the same one (its hash is its content identifier), and what
-        # was stored under 1.0 — the body read before the upgrade — holds no reason_code;
-        # after the upgrade the read adds it through the lens, the store does not hold it
-        same = [i for o, i in written.items()
-                if o in before["requests"] and before["requests"][o][0] == after["requests"].get(o, ("",))[0]]
+        same = [i for o, i in written.items() if o in before["requests"] and before["requests"][o] == after["requests"].get(o)]
         bare = [i for o, i in written.items()
-                if '"reason_code"' not in before["requests"].get(o, ("", '"reason_code"'))[1]
-                and '"reason_code"' in after["requests"].get(o, ("", ""))[1]]
+                if '"reason_code"' not in after["requests"].get(o, ("", 1, '"reason_code"'))[2]
+                and after["requests"].get(o, ("", 0, ""))[1] == 1]
         self.counts["stored_unchanged"] = len(same)
         check("the stored content of the %d requests written under 1.0 (of R001 … R020) is byte-identical after the "
-              "upgrade: the same stored version (its hash), no reason_code stored, read through the lens "
+              "upgrade: read in schema version 1, the same body and version hash, no reason_code stored "
               "(SCN-608 postcondition 1)"
               % len(written),
               len(written) == len(before["requests"]) == len(after["requests"]) and len(written) >= 14

@@ -49,14 +49,21 @@ pub fn job_class() -> Value {
     system_class("Job")
 }
 
-/// The declaration of `Schedule` (FR-EVT-041, DSN-NOD-224): a Definition object with a
+/// The class of the schedules the node drives. Since BPA 1.0-rc12 the name `Schedule` is
+/// the genesis class of the standard (STD-TXN-095, DEC-117), a `ConfigAsset` with its own
+/// form that the kernel fires through `schedule_due` and `fire_schedule`; the platform
+/// scheduler of PH-1 keeps its class under this name until the node drives the schedules
+/// of the standard.
+pub const SCHEDULE_CLASS: &str = "PlatformSchedule";
+
+/// The declaration of `PlatformSchedule` (FR-EVT-041, DSN-NOD-224): a Definition object with a
 /// rule (`{cron}` or `{calendar, at, nth?}`), a time zone, an active window
 /// (`{from?, to?}`), a misfire policy (`skip`, `fire_once` or `fire_all`; `fire_once` when
 /// absent), a target (`{kind: "port", target, port, params?}` or `{kind: "logic", asset,
 /// function, args?}`, on `main` unless it names a `branch`; workflow targets in PH-2,
 /// DEC-076), the service principal it runs as, and whether it is enabled and paused.
 pub fn schedule_class() -> Value {
-    system_class("Schedule")
+    system_class(SCHEDULE_CLASS)
 }
 
 /// Declare the platform classes of the `system` Buk in a VAE that lacks them, without
@@ -617,7 +624,7 @@ pub fn run_bulk(vae: &mut Vae, job: &Value, max_chunks: u64) -> Result<Value, Bp
 
 // ---- schedules (step 15d) ----
 
-/// The `Schedule` objects of `main` (`{schedule_id, body}`) and main's head, or `None` when
+/// The `PlatformSchedule` objects of `main` (`{schedule_id, body}`) and main's head, or `None` when
 /// main's head is `known` (nothing changed since the caller's last read; FR-EVT-042).
 pub fn schedules(vae: &mut Vae, known: Option<&str>) -> Result<Value, BpaError> {
     let head = vae.call("branch_info", &json!({"branch": "main"}))?["head"].clone();
@@ -626,7 +633,7 @@ pub fn schedules(vae: &mut Vae, known: Option<&str>) -> Result<Value, BpaError> 
     }
     let ids = match vae.call(
         "list_objects",
-        &json!({"class": "Schedule", "branch": "main"}),
+        &json!({"class": SCHEDULE_CLASS, "branch": "main"}),
     ) {
         Ok(v) => v["objects"].as_array().cloned().unwrap_or_default(),
         Err(_) => Vec::new(),
@@ -709,7 +716,7 @@ pub fn set_paused(
 ) -> Result<Value, BpaError> {
     let known = vae.call(
         "list_objects",
-        &json!({"class": "Schedule", "branch": "main"}),
+        &json!({"class": SCHEDULE_CLASS, "branch": "main"}),
     )?;
     if !known["objects"]
         .as_array()

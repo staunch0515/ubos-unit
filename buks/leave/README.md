@@ -232,7 +232,7 @@ its calls.
    the year it belongs to.
 4. `LeaveYear.grant` on Y+1.
 
-The two jobs are `Schedule` objects of the node that call `grant` (1 January) and `close`
+The two jobs are `PlatformSchedule` objects of the node that call `grant` (1 January) and `close`
 (31 December, end of day); the demonstration creates them (LV-13). A schedule names one
 target, so each leave year has its own two schedules (finding DM-2 of step 22c); the grant
 schedule of a year fires again a year later and posts nothing.
@@ -286,7 +286,7 @@ What it does, over HTTP only (operator routes and UBTP):
    its verification record, and takes its change set through submit, approval by the second
    administrator and merge;
 4. commits the departments, the employees, the 8 holidays, the leave years 2027 and 2028,
-   names the HR approver, creates the `Schedule` objects `leave-grant-2027` (1 January,
+   names the HR approver, creates the `PlatformSchedule` objects `leave-grant-2027` (1 January,
    00:05) and `leave-close-2027` (31 December, 23:55), posts the opening balances and lets
    the grant job run at its slot;
 5. goes through 2027 day by day: the clock is set to the day with `run: true`, so the

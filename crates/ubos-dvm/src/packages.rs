@@ -25,9 +25,11 @@
 //!   `buk_trust` with the role `verifier`, or its own node (a host does not trust a node
 //!   that keeps the public key of the conformance convention; PH-2 step 22b, FG-3).
 //!
-//! What a trial declares is taken back when it ends; the sandbox branches it ran on stay
-//! as evidence, like those of a rule-test run. Deferred to PH-3 (DEC-108): STD-PKG-032
-//! (`buk_bootstrap` as an operation), -041 (`buk_deprecate`) and -051.
+//! A trial leaves no change (1.0-rc12, finding PK-2): what it declares is taken back, the
+//! archives it installs are not stored and the sandbox branches it ran on are removed.
+//! A scenario with a clock runs in an isolated sandbox, a VAE of its own in memory
+//! (finding LV-1). Not built here: STD-PKG-032 (`buk_bootstrap` as an operation), -041
+//! (`buk_deprecate`) and the merge check of -051 (PH-3 step 3).
 
 use crate::buk::{self, ABI, VERIFIER};
 use crate::stateful::Engine;
@@ -106,6 +108,8 @@ struct Prep {
     /// `(declaration, path of the lens item, path of the class item)`.
     class_changes: Vec<(Value, Option<String>, String)>,
     new_classes: Vec<Value>,
+    /// The value types the archive declares for the VAE (1.0-rc12, finding FG-4).
+    new_value_types: Vec<Value>,
     decls: BTreeMap<String, Value>,
 }
 
@@ -234,7 +238,31 @@ impl Engine {
 
     /// The archive of a root the VAE holds.
     pub fn buk_archive(&mut self, root: &str) -> Result<Option<Value>, BpaError> {
+        if let Some(a) = self.registry.packages.trial_archives.get(root) {
+            return Ok(Some(a.clone()));
+        }
         self.store.buk_rec("archive", root)
+    }
+
+    /// Keep an archive the VAE installs; a trial keeps it for itself only, so that a
+    /// refused staging leaves no archive (STD-PKG-020 since 1.0-rc12, finding PK-2).
+    fn buk_keep(&mut self, arch: &Value) -> Result<(), BpaError> {
+        let root = s(arch, "root").unwrap_or_default();
+        if self.registry.packages.trial {
+            self.registry
+                .packages
+                .trial_archives
+                .insert(root.to_string(), arch.clone());
+            return Ok(());
+        }
+        self.store.put_buk_rec("archive", root, arch)
+    }
+
+    /// Whether a branch holds a ledger entry of this identifier.
+    fn buk_entry(&mut self, branch: &str, entry_id: &str) -> Result<bool, BpaError> {
+        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+        let tx = repo.begin(branch)?;
+        Ok(repo.find_entry(&tx, entry_id)?.is_some())
     }
 
     /// Classes of the Buks as persisted, into the registry (a host opens a VAE).
@@ -244,6 +272,25 @@ impl Engine {
             if let Some(b) = owner.as_str() {
                 self.registry.packages.classes.insert(class, b.to_string());
             }
+        }
+        for (name, owner) in self.store.buk_recs("value_type")? {
+            if let Some(b) = owner.as_str() {
+                self.registry
+                    .packages
+                    .value_types
+                    .insert(name, b.to_string());
+            }
+        }
+        Ok(())
+    }
+
+    fn buk_own_type(&mut self, name: &str, buk: &str) -> Result<(), BpaError> {
+        self.registry
+            .packages
+            .value_types
+            .insert(name.to_string(), buk.to_string());
+        if !self.registry.packages.trial {
+            self.store.put_buk_rec("value_type", name, &json!(buk))?;
         }
         Ok(())
     }
@@ -468,7 +515,11 @@ impl Engine {
     }
 
     /// The object a reference names (an identifier or a canonical URI) on a branch.
-    fn buk_ref(&mut self, branch: &str, reference: &Value) -> Option<(String, ObjectState)> {
+    pub(crate) fn buk_ref(
+        &mut self,
+        branch: &str,
+        reference: &Value,
+    ) -> Option<(String, ObjectState)> {
         let text = reference.as_str()?;
         if text.starts_with("ubos://") {
             let class = text.split('/').nth(3)?.to_string();
@@ -667,6 +718,7 @@ impl Engine {
             entries: Vec::new(),
             class_changes: Vec::new(),
             new_classes: Vec::new(),
+            new_value_types: Vec::new(),
             decls: BTreeMap::new(),
         };
         let old_items: BTreeMap<String, Value> = old
@@ -691,6 +743,69 @@ impl Engine {
             let kind = s(x, "kind").unwrap_or_default();
             let mut it = json!({"path": path, "kind": kind, "content_id": x["content_id"]});
             match kind {
+                // STD-PKG-003 (1.0-rc12, FG-4): a value type is declared once for the VAE
+                // and does not change
+                "value_type" => {
+                    let name = s(&c, "name").unwrap_or_default();
+                    it["value_type"] = json!(name);
+                    let holder = self.registry.packages.value_types.get(name).cloned();
+                    match self.registry.value_types().get(name) {
+                        Some(_) if holder.as_deref() != Some(buk_name) => {
+                            return Err(bad(
+                                "PKG.NAMESPACE_VIOLATION",
+                                json!({"path": path, "value_type": name, "held_by": holder,
+                                       "reason": "the value type is declared outside the Buk"}),
+                            ));
+                        }
+                        Some(cur) if *cur != c => {
+                            return Err(bad(
+                                "PKG.VALIDATION_FAILED",
+                                json!({"findings": [{"path": path, "value_type": name,
+                                    "reason": "the declaration of a value type does not change"}]}),
+                            ));
+                        }
+                        Some(_) => {}
+                        None => {
+                            prep.new_value_types.push(c.clone());
+                            prep.entries.push((
+                                None,
+                                json!({"path": path, "op": "add", "value_type": name}),
+                            ));
+                        }
+                    }
+                }
+                // STD-PKG-003 (1.0-rc12): an opening entry is appended once
+                "opening_entry" => {
+                    let eid = s(&c, "entry_id").unwrap_or_default();
+                    let class = s(&c, "class").unwrap_or_default();
+                    it["class"] = json!(class);
+                    it["entry_id"] = json!(eid);
+                    let prev = old_items.get(path);
+                    if !list(&c["branch_kinds"]).any(|k| k == branch_kind) {
+                        it["skipped"] = json!(true);
+                    } else if self.buk_entry(branch, eid)? {
+                        if prev.is_none_or(|p| p["content_id"] != x["content_id"]) {
+                            let reason = if prev.is_some() {
+                                "an opening entry does not change"
+                            } else {
+                                "the entry exists outside the Buk"
+                            };
+                            return Err(bad(
+                                "PKG.VALIDATION_FAILED",
+                                json!({"findings": [{"path": path, "entry_id": eid,
+                                                     "reason": reason}]}),
+                            ));
+                        }
+                    } else {
+                        prep.changes.push(json!({"op": "append", "class": class,
+                            "entry_id": eid, "ledger_key": c["ledger_key"], "body": c["body"],
+                            "valid_at": c["valid_at"]}));
+                        prep.entries.push((
+                            Some(("seed".to_string(), class.to_string())),
+                            json!({"path": path, "op": "add", "entry_id": eid}),
+                        ));
+                    }
+                }
                 "class" => {
                     let name = s(&c, "name").unwrap_or_default();
                     it["class"] = json!(name);
@@ -757,7 +872,11 @@ impl Engine {
                             }
                         }
                     };
-                    match self.buk_object(branch, oid)? {
+                    let found = self.buk_object(branch, oid)?;
+                    // STD-OBJ-013 (1.0-rc12, CL-1): an item whose timeline a revert
+                    // emptied is created again
+                    let found = found.filter(|(cur, _, _)| !cur.timeline.is_empty());
+                    match found {
                         None => {
                             let mut ch = json!({"op": "create", "object_id": oid, "class": class,
                                                 "slug": c["slug"], "body": body});
@@ -855,8 +974,15 @@ impl Engine {
         let m = &arch["manifest"];
         let name = s(m, "name").unwrap_or_default().to_string();
         // the archive first: it is content-addressed, and the record refers to it
-        self.store
-            .put_buk_rec("archive", s(arch, "root").unwrap_or_default(), arch)?;
+        self.buk_keep(arch)?;
+        if !prep.new_value_types.is_empty() {
+            let mut all: Vec<Value> = self.registry.value_types().values().cloned().collect();
+            all.extend(prep.new_value_types.iter().cloned());
+            self.load_genesis(&json!([]), Some(&json!(all)))?;
+            for d in &prep.new_value_types {
+                self.buk_own_type(s(d, "name").unwrap_or_default(), &name)?;
+            }
+        }
         if !prep.new_classes.is_empty() {
             self.load_genesis(&json!(prep.new_classes), None)?;
         }
@@ -949,7 +1075,65 @@ impl Engine {
             .collect()
     }
 
-    /// Run the scenarios of a Buk on sandbox branches of `branch`; the findings.
+    /// STD-PKG-003 (1.0-rc12, finding LV-1): the isolated sandbox of a scenario with a
+    /// clock — a VAE of its own that holds the genesis classes and the Buks installed on
+    /// `branch` (with `arch`), installed as at bootstrap, and nothing else; its clock
+    /// stands at `clock`. It lives in memory and is discarded after the run.
+    fn buk_isolated(
+        &mut self,
+        branch: &str,
+        arch: &Value,
+        clock: &str,
+    ) -> Result<Engine, BpaError> {
+        let mut iso = Engine::new(Box::new(ubos_store::MemStore::default()))?;
+        iso.load_genesis(&json!([]), None)?;
+        iso.now = clock.to_string();
+        iso.l2 = self.l2;
+        for did in self.buk_trusted("publisher")?.values() {
+            iso.buk_trust(&json!({"did": did}))?;
+        }
+        let mut archives: BTreeMap<String, Value> = BTreeMap::new();
+        for (n, b) in self.buk_installed(branch)? {
+            if let Some(a) = self.buk_archive(s(&b, "archive_root").unwrap_or_default())? {
+                archives.insert(n, a);
+            }
+        }
+        archives.insert(
+            s(&arch["manifest"], "name").unwrap_or_default().to_string(),
+            arch.clone(),
+        );
+        fn visit(
+            n: &str,
+            archives: &BTreeMap<String, Value>,
+            done: &mut Vec<String>,
+            iso: &mut Engine,
+        ) -> Result<(), BpaError> {
+            let Some(a) = archives.get(n) else {
+                return Ok(());
+            };
+            if done.iter().any(|d| d == n) {
+                return Ok(());
+            }
+            done.push(n.to_string());
+            let mut deps: Vec<&str> = list(&a["manifest"]["dependencies"])
+                .filter_map(|d| s(d, "name"))
+                .collect();
+            deps.sort_unstable();
+            for d in deps {
+                visit(d, archives, done, iso)?;
+            }
+            iso.buk_place(a)
+        }
+        let mut done = Vec::new();
+        for n in archives.keys() {
+            visit(n, &archives, &mut done, &mut iso)?;
+        }
+        Ok(iso)
+    }
+
+    /// Run the scenarios of a Buk; the findings. A scenario with a clock runs in an
+    /// isolated sandbox (1.0-rc12), any other on a sandbox branch of `branch`, which is
+    /// removed after the run (finding PK-2).
     fn buk_scenarios(&mut self, branch: &str, arch: &Value) -> Result<Vec<Value>, BpaError> {
         let name = s(&arch["manifest"], "name").unwrap_or_default().to_string();
         let slug = buk::record_slug(&name);
@@ -959,58 +1143,108 @@ impl Engine {
             .map(|x| arch["content"][s(x, "path").unwrap_or_default()].clone())
             .collect();
         for (n, sc) in scenarios.iter().enumerate() {
+            if let Some(clock) = s(sc, "clock") {
+                match self.buk_isolated(branch, arch, clock) {
+                    Ok(mut iso) => iso.buk_scenario("main", arch, sc, &mut findings),
+                    Err(e) => {
+                        findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}))
+                    }
+                }
+                continue;
+            }
             let sb = match branch.strip_prefix("sandbox/") {
                 Some(tail) => format!("sandbox/{tail}-{}-{n}", &slug[4..]),
                 None => format!("sandbox/{slug}-{n}"),
             };
             self.other("create_branch", &json!({"name": sb, "from": branch}))?;
-            if sc
-                .get("configuration")
-                .is_some_and(|c| c.as_object().is_some_and(|o| !o.is_empty()))
-                && let Err(e) = self.buk_configure(
-                    &json!({"branch": sb, "buk": name, "values": sc["configuration"]}),
-                )
-            {
-                findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}));
-                continue;
-            }
-            for (k, st) in list(&sc["steps"]).enumerate() {
-                let k = k + 1;
-                match self.buk_step(&sb, arch, st) {
-                    Ok(got) => {
-                        if let Some(e) = st.get("error").filter(|e| !e.is_null()) {
-                            findings.push(json!({"scenario": sc["name"], "step": k,
-                                                 "expected": e, "got": "ok"}));
-                            break;
-                        }
-                        if let Some(x) = st.get("expect")
-                            && !crate::vectors::subset(x, &got)
-                        {
-                            findings.push(json!({"scenario": sc["name"], "step": k,
-                                "reason": "the result is not the expected one"}));
-                            break;
-                        }
-                    }
-                    Err(e) => {
-                        if s(st, "error") != Some(e.code) {
-                            let mut f = json!({"scenario": sc["name"], "step": k, "got": e.code});
-                            if let Some(x) = st.get("error").filter(|x| !x.is_null()) {
-                                f["expected"] = x.clone();
-                            }
-                            findings.push(f);
-                            break;
-                        }
-                    }
-                }
-            }
+            self.buk_scenario(&sb, arch, sc, &mut findings);
+            self.buk_drop_branch(&sb)?;
         }
         Ok(findings)
     }
 
-    /// One step of a scenario: a commit, a call or a read; what it gives.
-    fn buk_step(&mut self, sb: &str, arch: &Value, st: &Value) -> Result<Value, BpaError> {
+    /// Remove a branch a trial made (STD-PKG-020 since 1.0-rc12, finding PK-2): with what
+    /// was scheduled on it.
+    fn buk_drop_branch(&mut self, branch: &str) -> Result<(), BpaError> {
+        let ids: Vec<String> = self
+            .store
+            .timers()?
+            .iter()
+            .filter(|t| t["key"][0].as_str() == Some(branch))
+            .filter_map(|t| s(t, "id").map(str::to_string))
+            .collect();
+        if !ids.is_empty() {
+            self.store.remove_timers(&ids)?;
+        }
+        self.branch_cache.remove(branch);
+        self.store.drop_branch(branch)
+    }
+
+    /// One scenario on the branch `sb` of this VAE; its first failing step is a finding.
+    fn buk_scenario(&mut self, sb: &str, arch: &Value, sc: &Value, findings: &mut Vec<Value>) {
+        let name = s(&arch["manifest"], "name").unwrap_or_default();
+        if sc
+            .get("configuration")
+            .is_some_and(|c| c.as_object().is_some_and(|o| !o.is_empty()))
+            && let Err(e) = self
+                .buk_configure(&json!({"branch": sb, "buk": name, "values": sc["configuration"]}))
+        {
+            findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}));
+            return;
+        }
+        let mut results: BTreeMap<String, Value> = BTreeMap::new();
+        for (k, st) in list(&sc["steps"]).enumerate() {
+            let k = k + 1;
+            let run = step_refs(st, &results).and_then(|st| {
+                let r = self.buk_step(sb, arch, &st)?;
+                Ok((st, r))
+            });
+            match run {
+                Ok((st, (got, full))) => {
+                    if let Some(l) = s(&st, "label") {
+                        results.insert(l.to_string(), full);
+                    }
+                    if let Some(e) = st.get("error").filter(|e| !e.is_null()) {
+                        findings.push(json!({"scenario": sc["name"], "step": k,
+                                             "expected": e, "got": "ok"}));
+                        break;
+                    }
+                    if let Some(x) = st.get("expect")
+                        && !crate::vectors::subset(x, &got)
+                    {
+                        findings.push(json!({"scenario": sc["name"], "step": k,
+                            "reason": "the result is not the expected one"}));
+                        break;
+                    }
+                }
+                Err(e) => {
+                    if s(st, "error") != Some(e.code) {
+                        let mut f = json!({"scenario": sc["name"], "step": k, "got": e.code});
+                        if let Some(x) = st.get("error").filter(|x| !x.is_null()) {
+                            f["expected"] = x.clone();
+                        }
+                        findings.push(f);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /// One step of a scenario: a commit, a call, a read or an advance of the clock; what
+    /// it gives — the value an `expect` is compared with, and the full result a `label`
+    /// keeps.
+    fn buk_step(&mut self, sb: &str, arch: &Value, st: &Value) -> Result<(Value, Value), BpaError> {
         let older = self.buk_older(arch);
+        let process = s(st, "as").map(|p| json!({"initiator": p}));
         match s(st, "do") {
+            Some("advance") => {
+                // the clock of an isolated sandbox moves: the timers that fall due fire
+                self.now = s(st, "to").unwrap_or_default().to_string();
+                self.tick()?;
+                self.workflow_timers()?;
+                Ok((Value::Null, Value::Null))
+            }
             Some("commit") => {
                 // a scenario writes in the schema versions its Buk declares (STD-CLS-061)
                 let mut changes: Vec<Value> = list(&st["changes"]).cloned().collect();
@@ -1029,13 +1263,22 @@ impl Engine {
                         }
                     }
                 }
-                self.commit(&json!({"branch": sb, "changes": changes}))
+                let mut inp = json!({"branch": sb, "changes": changes});
+                if let Some(p) = process {
+                    inp["process"] = p;
+                }
+                let r = self.commit(&inp)?;
+                Ok((r.clone(), r))
             }
             Some("call") => {
                 let params = st.get("params").filter(|p| !p.is_null()).cloned();
-                let r = self.execute(&json!({"branch": sb, "target": st.get("target"),
-                    "port": st.get("port"), "params": params.unwrap_or_else(|| json!({}))}))?;
-                Ok(r.get("result").cloned().unwrap_or(Value::Null))
+                let mut inp = json!({"branch": sb, "target": st.get("target"),
+                    "port": st.get("port"), "params": params.unwrap_or_else(|| json!({}))});
+                if let Some(p) = process {
+                    inp["process"] = p;
+                }
+                let r = self.execute(&inp)?;
+                Ok((r.get("result").cloned().unwrap_or(Value::Null), r))
             }
             _ => {
                 let reference = st.get("object").cloned().unwrap_or(Value::Null);
@@ -1051,7 +1294,8 @@ impl Engine {
                 if let Some(v) = found.and_then(|(_, o)| older.get(&o.class).copied()) {
                     inp["schema_version"] = json!(v);
                 }
-                Ok(self.read(&inp)?.get("body").cloned().unwrap_or(Value::Null))
+                let r = self.read(&inp)?;
+                Ok((r.get("body").cloned().unwrap_or(Value::Null), r))
             }
         }
     }
@@ -1104,7 +1348,10 @@ impl Engine {
                         Some("change") => "changed",
                         _ => "ended",
                     };
-                    objects.push(json!({"object_id": e["object_id"], "class": class, "op": op}));
+                    if e.get("object_id").is_some() {
+                        objects
+                            .push(json!({"object_id": e["object_id"], "class": class, "op": op}));
+                    }
                     buk::category(kind, &self.buk_lin(&prep.decls, class), class)
                 }
             };
@@ -1248,6 +1495,56 @@ impl Engine {
                                           "requested": p["version"]}]}),
                 ));
             }
+            if let Some(rec) = &av {
+                // STD-PKG-051 (1.0-rc12, finding DM-1): the record was made over what the
+                // installation finds
+                let mut deps: BTreeSet<String> = BTreeSet::new();
+                let mut stack: Vec<String> = p["dependencies"]
+                    .as_object()
+                    .map(|d| d.keys().cloned().collect())
+                    .unwrap_or_default();
+                while let Some(d) = stack.pop() {
+                    if deps.insert(d.clone()) {
+                        stack.extend(
+                            names
+                                .get(&d)
+                                .and_then(|x| x["dependencies"].as_object())
+                                .into_iter()
+                                .flat_map(|m| m.keys().cloned()),
+                        );
+                    }
+                }
+                let mut roots: Vec<&Value> = deps
+                    .iter()
+                    .filter_map(|d| names.get(d))
+                    .map(|x| &x["archive_root"])
+                    .collect();
+                roots.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
+                let previous = cur.map_or(Value::Null, |c| c["archive_root"].clone());
+                for (k, want, what, found) in [
+                    ("previous_root", previous, "installed version", "installed"),
+                    (
+                        "dependency_roots",
+                        json!(roots),
+                        "set of dependencies",
+                        "locked",
+                    ),
+                ] {
+                    let Some(stated) = rec.get(k) else {
+                        return Err(bad(
+                            "PKG.NOT_VERIFIED",
+                            json!({"buk": n, "reason": format!("the record does not state {k}")}),
+                        ));
+                    };
+                    if *stated != want {
+                        let mut d = json!({"buk": n,
+                            "reason": format!("the record was made over another {what}")});
+                        d[k] = stated.clone();
+                        d[found] = want;
+                        return Err(bad("PKG.NOT_VERIFIED", d));
+                    }
+                }
+            }
             todo.push(Todo {
                 archive: a.clone(),
                 action: if cur.is_some() { "upgrade" } else { "install" }.to_string(),
@@ -1333,8 +1630,9 @@ impl Engine {
         Ok(findings)
     }
 
-    /// Run `f` on a sandbox branch made from `from`; what it declared is taken back, the
-    /// branch stays as evidence.
+    /// Run `f` on a sandbox branch made from `from`. The trial leaves no change (STD-PKG-020
+    /// since 1.0-rc12, finding PK-2): what it declared is taken back, the archives it
+    /// installed are not stored, and its branch is removed.
     fn buk_trial<T>(
         &mut self,
         from: &str,
@@ -1348,7 +1646,8 @@ impl Engine {
         let next = self.next_process;
         self.registry.packages.trial = true;
         let r = f(self, &branch);
-        let declared = self.registry.declarations() != registry.declarations();
+        let declared = self.registry.declarations() != registry.declarations()
+            || self.registry.value_types() != registry.value_types();
         self.registry = registry;
         self.instances = instances;
         self.next_process = next;
@@ -1363,17 +1662,8 @@ impl Engine {
             self.ensure_ref_rows()?;
             self.sync_class_projections()?;
         }
-        // the trial schedules nothing (as the sandboxes of a rule-test run)
-        let ids: Vec<String> = self
-            .store
-            .timers()?
-            .iter()
-            .filter(|t| t["key"][0].as_str().is_some_and(|b| b.starts_with(&branch)))
-            .filter_map(|t| s(t, "id").map(str::to_string))
-            .collect();
-        if !ids.is_empty() {
-            self.store.remove_timers(&ids)?;
-        }
+        // the trial schedules nothing and its branch does not stay
+        self.buk_drop_branch(&branch)?;
         r
     }
 
@@ -1945,6 +2235,11 @@ impl Engine {
                 json!({"buk": name, "version": cur["version"]}),
             ));
         }
+        self.buk_place(arch)
+    }
+
+    /// Install an archive on `main` as at bootstrap: one platform commit, no staging.
+    fn buk_place(&mut self, arch: &Value) -> Result<(), BpaError> {
         let installed = self.buk_installed("main")?;
         let lock = self.buk_lock(arch, &[], &installed)?;
         let prep = self.buk_changes("main", arch, None, "main")?;
@@ -2106,6 +2401,10 @@ impl Engine {
             .cloned()
             .unwrap_or_else(|| json!({}));
         let verified = checks.iter().all(|c| s(c, "result") == Some("pass"));
+        let mut dependency_roots: Vec<&str> = list(&i["dependencies"])
+            .filter_map(|a| s(a, "root"))
+            .collect();
+        dependency_roots.sort_unstable();
         let by = match &signer {
             Some((did, _, _)) => json!(did),
             None => self.node_did()?["id"].clone(),
@@ -2113,6 +2412,9 @@ impl Engine {
         let mut rec = json!({"archive_root": arch.get("root"), "name": m.get("name"),
             "version": m.get("version"), "verifier_version": VERIFIER, "abi": ABI,
             "checks": checks,
+            // 1.0-rc12 (finding DM-1): what the archive was verified over
+            "previous_root": i.get("previous").and_then(|p| p.get("root")).cloned(),
+            "dependency_roots": dependency_roots,
             "status": if verified { "verified" } else { "not_verified" },
             "verified_by": by});
         let rid = content_id("ubos.chunk.v1", &json!({"buk_verification": rec}))?;
@@ -2123,6 +2425,61 @@ impl Engine {
         rec["record_id"] = json!(rid);
         Ok(rec)
     }
+}
+
+/// A step with every `{"$step": "label/pointer"}` in its `changes`, `target`, `params`,
+/// `object` and `expect` replaced by the member of the result of the labelled step
+/// (STD-PKG-003 since 1.0-rc12, finding LV-1).
+fn step_refs(st: &Value, results: &BTreeMap<String, Value>) -> Result<Value, BpaError> {
+    fn walk(v: &Value, results: &BTreeMap<String, Value>) -> Result<Value, BpaError> {
+        match v {
+            Value::Object(o) => {
+                if let (1, Some(Value::String(r))) = (o.len(), o.get("$step")) {
+                    let (label, ptr) = r.split_once('/').unwrap_or((r.as_str(), ""));
+                    let Some(mut cur) = results.get(label) else {
+                        return Err(bad(
+                            "MODEL.INVALID_VALUE",
+                            json!({"reason": "a reference names an earlier labelled step",
+                                   "label": label}),
+                        ));
+                    };
+                    for part in ptr.split('/').filter(|p| !p.is_empty()) {
+                        let next = match cur {
+                            Value::Array(a) => part.parse::<usize>().ok().and_then(|n| a.get(n)),
+                            Value::Object(m) => m.get(part),
+                            _ => None,
+                        };
+                        cur = next.ok_or_else(|| {
+                            bad(
+                                "MODEL.INVALID_VALUE",
+                                json!({"reason": "a reference names a member of the result",
+                                       "label": label, "pointer": ptr}),
+                            )
+                        })?;
+                    }
+                    return Ok(cur.clone());
+                }
+                let mut out = Map::new();
+                for (k, x) in o {
+                    out.insert(k.clone(), walk(x, results)?);
+                }
+                Ok(Value::Object(out))
+            }
+            Value::Array(a) => a
+                .iter()
+                .map(|x| walk(x, results))
+                .collect::<Result<Vec<_>, _>>()
+                .map(Value::Array),
+            other => Ok(other.clone()),
+        }
+    }
+    let mut out = st.clone();
+    for m in ["changes", "target", "params", "object", "expect"] {
+        if let Some(v) = st.get(m) {
+            out[m] = walk(v, results)?;
+        }
+    }
+    Ok(out)
 }
 
 /// Whether a node DID document is the one of the conformance convention: its current

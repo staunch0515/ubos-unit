@@ -6,7 +6,7 @@
 //! signature over its content hash, both embedded in the binary (`genesis/*.json` and
 //! `genesis/*.sig`).
 //!
-//! * `system`: the platform classes `Subscription`, `Job`, `Schedule` and `Tenant`.
+//! * `system`: the platform classes `Subscription`, `Job`, `PlatformSchedule` and `Tenant`.
 //! * `ontology`: the party–role core `Party` (abstract), `Person`, `Organisation`, `Role`
 //!   and `PartyRole`; the full content of FR-MODEL-091 follows in PH-2.
 //!

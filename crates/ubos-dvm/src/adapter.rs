@@ -116,6 +116,10 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "rebuild_projection",
     "verify_projections",
     // BPA 1.0-rc10 (PH-2 step 6d, DEC-105): workflows (STD-TXN-090, -091, -092)
+    // BPA 1.0-rc12 (PH-3 step 2, DEC-118): schedules (STD-TXN-095)
+    "schedule_slots",
+    "schedule_due",
+    "fire_schedule",
     "start_workflow",
     "deliver_event",
     "complete_task",
@@ -476,6 +480,10 @@ impl Adapter {
             "rebuild_work_timers" => self.engine.rebuild_work_timers(i)?,
             // STD-TXN-090, -091, -092 (PH-2 step 6d, DEC-105): workflows; `workflow`, the
             // timer operations (IF-DVM-034) and the sweep are kernel host API
+            // STD-TXN-095 (1.0-rc12, DEC-117): schedules
+            "schedule_slots" => self.engine.schedule_slots(i)?,
+            "schedule_due" => self.engine.schedule_due(i)?,
+            "fire_schedule" => self.engine.fire_schedule(i)?,
             "start_workflow" => self.engine.start_workflow(i)?,
             "deliver_event" => self.engine.deliver_event(i)?,
             "complete_task" => self.engine.complete_task(i)?,

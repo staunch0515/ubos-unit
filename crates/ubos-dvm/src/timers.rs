@@ -95,6 +95,18 @@ pub(crate) fn commit_hook(
                 .reg
                 .decl(TASK_CLASS)
                 .is_ok_and(|c| c["namespace"] == json!(NAMESPACE));
+        // STD-TXN-095 (1.0-rc12): a schedule has the form of `DAT-Schedule`
+        if repo.reg.class(&class).is_ok_and(|c| {
+            c.linearization
+                .iter()
+                .any(|x| x == crate::schedules::SCHEDULE_CLASS)
+        }) {
+            let v = repo.version_in(tx, vh)?;
+            if v["tombstone"] != json!(true) {
+                crate::schedules::check_schedule(&v["body"])?;
+            }
+            continue;
+        }
         if !(task || class == DEFINITION_CLASS || class == INSTANCE_CLASS) {
             continue;
         }

@@ -27,7 +27,16 @@ pub const VERIFIER: &str = "1.0.0";
 /// The ABI of the implementation (STD-ISA-001).
 pub const ABI: &str = "1.0";
 /// The kinds of content items (STD-PKG-003).
-pub const KINDS: &[&str] = &["class", "object", "seed", "migration", "scenario"];
+pub const KINDS: &[&str] = &[
+    "class",
+    "object",
+    "seed",
+    "migration",
+    "scenario",
+    // 1.0-rc12 (DEC-117; finding FG-4 and the open point of 1.0-rc11)
+    "value_type",
+    "opening_entry",
+];
 /// The members of a manifest (STD-PKG-001).
 const MANIFEST: &[&str] = &[
     "name",
@@ -579,7 +588,123 @@ fn only(c: &Value, keys: &[&str]) -> bool {
 }
 
 /// The form of an item of its kind (STD-PKG-003).
-fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(), BpaError> {
+/// The names of the value types an archive ships (STD-PKG-003 since 1.0-rc12): the class
+/// declarations of the same archive may name them.
+fn shipped_types<'a>(
+    items: impl Iterator<Item = (Option<&'a str>, &'a Value)>,
+) -> BTreeSet<String> {
+    items
+        .filter(|(k, _)| *k == Some("value_type"))
+        .filter_map(|(_, c)| s(c, "name").map(str::to_string))
+        .collect()
+}
+
+fn is_instant(v: Option<&Value>) -> bool {
+    v.and_then(Value::as_str).is_some_and(|t| {
+        t.len() == 27 && t.ends_with('Z') && ubos_types::time::parse_instant(t).is_ok()
+    })
+}
+
+/// The members of a scenario and of its steps (`DAT-PkgScenario`, `DAT-PkgScenarioStep`;
+/// 1.0-rc12, finding LV-1): a scenario of 1.0-rc11 — no clock, no label, no `as` — is
+/// accepted as it was.
+fn scenario_check(c: &Value, fail: &dyn Fn(&str) -> BpaError) -> Result<(), BpaError> {
+    let clock = c.get("clock").filter(|k| !k.is_null());
+    let kind_ok = |x: &Value| match s(x, "do") {
+        Some("commit" | "call" | "read") => true,
+        Some("advance") => clock.is_some(),
+        _ => false,
+    };
+    let steps = c["steps"].as_array().filter(|l| !l.is_empty());
+    let Some(steps) = steps.filter(|l| l.iter().all(|x| x.is_object() && kind_ok(x))) else {
+        return Err(fail(
+            "a scenario is {name, steps} of commit, call and read steps",
+        ));
+    };
+    if !c["name"].is_string() {
+        return Err(fail(
+            "a scenario is {name, steps} of commit, call and read steps",
+        ));
+    }
+    const MEMBERS: &[&str] = &["name", "configuration", "steps", "clock"];
+    let plain = clock.is_none()
+        && !steps
+            .iter()
+            .any(|x| x.get("label").is_some() || x.get("as").is_some())
+        && only(c, MEMBERS);
+    if plain {
+        return Ok(());
+    }
+    if !only(c, MEMBERS) {
+        return Err(fail("unknown member of a scenario"));
+    }
+    if clock.is_some() && !is_instant(clock) {
+        return Err(fail("the clock of a scenario is an instant"));
+    }
+    let mut labels = BTreeSet::new();
+    let mut at = clock
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    for x in steps {
+        let own: &[&str] = match s(x, "do") {
+            Some("commit") => &["changes"],
+            Some("call") => &["target", "port", "params"],
+            Some("read") => &["object", "asof"],
+            _ => &["to"],
+        };
+        let known =
+            |k: &str| ["do", "label", "as", "expect", "error"].contains(&k) || own.contains(&k);
+        if !x.as_object().is_some_and(|o| o.keys().all(|k| known(k))) {
+            return Err(fail("unknown member of a scenario step"));
+        }
+        if let Some(l) = x.get("label").filter(|l| !l.is_null()) {
+            let name = l.as_str().filter(|n| {
+                n.starts_with(|c: char| c.is_ascii_lowercase())
+                    && n.chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+            });
+            if !name.is_some_and(|n| labels.insert(n.to_string())) {
+                return Err(fail(
+                    "the label of a step is a name used once in the scenario",
+                ));
+            }
+        }
+        if x.get("as")
+            .is_some_and(|a| !a.as_str().is_some_and(|d| d.starts_with("did:")))
+        {
+            return Err(fail("the principal of a step is a DID"));
+        }
+        if s(x, "do") == Some("advance") {
+            let later = is_instant(x.get("to")) && s(x, "to").is_some_and(|t| t > at.as_str());
+            if !later
+                || ["label", "as", "expect", "error"]
+                    .iter()
+                    .any(|k| x.get(*k).is_some())
+            {
+                return Err(fail("an advance step names a later instant"));
+            }
+            at = s(x, "to").unwrap_or_default().to_string();
+        }
+    }
+    Ok(())
+}
+
+fn branch_kinds(c: &Value) -> bool {
+    c["branch_kinds"].as_array().is_some_and(|l| {
+        !l.is_empty()
+            && l.iter()
+                .all(|k| k.as_str().is_some_and(|k| BRANCH_KINDS.contains(&k)))
+    })
+}
+
+fn item_check(
+    path: &str,
+    kind: &str,
+    c: &Value,
+    manifest: &Value,
+    types: &BTreeSet<String>,
+) -> Result<(), BpaError> {
     let p = json!(path);
     let fail = |reason: &str| archive_invalid(Some(&p), reason);
     if !c.is_object() {
@@ -587,7 +712,7 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
     }
     match kind {
         "class" => {
-            if let Err(e) = ubos_model::check_decl(c, &BTreeSet::new()) {
+            if let Err(e) = ubos_model::check_decl(c, types) {
                 return Err(bad(
                     "PKG.ARCHIVE_INVALID",
                     json!({"path": path, "reason": "class declaration", "code": e.code}),
@@ -633,12 +758,7 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
                 if !v.is_object() || !v["from"].is_string() || !only(v, &["from", "to"]) {
                     return Err(fail("a seed declares its valid time {from, to}"));
                 }
-                let kinds = c["branch_kinds"].as_array().is_some_and(|l| {
-                    !l.is_empty()
-                        && l.iter()
-                            .all(|k| k.as_str().is_some_and(|k| BRANCH_KINDS.contains(&k)))
-                });
-                if !kinds {
+                if !branch_kinds(c) {
                     return Err(fail("a seed declares the branch kinds it is installed on"));
                 }
             }
@@ -653,19 +773,43 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
                 ));
             }
         }
-        _ => {
-            let steps = c["steps"].as_array().is_some_and(|l| {
-                !l.is_empty()
-                    && l.iter().all(|x| {
-                        x.is_object() && matches!(s(x, "do"), Some("commit" | "call" | "read"))
-                    })
-            });
-            if !c["name"].is_string() || !steps {
-                return Err(fail(
-                    "a scenario is {name, steps} of commit, call and read steps",
+        "value_type" => {
+            let checked = ubos_model::check_value_type(c, &BTreeSet::new())
+                .and_then(|_| ubos_model::CustomTypes::check(&crate::expressions::ExprTypes, c));
+            if let Err(e) = checked {
+                return Err(bad(
+                    "PKG.ARCHIVE_INVALID",
+                    json!({"path": path, "reason": "value type declaration", "code": e.code}),
                 ));
             }
         }
+        "opening_entry" => {
+            const MEMBERS: &[&str] = &[
+                "entry_id",
+                "class",
+                "ledger_key",
+                "body",
+                "valid_at",
+                "branch_kinds",
+            ];
+            if !s(c, "entry_id").is_some_and(|x| names::matches("uuid", x))
+                || !c["class"].is_string()
+                || !c["ledger_key"].is_object()
+                || !c["body"].is_object()
+                || !c["valid_at"].is_string()
+                || !only(c, MEMBERS)
+            {
+                return Err(fail(
+                    "an opening entry is {entry_id, class, ledger_key, body, valid_at, branch_kinds}",
+                ));
+            }
+            if !branch_kinds(c) {
+                return Err(fail(
+                    "an opening entry declares the branch kinds it is appended on",
+                ));
+            }
+        }
+        _ => scenario_check(c, &fail)?,
     }
     Ok(())
 }
@@ -688,6 +832,11 @@ pub fn pack(i: &Value) -> Result<Value, BpaError> {
         .ok_or_else(|| archive_invalid(None, "items is a list"))?;
     let mut index: Vec<Value> = Vec::new();
     let mut content = Map::new();
+    let types = shipped_types(
+        items
+            .iter()
+            .filter_map(|it| it.get("content").map(|c| (s(it, "kind"), c))),
+    );
     for it in items {
         let Some(path) = s(it, "path").filter(|p| path_re().is_match(p)) else {
             let given = it.get("path").cloned().unwrap_or(Value::Null);
@@ -701,7 +850,7 @@ pub fn pack(i: &Value) -> Result<Value, BpaError> {
             return Err(archive_invalid(Some(&p), "unknown kind of item"));
         };
         let c = it.get("content").unwrap_or(&Value::Null);
-        item_check(path, kind, c, &manifest)?;
+        item_check(path, kind, c, &manifest, &types)?;
         content.insert(path.to_string(), c.clone());
         index.push(json!({"path": path, "kind": kind,
                           "content_id": content_id("ubos.chunk.v1", c)?}));
@@ -711,9 +860,12 @@ pub fn pack(i: &Value) -> Result<Value, BpaError> {
     let mut lenses = BTreeSet::new();
     for x in &index {
         let c = &content[s(x, "path").unwrap_or_default()];
-        if matches!(s(x, "kind"), Some("object" | "seed"))
-            && !ids.insert(s(c, "object_id").unwrap_or_default().to_string())
-        {
+        let id = match s(x, "kind") {
+            Some("object" | "seed") => s(c, "object_id"),
+            Some("opening_entry") => s(c, "entry_id"),
+            _ => None,
+        };
+        if id.is_some_and(|id| !ids.insert(id.to_string())) {
             return Err(archive_invalid(None, "an object identifier names one item"));
         }
         if s(x, "kind") == Some("object") && s(c, "class") == Some(ubos_model::lens::LENS_CLASS) {
@@ -774,6 +926,11 @@ pub fn check_archive(arch: &Value) -> Result<Value, BpaError> {
             "the index lists every item once, ordered by path",
         ));
     }
+    let types = shipped_types(
+        items
+            .iter()
+            .map(|x| (s(x, "kind"), &content[s(x, "path").unwrap_or_default()])),
+    );
     for x in items {
         let path = s(x, "path").unwrap_or_default();
         let Some(kind) = s(x, "kind").filter(|k| KINDS.contains(k)) else {
@@ -785,7 +942,7 @@ pub fn check_archive(arch: &Value) -> Result<Value, BpaError> {
                 "the content does not match its hash",
             ));
         }
-        item_check(path, kind, &content[path], &manifest)?;
+        item_check(path, kind, &content[path], &manifest, &types)?;
     }
     if s(arch, "root") != Some(archive_root(arch)?.as_str()) {
         return Err(archive_invalid(

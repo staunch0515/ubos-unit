@@ -185,43 +185,19 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-KIND-020",
     "STD-CTX-024",
     "STD-ISA-010",
+    // BPA 1.0-rc12, PH-3 step 2b (DEC-118): an object created again after a revert emptied
+    // its timeline (CL-1) and schedules. STD-PKG-051 stays unclaimed: the record states
+    // `previous_root` and `dependency_roots` (DM-1), the check of a direct merge into a
+    // protected line (VER-CONF-6578) is PH-3 step 3
+    "STD-OBJ-013",
+    "STD-TXN-095",
 ];
 
 /// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3
 /// step 2 make pass (DEC-118 item 1); part 2d removes the list when the parts are merged.
-/// Part 2a (lenses and class changes) leaves none of its own here.
-const RC12_PENDING: &[&str] = &[
-    // part 2b — packages (scenarios with a clock, value types, opening entries, the trial
-    // of a refused staging, the verification record), installing again after a revert,
-    // the package requests of the protocol
-    "VER-CONF-6353",
-    "VER-CONF-6354",
-    "VER-CONF-6355",
-    "VER-CONF-6443",
-    "VER-CONF-6527",
-    "VER-CONF-6538",
-    "VER-CONF-6563",
-    "VER-CONF-6564",
-    "VER-CONF-6625",
-    "VER-CONF-6628",
-    "VER-CONF-6629",
-    "VER-CONF-6630",
-    "VER-CONF-6631",
-    "VER-CONF-6632",
-    "VER-CONF-6633",
-    "VER-CONF-6637",
-    "VER-CONF-6638",
-    "VER-CONF-6639",
-    "VER-CONF-5673",
-    "VER-CONF-6919",
-    "VER-CONF-6920",
-    "VER-CONF-6921",
-    "VER-CONF-6922",
-    "VER-CONF-6923",
-    "VER-CONF-6924",
-    // a package vector that the claim of STD-KIND-020 (part 2c) brings in
-    "VER-CONF-6636",
-];
+/// Parts 2a (lenses and class changes) and 2b (packages, schedules, the package requests
+/// of the protocol) leave none of their own here.
+const RC12_PENDING: &[&str] = &[];
 
 /// The clauses a vector verifies.
 fn clauses(v: &serde_json::Value) -> Vec<String> {

@@ -374,9 +374,15 @@ def rollback(node, files, admin):
         r = maker.send("query", {"read": "ubos://acme/WidgetsItem/" + slug, "branch": "main"})
         return r["body"]["items"][0] if r["type"] == "result" else r
 
-    def stored(slug):
-        """The version as it is stored: a list is not lensed (DM-5), so its items have the
-        body in the schema version they were written in."""
+    def stored(slug, version=None):
+        """The version as it is stored. A list gives the bodies in the current schema version
+        (STD-CLS-061 since BPA 1.0-rc12): a record written in the current version is taken
+        from the list, one written in an earlier `version` is read in that version, which
+        applies no lens."""
+        if version is not None:
+            r = maker.send("query", {"read": "ubos://acme/WidgetsItem/" + slug, "schema_version": version,
+                                     "branch": "main"})
+            return r["body"]["items"][0] if r["type"] == "result" else {"missing": slug, "answer": r}
         r = maker.send("query", {"query": {"from": "WidgetsItem"}, "branch": "main"})
         items = r["body"]["items"] if r["type"] == "result" else []
         return next((x for x in items if x.get("slug") == slug), {"missing": slug, "answer": r})
@@ -428,10 +434,12 @@ def rollback(node, files, admin):
           content(after["record"]) == content(before["record"]), (content(after["record"]), content(before["record"])))
     check("the seed of 0.1.0 is back: the stored version is the one before the upgrade",
           after["sample"].get("version_hash") == before["sample"].get("version_hash")
-          and stored("sample").get("body") == before["sample"]["body"], (after["sample"], before["sample"]))
+          and stored("sample", 1).get("body") == before["sample"]["body"]
+          and stored("sample", 1).get("version_hash") == before["sample"]["version_hash"], (after["sample"], before["sample"]))
     check("the record of 0.1.0 is the same stored version, read in schema version 1 as it was written",
           after["old"].get("version_hash") == before["old"].get("version_hash")
-          and stored("old").get("body") == before["old"]["body"], (after["old"], stored("old"), before["old"]))
+          and stored("old", 1).get("body") == before["old"]["body"]
+          and stored("old", 1).get("version_hash") == before["old"]["version_hash"], (after["old"], stored("old", 1), before["old"]))
     check("the schema version of the class is not lowered: a read without a version is lensed (STD-PKG-031)",
           klass() == ["priority", "quantity", "title"]
           and after["old"].get("body") == {"title": "Old", "quantity": 3, "priority": "normal"}, (klass(), after["old"]))
@@ -488,7 +496,7 @@ def clock(node, admin):
     _, svc = node.http("POST", "/api/v1/identity/principals", {"kind": "service", "name": "scheduler"}, admin)[:2]
     ub = Ubtp(node, admin)
     sid = "01900000-0000-7000-8000-0000000a22c1"
-    r = ub.mutate({"commit": {"changes": [{"op": "create", "class": "Schedule", "object_id": sid, "slug": "daily",
+    r = ub.mutate({"commit": {"changes": [{"op": "create", "class": "PlatformSchedule", "object_id": sid, "slug": "daily",
                   "body": {"name": "daily", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": svc["did"],
                            "target": {"kind": "port", "port": "none", "target": "ubos://acme/GadgetsItem/first",
                                       "params": {}}}}]}})
