@@ -265,6 +265,20 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** PH-2 step 7c (DEC-107, DEC-108): `verify/reports/ph2-7/runs/7c-pkg-memory.json`, `7c-pkg-postgres.json` (the 176 vectors VER-CONF-6300…6585) — every vector of STD-PKG-001…004, -010…012, -020…023, -031, -040 and -050 passes on both backends; STD-PKG-030 7 of 8, the eighth (VER-CONF-6506) not applicable because it uses `upstream_changes` of STD-VER-082; the six vectors that reach the lens clauses through a Buk upgrade (VER-CONF-6500…6503, -6521, -6525) pass; `crates/ubos-dvm/tests/packages.rs` (4 tests) on both backends in the workspace runs; notes and findings PK-1…PK-12 in `verify/reports/ph2-7/7c-packages.md`.
 - **Supports:** EXIT-2-20
 
+### VER-CONF-8424 — A Forge project as a Buk: new, pack, sign, verify, install, upgrade
+- **Verifies:** FR-DEV-011, DSN-FRG-001, DSN-FRG-002, DSN-FRG-301, DSN-FRG-302, DSN-FRG-304, DSN-FRG-305, DSN-FRG-307, FR-PKG-012, FR-PKG-042, FR-PKG-061
+- **Suite:** SUITE-FRG-CLI · **Phase:** PH-2
+- **Environment:** CI, in memory
+- **Procedure:**
+  1. Run `cargo test -p ubos-forge --test buk`. The `forge` binary scaffolds `acme.leave` with `forge new`; `forge check` and `forge test` pass on the project as written; `forge pack` runs twice and the two files are compared byte by byte, the index being ordered by path.
+  2. `forge verify` of the unsigned archive ends with exit status 1 and the failed check `signature`; `forge sign` signs with the publisher key; `forge verify` with the DID document of the publisher gives the ten checks in the order of STD-PKG-050 and the status `verified`.
+  3. An in-memory VAE that trusts the publisher refuses the archive on `main` without the record (`PKG.NOT_VERIFIED`) and installs it with the record through a change set; the class, its validation and the seed are in force.
+  4. The project is changed to version 0.2.0: a required field with a lens that gives stored objects a default, and a view. After check, test, pack, sign and `forge verify --previous`, the VAE upgrades; an object written under version 1 is read through the lens and, with `schema_version: 1`, as it was written.
+  5. A project of `forge init` (no `[buk]` table) checks and tests as before and is refused by `forge pack` with `PKG.MANIFEST_INVALID`; a signer that is not the publisher is refused.
+- **Pass criterion:** both tests pass; the two packed files are identical; the exit statuses are as stated.
+- **Evidence:** PH-2 step 7d (DEC-107, DEC-108): `crates/ubos-forge/tests/buk.rs` (2 tests) in the workspace run; notes and findings FG-1… in `verify/reports/ph2-7/7d-forge.md`.
+- **Supports:** EXIT-2-21
+
 ### VER-CONF-8430 — BPA 1.0-rc11 changes to durable work in the kernel
 - **Verifies:** STD-TXN-051, STD-TXN-060, STD-TXN-080, STD-TXN-081, STD-TXN-090, STD-TXN-091, STD-TXN-093, STD-CTX-012, FR-FLOW-063, FR-FLOW-064, FR-TXN-053, FR-TXN-061
 - **Suite:** SUITE-DVM-CONF · **Phase:** PH-2

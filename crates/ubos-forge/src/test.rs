@@ -25,6 +25,12 @@
 //!   kind: property     # a function over generated arguments; an L1 invariant over `result`
 //!   asset: …, function: …, cases: 50, params: [{type: integer, min: 0, max: 100}], result_type: integer,
 //!   invariant: "params.result >= 0"
+//! - name: …
+//!   kind: buk          # a scenario of the Buk (STD-PKG-003): `forge pack` ships it as an item
+//!   steps:
+//!     - {do: commit, changes: […], error: CODE}
+//!     - {do: call, target: <object id>, port: …, params: {}, expect: …}
+//!     - {do: read, object: <object id>, expect: {…}}   # `expect` is a subset of the body
 //! ```
 
 use crate::check::{Backend, CLOCK, seed_vae_with};
@@ -497,6 +503,72 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                                 json!({"case": i, "args": args, "invariant": inv, "result": out["result"], "evaluated": ok}),
                             ));
                         }
+                    }
+                }
+                Ok(None)
+            }
+            k if k == crate::pack::SCENARIO_KIND => {
+                // a scenario of the Buk (STD-PKG-003) on a sandbox branch of the fixture
+                let from = if project.logic.is_empty() {
+                    "main"
+                } else {
+                    "feature/forge"
+                };
+                let sb = "sandbox/forge-buk";
+                vae.call("create_branch", &json!({"name": sb, "from": from}))?;
+                if t.get("configuration")
+                    .is_some_and(|c| c.as_object().is_some_and(|o| !o.is_empty()))
+                {
+                    return Ok(Some(json!({"step": 0, "reason":
+                        "configuration values belong to an installation; forge verify runs this scenario"})));
+                }
+                for step in t
+                    .get("steps")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    steps += 1;
+                    let out = match step.get("do").and_then(Value::as_str) {
+                        Some("commit") => vae.call(
+                            "commit",
+                            &json!({"branch": sb, "changes": step.get("changes"),
+                                    "principal": c.principal}),
+                        ),
+                        Some("call") => vae
+                            .call(
+                                "execute",
+                                &json!({"branch": sb, "target": step.get("target"),
+                                    "port": step.get("port"), "principal": c.principal,
+                                    "params": step.get("params").cloned().unwrap_or(json!({}))}),
+                            )
+                            .map(|r| r["result"].clone()),
+                        Some("read") => {
+                            let mut input = json!({"branch": sb, "object_id": step.get("object"),
+                                                   "principal": c.principal});
+                            if let Some(a) = step.get("asof").filter(|a| !a.is_null()) {
+                                input["asof"] = a.clone();
+                            }
+                            vae.call("read", &input).map(|r| r["body"].clone())
+                        }
+                        _ => Err(BpaError::new(
+                            "MODEL.INVALID_VALUE",
+                            "a step of a Buk scenario is do: commit, call or read",
+                        )),
+                    };
+                    let want = step.get("error").and_then(Value::as_str);
+                    let failure = match (&out, want) {
+                        (Err(e), Some(code)) if e.code == code => None,
+                        (Err(e), _) => Some(json!({"error": e.code, "message": e.message})),
+                        (Ok(v), Some(_)) => Some(v.clone()),
+                        (Ok(v), None) => step
+                            .get("expect")
+                            .filter(|x| !subset(x, v))
+                            .map(|_| v.clone()),
+                    };
+                    if let Some(actual) = failure {
+                        return Ok(Some(json!({"step": steps, "actual": actual,
+                            "expected": {"error": want, "result": step.get("expect")}})));
                     }
                 }
                 Ok(None)

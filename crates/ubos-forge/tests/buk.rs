@@ -1,0 +1,389 @@
+//! A Forge project as a Buk, end to end (VER-CONF-8424; PH-2 step 7d, DEC-107, DEC-108;
+//! FR-DEV-011, DSN-FRG-301, -304, -305, -307): the `forge` binary scaffolds a project,
+//! checks, tests, packs (twice, the same bytes), signs and verifies it; the archive is
+//! installed on `main` of an in-memory VAE with its verification record. A second version
+//! adds a required field through a lens and a view; after the upgrade an object written
+//! under the first version is read through the lens.
+
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use ubos_dvm::Adapter;
+
+const NOW: &str = "2026-12-01T09:00:00.000000Z";
+const NAME: &str = "acme.leave";
+const KEY: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+const MAKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000020";
+const CHECKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000021";
+const OLD: &str = "00000000-0000-4000-8000-000000000801";
+const VIEW: &str = "00000000-0000-4000-8000-000000000901";
+
+/// Run `forge` in `dir`; `(exit status, stdout)`.
+fn forge(dir: &Path, args: &[&str]) -> (i32, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .expect("forge runs");
+    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
+    (out.status.code().unwrap_or(-1), text)
+}
+
+fn ok(dir: &Path, args: &[&str]) -> String {
+    let (status, text) = forge(dir, args);
+    assert_eq!(status, 0, "forge {args:?}:\n{text}");
+    text
+}
+
+fn json_of(dir: &Path, args: &[&str]) -> Value {
+    let text = ok(dir, args);
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("forge {args:?}: {e}\n{text}"))
+}
+
+fn read(path: &Path) -> Value {
+    ubos_forge::pack::read(path).expect("a JSON file")
+}
+
+fn call(a: &mut Adapter, op: &str, input: Value) -> Value {
+    a.execute(op, &input)
+        .unwrap_or_else(|e| panic!("{op}: {}", ubos_forge::pack::explain(&e)))
+}
+
+fn uuid(n: u32) -> String {
+    format!("00000000-0000-4000-8000-{n:012x}")
+}
+
+/// Stage an archive on `main` with its verification record and merge its change set.
+fn install(a: &mut Adapter, archive: &Value, record: &Value, cs: u32) -> Value {
+    let staged = call(
+        a,
+        "buk_install",
+        json!({"archive": archive, "target": "main", "change_set": uuid(cs),
+               "principal": MAKER, "verifications": [record]}),
+    );
+    let step = |action: &str, who: &str, by: &str| {
+        let mut i = json!({"action": action, "id": uuid(cs)});
+        if !who.is_empty() {
+            i[who] = json!(by);
+        }
+        i
+    };
+    call(a, "change_set", step("submit", "principal", MAKER));
+    call(a, "change_set", step("approve", "approver", CHECKER));
+    call(a, "change_set", step("merge", "", ""));
+    staged
+}
+
+/// check → test → pack twice → sign → verify; the signed archive and its record.
+fn build(work: &Path, version: &str, previous: Option<&str>) -> (Value, Value, PathBuf) {
+    let check = json_of(work, &["check", NAME, "--json"]);
+    assert_eq!(check["errors"], 0, "{check}");
+    let test = json_of(work, &["test", NAME, "--json"]);
+    assert_eq!(test["failed"], 0, "{test}");
+    assert_eq!(test["results"][0]["kind"], "buk", "{test}");
+    // the same sources give the same bytes and the same root (FR-PKG-012)
+    let file = work.join(format!("{NAME}/dist/{NAME}-{version}.buk"));
+    let first = json_of(work, &["pack", NAME, "--json"]);
+    let bytes = std::fs::read(&file).expect("archive");
+    let second = json_of(work, &["pack", NAME, "--out", "again.buk", "--json"]);
+    assert_eq!(first["root"], second["root"]);
+    assert_eq!(
+        bytes,
+        std::fs::read(work.join("again.buk")).expect("archive")
+    );
+    let paths: Vec<&str> = first["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|x| x["path"].as_str())
+        .collect();
+    assert!(paths.windows(2).all(|w| w[0] < w[1]), "{paths:?}");
+    // an unsigned archive is not verified: exit status 1, the check `signature` fails
+    let archive = file.to_str().expect("path");
+    let (status, text) = forge(work, &["verify", archive, "--at", NOW]);
+    assert_eq!(status, 1, "{text}");
+    assert!(text.contains("FAIL signature"), "{text}");
+    let signed = json_of(
+        work,
+        &[
+            "sign",
+            archive,
+            "--key",
+            "publisher.key",
+            "--publisher",
+            "publisher.json",
+            "--json",
+        ],
+    );
+    assert_eq!(signed["root"], first["root"]);
+    assert_eq!(signed["key_id"], "did:web:acme.example#k1");
+    let mut args = vec![
+        "verify",
+        archive,
+        "--publishers",
+        "publisher.json",
+        "--at",
+        NOW,
+        "--out",
+        "record.json",
+        "--json",
+    ];
+    if let Some(p) = previous {
+        args.extend(["--previous", p]);
+    }
+    let verified = json_of(work, &args);
+    assert_eq!(verified["status"], "verified", "{verified}");
+    let record = read(&work.join("record.json"));
+    assert_eq!(record, verified["record"]);
+    let names: Vec<&str> = record["checks"]
+        .as_array()
+        .expect("checks")
+        .iter()
+        .filter_map(|c| c["name"].as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "archive",
+            "signature",
+            "abi",
+            "capabilities",
+            "documentation",
+            "namespaces",
+            "dependencies",
+            "lenses",
+            "logic",
+            "scenarios"
+        ]
+    );
+    assert_eq!(record["archive_root"], first["root"]);
+    (read(&file), record, file)
+}
+
+fn replace(path: &Path, from: &str, to: &str) {
+    let text = std::fs::read_to_string(path).expect("source");
+    assert!(text.contains(from), "{}: no {from}", path.display());
+    std::fs::write(path, text.replace(from, to)).expect("write");
+}
+
+#[test]
+fn a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded() {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk");
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work).expect("work directory");
+    std::fs::write(work.join("publisher.key"), KEY).expect("key");
+
+    // version 0.1.0: the scaffold as `forge new` wrote it
+    let new = json_of(&work, &["new", NAME, "--json"]);
+    assert_eq!(new["written"].as_array().map(Vec::len), Some(5), "{new}");
+    let (status, _) = forge(&work, &["new", NAME]);
+    assert_eq!(status, 2, "a second scaffold in the same directory");
+    let (v1, record1, file1) = build(&work, "0.1.0", None);
+    let kinds: Vec<&str> = v1["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|x| x["kind"].as_str())
+        .collect();
+    assert_eq!(kinds, ["class", "scenario", "seed"]);
+    assert_eq!(v1["manifest"]["namespaces"], json!([NAME]));
+
+    // a VAE trusts the publisher and installs the Buk on `main` with the record
+    let mut a = Adapter::new().expect("memory adapter");
+    call(&mut a, "set_now", json!({"now": NOW}));
+    call(&mut a, "load_genesis", json!({"classes": []}));
+    call(
+        &mut a,
+        "buk_trust",
+        json!({"did": read(&work.join("publisher.json"))}),
+    );
+    let e = a
+        .execute(
+            "buk_install",
+            &json!({"archive": v1, "target": "main", "change_set": uuid(9), "principal": MAKER}),
+        )
+        .expect_err("main admits a verified Buk only");
+    assert_eq!(e.code, "PKG.NOT_VERIFIED");
+    let staged = install(&mut a, &v1, &record1, 1);
+    assert_eq!(staged["plan"]["action"], "install", "{staged}");
+    let buks = call(&mut a, "buks", json!({"branch": "main"}));
+    assert_eq!(buks["buks"][0]["name"], NAME);
+    assert_eq!(buks["buks"][0]["version"], "0.1.0");
+    assert_eq!(buks["buks"][0]["status"], "installed");
+    // the class and its rule are in force; the seed is there
+    call(
+        &mut a,
+        "commit",
+        json!({"branch": "main", "changes": [{"op": "create", "object_id": OLD,
+            "class": "LeaveItem", "slug": "old", "body": {"title": "Old", "quantity": 3}}]}),
+    );
+    let e = a
+        .execute(
+            "commit",
+            &json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x802),
+                "class": "LeaveItem", "slug": "bad", "body": {"title": "Bad", "quantity": 0}}]}),
+        )
+        .expect_err("the validation of the class");
+    assert_eq!(e.code, "RULE.VALIDATION_FAILED");
+    let seed = call(
+        &mut a,
+        "read",
+        json!({"branch": "main", "object_id": v1["content"]["seed/sample"]["object_id"]}),
+    );
+    assert_eq!(seed["body"]["title"], "Sample", "{seed}");
+
+    // version 0.2.0: a required field `priority`, filled for stored objects by a lens,
+    // and a view
+    let project = work.join(NAME);
+    replace(
+        &project.join("forge.toml"),
+        "version = \"0.1.0\"",
+        "version = \"0.2.0\"",
+    );
+    let model = project.join("model/leave.yaml");
+    replace(&model, "schema_version: 1", "schema_version: 2");
+    replace(
+        &model,
+        "    validations:",
+        "      - {name: priority, label: Priority, description: How urgent, type: text, required: true}\n    validations:",
+    );
+    let mut text = std::fs::read_to_string(&model).expect("model");
+    text.push_str(
+        "lenses:\n  - class: LeaveItem\n    from: 1\n    to: 2\n    ops:\n      - {op: default, field: priority, value: normal}\n",
+    );
+    std::fs::write(&model, text).expect("model");
+    replace(
+        &project.join("seed/sample.yaml"),
+        "quantity: 1}",
+        "quantity: 1, priority: low}",
+    );
+    let tests = project.join("tests/leave.yaml");
+    replace(&tests, "quantity: 2}}", "quantity: 2, priority: high}}");
+    replace(&tests, "quantity: 0}}", "quantity: 0, priority: high}}");
+    std::fs::create_dir_all(project.join("views")).expect("views");
+    std::fs::write(
+        project.join("views/items.yaml"),
+        format!(
+            "objects:\n  - object_id: {VIEW}\n    class: View\n    slug: items\n    body: {{name: acme.leave.items, description: All items}}\n"
+        ),
+    )
+    .expect("view");
+    let (v2, record2, _) = build(&work, "0.2.0", file1.to_str());
+    let kinds: Vec<(&str, &str)> = v2["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|x| Some((x["kind"].as_str()?, x["path"].as_str()?)))
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            ("class", "classes/leave-item"),
+            ("object", "lenses/leave-item-2"),
+            ("migration", "migrations/leave-item-2"),
+            ("scenario", "scenarios/items"),
+            ("seed", "seed/sample"),
+            ("object", "views/items"),
+        ]
+    );
+    let staged = install(&mut a, &v2, &record2, 2);
+    assert_eq!(staged["plan"]["action"], "upgrade", "{staged}");
+    assert_eq!(staged["plan"]["from_version"], "0.1.0", "{staged}");
+    assert_eq!(
+        call(&mut a, "buks", json!({"branch": "main"}))["buks"][0]["version"],
+        "0.2.0"
+    );
+    // the object written under version 1 is read through the lens, and as it was written
+    let now = call(&mut a, "read", json!({"branch": "main", "object_id": OLD}));
+    assert_eq!(
+        now["body"],
+        json!({"title": "Old", "quantity": 3, "priority": "normal"}),
+        "{now}"
+    );
+    let then = call(
+        &mut a,
+        "read",
+        json!({"branch": "main", "object_id": OLD, "schema_version": 1}),
+    );
+    assert_eq!(
+        then["body"],
+        json!({"title": "Old", "quantity": 3}),
+        "{then}"
+    );
+    // version 2 is in force for writes, and the view of the Buk is installed
+    let e = a
+        .execute(
+            "commit",
+            &json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x803),
+                "class": "LeaveItem", "slug": "new", "body": {"title": "New"}}]}),
+        )
+        .expect_err("priority is required");
+    assert_eq!(e.code, "MODEL.CONSTRAINT_VIOLATED");
+    let view = call(&mut a, "read", json!({"branch": "main", "object_id": VIEW}));
+    assert_eq!(view["body"]["name"], "acme.leave.items");
+}
+
+#[test]
+fn a_project_without_a_buk_table_is_not_packed() {
+    // the PH-1 form of `forge init` still loads, checks and tests; `forge pack` names
+    // what the manifest lacks
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk-ph1");
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work).expect("work directory");
+    ok(&work, &["init", "app"]);
+    ok(&work, &["check", "app"]);
+    ok(&work, &["test", "app"]);
+    let (status, text) = forge(&work, &["pack", "app"]);
+    assert_eq!(status, 2, "{text}");
+    assert!(
+        text.contains("PKG.MANIFEST_INVALID") && text.contains("[buk]"),
+        "{text}"
+    );
+    // a signer that is not the publisher, and a missing key, are usage errors
+    ok(
+        &work,
+        &[
+            "new",
+            "acme.things",
+            "--publisher",
+            "did:web:things.example",
+        ],
+    );
+    let packed = json_of(
+        &work,
+        &["pack", "acme.things", "--out", "things.buk", "--json"],
+    );
+    assert_eq!(packed["name"], "acme.things");
+    std::fs::write(work.join("k"), KEY).expect("key");
+    let (status, text) = forge(
+        &work,
+        &[
+            "sign",
+            "things.buk",
+            "--key",
+            "k",
+            "--did",
+            "did:web:other.example",
+        ],
+    );
+    assert_eq!(status, 2, "{text}");
+    assert!(text.contains("PKG.SIGNATURE_INVALID"), "{text}");
+    let (status, _) = forge(&work, &["sign", "things.buk"]);
+    assert_eq!(status, 2);
+    ok(
+        &work,
+        &[
+            "sign",
+            "things.buk",
+            "--key",
+            "k",
+            "--did",
+            "did:web:things.example#k2",
+        ],
+    );
+    assert_eq!(
+        read(&work.join("things.buk"))["signatures"][0]["key_id"],
+        "did:web:things.example#k2"
+    );
+}

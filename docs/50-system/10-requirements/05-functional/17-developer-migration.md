@@ -24,7 +24,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
   1. Given a new project, when `forge new`, `check`, `test` and `pack` run, then a valid archive results.
 - **Verification:** SCN
 - **Origin:** L40:SPEC-28
-- **Phase note:** PH-1 step 19d (DEC-087): PH-1 has `forge init`, `check`, `types`, `test`, `conform` and `dev`; `forge new` and `forge pack` follow with the Buk format in PH-2 step 7.
+- **Phase note:** PH-1 step 19d (DEC-087): PH-1 has `forge init`, `check`, `types`, `test`, `conform` and `dev`; `forge new` and `forge pack` follow with the Buk format in PH-2 step 7. PH-2 step 7d (DEC-107, DEC-108): `forge new <name>` scaffolds a Buk project in the layout of DSN-FRG-002 — the manifest of BPA 1.0-rc11 (`DAT-PkgManifest`) in `forge.toml`, a class with a validation rule, a seed and a scenario — that passes `forge check`, `forge test` and `forge pack` unchanged; `forge pack`, `forge sign` and `forge verify` build, sign and verify the archive `ubos.buk.v1` (IF-FRG-007…010, VER-CONF-8424). Not built: `forge install` (an archive is installed with `buk_install` of the kernel; the Server has no route for the package operations) and `forge publish` (PH-4).
 
 ### FR-DEV-012 — Machine-readable output
 - **Statement:** Every CLI command MUST support JSON output and stable exit codes.

@@ -1,6 +1,6 @@
 [package]
 name = "ubos-forge"
-description = "Forge: project check, types, test, dev and the conformance runner (`forge conform`)"
+description = "Forge: project check, types, test, dev, Buk pack, sign and verify, and the conformance runner (`forge conform`)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

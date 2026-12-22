@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (142)
+## IF (146)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -818,6 +818,10 @@ depends_on: [UBS-IDX-00]
 | IF-FRG-004 | Language server | `40-systems/04-frg/03-interfaces.md` |
 | IF-FRG-005 | Debug adapter | `40-systems/04-frg/03-interfaces.md` |
 | IF-FRG-006 | `forge simulate` | `40-systems/04-frg/03-interfaces.md` |
+| IF-FRG-007 | `forge new` | `40-systems/04-frg/03-interfaces.md` |
+| IF-FRG-008 | `forge pack` | `40-systems/04-frg/03-interfaces.md` |
+| IF-FRG-009 | `forge sign` | `40-systems/04-frg/03-interfaces.md` |
+| IF-FRG-010 | `forge verify` | `40-systems/04-frg/03-interfaces.md` |
 | IF-NOD-001 | `Handshake` | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-002 | `Mutate` | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-003 | `Query` | `40-systems/02-nod/03-interfaces.md` |
