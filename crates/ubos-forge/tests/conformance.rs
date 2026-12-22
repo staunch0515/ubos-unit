@@ -170,6 +170,21 @@ const RC2_CLAUSES: &[&str] = &[
     // (finding LN-6) and a rule whose result is null (finding LN-7)
     "STD-PROOF-070",
     "STD-EXPR-003",
+    // BPA 1.0-rc12 (PH-3 step 2c, DEC-117, DEC-118): the L1 additions and typed
+    // parameters, `call` and `fail` with details, `read.balance`, `run.workflow`, the
+    // authority-relative URI, the origin of a write
+    "STD-ISA-037",
+    "STD-ISA-056",
+    "STD-ISA-030",
+    "STD-ISA-006",
+    "STD-ISA-007",
+    "STD-ADDR-001",
+    "STD-EXPR-001",
+    "STD-EXPR-002",
+    "STD-EXPR-011",
+    "STD-KIND-020",
+    "STD-CTX-024",
+    "STD-ISA-010",
 ];
 
 /// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3
@@ -204,41 +219,8 @@ const RC12_PENDING: &[&str] = &[
     "VER-CONF-6922",
     "VER-CONF-6923",
     "VER-CONF-6924",
-    // part 2c — approvers and reassignment, `ctx.principal`, the origin keys of the
-    // cascade, `target_expr`, typed parameters and the L1 conversions, the business time
-    // zone, the pending change of a deferred saga step
-    "VER-CONF-2264",
-    "VER-CONF-2838",
-    "VER-CONF-3414",
-    "VER-CONF-4594",
-    "VER-CONF-4595",
-    "VER-CONF-4596",
-    "VER-CONF-4597",
-    "VER-CONF-4598",
-    "VER-CONF-4599",
-    "VER-CONF-4600",
-    "VER-CONF-4601",
-    "VER-CONF-4602",
-    "VER-CONF-4604",
-    "VER-CONF-4968",
-    "VER-CONF-4969",
-    "VER-CONF-5148",
-    "VER-CONF-5149",
-    "VER-CONF-6895",
-    "VER-CONF-6899",
-    "VER-CONF-6900",
-    "VER-CONF-6901",
-    "VER-CONF-6902",
-    "VER-CONF-6903",
-    "VER-CONF-6904",
-    "VER-CONF-6905",
-    "VER-CONF-6906",
-    "VER-CONF-6907",
-    "VER-CONF-6908",
-    "VER-CONF-6909",
-    "VER-CONF-6915",
-    "VER-CONF-6916",
-    "VER-CONF-6917",
+    // a package vector that the claim of STD-KIND-020 (part 2c) brings in
+    "VER-CONF-6636",
 ];
 
 /// The clauses a vector verifies.

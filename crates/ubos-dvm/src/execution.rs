@@ -1365,7 +1365,9 @@ impl<'a> EngineHost<'a> {
             .unwrap_or_else(|| core.asof());
         self.state(core)?;
         let (branch, cseq) = self.coord.clone().expect("coordinate");
-        let r = self.e.ledger_totals(&json!({"class": cls, "ledger_key": a["ledger_key"],
+        let r = self
+            .e
+            .ledger_totals(&json!({"class": cls, "ledger_key": a["ledger_key"],
             "branch": branch, "time": cseq, "asof": asof}))?;
         let n = r["entries"].as_u64().unwrap_or_default();
         core.per_item(d, n)?;
@@ -1379,10 +1381,7 @@ impl<'a> EngineHost<'a> {
                 .is_some_and(|x| s(x, "type") == Some("money"));
             let v = r["totals"].get(f).cloned().unwrap_or(Value::Null);
             let empty = v.is_null() || v.as_array().is_some_and(Vec::is_empty);
-            totals.insert(
-                f.to_string(),
-                if empty && !money { json!("0") } else { v },
-            );
+            totals.insert(f.to_string(), if empty && !money { json!("0") } else { v });
         }
         Ok(json!({"totals": totals, "entries": n, "asof": asof}))
     }
@@ -2040,9 +2039,11 @@ impl<'a> EngineHost<'a> {
         };
         let initiator = s(&core.context, "principal").map(str::to_string);
         let body = self.e.wf_new(&doid, &o.head, &variables, initiator, None)?;
-        core.add(json!({"op": "create", "object_id": iid, "class": INSTANCE_CLASS,
+        core.add(
+            json!({"op": "create", "object_id": iid, "class": INSTANCE_CLASS,
             "slug": format!("wf-{iid}"), "body": body,
-            crate::stateful::SYSTEM_MARK: true}))?;
+            crate::stateful::SYSTEM_MARK: true}),
+        )?;
         core.starts.push(iid.clone());
         Ok(json!({"instance_id": iid, "definition_version": o.head}))
     }

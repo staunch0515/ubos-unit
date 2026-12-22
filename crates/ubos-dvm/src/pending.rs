@@ -1267,15 +1267,13 @@ impl Engine {
                 if let Some(ps) = rec["requirements"][*n]["principals"].as_array_mut() {
                     if ps.iter().any(|x| x.as_str() == Some(to.as_str())) {
                         ps.retain(|x| x.as_str() != Some(who.as_str()));
-                    } else if let Some(x) =
-                        ps.iter_mut().find(|x| x.as_str() == Some(who.as_str()))
+                    } else if let Some(x) = ps.iter_mut().find(|x| x.as_str() == Some(who.as_str()))
                     {
                         *x = json!(to);
                     }
                 }
             }
-            let mut item =
-                json!({"from": who, "to": to, "at": self.now, "requirements": places});
+            let mut item = json!({"from": who, "to": to, "at": self.now, "requirements": places});
             if let Some(c) = s(i, "comment").filter(|c| !c.is_empty()) {
                 item["comment"] = json!(c);
             }

@@ -894,9 +894,7 @@ fn block(
                     }
                     Some(Value::Object(_)) => Map::new(),
                     Some(_) => {
-                        return Err(invalid(
-                            "the details of a failure are a map of expressions",
-                        ));
+                        return Err(invalid("the details of a failure are a map of expressions"));
                     }
                 };
                 let message = s(st, "message").unwrap_or_default();
@@ -1054,8 +1052,10 @@ pub fn journaled(
         {
             rp.divergence.get_or_insert_with(
                 // the number the journal gave the record (it may hold further records)
-                || json!({"seq": r.get("seq").and_then(Value::as_u64).unwrap_or(seq as u64),
-                    "expected": r["instruction"], "actual": name}),
+                || {
+                    json!({"seq": r.get("seq").and_then(Value::as_u64).unwrap_or(seq as u64),
+                    "expected": r["instruction"], "actual": name})
+                },
             );
         }
         r["result"].clone()
