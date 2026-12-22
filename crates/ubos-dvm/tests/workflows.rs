@@ -828,3 +828,228 @@ fn a_timer_survives_a_reopen() {
     assert_eq!(body["log"][0]["due"], "2026-03-13T10:00:00.000000Z");
     assert_eq!(count(&mut b), "2");
 }
+
+// ---- VER-FAULT-2103 (FR-FLOW-062): a crash with instances waiting and between steps ----
+
+fn backends() -> Vec<&'static str> {
+    if std::env::var("UBOS_TEST_DATABASE").is_ok() {
+        vec!["memory", "postgres"]
+    } else {
+        eprintln!("UBOS_TEST_DATABASE not set: the fault test runs in memory only");
+        vec!["memory"]
+    }
+}
+
+/// The crash of the node: on PostgreSQL the engine and its connections are dropped and
+/// another engine opens the VAE; in memory, where the store lives in the engine, the work
+/// the node left undone is all there is to a crash. The engine that continues has the
+/// clock `now`.
+fn crash(backend: &str, mut a: Adapter, now: &str) -> Adapter {
+    if backend == "postgres" {
+        let url = std::env::var("UBOS_TEST_DATABASE").expect("UBOS_TEST_DATABASE");
+        let sc = a.engine_mut().store.scope().expect("scope");
+        drop(a);
+        a = Adapter::postgres_existing(&url, &sc.tenant, &sc.vae, &sc.authority)
+            .expect("another node");
+    }
+    a.engine_mut().now = now.into();
+    a
+}
+
+/// Run the due work until nothing is due; the instances whose timers fired, in order.
+fn run_due(a: &mut Adapter, holder: &str) -> Vec<String> {
+    let mut fired = Vec::new();
+    for _ in 0..20 {
+        let r = ok(a, "timers_run", json!({"holder": holder}));
+        assert_eq!(r["failed"], json!([]), "{r}");
+        let now: Vec<String> = r["fired"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| f["instance"].as_str().map(str::to_string))
+            .collect();
+        if now.is_empty() {
+            return fired;
+        }
+        fired.extend(now);
+    }
+    panic!("the due work did not end: {fired:?}");
+}
+
+/// VER-FAULT-2103 (FR-FLOW-062 acceptance 1): the node is killed while four instances are
+/// in flight — one waits on a timer, one waits on a timer that the killed node had claimed
+/// and not fired, one stands between two steps with the commit of its action made and the
+/// commit of the instance not, and one waits for an event. After the reopen and a run of
+/// the due work every instance continues from its state exactly once: each action added
+/// its amount once, the claim of the killed node is fenced, the timers fire at their
+/// original due time, and a second crash and run find nothing to do.
+#[test]
+fn fault_instances_in_flight_continue_once_after_a_crash() {
+    for backend in backends() {
+        let mut a = if backend == "postgres" {
+            let url = std::env::var("UBOS_TEST_DATABASE").expect("UBOS_TEST_DATABASE");
+            let (tenant, vae) = scope("fault_instances_in_flight");
+            Adapter::postgres_scope(&url, &tenant, &vae).expect("postgres adapter")
+        } else {
+            Adapter::new().expect("memory adapter")
+        };
+        start(&mut a);
+        let vars = json!([
+            var("amount", "integer"),
+            var("total", "decimal"),
+            var("ref", "text"),
+            var("go", "json")
+        ]);
+        let later = define(
+            &mut a,
+            70,
+            "later",
+            vars.clone(),
+            "sleep",
+            json!({
+                "sleep": {"type": "timer", "after": "PT1H", "next": "add"},
+                "add": add_step("done"),
+                "done": {"type": "end"}}),
+        );
+        let wait = define(
+            &mut a,
+            71,
+            "wait",
+            vars,
+            "wait",
+            json!({
+                "wait": {"type": "wait_event", "event_type": "Go",
+                    "correlation": "params.ref", "result": "go", "next": "add"},
+                "add": add_step("done"),
+                "done": {"type": "end"}}),
+        );
+        let begin = |a: &mut Adapter, def: &str, n: u32, amount: u32| {
+            let iid = uuid(n);
+            on(
+                a,
+                "start_workflow",
+                json!({"definition": def, "instance_id": iid,
+                    "variables": {"amount": amount, "ref": format!("k-{n}")}}),
+            );
+            iid
+        };
+        // 1: waits on its timer. 2: waits on its timer, which the node claims at the due
+        // time and does not fire. 3: between two steps. 4: waits for its event.
+        let i1 = begin(&mut a, &later, 201, 1);
+        let i3 = begin(&mut a, &wait, 203, 100);
+        let i4 = begin(&mut a, &wait, 204, 1000);
+        // instance 3 as a crash leaves it after the commit of its action and before the
+        // commit of the instance: the token stands at the action and waits for nothing
+        let mut body = instance(&mut a, &i3);
+        body["tokens"][0] = json!({"id": "t1", "step": "add", "visit": 1, "attempt": 1,
+            "forks": [], "seq": 2});
+        body["visits"]["add"] = json!(1);
+        body["seq"] = json!(2);
+        a.engine_mut()
+            .system_commit(&json!({"branch": WORK,
+                "changes": [{"op": "update", "object_id": i3, "body": body}]}))
+            .expect("the interrupted state");
+        let initiator = body["initiator"].clone();
+        on(
+            &mut a,
+            "execute",
+            json!({"target": uuid(COUNTER), "port": "add", "params": {"amount": 100},
+                "process": {"kind": "job", "initiator": initiator,
+                    "idempotency_key": format!("workflow:{WORK}:{i3}:t1:add:1:1"),
+                    "workflow": {"instance": i3, "step": "add", "visit": 1, "attempt": 1}}}),
+        );
+        assert_eq!(count(&mut a), "100", "{backend}");
+        // instance 2 starts half an hour later; its timer is due at 10:30
+        a.engine_mut().now = "2026-03-13T09:30:00.000000Z".into();
+        let i2 = begin(&mut a, &later, 202, 10);
+        assert_eq!(
+            timers(&mut a, &i2)[0]["due_at"],
+            "2026-03-13T10:30:00.000000Z",
+            "{backend}"
+        );
+
+        // the first crash, before anything is due but the resumption of instance 3
+        a = crash(backend, a, "2026-03-13T09:59:59.999999Z");
+        assert_eq!(run_due(&mut a, "n2"), [i3.clone()], "{backend}");
+        assert_eq!(
+            count(&mut a),
+            "100",
+            "{backend}: the action of instance 3 is not run again"
+        );
+        let b3 = instance(&mut a, &i3);
+        assert_eq!(
+            (&b3["status"], &b3["variables"]["total"]),
+            (&json!("completed"), &json!("100")),
+            "{backend}"
+        );
+        for (i, status) in [(&i1, "running"), (&i2, "running"), (&i4, "running")] {
+            assert_eq!(instance(&mut a, i)["status"], status, "{backend}: {i}");
+        }
+
+        // at 10:30 the node claims both due timers under a lease and is killed after it
+        // fired the timer of instance 1
+        a.engine_mut().now = "2026-03-13T10:30:00.000000Z".into();
+        let claimed = ok(
+            &mut a,
+            "timers_claim",
+            json!({"holder": "n2", "lease_ms": 30000}),
+        );
+        let claimed = claimed["timers"].as_array().cloned().unwrap_or_default();
+        assert_eq!(claimed.len(), 2, "{backend}: {claimed:?}");
+        let of = |iid: &str| {
+            claimed
+                .iter()
+                .find(|t| t["target"] == json!(iid))
+                .cloned()
+                .expect("a claimed timer")
+        };
+        let fired = ok(&mut a, "timer_fire", of(&i1));
+        assert_eq!(fired["fired"], true, "{backend}: {fired}");
+        assert_eq!(count(&mut a), "101", "{backend}");
+        let stale = of(&i2);
+
+        // the second crash: the lease of the killed node holds for 30 s
+        a = crash(backend, a, "2026-03-13T10:30:10.000000Z");
+        assert!(
+            run_due(&mut a, "n3").is_empty(),
+            "{backend}: the lease holds"
+        );
+        a.engine_mut().now = "2026-03-13T10:30:31.000000Z".into();
+        assert_eq!(run_due(&mut a, "n3"), [i2.clone()], "{backend}");
+        assert_eq!(count(&mut a), "111", "{backend}: each action once");
+        // the claim of the killed node is fenced
+        let late = ok(&mut a, "timer_fire", stale);
+        assert_eq!(late["fired"], false, "{backend}: {late}");
+        assert_eq!(count(&mut a), "111", "{backend}");
+        for (i, due, total) in [
+            (&i1, "2026-03-13T10:00:00.000000Z", "101"),
+            (&i2, "2026-03-13T10:30:00.000000Z", "111"),
+        ] {
+            let b = instance(&mut a, i);
+            assert_eq!(b["status"], "completed", "{backend}: {b}");
+            assert_eq!(b["log"][0]["due"], due, "{backend}: the original due time");
+            assert_eq!(b["variables"]["total"], total, "{backend}");
+            assert!(timers(&mut a, i).is_empty(), "{backend}");
+        }
+
+        // the third crash: the event of instance 4 arrives at the node that continues,
+        // and arrives a second time
+        a = crash(backend, a, "2026-03-13T11:00:00.000000Z");
+        assert!(run_due(&mut a, "n4").is_empty(), "{backend}");
+        assert_eq!(instance(&mut a, &i4)["status"], "running", "{backend}");
+        let event = json!({"event_id": "go-1", "event_type": "Go", "key": "k-204",
+            "payload": {"ok": true}});
+        on(&mut a, "deliver_event", event.clone());
+        run_due(&mut a, "n4");
+        on(&mut a, "deliver_event", event);
+        run_due(&mut a, "n4");
+        let b4 = instance(&mut a, &i4);
+        assert_eq!(b4["status"], "completed", "{backend}: {b4}");
+        assert_eq!(count(&mut a), "1111", "{backend}: each action once");
+
+        // a last crash finds nothing to do
+        a = crash(backend, a, "2026-03-13T12:00:00.000000Z");
+        assert!(run_due(&mut a, "n5").is_empty(), "{backend}");
+        assert_eq!(count(&mut a), "1111", "{backend}");
+    }
+}
