@@ -73,7 +73,7 @@ are `AR-*` items.
 | Coordination | Schedule leadership and job leases in the database (CTR-008); cache invalidation over runtime-store pub/sub |
 | Scaling | Horizontal application nodes (NR-SCAL-004); the database scales vertically, with read replicas for history and analytics reads |
 | Availability | NR-AVAIL-002; DR per NR-DUR-002 and NR-DUR-003 |
-| Phases | PH-2 |
+| Phases | PH-3 (moved from PH-2 by DEC-108) |
 
 ### AR-012 — Stateless application nodes
 - **Rule:** NOD application nodes MUST NOT keep state that cannot be lost. Everything needed for correctness lives in the authoritative store or is recoverable from it.
@@ -149,7 +149,7 @@ are `AR-*` items.
 | In-process host on PostgreSQL (development and tests) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Box headless (SQLite) | — | — | — | — | ✓ | ✓ |
 | Server single node | — | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Server HA + DR | — | — | ✓ | ✓ | ✓ | ✓ |
+| Server HA + DR | — | — | — (DEC-108) | ✓ | ✓ | ✓ |
 | Desktop and mobile apps | — | — | — | — | ✓ | ✓ |
 | Managed Server | — | — | — | ✓ | ✓ | ✓ |
 | Cell | — | — | — | — | ✓ | ✓ |

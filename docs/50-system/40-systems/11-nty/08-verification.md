@@ -19,3 +19,5 @@ depends_on: [UBS-SYS-NTY-02]
 |---|---|
 | PH-2 | verifier CLI verifies packs produced by the DVM |
 | PH-3 | anchoring for the demonstration tenant; CPA audit drill (SCN-511); tamper corpus 100% detected; independent review of the verifier by an external party |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.

@@ -81,6 +81,8 @@ without mapped tests blocks the phase exit for its phase.
 | PH-4 | SQLite adapter passes SUITE-DVM-STORE and SUITE-DVM-CONF; sync structures under SIM and NR-PERF-018 (DEC-024); tiering reads (NR-PERF-021); Cell-scale BENCH (NR-SCAL-001, NR-SCAL-002); SUITE-DVM-XIMPL with the third-party embedding build |
 | PH-5 | browser build passes SUITE-DVM-CONF; shared-BPU structures under SIM and FORM |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the Basic Finance scenario suite, ReBAC and masking moved to PH-3; PH-2 adds the leave-request suite SUITE-PH2-LEAVE and the identical outcome of the claimed vectors on both backends (EXIT-2-20, EXIT-2-21).
+
 ## 6. Environments
 
 | Use | Environment |

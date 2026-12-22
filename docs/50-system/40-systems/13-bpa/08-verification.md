@@ -21,3 +21,5 @@ depends_on: [UBS-SYS-BPA-02]
 | PH-1 | 1.0-rc with full coverage for the PH-1 profiles |
 | PH-2 | 1.0 final; errata process exercised at least once |
 | PH-4 | certification programme live; reference DVM certified |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: PH-2 releases the 1.0 release candidates rc8…rc11; 1.0 final and the errata process moved to PH-3.

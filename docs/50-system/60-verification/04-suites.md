@@ -16,7 +16,8 @@ phase plans.
 | Suite | Content | Methods | Phase | Trigger | Owner |
 |---|---|---|---|---|---|
 | SUITE-PH1-SCN | the 13 PH-1 scenarios: gate-1a scenarios through the in-process binding, then all 13 over UBTP on a single-node Server | SCN | PH-1 | nightly from gate-1a start; release candidates | quality lead |
-| SUITE-PH2-FINANCE | Basic Finance scenarios SCN-501…510 on the HA Server with the Northwind sample company and WL-FIN-M; statements, agings and 1099 summary compared with the signed expected results to the cent | SCN, BENCH, INSP | PH-2 | nightly; release candidates | finance Buk lead |
+| SUITE-PH2-FINANCE | **Moved to PH-3 (DEC-108); the suite keeps its name.** Basic Finance scenarios SCN-501…510 on the HA Server with the Northwind sample company and WL-FIN-M; statements, agings and 1099 summary compared with the signed expected results to the cent | SCN, BENCH, INSP | PH-3 | nightly; release candidates | finance Buk lead |
+| SUITE-PH2-LEAVE | the leave-request scenario family (SCN-6xx, defined in PH-2 step 21, DEC-108) in memory and on PostgreSQL with the leave sample organisation; leave balances compared with the expected results; purity scan of the kernel for leave-specific code | SCN, INSP | PH-2 | release candidates | Buk lead |
 | SUITE-PH2-FUND | **Deferred (DEC-022).** fund-operations scenarios SCN-101…110 with WL-FUND-M and vertical fixtures | SCN, BENCH | deferred | when a decision schedules the package | — |
 | SUITE-PH2-CONTRACTS | **Deferred (DEC-022).** contract scenarios SCN-201…208 with WL-CONTRACT-M, including independent seal verification | SCN, INSP | deferred | when a decision schedules the package | — |
 | SUITE-PH3-PILOT | CPA audit drill and demonstration operation: monthly and year-end close, restatement, auditor requests with verified packs, re-performance of statements, agent acceptance and revert rates | PILOT, SCN | PH-3 | daily during the demonstration year; at each auditor request | audit-drill lead |

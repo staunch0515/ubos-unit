@@ -42,6 +42,8 @@ PER-StandardsSteward, PER-ThirdPartyImplementer, PER-KernelEngineer, PER-Regulat
 | PH-4 | certification programme, public certificate registry, reference licensing terms, extension registry open to third parties |
 | PH-5 | 1.x minor releases with third-party input; promotion of extensions into the standard |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: PH-2 releases BPA 1.0 release candidates; 1.0 final, the errata process and the extension registry moved to PH-3. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

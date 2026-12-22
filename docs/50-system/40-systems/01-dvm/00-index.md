@@ -51,6 +51,8 @@ indirectly through the systems built on it.
 | PH-4 | SQLite adapter and sync data structures (DEC-024), history tiering, embedding API for third parties, performance at Cell scale |
 | PH-5 | browser build (WASM), federation fallback and shared-BPU structures |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: lenses and the Buk installation registry stay in PH-2 with the capabilities built in PH-2 steps 3–6; ReBAC, masking, crypto-shredding and reports moved to PH-3. The **Phase** fields of the items are authoritative.
+
 ## 5. Crate map (UBS-ARC-07)
 
 | Sub-area | Crates |

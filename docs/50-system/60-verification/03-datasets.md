@@ -28,6 +28,7 @@ fixtures and corpora used by the suites.
 |---|---|---|
 | conformance fixture models | the model set shipped in the conformance package | SUITE-DVM-CONF, third parties |
 | sample company | Northwind Components, Inc.: chart of accounts, opening balances and one year of transactions, with expected trial balances, statements, agings, bank reconciliations, depreciation schedules, revaluation results and 1099 summary computed independently in a reference workbook and signed by the accounting reviewer | SUITE-PH2-FINANCE, SUITE-PH3-PILOT |
+| leave sample organisation | about 12 employees in departments with managers and a department head, two leave types (annual, sick), one year of requests, approvals, cancellations, the annual grant and the year-end carry-over, with expected leave balances computed independently (defined in PH-2 step 21, DEC-108) | SUITE-PH2-LEAVE |
 | finance edge fixtures | rounding and currency cases, period cut-off, closed-period postings, 1099 thresholds, sales-tax rates by state, partially matched bank lines | SUITE-PH2-FINANCE |
 | bank file fixtures | BAI2, camt.053 and MT940 statements; NACHA, pain.001 and positive-pay outputs with validator results | SUITE-PH2-FINANCE, SUITE-BRG-MIG |
 | vertical fixtures | **Deferred (DEC-022).** datasets for fund operations and contracts | SUITE-PH2-FUND, SUITE-PH2-CONTRACTS |

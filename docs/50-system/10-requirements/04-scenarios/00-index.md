@@ -28,15 +28,15 @@ Scenarios are **end-to-end, observable business stories**. They serve three purp
 | `03-contracts.md` | SCN-201 … SCN-208 | contract management — **deferred** (DEC-022) |
 | `04-ai-agents.md` | SCN-301 … SCN-307 | governed AI (IMP-10) |
 | `05-operations-federation.md` | SCN-401 … SCN-412 | offline, ecosystem, operations, federation |
-| `06-finance.md` | SCN-501 … SCN-512 | first business package: US basic finance (DEC-022) |
+| `06-finance.md` | SCN-501 … SCN-512 | US basic finance (DEC-022), built in PH-3 (DEC-108) |
 
 ## Scenario-to-phase summary
 
 | Phase | Scenarios that MUST pass at exit |
 |---|---|
 | PH-1 | SCN-001 … SCN-011, SCN-017, SCN-018 |
-| PH-2 | SCN-012 … SCN-016, SCN-501 … SCN-510, SCN-405, SCN-406 |
-| PH-3 | SCN-301, SCN-302, SCN-304 … SCN-307, SCN-412, SCN-511, SCN-512 |
+| PH-2 | the leave-request scenario family SCN-6xx, defined in PH-2 step 21 (DEC-108) |
+| PH-3 | SCN-012 … SCN-016, SCN-405, SCN-406, SCN-501 … SCN-510 (moved from PH-2 by DEC-108), SCN-301, SCN-302, SCN-304 … SCN-307, SCN-412, SCN-511, SCN-512 |
 | PH-4 | SCN-401, SCN-402, SCN-403, SCN-404, SCN-407, SCN-410 |
 | PH-5 | SCN-408, SCN-409, SCN-411 |
 

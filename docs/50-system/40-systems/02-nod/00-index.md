@@ -68,6 +68,8 @@ webhooks), PER-PersonalUser and PER-FieldWorker (Box).
 | PH-4 | Box (headless, desktop, mobile) and device sync (DEC-024); Cell profile, worker role, fleet agent for CTL, usage metering, tiering |
 | PH-5 | QUIC transport, federation module hooks, browser host support services |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the HA Server, the REST facade, webhooks, single sign-on, SCIM, notifications, file scanning and previews, text search, DR, upgrades and the bank file formats moved to PH-3; PH-2 keeps the single-node Server with the routes of the built kernel modules and the Buk lifecycle. The **Phase** fields of the items are authoritative.
+
 ## 6. Crate and module map
 
 | Module in `ubos-node` | Content |

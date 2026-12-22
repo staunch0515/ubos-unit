@@ -14,10 +14,10 @@ depends_on: [UBS-PH-3]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 117 |
-| Non-functional requirements (NR) | 8 |
-| Compliance requirements (CR) | 16 |
-| Scenarios (SCN) | 9 |
+| Functional requirements (FR) | 286 |
+| Non-functional requirements (NR) | 62 |
+| Compliance requirements (CR) | 32 |
+| Scenarios (SCN) | 26 |
 
 ## Functional requirements by capability
 
@@ -116,6 +116,14 @@ depends_on: [UBS-PH-3]
 | Only authorised merge | FR-AI-103 | Must |
 | Suppression of rejected proposals | FR-AI-104 | Should |
 
+### Capability ANL-03 — Reports
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Report definitions | FR-ANL-031 | Must |
+| Reproducible report runs | FR-ANL-032 | Must |
+| Scheduled distribution | FR-ANL-033 | Should |
+
 ### Capability ANL-04 — Embedded analytics
 
 | Title | Requirement | Priority |
@@ -141,6 +149,42 @@ depends_on: [UBS-PH-3]
 | Live updates | FR-ANL-062 | Should |
 | Drill-down to records | FR-ANL-063 | Must |
 
+### Capability AUD-01 — Audit trail
+
+| Title | Requirement | Priority |
+|---|---|---|
+| SIEM export | FR-AUD-013 | Should |
+
+### Capability AUD-02 — Lineage
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Value lineage | FR-AUD-021 | Must |
+| Lineage graph API | FR-AUD-022 | Must |
+| Contribution analysis | FR-AUD-023 | Should |
+
+### Capability AUD-03 — Explanations
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Standard explanation object | FR-AUD-031 | Must |
+| Localised rendering | FR-AUD-032 | Must |
+| Explanations do not leak | FR-AUD-033 | Must |
+
+### Capability AUD-04 — Audit views and reports
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Standard audit reports | FR-AUD-041 | Must |
+| Auditor role | FR-AUD-042 | Must |
+
+### Capability AUD-05 — Access logging
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Read logging for sensitive data | FR-AUD-051 | Must |
+| Export logging | FR-AUD-052 | Must |
+
 ### Capability AUD-06 — Legal hold
 
 | Title | Requirement | Priority |
@@ -158,23 +202,111 @@ depends_on: [UBS-PH-3]
 | WORM mode for records | FR-AUD-073 | Must |
 | Retention reporting | FR-AUD-074 | Should |
 
+### Capability DEV-01 — CLI
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Fast loop | FR-DEV-013 | Should |
+
 ### Capability DEV-06 — SDKs
 
 | Title | Requirement | Priority |
 |---|---|---|
 | Additional language SDKs | FR-DEV-062 | Should |
 
+### Capability DEV-07 — IDE integration
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Language server | FR-DEV-071 | Should |
+| Editor extension | FR-DEV-072 | Could |
+
+### Capability DEV-08 — Documentation generation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Generated Buk reference | FR-DEV-081 | Should |
+| Change logs | FR-DEV-082 | Should |
+
+### Capability DEV-09 — Debugging and tracing
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Execution traces | FR-DEV-091 | Should |
+| Replay-based debugging | FR-DEV-092 | Should |
+
+### Capability FILE-02 — Content safety
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Malware scanning | FR-FILE-021 | Must |
+| Type checks | FR-FILE-022 | Must |
+
+### Capability FILE-03 — Previews and extraction
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Previews | FR-FILE-031 | Should |
+| Text extraction and indexing | FR-FILE-032 | Should |
+
 ### Capability FILE-04 — VFS paths
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Path aliases over objects | FR-FILE-041 | Should |
 | Mountable views | FR-FILE-042 | Could |
+
+### Capability FLOW-01 — Lifecycles
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Lifecycle evolution | FR-FLOW-014 | Must |
+
+### Capability FLOW-02 — Actions (ports)
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Batch invocation | FR-FLOW-023 | Must |
 
 ### Capability FLOW-07 — Dialogues
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Actions that ask for input | FR-FLOW-071 | Should |
 | Dialogues for agents | FR-FLOW-072 | Should |
+
+### Capability IAM-02 — Enterprise SSO
+
+| Title | Requirement | Priority |
+|---|---|---|
+| OIDC federation | FR-IAM-021 | Must |
+| SAML federation | FR-IAM-022 | Should |
+| Just-in-time provisioning | FR-IAM-023 | Should |
+| Step-up authentication | FR-IAM-024 | Must |
+
+### Capability IAM-05 — Relationship authorization
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Authorization relations from the model | FR-IAM-051 | Must |
+| Relation-based rules | FR-IAM-052 | Must |
+| Consistent relationship checks | FR-IAM-053 | Must |
+
+### Capability IAM-06 — Masking and filtering
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Field masking | FR-IAM-061 | Must |
+| Row filtering | FR-IAM-062 | Must |
+| Masked event payloads | FR-IAM-063 | Must |
+
+### Capability IAM-07 — Provisioning
+
+| Title | Requirement | Priority |
+|---|---|---|
+| SCIM 2.0 | FR-IAM-071 | Must |
+| Deprovisioning propagation | FR-IAM-072 | Must |
+| Group-to-role mapping | FR-IAM-073 | Must |
 
 ### Capability IAM-08 — Policy analysis and access review
 
@@ -184,11 +316,44 @@ depends_on: [UBS-PH-3]
 | Access review campaigns | FR-IAM-082 | Must |
 | Unused permission detection | FR-IAM-083 | Should |
 
+### Capability IAM-09 — Secrets and keys
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Rotation | FR-IAM-094 | Must |
+
 ### Capability IAM-10 — Sessions and devices
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Session policies | FR-IAM-101 | Must |
+| Immediate revocation | FR-IAM-102 | Must |
 | Delegated client authorization | FR-IAM-104 | Must |
+
+### Capability INT-02 — REST facade
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Generated REST endpoints | FR-INT-021 | Must |
+| OpenAPI documentation | FR-INT-022 | Must |
+| Problem details | FR-INT-023 | Must |
+
+### Capability INT-03 — Webhooks
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Signed outbound webhooks | FR-INT-031 | Must |
+| Verified inbound webhooks | FR-INT-032 | Must |
+| Webhook management | FR-INT-033 | Should |
+
+### Capability INT-04 — Connector framework
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Connector types | FR-INT-041 | Must |
+| Mapping definitions | FR-INT-042 | Must |
+| Rate limits and quotas | FR-INT-043 | Must |
+| Credential lifecycle | FR-INT-044 | Must |
 
 ### Capability INT-05 — Event streaming out
 
@@ -204,6 +369,7 @@ depends_on: [UBS-PH-3]
 |---|---|---|
 | Inbound e-mail to records | FR-INT-061 | Should |
 | Chat integration | FR-INT-062 | Should |
+| Outbound e-mail templates | FR-INT-063 | Must |
 
 ### Capability INT-07 — Financial adapters
 
@@ -214,11 +380,28 @@ depends_on: [UBS-PH-3]
 | Generic fund-platform files | FR-INT-073 | Must |
 | Outbound payment files | FR-INT-074 | Could |
 
+### Capability INT-08 — API credentials
+
+| Title | Requirement | Priority |
+|---|---|---|
+| OAuth client credentials | FR-INT-081 | Must |
+| Scopes | FR-INT-082 | Must |
+| Rotation without downtime | FR-INT-083 | Must |
+
 ### Capability LOC-01 — Languages
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Translatable UI and model labels | FR-LOC-011 | Must |
+| Translatable content fields | FR-LOC-012 | Should |
 | Right-to-left support | FR-LOC-013 | Could |
+
+### Capability LOC-05 — Formats
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Locale formats | FR-LOC-051 | Must |
+| Canonical storage independent of locale | FR-LOC-052 | Must |
 
 ### Capability LOGIC-05 — L3 WASM components
 
@@ -230,12 +413,123 @@ depends_on: [UBS-PH-3]
 | Signed and verified components | FR-LOGIC-054 | Must |
 | Deterministic component subset | FR-LOGIC-055 | Must |
 
+### Capability LOGIC-06 — Sandbox and metering
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Quarantine of failing assets | FR-LOGIC-064 | Should |
+
+### Capability LOGIC-09 — Static analysis
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Complexity findings | FR-LOGIC-093 | Should |
+
+### Capability MIG-01 — Spreadsheet import
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Model inference from spreadsheets | FR-MIG-011 | Must |
+| Row-level import results | FR-MIG-012 | Must |
+| Idempotent re-import | FR-MIG-013 | Must |
+
+### Capability MIG-03 — Legacy bulk load
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Load with history and valid time | FR-MIG-031 | Must |
+| Bulk process semantics | FR-MIG-032 | Must |
+| Opening balances for ledgers | FR-MIG-033 | Must |
+
+### Capability MIG-04 — Mapping definitions
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Versioned mappings | FR-MIG-041 | Must |
+| Mapping tests | FR-MIG-042 | Should |
+
+### Capability MIG-05 — Migration reconciliation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Control totals | FR-MIG-051 | Must |
+| Record-level reconciliation | FR-MIG-052 | Must |
+| Signed migration report | FR-MIG-053 | Should |
+
+### Capability MODEL-02 — Inheritance
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Impact analysis of class changes | FR-MODEL-027 | Must |
+
+### Capability MODEL-03 — Polymorphism
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Views are resolved polymorphically | FR-MODEL-036 | Must |
+
+### Capability MODEL-06 — Relationships
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Cross-VAE references | FR-MODEL-064 | Should |
+| Graph traversal | FR-MODEL-065 | Should |
+
+### Capability MODEL-09 — Base ontology
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Ontology Buk content | FR-MODEL-091 | Must |
+| Party–role model | FR-MODEL-092 | Must |
+| Extend, do not redefine | FR-MODEL-093 | Should |
+| Ontology evolves as a Buk | FR-MODEL-094 | Must |
+
 ### Capability MODEL-10 — Model introspection and export
 
 | Title | Requirement | Priority |
 |---|---|---|
+| OpenAPI export | FR-MODEL-103 | Should |
 | Model graph export | FR-MODEL-104 | Could |
 | Model as tool metadata | FR-MODEL-105 | Must |
+
+### Capability NTF-01 — Notification rules
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Rules from events and deadlines | FR-NTF-011 | Must |
+| Permission-aware content | FR-NTF-012 | Must |
+| Delivery records | FR-NTF-013 | Should |
+
+### Capability NTF-02 — Channels
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Supported channels | FR-NTF-021 | Must |
+| Channel fallbacks | FR-NTF-022 | Could |
+
+### Capability NTF-03 — Preferences and digests
+
+| Title | Requirement | Priority |
+|---|---|---|
+| User preferences | FR-NTF-031 | Must |
+| Digests | FR-NTF-032 | Should |
+
+### Capability OFFICE-01 — Live Doc
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Deterministic rendering | FR-OFFICE-013 | Must |
+
+### Capability OFFICE-04 — Smart Grid
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Grid over records | FR-OFFICE-041 | Must |
+| Computed columns from shared logic | FR-OFFICE-042 | Must |
+| Validated edits and bulk paste | FR-OFFICE-043 | Must |
+| Overrides as adjustments | FR-OFFICE-044 | Must |
+| Summaries and pivots | FR-OFFICE-045 | Should |
+| XLSX interchange | FR-OFFICE-046 | Must |
 
 ### Capability OFFICE-05 — War Room
 
@@ -259,7 +553,80 @@ depends_on: [UBS-PH-3]
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Archival PDF with metadata | FR-OFFICE-081 | Must |
+| Office format export | FR-OFFICE-082 | Must |
+| Print layouts | FR-OFFICE-083 | Should |
 | Accessible documents | FR-OFFICE-084 | Should |
+
+### Capability OPS-01 — Installation and bootstrap
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Air-gapped installation | FR-OPS-013 | Should |
+
+### Capability OPS-02 — Backup and restore
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Restore drills | FR-OPS-023 | Should |
+
+### Capability OPS-03 — Upgrade
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Rolling upgrades | FR-OPS-031 | Must |
+| Storage format evolution | FR-OPS-032 | Must |
+| Automatic rollback | FR-OPS-033 | Must |
+
+### Capability OPS-04 — Telemetry
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Standard dashboards and alerts | FR-OPS-043 | Should |
+
+### Capability OPS-05 — Health and diagnostics
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Self-checks | FR-OPS-052 | Should |
+
+### Capability OPS-06 — Disaster recovery
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Replication and failover | FR-OPS-061 | Must |
+| Split-brain protection | FR-OPS-062 | Must |
+| DR documentation and tests | FR-OPS-063 | Must |
+
+### Capability PKG-03 — Installation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Post-install configuration | FR-PKG-034 | Should |
+
+### Capability PKG-04 — Upgrade
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Staged rollout | FR-PKG-043 | Should |
+
+### Capability PKG-05 — Removal and deprecation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Deprecation notices | FR-PKG-052 | Should |
+
+### Capability PKG-06 — Verification
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Production installs need verification | FR-PKG-062 | Must |
+
+### Capability PKG-07 — Genesis Buks
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Genesis upgrades | FR-PKG-073 | Must |
 
 ### Capability PROOF-04 — Anchoring
 
@@ -290,7 +657,19 @@ depends_on: [UBS-PH-3]
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Per-subject encryption of personal fields | FR-PROOF-071 | Must |
+| Proofs over ciphertext | FR-PROOF-072 | Must |
+| Erasure by key destruction | FR-PROOF-073 | Must |
+| Key backups honour erasure | FR-PROOF-074 | Must |
 | Erasure respects holds and retention | FR-PROOF-075 | Must |
+
+### Capability QRY-02 — Full-text search
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Text indexing and ranking | FR-QRY-021 | Must |
+| Permission-filtered search | FR-QRY-022 | Must |
+| Index freshness | FR-QRY-023 | Should |
 
 ### Capability QRY-03 — Semantic search
 
@@ -299,6 +678,19 @@ depends_on: [UBS-PH-3]
 | Vector indexes | FR-QRY-031 | Must |
 | Hybrid search | FR-QRY-032 | Should |
 | Classification-aware embedding | FR-QRY-033 | Must |
+
+### Capability QRY-04 — Aggregation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Aggregate queries | FR-QRY-041 | Must |
+
+### Capability QRY-06 — Saved queries and list views
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Saved queries | FR-QRY-061 | Must |
+| Reuse across surfaces | FR-QRY-062 | Should |
 
 ### Capability RULE-04 — Decision tables
 
@@ -311,6 +703,95 @@ depends_on: [UBS-PH-3]
 | Title | Requirement | Priority |
 |---|---|---|
 | Storage format compatibility | FR-STD-042 | Must |
+
+### Capability TEN-03 — Overlays
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Overlay branches for customisation | FR-TEN-031 | Must |
+| Upgrades merge into overlays | FR-TEN-032 | Must |
+
+### Capability TEN-04 — VAE hierarchy on one node
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Parent and child VAEs | FR-TEN-041 | Must |
+| Cascading policies | FR-TEN-042 | Must |
+| Aggregated queries across children | FR-TEN-043 | Should |
+| Child autonomy settings | FR-TEN-044 | Must |
+
+### Capability TEN-05 — Tenant lifecycle
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Tenant creation | FR-TEN-051 | Must |
+| Suspension | FR-TEN-052 | Must |
+| Archive and deletion | FR-TEN-053 | Must |
+| Tenant configuration | FR-TEN-054 | Must |
+
+### Capability TEN-06 — Portability
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Full export | FR-TEN-061 | Must |
+| Scoped export | FR-TEN-063 | Should |
+
+### Capability TIME-05 — Future-dated change
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Upcoming changes | FR-TIME-053 | Should |
+
+### Capability UX-01 — Server-driven UI
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Views are data | FR-UX-011 | Must |
+| Generated default views | FR-UX-012 | Must |
+| Payloads respect permissions and state | FR-UX-013 | Must |
+| Widget catalogue | FR-UX-014 | Must |
+| Context-aware rendering | FR-UX-015 | Should |
+
+### Capability UX-02 — Workspace shell
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Navigation | FR-UX-021 | Must |
+| Global search and command palette | FR-UX-022 | Must |
+| Notification centre | FR-UX-023 | Must |
+
+### Capability UX-03 — Forms, lists, details
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Forms with live validation | FR-UX-031 | Must |
+| Lists | FR-UX-032 | Must |
+| Detail pages | FR-UX-033 | Must |
+| Draft autosave | FR-UX-034 | Should |
+
+### Capability UX-04 — Progressive disclosure
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Vocabulary by layer | FR-UX-041 | Must |
+| Feature gating by layer | FR-UX-042 | Must |
+| "Start a change" experience | FR-UX-043 | Must |
+
+### Capability UX-05 — History and as-of viewer
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Timeline | FR-UX-051 | Must |
+| As-of browsing | FR-UX-052 | Must |
+| Compare versions | FR-UX-053 | Must |
+
+### Capability UX-06 — Change review
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Diff review screen | FR-UX-061 | Must |
+| Simulation presentation | FR-UX-062 | Must |
+| Risk highlighting | FR-UX-063 | Must |
 
 ### Capability UX-09 — External portal
 
@@ -327,43 +808,146 @@ depends_on: [UBS-PH-3]
 | Tenant branding | FR-UX-101 | Should |
 | Accessible themes | FR-UX-102 | Must |
 
+### Capability VER-02 — Branches
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Branch lifecycle | FR-VER-025 | Should |
+
 ### Capability VER-03 — Change sets
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Review summary | FR-VER-033 | Must |
 | Partial acceptance | FR-VER-035 | Should |
+| Comments on change-set items | FR-VER-036 | Should |
+
+### Capability VER-04 — Diff
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Semantic diff | FR-VER-042 | Should |
+| Permission-aware diff | FR-VER-044 | Must |
+
+### Capability VER-06 — Tags and releases
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Pinning to a release | FR-VER-063 | Must |
+
+### Capability VER-07 — Revert and undo
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Dependent process report | FR-VER-075 | Should |
+
+### Capability VER-08 — Branch inheritance
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Upstream change notification for overrides | FR-VER-086 | Should |
 
 ## Non-functional requirements
 
 | Title | Requirement | Priority |
 |---|---|---|
+| WCAG 2.2 AA | NR-ACC-001 | Must |
+| Keyboard operability | NR-ACC-002 | Must |
 | Assistive technology support | NR-ACC-003 | Must |
 | Accessible documents | NR-ACC-004 | Should |
+| Server high-availability configuration | NR-AVAIL-002 | Must |
+| Zero-downtime maintenance | NR-AVAIL-003 | Must |
 | Graceful degradation | NR-AVAIL-005 | Must |
+| Read-only mode on storage degradation | NR-AVAIL-006 | Should |
+| Client–server skew | NR-COMPAT-002 | Must |
+| Export format longevity | NR-COMPAT-003 | Must |
+| Buk compatibility across kernel minors | NR-COMPAT-004 | Must |
+| Versioning storage overhead | NR-COST-001 | Must |
+| Idle footprint | NR-COST-002 | Should |
+| Rendering determinism | NR-DET-004 | Must |
+| Recovery point objective | NR-DUR-002 | Must |
+| Recovery time objective | NR-DUR-003 | Must |
+| Continuous integrity audit | NR-DUR-005 | Should |
+| Launch languages | NR-LOC-001 | Should |
+| Externalised strings | NR-LOC-002 | Must |
+| Time zone database currency | NR-LOC-003 | Must |
+| Small kernel | NR-MAINT-001 | Should |
+| Reproducible builds | NR-MAINT-004 | Should |
+| API documentation completeness | NR-MAINT-005 | Must |
+| Metrics catalogue | NR-OBS-002 | Must |
+| SIEM delivery latency | NR-OBS-003 | Should |
+| SLO burn alerts | NR-OBS-004 | Should |
+| Installation effort | NR-OPER-001 | Must |
+| Upgrade effort | NR-OPER-002 | Must |
+| Runbook coverage | NR-OPER-004 | Must |
+| Commit throughput | NR-PERF-003 | Must |
+| Search index freshness | NR-PERF-013 | Should |
+| View payload latency | NR-PERF-014 | Must |
+| Subscription update latency | NR-PERF-015 | Should |
+| Developer loop time | NR-PERF-016 | Should |
+| Simulation throughput | NR-PERF-017 | Should |
 | Agent kill-switch latency | NR-PERF-019 | Must |
 | Analytics performance | NR-PERF-020 | Should |
+| Client platforms | NR-PORT-001 | Must |
+| Server platforms | NR-PORT-002 | Must |
+| No proprietary lock-in formats | NR-PORT-004 | Must |
+| Erasure timeliness | NR-PRIV-001 | Must |
+| Subject access and portability | NR-PRIV-002 | Must |
+| Personal-data read logging | NR-PRIV-005 | Must |
+| Objects per VAE | NR-SCAL-001 | Must |
+| Concurrent sessions | NR-SCAL-003 | Must |
+| Horizontal scaling | NR-SCAL-004 | Should |
+| Model size | NR-SCAL-005 | Must |
 | Branch count | NR-SCAL-006 | Must |
+| Penetration test outcome | NR-SEC-001 | Must |
+| Cryptography baseline | NR-SEC-004 | Must |
+| Revocation propagation | NR-SEC-005 | Must |
+| Key custody | NR-SEC-006 | Must |
+| Supply-chain integrity | NR-SEC-007 | Must |
+| Vulnerability remediation | NR-SEC-008 | Must |
+| Strong authentication for privileged roles | NR-SEC-011 | Must |
+| Task success for business users | NR-USE-001 | Must |
+| Perceived usability | NR-USE-002 | Must |
 | Review efficiency | NR-USE-003 | Must |
+| Builder productivity | NR-USE-004 | Should |
 | Learnability | NR-USE-005 | Should |
+| Understandable errors | NR-USE-006 | Must |
+| Hidden platform vocabulary | NR-USE-007 | Must |
 
 ## Compliance requirements
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Right to know and access | CR-CCPA-001 | Must |
+| Right to delete and correct | CR-CCPA-002 | Must |
 | Limit use of sensitive personal information | CR-CCPA-003 | Should |
 | No sale or sharing by the platform | CR-CCPA-004 | Must |
+| Right of access and portability | CR-GDPR-002 | Must |
+| Right to erasure with immutable history | CR-GDPR-004 | Must |
 | Records of processing | CR-GDPR-005 | Should |
+| Security of processing | CR-GDPR-006 | Must |
 | Breach detection and notification support | CR-GDPR-007 | Should |
 | Control mapping | CR-NIST-001 | Should |
+| Non-repudiation | CR-NIST-002 | Must |
+| Software and information integrity | CR-NIST-003 | Must |
 | Non-rewriteable, non-erasable or audit-trail storage | CR-SEC-001 | Must |
 | Prompt production in readable form | CR-SEC-003 | Must |
 | Retention periods | CR-SEC-004 | Must |
 | Electronic communications capture (integration) | CR-SEC-007 | Should |
 | Logical access controls | CR-SOC2-002 | Must |
+| Encryption in transit and at rest | CR-SOC2-003 | Must |
+| Malware and vulnerability management | CR-SOC2-004 | Must |
 | Monitoring and incident response | CR-SOC2-005 | Must |
+| Change management | CR-SOC2-006 | Must |
 | Confidential information handling | CR-SOC2-008 | Must |
 | Processing integrity | CR-SOC2-009 | Must |
 | Access to financially significant data | CR-SOX-001 | Must |
+| Segregation of duties | CR-SOX-002 | Must |
+| Change management for financial logic | CR-SOX-003 | Must |
+| Computer operations | CR-SOX-004 | Must |
+| Period close controls | CR-SOX-005 | Must |
+| Report reproducibility | CR-SOX-006 | Must |
+| WCAG 2.2 Level AA | CR-WCAG-001 | Must |
 | Section 508 and ACR | CR-WCAG-002 | Should |
 | Accessible documents | CR-WCAG-003 | Should |
 
@@ -371,12 +955,29 @@ depends_on: [UBS-PH-3]
 
 | Title | Scenario |
 |---|---|
+| Invoice approval with guards and segregation of duties | SCN-012 |
+| Tenant overlay survives a vendor upgrade | SCN-013 |
+| Schema evolution with a migration lens | SCN-014 |
+| Spreadsheet import becomes a model and records | SCN-015 |
+| Privacy erasure by crypto-shredding | SCN-016 |
 | Reconciliation agent proposes adjustments for review | SCN-301 |
 | Agent is stopped by scope, budget and kill switch | SCN-302 |
 | AI builder generates a Buk draft | SCN-304 |
 | External AI client uses MCP tools with delegated rights | SCN-305 |
 | BPU proposes its own evolution | SCN-306 |
 | Rejected change set with actionable feedback | SCN-307 |
+| Rolling kernel upgrade | SCN-405 |
+| Disaster recovery failover | SCN-406 |
 | Automated deprovisioning and access review | SCN-412 |
+| Set up the company books | SCN-501 |
+| Journal entry with maker–checker approval | SCN-502 |
+| Customer invoice to cash receipt | SCN-503 |
+| Vendor bill to payment with 1099 tracking | SCN-504 |
+| Bank reconciliation with statement import | SCN-505 |
+| Month-end close and financial statements | SCN-506 |
+| Posting to a closed period and governed reopen | SCN-507 |
+| Back-dated correction and "as known on" reporting | SCN-508 |
+| Accounting rule change simulated against history | SCN-509 |
+| Foreign-currency invoice and period-end revaluation | SCN-510 |
 | Year-end close and CPA audit drill | SCN-511 |
 | Finance agents under review and Copilot explanations | SCN-512 |

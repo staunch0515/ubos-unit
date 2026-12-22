@@ -27,3 +27,5 @@ depends_on: [UBS-SYS-FRG-02]
 | PH-2 | pack, sign, verify reproducibly; simulator and debugger; LSP and VS Code extension; the Basic Finance Buk built and verified with Forge |
 | PH-3 | L3 toolchains for Rust, TypeScript and Go; AI iteration loop |
 | PH-4 | publish to EXC with reproducible verification |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: pack, sign, verify and the simulator stay in PH-2, shown on the `leave` Buk; the debugger, the LSP, the VS Code extension and the Basic Finance Buk moved to PH-3.

@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-21. This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-22. This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -15,14 +15,17 @@ the work without the earlier conversations. Read `CLAUDE.md` first for the worki
   soften the policy.*
 - 13 systems: DVM, NOD, CTL, FRG, SDK, WSP, STU, AGT, EXC, NTY, BRG, FED, BPA.
 - 6 phases: PH-0 foundations; PH-1 kernel and single-node server (gates 1a and 1b); PH-2
-  first business package and production server; PH-3 CPA audit drill, evidence and governed
-  AI; PH-4 devices, scale and ecosystem; PH-5 federation. **PH-4 and PH-5 are specified but
+  governance kernel and a first small business package, the leave-request Buk (re-planned by
+  DEC-108; it was Basic Finance and the production server); PH-3 the Basic Finance Buk, the
+  production server and the clients received from PH-2, then the CPA audit drill, evidence
+  and governed AI; PH-4 devices, scale and ecosystem; PH-5 federation. **PH-4 and PH-5 are specified but
   not scheduled** (DEC-023).
 
 ## 2. Decisions that shape the current plan (all Accepted)
 
 | Decision | Content |
 |---|---|
+| DEC-108 | **PH-2 re-planned (2026-12-22).** PH-2 no longer builds the Basic Finance Buk, the HA Server, the production edge or the clients. A very small **leave-request Buk** (`leave`: Employee, LeaveType, a leave ledger in days, LeaveRequest; approvers by a decision table with no self-approval, escalation after 2 business days, deduction on approval and reversal on cancellation, annual grant with carry-over, a version upgrade read through a lens) validates the kernel through the API and Forge. Step 7 is trimmed; steps 8–20 are deferred to PH-3 with 169 FR, 54 NR, 16 CR, 167 DSN, 17 scenarios and 14 verification items; new steps 21 (leave requirements), 22 (the Buk and a demonstration script), 23 (acceptance). Exit criteria of PH-2: EXIT-2-02, -15, -20, -21. The finance requirements stay frozen at 1.0. |
 | DEC-022 | The first business package is **US Basic Finance** for one company (GL, journals with approval, periods and close, AR, AP with Form 1099, bank reconciliation, fixed assets, multi-currency ASC 830, basic state sales tax, four statements, audit trail and controls). Fund operations and contract management are **Deferred** with IDs kept; contract-only capabilities move to PH-5. Excluded: payroll, inventory, consolidation, budgeting, project accounting, complex ASC 606, ASC 842. |
 | DEC-023 | The product is **not for sale**; it demonstrates the capabilities the platform imposes and is compared with the owner's Java system. PH-3 acceptance is an external CPA audit drill, not a customer pilot. |
 | DEC-024 | **PostgreSQL only** until PH-4; SQLite, Box and device sync move to PH-4. |
@@ -77,9 +80,11 @@ Values confirmed by the owner (2026-09-29): Form 1099-NEC/MISC threshold for tax
 ## 3. What exists
 
 **System specification (`docs/50-system/`)** — about 250 documents, fully cross-checked:
-33 personas, 220 capabilities, 67 scenarios (19 deferred), 800 FR, 106 NR, 54 CR, 267
-standard clauses, 700 design items, 132 interfaces, 85 exit criteria (7 withdrawn), 78
-suites, 110 verification items, 105 decisions (counts from `INDEX/03-statistics.md`). Traceability has 0 Must gaps in every phase.
+33 personas, 220 capabilities, 67 scenarios (19 deferred), 800 FR, 106 NR, 54 CR, 289
+standard clauses, 700 design items, 132 interfaces, 87 exit criteria (12 withdrawn; 9 of
+PH-2 deferred to PH-3), 79 suites, 113 verification items, 108 decisions (counts from
+`INDEX/03-statistics.md`). After DEC-108 PH-2 holds 101 FR, 0 NR, 0 CR and no scenario until
+step 21; PH-3 holds 286 FR, 62 NR, 32 CR and 26 scenarios. Traceability has 0 Must gaps in every phase.
 Annex `10-requirements/10-finance-mapping.md` maps the finance requirements to the platform.
 
 **Finance requirements (`docs/finance-requirements/`, version 1.0, frozen)** — 153 requirements (130 Must, 20
@@ -100,6 +105,32 @@ all. Expected result today: system volume `errors: 0, warnings: 0`;
 finance `errors: 0`.
 
 ## 4. Next steps
+
+**Current status (2026-12-22, DEC-108).** PH-2 steps 0–6 are done and step 7a is done (BPA
+1.0-rc11 released as a candidate, DEC-107). The owner then re-planned PH-2: no Basic Finance
+Buk, no production server and no clients in PH-2; a small leave-request Buk validates the
+kernel. What remains of PH-2, in order:
+
+- **Step 7, trimmed** (UBS-PH-2 §11): 7b lenses (unchanged); 7c the Buk archive, resolver,
+  installation record, install, upgrade, rollback and removal with their gates and
+  verification (STD-PKG-001…023, -030, -031, -040, -050); 7d `forge new`, `pack`, `sign`,
+  `verify`; 7e `due` timers, the poison policy (STD-TXN-093) and every 1.0-rc11 change to an
+  already claimed clause; 7f claims 1.0-rc11 on both backends (EXIT-2-20) and writes the
+  report `verify/reports/ph2-7/`. Not in step 7 any more (PH-3): STD-PKG-024, -032, -041,
+  -051, the base ontology as a Buk, OpenAPI export, dialogues, replayed deliveries.
+- **Step 21** — leave requirements: FR-LEAVE items (new domain `LEAVE`, to be registered in
+  `docs/tools/check_system.py` and the capability map), scenarios SCN-6xx, a sample
+  organisation of about 12 employees with one year of activity, expected balances. Its plan
+  goes to the owner first.
+- **Step 22** — the `leave` Buk and the demonstration script (API and Forge; no page by
+  default).
+- **Step 23** — acceptance: scenarios in memory and on PostgreSQL, traceability, PH-1
+  regression, the acceptance decision (EXIT-2-15, -20, -21).
+
+Steps 8–20 are deferred to PH-3; a finding that an earlier report routed to one of them is
+due in PH-3. PH-3 is re-baselined by a decision before it starts (RSK-029). The paragraphs
+below keep the history; where they name step 7 or later steps as next, this status replaces
+them.
 
 Done on 2026-09-29: finance requirements frozen at 1.0 (DEC-029); monorepo decided (DEC-028);
 PH-0 plan confirmed by the owner and step 0 done (DEC-030). The step plan and status are in
@@ -235,16 +266,22 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 5. **Java side** (owner): copy `fin-req-v1.0` into the Java repository
    (`docs/reports/finance-requirements-copy-guide-zh.md`) and start work-item records.
 6. **Accounting review** (external): chart of accounts and expected results of the sample
-   company (EXIT-2-16); findings become finance version 1.1.
+   company; findings become finance version 1.1. Moved to PH-3 with the `finance` Buk
+   (DEC-108; EXIT-2-16 is withdrawn).
 7. **Owner, after PH-2 step 4** (`docs/reports/ph2-step4-report-zh.md` §4): sign the tag
    `bpa-v1.0.0-rc9` on the merge commit of step 4 (DEC-101); have the kernel's ISO 4217 table
-   checked against the published list before step 9 (L-3). The other items of §4 were decided
+   checked against the published list before step 9 (L-3; step 9 is deferred to PH-3 by DEC-108). The other items of §4 were decided
    with the default suggestions on 2026-12-18 (DEC-102).
 8. **Owner, after PH-2 step 5**: the items of `docs/reports/ph2-step5-report-zh.md` §4 were
    decided with the default suggestions on 2026-12-18 (DEC-104).
 9. **Owner, after PH-2 step 6**: sign the tag `bpa-v1.0.0-rc10` on the merge commit of
    step 6, which freezes the candidate. The ten items of `docs/reports/ph2-step6-report-zh.md`
    §4 were decided with the default suggestions on 2026-12-21 (DEC-106).
+10. **Owner, after PH-2 step 7a**: sign the tag `bpa-v1.0.0-rc11` on the merge commit of
+   step 7a (DEC-107), which freezes the candidate that steps 7b–7f implement.
+11. **Owner, PH-2 as re-planned (DEC-108)**: confirm the plan of step 21 (leave
+   requirements, sample organisation, expected balances) when it is proposed; no external
+   party is needed for PH-2.
 
 ## 5. Open items
 

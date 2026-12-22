@@ -18,3 +18,5 @@ depends_on: [UBS-SYS-STU-02]
 |---|---|
 | PH-2 | the Basic Finance Buk can be extended by a trained analyst in Studio within the NR-USE-004 targets; all edits appear as ordinary commits |
 | PH-3 | AI drafting produces checked branches; Buk packaging from Studio |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.

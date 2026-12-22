@@ -217,6 +217,31 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** PH-2 step 6e (DEC-105): `crates/ubos-dvm/tests/replay.rs` (8 tests) on both backends and the unit tests of the two modules in the workspace runs; report `verify/reports/ph2-6/` §2. BPA 1.0-rc10 has no clause for the replay of events, the replay flag or backfill, so there are no vectors (finding RP-1). Open: a case of SUITE-NOD-EVENTS over the operator routes (IF-NOD-065); the acceptance of DSN-NOD-207 at 10 M objects and for search indexes; `emit.notify` and `ask.model` in a replayed delivery (findings RP-5, RP-9 and the owner decision of `verify/reports/ph2-6/` §4).
 - **Supports:** EXIT-2-15
 
+### VER-CONF-8421 — Claimed vectors of the latest release candidate in memory and on PostgreSQL
+- **Verifies:** all STD clauses the kernel claims of the latest BPA 1.0 release candidate; FR-STD-011, MET-QUAL-022
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI and workstation, in memory and on PostgreSQL 16, release build
+- **Procedure:**
+  1. Run the conformance test of the release the kernel claims (STD-CONF-004) in memory and `forge conform --backend postgres` on PostgreSQL over every vector file of the release.
+  2. Compare the outcome of every vector on the two backends.
+  3. Compare the claimed set with the claimed set of the previous release candidate: no clause claimed before is dropped (0 regressions).
+- **Pass criterion:** 100% of the claimed vectors pass on both backends; the outcomes of all vectors are identical on the two backends; 0 regressions.
+- **Evidence:** signed runner reports of both backends in the step report (PH-2 step 7f for BPA 1.0-rc11, `verify/reports/ph2-7/`; repeated at the acceptance of step 23).
+- **Supports:** EXIT-2-20
+
+### VER-SCN-2300 — Leave-request scenario family and leave balances
+- **Verifies:** MET-BIZ-006, MET-QUAL-023; FR-LEDG-051, FR-LEDG-061, FR-LOC-041, FR-FLOW-041, FR-FLOW-042, FR-FLOW-043, FR-FLOW-081, FR-FLOW-082, FR-RULE-041, FR-TXN-053, FR-MODEL-082, FR-MODEL-083, FR-PKG-031, FR-PKG-041, FR-PKG-061
+- **Suite:** SUITE-PH2-LEAVE · **Phase:** PH-2
+- **Environment:** CI and workstation, in memory and on PostgreSQL 16; single node
+- **Procedure:**
+  1. Pack, sign and verify the `leave` Buk with Forge and install it through its install plan.
+  2. Load the leave sample organisation and run every scenario of the leave-request family (SCN-6xx and the FR-LEAVE requirements, defined in PH-2 step 21) through the API and the Forge commands: requests refused for an insufficient balance, approvers chosen by the decision table, no self-approval, escalation after two business days, deduction posted on approval and reversed on cancellation, the annual grant and the year-end carry-over.
+  3. Upgrade the Buk to the version that adds a field to the leave request and read the requests written before the upgrade through the lens.
+  4. Compare every leave balance of the sample organisation with the expected results.
+- **Pass criterion:** all scenarios pass on both backends with identical outcomes; 0 balances differ from the expected results (MET-BIZ-006).
+- **Evidence:** scenario report with the Buk verification record and the balance comparison (PH-2 step 23).
+- **Supports:** EXIT-2-21
+
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032
 - **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3
@@ -242,15 +267,16 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** scenario report; verifier report.
 
 ### VER-INSP-0002 — Buk purity of the kernel
-- **Verifies:** CST-005, MET-BIZ-001
-- **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-2
+- **Verifies:** CST-005, MET-BIZ-001, MET-BIZ-005
+- **Suite:** SUITE-PH2-LEAVE · **Phase:** PH-2
 - **Environment:** repository
 - **Procedure:**
   1. Scan kernel crates for finance identifiers (account, journal, invoice, bill, vendor, customer, 1099, depreciation, revaluation, sales tax) outside tests, fixtures and generic ledger primitives defined by the standard.
   2. Review every kernel change of PH-2 tagged "kernel gap" and confirm it is generic and standardised.
 - **Pass criterion:** 0 findings.
 - **Evidence:** inspection record.
-- **Supports:** EXIT-2-04
+- **Supports:** EXIT-2-21
+- **Phase note:** DEC-108: PH-2 builds the `leave` Buk instead of the `finance` Buk. In PH-2 the scan of step 1 covers the identifiers of the `leave` Buk (employee, department, manager, leave type, leave request, entitlement, carry-over) and the item supports EXIT-2-21 (MET-BIZ-005) in place of the withdrawn EXIT-2-04; the scan for finance identifiers (MET-BIZ-001) is repeated in PH-3 when the `finance` Buk is built. The suite was SUITE-PH2-FINANCE.
 
 ### VER-BENCH-2100 — Throughput, freshness and experience latency
 - **Verifies:** NR-PERF-003, NR-PERF-013, NR-PERF-014, NR-PERF-015, NR-PERF-016, NR-PERF-017

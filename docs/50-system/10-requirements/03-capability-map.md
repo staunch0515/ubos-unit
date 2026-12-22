@@ -24,6 +24,17 @@ holds at most nine requirements. More are expressed by adding a capability.
 **Phase** is the earliest phase in which the capability is delivered at Must level. Later
 phases may extend it with their own FR items.
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system and moved the PH-2
+requirements that were neither built in PH-2 steps 0–6 nor needed by the trimmed step 7 to
+PH-3. The 49 capabilities whose PH-2 Must requirements all moved carry PH-3 below (base
+ontology, dialogues, text search and saved queries, single sign-on, provisioning and
+sessions, relationship authorization, masking, the VAE hierarchy, tenant lifecycle and
+portability, lineage, explanations, audit views and access logging, the Workspace
+capabilities, Smart Grid and rendering, the REST facade, webhooks, the connector framework,
+e-mail and API credentials, reports, encrypted fields, upgrade and disaster recovery, the
+IDE, documentation and debugging tools, migration, notifications, content safety, previews
+and VFS paths, languages and formats).
+
 Columns: ID · Name · Description · Main personas · Phase · FR range.
 
 ## 1. MODEL — Types, classes, inheritance, polymorphism
@@ -38,7 +49,7 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-MODEL-06 | Relationships | Typed, directed relationships with cardinality, inverse names and referential rules | PER-BusinessArchitect | PH-1 | FR-MODEL-061…069 |
 | CAP-MODEL-07 | Class extension | Tenants and Buks extend classes (add fields, narrow constraints) without forking | PER-ImplementationConsultant | PH-1 | FR-MODEL-071…079 |
 | CAP-MODEL-08 | Schema evolution | Class changes carry migration lenses; old versions are readable in the new shape (IMP-04) | PER-BusinessArchitect, PER-IsvDeveloper | PH-2 | FR-MODEL-081…089 |
-| CAP-MODEL-09 | Base ontology | Shared classes: Party, Person, Organisation, Role, Address, ContactPoint, Money, Account, Calendar, Document, Agreement | PER-BusinessArchitect | PH-2 | FR-MODEL-091…099 |
+| CAP-MODEL-09 | Base ontology | Shared classes: Party, Person, Organisation, Role, Address, ContactPoint, Money, Account, Calendar, Document, Agreement | PER-BusinessArchitect | PH-3 | FR-MODEL-091…099 |
 | CAP-MODEL-10 | Model introspection and export | Reflection over the model; export as JSON Schema and OpenAPI (IMP-12) | PER-LogicDeveloper, PER-AiAgent | PH-1 | FR-MODEL-101…109 |
 
 ## 2. VER — Versioning, branches, merge, release
@@ -128,7 +139,7 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-FLOW-04 | Approvals and segregation of duties | Multi-level, rule-driven approvals as deferred commits; maker–checker enforcement | PER-Approver, PER-ComplianceOfficer | PH-2 | FR-FLOW-041…049 |
 | CAP-FLOW-05 | Tasks and work queues | Human tasks, assignment rules, claim and release, queues | PER-BusinessUser | PH-2 | FR-FLOW-051…059 |
 | CAP-FLOW-06 | Durable workflows | Multi-step flows with timers, waits for events and human steps; resumable | PER-LogicDeveloper | PH-2 | FR-FLOW-061…069 |
-| CAP-FLOW-07 | Dialogues | Actions that request additional input interactively before completing | PER-BusinessUser | PH-2 | FR-FLOW-071…079 |
+| CAP-FLOW-07 | Dialogues | Actions that request additional input interactively before completing | PER-BusinessUser | PH-3 | FR-FLOW-071…079 |
 | CAP-FLOW-08 | SLAs and escalation | Due dates, business-calendar deadlines, escalation rules | PER-FundOperationsManager | PH-2 | FR-FLOW-081…089 |
 | CAP-FLOW-09 | Delegation | Temporary delegation of tasks and approval authority within policy | PER-Approver | PH-2 | FR-FLOW-091…099 |
 
@@ -149,11 +160,11 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
 | CAP-QRY-01 | Criteria queries | Typed filters, sorting and projection over classes including subclasses | PER-BusinessUser, PER-LogicDeveloper | PH-1 | FR-QRY-011…019 |
-| CAP-QRY-02 | Full-text search | Ranked text search across permitted records and documents | PER-BusinessUser | PH-2 | FR-QRY-021…029 |
+| CAP-QRY-02 | Full-text search | Ranked text search across permitted records and documents | PER-BusinessUser | PH-3 | FR-QRY-021…029 |
 | CAP-QRY-03 | Semantic search | Vector search over knowledge and documents for users and agents | PER-AiAgent | PH-3 | FR-QRY-031…039 |
 | CAP-QRY-04 | Aggregation | Grouping and aggregate functions with as-of semantics | PER-DataAnalyst | PH-2 | FR-QRY-041…049 |
 | CAP-QRY-05 | History queries | Queries over versions, changes and transitions in a time range | PER-InternalAuditor | PH-1 | FR-QRY-051…059 |
-| CAP-QRY-06 | Saved queries and list views | Named, shareable, versioned queries | PER-BusinessUser | PH-2 | FR-QRY-061…069 |
+| CAP-QRY-06 | Saved queries and list views | Named, shareable, versioned queries | PER-BusinessUser | PH-3 | FR-QRY-061…069 |
 | CAP-QRY-07 | Consistent pagination | Snapshot-consistent paging over large results | — | PH-1 | FR-QRY-071…079 |
 
 ## 11. IAM — Identity and access
@@ -161,15 +172,15 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
 | CAP-IAM-01 | Local authentication | Passwords, passkeys and TOTP for Box and small Server installs; API keys | PER-PersonalUser, PER-TenantAdministrator | PH-1 | FR-IAM-011…019 |
-| CAP-IAM-02 | Enterprise SSO | OIDC and SAML federation with the organisation's identity provider | PER-TenantAdministrator | PH-2 | FR-IAM-021…029 |
+| CAP-IAM-02 | Enterprise SSO | OIDC and SAML federation with the organisation's identity provider | PER-TenantAdministrator | PH-3 | FR-IAM-021…029 |
 | CAP-IAM-03 | Principals and keys | Human, service and agent principals with DIDs and signing keys | PER-SecurityOfficer | PH-1 | FR-IAM-031…039 |
 | CAP-IAM-04 | Policy authorization | Default-deny policy decisions (roles, attributes, conditions) at every enforcement point (IMP-06) | PER-SecurityOfficer | PH-1 | FR-IAM-041…049 |
-| CAP-IAM-05 | Relationship authorization | Permissions derived from relationships in the party and role graph | PER-SecurityOfficer, PER-BusinessArchitect | PH-2 | FR-IAM-051…059 |
-| CAP-IAM-06 | Masking and filtering | Field masking and row-level filtering by policy | PER-ComplianceOfficer | PH-2 | FR-IAM-061…069 |
-| CAP-IAM-07 | Provisioning | SCIM user and group provisioning and deprovisioning | PER-TenantAdministrator | PH-2 | FR-IAM-071…079 |
+| CAP-IAM-05 | Relationship authorization | Permissions derived from relationships in the party and role graph | PER-SecurityOfficer, PER-BusinessArchitect | PH-3 | FR-IAM-051…059 |
+| CAP-IAM-06 | Masking and filtering | Field masking and row-level filtering by policy | PER-ComplianceOfficer | PH-3 | FR-IAM-061…069 |
+| CAP-IAM-07 | Provisioning | SCIM user and group provisioning and deprovisioning | PER-TenantAdministrator | PH-3 | FR-IAM-071…079 |
 | CAP-IAM-08 | Policy analysis and access review | "Who can do what" answers and periodic access reviews | PER-SecurityOfficer, PER-InternalAuditor | PH-3 | FR-IAM-081…089 |
 | CAP-IAM-09 | Secrets and keys | Platform-held secrets and keys; logic and agents never see raw secrets | PER-SecurityOfficer | PH-1 | FR-IAM-091…099 |
-| CAP-IAM-10 | Sessions and devices | Session policies, device registration, revocation | PER-SecurityOfficer | PH-2 | FR-IAM-101…109 |
+| CAP-IAM-10 | Sessions and devices | Session policies, device registration, revocation | PER-SecurityOfficer | PH-3 | FR-IAM-101…109 |
 
 ## 12. TEN — Tenancy and VAEs
 
@@ -178,9 +189,9 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-TEN-01 | Tenants and VAEs | A tenant owns one or more VAEs; a VAE is a complete logical world | PER-TenantAdministrator | PH-1 | FR-TEN-011…019 |
 | CAP-TEN-02 | Isolation | No data, logic, cache or event leaks across tenants | PER-SecurityOfficer | PH-1 | FR-TEN-021…029 |
 | CAP-TEN-03 | Overlays | Tenant customisation as overlay branches inheriting vendor releases | PER-ImplementationConsultant | PH-1 | FR-TEN-031…039 |
-| CAP-TEN-04 | VAE hierarchy on one node | Parent and child VAEs (headquarters and subsidiaries) with inherited logic and local data | PER-TenantAdministrator | PH-2 | FR-TEN-041…049 |
-| CAP-TEN-05 | Tenant lifecycle | Create, configure, suspend, resume, archive and delete tenants | PER-TenantAdministrator | PH-2 | FR-TEN-051…059 |
-| CAP-TEN-06 | Portability | Complete tenant export and import in open, verifiable formats | PER-TenantAdministrator | PH-2 | FR-TEN-061…069 |
+| CAP-TEN-04 | VAE hierarchy on one node | Parent and child VAEs (headquarters and subsidiaries) with inherited logic and local data | PER-TenantAdministrator | PH-3 | FR-TEN-041…049 |
+| CAP-TEN-05 | Tenant lifecycle | Create, configure, suspend, resume, archive and delete tenants | PER-TenantAdministrator | PH-3 | FR-TEN-051…059 |
+| CAP-TEN-06 | Portability | Complete tenant export and import in open, verifiable formats | PER-TenantAdministrator | PH-3 | FR-TEN-061…069 |
 | CAP-TEN-07 | Placement and migration | Place tenants in cells and move them online (IMP-08) | PER-PlatformOperator | PH-4 | FR-TEN-071…079 |
 
 ## 13. AUD — Audit, lineage, explanations
@@ -188,10 +199,10 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
 | CAP-AUD-01 | Audit trail | Who, what, when, why, on behalf of whom, through which channel, for every change | PER-InternalAuditor | PH-1 | FR-AUD-011…019 |
-| CAP-AUD-02 | Lineage | Trace any value to its inputs, rules, logic versions and actors | PER-InternalAuditor, PER-FundAccountant | PH-2 | FR-AUD-021…029 |
-| CAP-AUD-03 | Explanations | Human-readable explanations of denials, validations, computed values and cascade results | PER-BusinessUser, PER-ComplianceOfficer | PH-2 | FR-AUD-031…039 |
-| CAP-AUD-04 | Audit views and reports | Standard audit reports and interactive audit views | PER-InternalAuditor | PH-2 | FR-AUD-041…049 |
-| CAP-AUD-05 | Access logging | Reads of sensitive classes and fields are logged | PER-ComplianceOfficer | PH-2 | FR-AUD-051…059 |
+| CAP-AUD-02 | Lineage | Trace any value to its inputs, rules, logic versions and actors | PER-InternalAuditor, PER-FundAccountant | PH-3 | FR-AUD-021…029 |
+| CAP-AUD-03 | Explanations | Human-readable explanations of denials, validations, computed values and cascade results | PER-BusinessUser, PER-ComplianceOfficer | PH-3 | FR-AUD-031…039 |
+| CAP-AUD-04 | Audit views and reports | Standard audit reports and interactive audit views | PER-InternalAuditor | PH-3 | FR-AUD-041…049 |
+| CAP-AUD-05 | Access logging | Reads of sensitive classes and fields are logged | PER-ComplianceOfficer | PH-3 | FR-AUD-051…059 |
 | CAP-AUD-06 | Legal hold | Holds that suspend retention-based disposal for scoped records | PER-ComplianceOfficer | PH-3 | FR-AUD-061…069 |
 | CAP-AUD-07 | Retention and WORM | Retention schedules and write-once storage compliant with SEC 17a-4 | PER-ComplianceOfficer | PH-3 | FR-AUD-071…079 |
 
@@ -199,12 +210,12 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
-| CAP-UX-01 | Server-driven UI | Views are data; widgets derive from class, mode and context | PER-BusinessArchitect | PH-2 | FR-UX-011…019 |
-| CAP-UX-02 | Workspace shell | Navigation, inbox, global search, notifications, command palette | PER-BusinessUser | PH-2 | FR-UX-021…029 |
-| CAP-UX-03 | Forms, lists, details | Standard record interactions with validation feedback | PER-BusinessUser | PH-2 | FR-UX-031…039 |
-| CAP-UX-04 | Progressive disclosure | Vocabulary and features per product layer (IMP-11) | all | PH-2 | FR-UX-041…049 |
-| CAP-UX-05 | History and as-of viewer | Timeline, as-of browsing and comparison for any record | PER-BusinessUser, PER-InternalAuditor | PH-2 | FR-UX-051…059 |
-| CAP-UX-06 | Change review | Diff and simulation review for change sets and approvals | PER-Approver, PER-AgentSupervisor | PH-2 | FR-UX-061…069 |
+| CAP-UX-01 | Server-driven UI | Views are data; widgets derive from class, mode and context | PER-BusinessArchitect | PH-3 | FR-UX-011…019 |
+| CAP-UX-02 | Workspace shell | Navigation, inbox, global search, notifications, command palette | PER-BusinessUser | PH-3 | FR-UX-021…029 |
+| CAP-UX-03 | Forms, lists, details | Standard record interactions with validation feedback | PER-BusinessUser | PH-3 | FR-UX-031…039 |
+| CAP-UX-04 | Progressive disclosure | Vocabulary and features per product layer (IMP-11) | all | PH-3 | FR-UX-041…049 |
+| CAP-UX-05 | History and as-of viewer | Timeline, as-of browsing and comparison for any record | PER-BusinessUser, PER-InternalAuditor | PH-3 | FR-UX-051…059 |
+| CAP-UX-06 | Change review | Diff and simulation review for change sets and approvals | PER-Approver, PER-AgentSupervisor | PH-3 | FR-UX-061…069 |
 | CAP-UX-07 | Desktop and mobile clients | Native shells for Box and mobile use | PER-FieldWorker, PER-PersonalUser | PH-4 | FR-UX-071…079 |
 | CAP-UX-08 | Offline experience | Offline indicators, queued actions, conflict resolution UI | PER-FieldWorker | PH-4 | FR-UX-081…089 |
 | CAP-UX-09 | External portal | Restricted interface for external parties | PER-ExternalParty | PH-3 | FR-UX-091…099 |
@@ -214,14 +225,14 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
-| CAP-OFFICE-01 | Live Doc | Documents as views with data bindings and embedded logic | PER-ContractManager | PH-2 | FR-OFFICE-011…019 |
+| CAP-OFFICE-01 | Live Doc | Documents as views with data bindings and embedded logic | PER-ContractManager | PH-3 | FR-OFFICE-011…019 |
 | CAP-OFFICE-02 | Templates and clauses | Clause libraries, templates, conditional sections | PER-ContractManager | PH-5 | FR-OFFICE-021…029 |
 | CAP-OFFICE-03 | Redlining and negotiation | Tracked changes between parties with versioned rounds | PER-ContractManager, PER-ExternalParty | PH-5 | FR-OFFICE-031…039 |
-| CAP-OFFICE-04 | Smart Grid | Spreadsheet interface in which rows are records and column formulas are shared logic | PER-FundAccountant | PH-2 | FR-OFFICE-041…049 |
+| CAP-OFFICE-04 | Smart Grid | Spreadsheet interface in which rows are records and column formulas are shared logic | PER-FundAccountant | PH-3 | FR-OFFICE-041…049 |
 | CAP-OFFICE-05 | War Room | Live, drillable, actionable presentations | PER-Executive | PH-3 | FR-OFFICE-051…059 |
 | CAP-OFFICE-06 | Action Messages | Messages that carry executable, governed actions | PER-Approver | PH-3 | FR-OFFICE-061…069 |
 | CAP-OFFICE-07 | Executable Books | Authoring of knowledge Buks that mix narrative, logic and views | PER-IsvDeveloper, PER-BusinessArchitect | PH-4 | FR-OFFICE-071…079 |
-| CAP-OFFICE-08 | Rendering and export | PDF, DOCX, XLSX and HTML output with embedded proofs | PER-ContractManager | PH-2 | FR-OFFICE-081…089 |
+| CAP-OFFICE-08 | Rendering and export | PDF, DOCX, XLSX and HTML output with embedded proofs | PER-ContractManager | PH-3 | FR-OFFICE-081…089 |
 
 ## 16. AI — Gateway, agents, copilot, builder
 
@@ -256,13 +267,13 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
 | CAP-INT-01 | UBTP protocol | Handshake, Mutate, Emit, Query, Subscribe over TCP, WebSocket, HTTP and in-process | PER-LogicDeveloper | PH-1 | FR-INT-011…019 |
-| CAP-INT-02 | REST facade | Generated OpenAPI endpoints per class and port | PER-LogicDeveloper | PH-2 | FR-INT-021…029 |
-| CAP-INT-03 | Webhooks | Signed outbound webhooks; verified inbound webhooks | PER-LogicDeveloper | PH-2 | FR-INT-031…039 |
-| CAP-INT-04 | Connector framework | Connector objects with credentials, rate limits and recorded exchanges | PER-LogicDeveloper | PH-2 | FR-INT-041…049 |
+| CAP-INT-02 | REST facade | Generated OpenAPI endpoints per class and port | PER-LogicDeveloper | PH-3 | FR-INT-021…029 |
+| CAP-INT-03 | Webhooks | Signed outbound webhooks; verified inbound webhooks | PER-LogicDeveloper | PH-3 | FR-INT-031…039 |
+| CAP-INT-04 | Connector framework | Connector objects with credentials, rate limits and recorded exchanges | PER-LogicDeveloper | PH-3 | FR-INT-041…049 |
 | CAP-INT-05 | Event streaming out | Publish events to external brokers (Kafka-compatible, cloud queues) as CloudEvents | PER-DataAnalyst | PH-3 | FR-INT-051…059 |
-| CAP-INT-06 | Email and chat | Inbound email to records; Action Messages via email and chat tools | PER-BusinessUser | PH-2 | FR-INT-061…069 |
+| CAP-INT-06 | Email and chat | Inbound email to records; Action Messages via email and chat tools | PER-BusinessUser | PH-3 | FR-INT-061…069 |
 | CAP-INT-07 | Financial adapters | File- and message-level adapters for custodians, banks and fund platforms (ISO 20022, CSV, SFTP) | PER-FundAccountant | PH-3 | FR-INT-071…079 |
-| CAP-INT-08 | API credentials | API keys, OAuth client credentials, scopes, rotation | PER-TenantAdministrator | PH-2 | FR-INT-081…089 |
+| CAP-INT-08 | API credentials | API keys, OAuth client credentials, scopes, rotation | PER-TenantAdministrator | PH-3 | FR-INT-081…089 |
 
 ## 19. ANL — Projections, reporting, analytics exit
 
@@ -270,7 +281,7 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 |---|---|---|---|---|---|
 | CAP-ANL-01 | Declared projections | Classes declare typed projection tables maintained from commits (DEC-011) | PER-LogicDeveloper | PH-1 | FR-ANL-011…019 |
 | CAP-ANL-02 | Projection rebuild | Any projection can be rebuilt from authoritative state and verified | PER-PlatformOperator | PH-1 | FR-ANL-021…029 |
-| CAP-ANL-03 | Reports | Parameterised, as-of-capable tabular reports | PER-DataAnalyst, PER-FundOperationsManager | PH-2 | FR-ANL-031…039 |
+| CAP-ANL-03 | Reports | Parameterised, as-of-capable tabular reports | PER-DataAnalyst, PER-FundOperationsManager | PH-3 | FR-ANL-031…039 |
 | CAP-ANL-04 | Embedded analytics | A single-tenant analytical engine for heavier queries | PER-DataAnalyst | PH-3 | FR-ANL-041…049 |
 | CAP-ANL-05 | CDC export | Incremental export to Parquet or Iceberg with version and lineage columns (IMP-09) | PER-DataAnalyst | PH-3 | FR-ANL-051…059 |
 | CAP-ANL-06 | Dashboards | Live metric tiles and charts feeding the War Room | PER-Executive | PH-3 | FR-ANL-061…069 |
@@ -285,7 +296,7 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-PROOF-04 | Anchoring | Periodic anchoring of roots to external timestamping services | PER-ComplianceOfficer | PH-3 | FR-PROOF-041…049 |
 | CAP-PROOF-05 | Evidence packs | Self-contained, verifiable bundles for records, periods or questions | PER-RegulatorExaminer, PER-InternalAuditor | PH-3 | FR-PROOF-051…059 |
 | CAP-PROOF-06 | Independent verifier | An open-source verifier that needs no vendor services | PER-RegulatorExaminer, PER-ExternalParty | PH-3 | FR-PROOF-061…069 |
-| CAP-PROOF-07 | Encrypted fields and crypto-shredding | Field-level encryption with per-subject keys; erasure by key destruction keeps proofs valid | PER-ComplianceOfficer | PH-2 | FR-PROOF-071…079 |
+| CAP-PROOF-07 | Encrypted fields and crypto-shredding | Field-level encryption with per-subject keys; erasure by key destruction keeps proofs valid | PER-ComplianceOfficer | PH-3 | FR-PROOF-071…079 |
 
 ## 21. SYNC — Replication, offline, federation
 
@@ -306,10 +317,10 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 |---|---|---|---|---|---|
 | CAP-OPS-01 | Installation and bootstrap | Install every edition and bootstrap a VAE from genesis Buks | PER-PlatformOperator, PER-PersonalUser | PH-1 | FR-OPS-011…019 |
 | CAP-OPS-02 | Backup and restore | Consistent backups, point-in-time restore, restore verification | PER-PlatformOperator | PH-1 | FR-OPS-021…029 |
-| CAP-OPS-03 | Upgrade | Kernel and node upgrades without data conversion downtime | PER-PlatformOperator | PH-2 | FR-OPS-031…039 |
+| CAP-OPS-03 | Upgrade | Kernel and node upgrades without data conversion downtime | PER-PlatformOperator | PH-3 | FR-OPS-031…039 |
 | CAP-OPS-04 | Telemetry | Metrics, traces and logs with OpenTelemetry | PER-PlatformOperator | PH-1 | FR-OPS-041…049 |
 | CAP-OPS-05 | Health and diagnostics | Health endpoints, self-checks, diagnostic bundles without business data | PER-PlatformOperator | PH-1 | FR-OPS-051…059 |
-| CAP-OPS-06 | Disaster recovery | Replication, failover and documented RPO and RTO | PER-PlatformOperator | PH-2 | FR-OPS-061…069 |
+| CAP-OPS-06 | Disaster recovery | Replication, failover and documented RPO and RTO | PER-PlatformOperator | PH-3 | FR-OPS-061…069 |
 | CAP-OPS-07 | Capacity and tiering | Storage growth management and tiering policies | PER-PlatformOperator | PH-4 | FR-OPS-071…079 |
 | CAP-OPS-08 | Fleet management | Control Plane management of nodes, cells and upgrade waves | PER-PlatformOperator | PH-4 | FR-OPS-081…089 |
 | CAP-OPS-09 | Configuration management | Versioned node configuration with validation and hot reload | PER-PlatformOperator | PH-1 | FR-OPS-091…099 |
@@ -334,36 +345,36 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-DEV-04 | Simulator | Replay history and scenarios on a branch with changed logic | PER-LogicDeveloper, PER-BusinessAnalyst | PH-2 | FR-DEV-041…049 |
 | CAP-DEV-05 | Test framework | Unit, rule and scenario tests with deterministic runs | PER-LogicDeveloper | PH-1 | FR-DEV-051…059 |
 | CAP-DEV-06 | SDKs | TypeScript and Rust client SDKs over UBTP | PER-LogicDeveloper | PH-1 | FR-DEV-061…069 |
-| CAP-DEV-07 | IDE integration | Language server for LGS, expressions and scripts | PER-LogicDeveloper | PH-2 | FR-DEV-071…079 |
-| CAP-DEV-08 | Documentation generation | Generated reference docs for Buks and models | PER-IsvDeveloper | PH-2 | FR-DEV-081…089 |
-| CAP-DEV-09 | Debugging and tracing | Step traces of logic executions and rule cascades | PER-LogicDeveloper | PH-2 | FR-DEV-091…099 |
+| CAP-DEV-07 | IDE integration | Language server for LGS, expressions and scripts | PER-LogicDeveloper | PH-3 | FR-DEV-071…079 |
+| CAP-DEV-08 | Documentation generation | Generated reference docs for Buks and models | PER-IsvDeveloper | PH-3 | FR-DEV-081…089 |
+| CAP-DEV-09 | Debugging and tracing | Step traces of logic executions and rule cascades | PER-LogicDeveloper | PH-3 | FR-DEV-091…099 |
 
 ## 25. MIG — Migration and import
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
-| CAP-MIG-01 | Spreadsheet import | Infer classes and import records from XLSX and CSV | PER-ImplementationConsultant, PER-PersonalUser | PH-2 | FR-MIG-011…019 |
+| CAP-MIG-01 | Spreadsheet import | Infer classes and import records from XLSX and CSV | PER-ImplementationConsultant, PER-PersonalUser | PH-3 | FR-MIG-011…019 |
 | CAP-MIG-02 | Document import | Convert DOCX documents into Live Doc templates with bindings | PER-ContractManager | PH-5 | FR-MIG-021…029 |
-| CAP-MIG-03 | Legacy bulk load | Bulk load with historical versions and valid times | PER-ImplementationConsultant | PH-2 | FR-MIG-031…039 |
-| CAP-MIG-04 | Mapping definitions | Versioned source-to-class mappings and transformations | PER-ImplementationConsultant | PH-2 | FR-MIG-041…049 |
-| CAP-MIG-05 | Migration reconciliation | Control totals and record-level reconciliation reports | PER-ImplementationConsultant, PER-InternalAuditor | PH-2 | FR-MIG-051…059 |
+| CAP-MIG-03 | Legacy bulk load | Bulk load with historical versions and valid times | PER-ImplementationConsultant | PH-3 | FR-MIG-031…039 |
+| CAP-MIG-04 | Mapping definitions | Versioned source-to-class mappings and transformations | PER-ImplementationConsultant | PH-3 | FR-MIG-041…049 |
+| CAP-MIG-05 | Migration reconciliation | Control totals and record-level reconciliation reports | PER-ImplementationConsultant, PER-InternalAuditor | PH-3 | FR-MIG-051…059 |
 
 ## 26. NTF — Notifications
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
-| CAP-NTF-01 | Notification rules | Rules that create notifications from events and deadlines | PER-BusinessArchitect | PH-2 | FR-NTF-011…019 |
-| CAP-NTF-02 | Channels | In-app, email, mobile push and chat channels | PER-BusinessUser | PH-2 | FR-NTF-021…029 |
-| CAP-NTF-03 | Preferences and digests | User preferences, quiet hours, digests | PER-BusinessUser | PH-2 | FR-NTF-031…039 |
+| CAP-NTF-01 | Notification rules | Rules that create notifications from events and deadlines | PER-BusinessArchitect | PH-3 | FR-NTF-011…019 |
+| CAP-NTF-02 | Channels | In-app, email, mobile push and chat channels | PER-BusinessUser | PH-3 | FR-NTF-021…029 |
+| CAP-NTF-03 | Preferences and digests | User preferences, quiet hours, digests | PER-BusinessUser | PH-3 | FR-NTF-031…039 |
 
 ## 27. FILE — Files and attachments
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
 | CAP-FILE-01 | Blob storage | Content-addressed file storage linked to objects and versions | PER-BusinessUser | PH-1 | FR-FILE-011…019 |
-| CAP-FILE-02 | Content safety | Malware scanning, type checks and size limits | PER-SecurityOfficer | PH-2 | FR-FILE-021…029 |
-| CAP-FILE-03 | Previews and extraction | Previews, text extraction and indexing | PER-BusinessUser | PH-2 | FR-FILE-031…039 |
-| CAP-FILE-04 | VFS paths | Human-readable path aliases over objects (`/data`, `/usr`, `/etc`, `/view`, `/lib`) | PER-LogicDeveloper | PH-2 | FR-FILE-041…049 |
+| CAP-FILE-02 | Content safety | Malware scanning, type checks and size limits | PER-SecurityOfficer | PH-3 | FR-FILE-021…029 |
+| CAP-FILE-03 | Previews and extraction | Previews, text extraction and indexing | PER-BusinessUser | PH-3 | FR-FILE-031…039 |
+| CAP-FILE-04 | VFS paths | Human-readable path aliases over objects (`/data`, `/usr`, `/etc`, `/view`, `/lib`) | PER-LogicDeveloper | PH-3 | FR-FILE-041…049 |
 
 ## 28. SIGN — Signatures
 
@@ -378,11 +389,11 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 
 | ID | Name | Description | Personas | Phase | FR range |
 |---|---|---|---|---|---|
-| CAP-LOC-01 | Languages | Multi-language UI and translatable model labels and content | PER-BusinessUser | PH-2 | FR-LOC-011…019 |
+| CAP-LOC-01 | Languages | Multi-language UI and translatable model labels and content | PER-BusinessUser | PH-3 | FR-LOC-011…019 |
 | CAP-LOC-02 | Currencies and rates | Currencies and bitemporal FX rates | PER-FundAccountant | PH-2 | FR-LOC-021…029 |
 | CAP-LOC-03 | Time zones | Instants in UTC; zone-aware display and scheduling | all | PH-1 | FR-LOC-031…039 |
 | CAP-LOC-04 | Business calendars | Holiday calendars, business days and cut-offs | PER-FundOperationsManager | PH-2 | FR-LOC-041…049 |
-| CAP-LOC-05 | Formats | Locale-aware number, date and address formats | PER-BusinessUser | PH-2 | FR-LOC-051…059 |
+| CAP-LOC-05 | Formats | Locale-aware number, date and address formats | PER-BusinessUser | PH-3 | FR-LOC-051…059 |
 
 ## 30. STD — Governance of the standard
 

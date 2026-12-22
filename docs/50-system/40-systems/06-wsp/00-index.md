@@ -44,6 +44,8 @@ PER-InternalAuditor, PER-RegulatorExaminer, PER-PersonalUser, PER-FieldWorker.
 | PH-4 | desktop and mobile apps and offline experience (DEC-024, DEC-025), Executable Books reader |
 | PH-5 | browser-local kernel mode; contract-only features: Live Doc, clause library, redlining and negotiation, electronic signatures (DEC-022) |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the production Web workspace moved to PH-3 as a whole. The **Phase** fields of the items are authoritative.
+
 ## 5. Technology
 
 TypeScript, React 19, React Aria as the headless component library with the UBOS design system

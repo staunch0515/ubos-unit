@@ -97,6 +97,12 @@ Success measures become `MET-*` metrics in the phase plans.
 | G5 | Prove the platform | At least 3 third-party Buks are published; at least 1 third-party BPA implementation or embedding passes conformance | PH-4 |
 | G6 | Prove federation | Two independent organisations operate a shared contract BPU across their own nodes | PH-5 |
 
+**Phase note (DEC-108):** PH-2 gives the first evidence for G2 with a very small
+leave-request Buk (`leave`): it is installed, upgraded with a lens and verified by Forge, its
+scenarios pass on PostgreSQL and the kernel holds zero code specific to it (EXIT-2-21). The
+finance measure of G2 in the table — the Basic Finance Buk with its acceptance scenarios
+behind a professional Web interface — is met in PH-3, where the `finance` Buk is built.
+
 ## 8. Scope summary
 
 ### 8.1 In scope (by domain)

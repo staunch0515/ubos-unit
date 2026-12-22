@@ -40,6 +40,8 @@ PER-BusinessArchitect, PER-BusinessAnalyst, PER-ImplementationConsultant, PER-Lo
 | PH-3 | AI drafting panel, Buk packaging and install-plan preview, test authoring UI |
 | PH-4 | publish to EXC from Studio, Book authoring |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the lean Studio moved to PH-3 as a whole. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

@@ -21,3 +21,5 @@ depends_on: [UBS-SYS-SDK-02]
 | PH-1b | Rust and TypeScript SDKs pass SUITE-SDK-PROTO and -NET; WSP uses only the SDK |
 | PH-2 | skew suite; optimistic UI support used by WSP |
 | PH-3 | Python SDK passes SUITE-SDK-PROTO |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.

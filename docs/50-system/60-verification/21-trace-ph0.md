@@ -16,7 +16,7 @@ naming the requirement directly.
 
 | Title | Requirement | Priority | Methods | Realised by | Verified in suites | Direct VER items |
 |---|---|---|---|---|---|---|
-| Versioned releases of the standard | FR-STD-011 | Must | INSP | DSN-BPA-001, DSN-BPA-005, STD-CONF-030 | SUITE-BPA-CERT, SUITE-BPA-COVERAGE, SUITE-DVM-CONF | VER-CONF-8405, VER-INSP-9000 |
+| Versioned releases of the standard | FR-STD-011 | Must | INSP | DSN-BPA-001, DSN-BPA-005, STD-CONF-030 | SUITE-BPA-CERT, SUITE-BPA-COVERAGE, SUITE-DVM-CONF | VER-CONF-8405, VER-CONF-8421, VER-INSP-9000 |
 | Errata process | FR-STD-012 | Must | INSP | DSN-BPA-005, STD-CONF-030 | SUITE-BPA-CERT, SUITE-BPA-COVERAGE, SUITE-DVM-CONF | — |
 | Normative language and structure | FR-STD-013 | Must | INSP | DSN-BPA-001 | SUITE-BPA-CERT, SUITE-BPA-COVERAGE | VER-INSP-9000 |
 | Profiles | FR-STD-014 | Must | INSP | DSN-BPA-002, STD-CONF-004 | SUITE-BPA-CERT, SUITE-BPA-COVERAGE, SUITE-DVM-CONF | VER-INSP-9000 |

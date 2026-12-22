@@ -125,7 +125,7 @@ PH-0…PH-3 serve platform demonstration (DEC-023); PH-4 and PH-5 are specified 
 | PH-0 | BPA (v0 draft, formal models, vectors), FRG (conformance runner) |
 | PH-1a | DVM core on PostgreSQL (DEC-024), NOD in-process host, FRG CLI basics |
 | PH-1b | NOD Server with UBTP, SDK (TypeScript, Rust), DVM governance (rules, flow, events, IAM) |
-| PH-2 | WSP web (with Smart Grid), lean STU, BRG (imports, bank files), Basic Finance Buk (DEC-022), NOD HA and DR |
-| PH-3 | AGT, NTY, WSP (war room, action messages, portal, dashboards), L3 WASM |
+| PH-2 | DVM governance kernel (money and periods, approvals and work, decision tables, durable work, lenses, Buk lifecycle), FRG Buk commands, the leave-request Buk (DEC-108) |
+| PH-3 | WSP web (with Smart Grid), lean STU, BRG (imports, bank files), Basic Finance Buk (DEC-022), NOD HA and DR (moved from PH-2 by DEC-108); AGT, NTY, WSP (war room, action messages, portal, dashboards), L3 WASM |
 | PH-4 | SQLite adapter, Box (headless, desktop, mobile) and SYNC (Box–Server) (DEC-024); CTL, Cell, EXC, Worker role, certification programme, tiering |
 | PH-5 | FED, cross-organisation shared BPUs, browser kernel, contract-only capabilities (Live Doc, clauses, negotiation, electronic signatures; DEC-022) |

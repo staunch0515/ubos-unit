@@ -23,3 +23,5 @@ depends_on: [UBS-SYS-WSP-02]
 | PH-2 | finance E2E suite green on the Web; professional workbench items DSN-WSP-116…120 accepted; WCAG 2.2 AA audit passed; NR-USE-001 and NR-USE-002 met in studies with accountants; Smart Grid with 100,000 rows |
 | PH-3 | portal, War Room, Action Messages and Copilot panel suites; NR-USE-003 |
 | PH-4 | desktop, mobile and offline suites (DEC-024, DEC-025); Books reader sandbox tests |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.

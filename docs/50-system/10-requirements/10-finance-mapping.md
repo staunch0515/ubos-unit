@@ -15,6 +15,11 @@ scenarios realise them on UBOS, and which part is **Buk content** (classes, rule
 reports of the `finance` Buk) rather than kernel or system functionality. Nothing in the
 finance area may add finance-specific kernel code (EXIT-2-04).
 
+**Phase note (DEC-108):** the `finance` Buk is built in PH-3, not in PH-2. The exit
+criteria this annex names (EXIT-2-04, EXIT-2-16, EXIT-2-19) are withdrawn from PH-2; PH-3
+writes its own exit criteria for the `finance` Buk when it is re-baselined, and the
+comparison data are recorded from PH-3 (EXIT-3-15). The mapping itself is unchanged.
+
 ## 1. Area mapping
 
 | Finance area (FIN) | Platform capabilities | Platform requirements and design items | Built in the `finance` Buk | Platform scenarios |

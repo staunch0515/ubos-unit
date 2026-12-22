@@ -18,3 +18,5 @@ depends_on: [UBS-SYS-BRG-02]
 |---|---|
 | PH-2 | the sample company's legacy trial balance, open items and 12 months of history migrated with a signed reconciliation report showing zero unexplained differences |
 | PH-3 | CDC export to Iceberg verified exactly-once; analytics engine with row filters passes the isolation suite |
+
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.

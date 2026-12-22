@@ -48,6 +48,8 @@ depends_on: [UBS-SYS-NOD-02, UBS-SYS-DVM-08]
 | PH-4 | Box apps and SUITE-NOD-SYNC including NR-PERF-018 (DEC-024); Cell profile at NR-SCAL-002; worker role with result verification; usage chain to CTL; tenant migration within NR-AVAIL-004 |
 | PH-5 | QUIC; cross-organisation sync with FED trust |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole; PH-2 verifies the single-node Server routes of the built kernel modules and the Buk lifecycle.
+
 ## 4. Environments
 
 | Use | Environment |

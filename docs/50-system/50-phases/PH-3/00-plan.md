@@ -18,6 +18,25 @@ change sets that humans review (goal **G4**, SCN-512). Office surfaces for finan
 (Action Messages, dashboards, Copilot panel), and L3 WASM components open the platform to
 more languages. Devices and sync are not in this phase (PH-4, DEC-024).
 
+**Phase note (DEC-108, 2026-12-22):** PH-2 was re-planned around a small leave-request Buk,
+and PH-3 received what PH-2 no longer builds: steps 8–20 of UBS-PH-2 §11 — protection
+(relationship authorization, masking, encrypted fields and crypto-shredding, access logging),
+the `finance` Buk with SCN-501…510 and the migration of the sample company, the HA Server and
+disaster recovery, the integration and identity edge, notifications, files and search, the
+Web Workspace with Smart Grid, the lean Studio and Forge 1.0, Bridge, the benchmarks at
+scale, the external verification (penetration test, accessibility audit, usability study) and
+BPA 1.0 final — and the parts trimmed from step 7 (STD-PKG-024, -032, -041, -051, the base
+ontology as a Buk, OpenAPI export, dialogues, replayed deliveries). In items: 169 FR, 54 NR,
+16 CR, 167 DSN, 17 scenarios (SCN-012…016, SCN-405, SCN-406, SCN-501…510) and 14
+verification items, each with a phase note naming DEC-108. The deferred exit criteria
+EXIT-2-01, -05, -06, -07, -08, -09, -10, -11 and -14 keep their IDs and are due in PH-3; the
+withdrawn EXIT-2-04, -16, -17, -18 and -19 are not reused, so the exit criteria of the
+`finance` Buk, its migration and its workbench are written anew when PH-3 is re-baselined.
+The comparison with the owner's Java system (DEC-026) starts in PH-3 with the `finance` Buk.
+Before PH-3 starts, a decision re-baselines this plan (goal, systems, step plan, exit
+criteria, duration) for the received scope (RSK-029); until then sections 2 to 11 describe
+the scope PH-3 had before DEC-108.
+
 Measurable outcomes:
 1. The CPA signs the audit-drill report stating that the evidence was sufficient and
    verifiable (MET-BIZ-010).
@@ -45,14 +64,15 @@ Measurable outcomes:
 
 ## 3. Feature list
 
-The generated list is UBS-PHF-3: 115 FR, 8 NR, 16 CR and 9 scenarios. Design coverage: all
-DSN items with **Phase** PH-3.
+The generated list is UBS-PHF-3: 286 FR, 62 NR, 32 CR and 26 scenarios, of which 169 FR, 54 NR,
+16 CR and 17 scenarios came from PH-2 by DEC-108. Design coverage: all DSN items with
+**Phase** PH-3.
 
 ## 4. Dependencies
 
 | Dependency | Kind | Needed by |
 |---|---|---|
-| EXIT-2-01…19 (except withdrawn exits) | prior exit | start |
+| EXIT-2-02, EXIT-2-15, EXIT-2-20, EXIT-2-21 (the exit criteria of PH-2 after DEC-108; the deferred EXIT-2-01, -05…-11 and -14 are due in this phase) | prior exit | start |
 | external US CPA engaged for the audit drill (ASM-002) | external | month 2 |
 | model providers with no-training terms and US residency (ASM-004, DSN-AGT-006) | external | month 1 |
 | two RFC 3161 TSAs under contract (ASM-005) | external | month 3 |

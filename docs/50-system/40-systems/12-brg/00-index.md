@@ -44,6 +44,8 @@ PER-PlatformOperator.
 | PH-4 | additional ERP and CRM adapters |
 | PH-5 | document import (DOCX to Live Doc, clause extraction) and external e-signature providers (DEC-022) |
 
+**Phase note:** DEC-108 re-planned PH-2 around the leave-request system: Bridge moved to PH-3 as a whole. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

@@ -11,6 +11,11 @@ From 1.0-rc8 (DEC-089) a rule may name a phase instead of a gate:
   {"base": "<released version>", "phase": "PH-2", "profiles": [...]}
 Its scope adds every clause of the listed profiles that satisfies a requirement of PH-0, PH-1
 or the named phase.
+
+A release candidate keeps the scope it was released with. When a later decision moves
+requirements to another phase, SCOPED_BEFORE names the first decision the release does not
+know: for that release a requirement counts in the phase it had before that decision, read
+from its phase note "Moved from PH-a to PH-b by DEC-nnn" (DEC-108 for 1.0-rc11).
 """
 import json
 import os
@@ -22,10 +27,14 @@ SYS = os.path.join(REPO, 'docs', '50-system')
 REQ = re.compile(r'^### ((?:FR|NR|CR)-[A-Z0-9]+-\d{3}) — .*?\n(.*?)(?=^### |\Z)', re.M | re.S)
 GATE_ROW = re.compile(r'\| ((?:FR|NR|CR)-[A-Z0-9]+-\d{3}) \| [A-Za-z]+ \| (1[ab]) \|')
 REF = re.compile(r'(?:FR|NR|CR)-[A-Z0-9]+-\d{3}')
+MOVED = re.compile(r'\*\*Phase note:\*\* Moved from (PH-\d) to PH-\d by DEC-(\d{3})')
+# release version -> number of the first decision made after its scope was fixed
+SCOPED_BEFORE = {'1.0.0-rc11': 108}
 
 
-def requirement_phases():
-    """{requirement: 'PH-n' or 'PH-1/1a' | 'PH-1/1b'}."""
+def requirement_phases(before=None):
+    """{requirement: 'PH-n' or 'PH-1/1a' | 'PH-1/1b'}; with `before`, the phase a requirement
+    had before the decisions numbered `before` and later moved it."""
     phase = {}
     for dirpath, _, names in os.walk(os.path.join(SYS, '10-requirements')):
         for n in names:
@@ -34,6 +43,10 @@ def requirement_phases():
                 for m in REQ.finditer(text):
                     p = re.search(r'\*\*Phase:\*\* (PH-\d)', m.group(2))
                     phase[m.group(1)] = p.group(1) if p else '?'
+                    if before is not None:
+                        later = [(int(d), ph) for ph, d in MOVED.findall(m.group(2)) if int(d) >= before]
+                        if later:
+                            phase[m.group(1)] = min(later)[1]
     feats = open(os.path.join(SYS, '50-phases', 'PH-1', '01-features.md'), encoding='utf-8').read()
     for m in GATE_ROW.finditer(feats):
         if phase.get(m.group(1)) == 'PH-1':
@@ -53,7 +66,7 @@ def rule_scope(cat, doc, std_dir):
         wanted = {'PH-%d' % i for i in range(n + 1)} | {'PH-1/1a', 'PH-1/1b'}
     else:
         wanted = {'PH-0', 'PH-1/' + rule['gate']}
-    phase = requirement_phases()
+    phase = requirement_phases(SCOPED_BEFORE.get(doc.get('version')))
     for cid, c in cat.items():
         if c['profile'] not in rule['profiles']:
             continue
