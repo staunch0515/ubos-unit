@@ -1,6 +1,7 @@
 //! `forge` command line: `init`, `check`, `types`, `test` (PH-1 step 7b, DEC-060), `dev`
-//! (step 17e, DEC-078), `simulate` (PH-2 step 5c, DEC-103) and `conform` (PH-0). Every command takes `--json`; exit status 0 on success, 1 on findings
-//! or failures, 2 on usage (DSN-FRG-001).
+//! (step 17e, DEC-078), `simulate` (PH-2 step 5c, DEC-103), `new`, `pack`, `sign`, `verify`
+//! (PH-2 step 7d, DEC-107) and `conform` (PH-0). Every command takes `--json`; exit
+//! status 0 on success, 1 on findings or failures, 2 on usage (DSN-FRG-001).
 
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::{Map, Value, json};
@@ -27,6 +28,13 @@ const USAGE: &str = "usage:
 [--from <date>] [--to <date>] [--port <port>] [--budget <processes>] [--units <units>] [--logic] \
 [--change-set <id>] [--run-id <uuid>] [--tenant <uuid> --vae <uuid>] [--authority <name>] \
 [--report <json file>] [--json]
+  forge new <name> [--dir <dir>] [--publisher <did>] [--json]
+  forge pack [<project dir>] [--out <archive file>] [--json]
+  forge sign <archive file> --key <file with 64 hex chars> [--did <did or key id>] \
+[--out <archive file>] [--publisher <DID document file>] [--json]
+  forge verify <archive file> [--previous <archive file>] [--deps <archive file>,...] \
+[--publishers <DID documents file>] [--out <record file>] [--key <file with 64 hex chars>] \
+[--at <instant>] [--json]
   forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--report <file>] \
 [--key <file with 64 hex chars>] [--standard <version>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
@@ -610,6 +618,183 @@ fn simulate(args: &[String]) -> Result<bool, String> {
     Ok(ubos_forge::simulate::unchanged(&report))
 }
 
+/// `forge new` (IF-FRG-007): the scaffold of a Buk project.
+fn new(args: &[String]) -> Result<bool, String> {
+    let (name, opts, json_out) = options(args);
+    let name = name.to_string_lossy().into_owned();
+    if name == "." {
+        return Err(format!("forge new needs a name\n{USAGE}"));
+    }
+    let dir = opts
+        .get("dir")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(&name));
+    let written =
+        ubos_forge::pack::new_project(&dir, &name, opts.get("publisher").map(String::as_str))?;
+    emit(
+        json_out,
+        &json!({"command": "new", "project": name, "dir": dir.display().to_string(), "written": written}),
+        &format!(
+            "forge new: {} files written to {}",
+            written.len(),
+            dir.display()
+        ),
+    );
+    Ok(true)
+}
+
+/// `forge pack` (IF-FRG-008): the canonical archive of the project; a project with check
+/// errors is not packed.
+fn pack(args: &[String]) -> Result<bool, String> {
+    let (dir, opts, json_out) = options(args);
+    let project = load(&dir)?;
+    let errors: Vec<Value> = ubos_forge::check::check(&project)
+        .iter()
+        .filter(|f| f.severity == "error")
+        .map(|f| f.to_json())
+        .collect();
+    if !errors.is_empty() {
+        let lines: Vec<String> = errors
+            .iter()
+            .map(|f| format!("{}: error [{}] {}", f["file"], f["rule"], f["message"]))
+            .collect();
+        emit(
+            json_out,
+            &json!({"command": "pack", "project": project.manifest.name, "findings": errors}),
+            &format!(
+                "{}\nforge pack: {} errors, nothing packed",
+                lines.join("\n"),
+                errors.len()
+            ),
+        );
+        return Ok(false);
+    }
+    let archive = ubos_forge::pack::pack(&project).map_err(|e| ubos_forge::pack::explain(&e))?;
+    let m = &archive["manifest"];
+    let out = opts.get("out").map(PathBuf::from).unwrap_or_else(|| {
+        dir.join("dist").join(format!(
+            "{}-{}.buk",
+            m["name"].as_str().unwrap_or("buk"),
+            m["version"].as_str().unwrap_or("0")
+        ))
+    });
+    ubos_forge::pack::write(&out, &archive)?;
+    let items = archive["items"].as_array().map_or(0, Vec::len);
+    emit(
+        json_out,
+        &json!({"command": "pack", "name": m["name"], "version": m["version"], "root": archive["root"],
+            "items": archive["items"], "archive": out.display().to_string()}),
+        &format!(
+            "forge pack: {} {} with {items} items written to {}\nroot {}",
+            m["name"].as_str().unwrap_or("?"),
+            m["version"].as_str().unwrap_or("?"),
+            out.display(),
+            archive["root"].as_str().unwrap_or("?")
+        ),
+    );
+    Ok(true)
+}
+
+/// The archive file of `forge sign` and `forge verify`: the positional argument.
+fn archive_arg(path: &Path, command: &str) -> Result<Value, String> {
+    if path == Path::new(".") {
+        return Err(format!("forge {command} needs an archive file\n{USAGE}"));
+    }
+    ubos_forge::pack::read(path)
+}
+
+fn key_hex(path: &str) -> Result<String, String> {
+    Ok(hex(&seed(Some(path))?))
+}
+
+/// `forge sign` (IF-FRG-009): the publisher's signature over the root of an archive.
+fn sign(args: &[String]) -> Result<bool, String> {
+    let (path, opts, json_out) = options(args);
+    let archive = archive_arg(&path, "sign")?;
+    let key = key_hex(
+        opts.get("key")
+            .ok_or(format!("--key is required\n{USAGE}"))?,
+    )?;
+    let (signed, did) = ubos_forge::pack::sign(&archive, &key, opts.get("did").map(String::as_str))
+        .map_err(|e| ubos_forge::pack::explain(&e))?;
+    let out = opts.get("out").map(PathBuf::from).unwrap_or(path);
+    ubos_forge::pack::write(&out, &signed)?;
+    if let Some(p) = opts.get("publisher") {
+        ubos_forge::pack::write(Path::new(p), &did)?;
+    }
+    let key_id = did["keys"][0]["key_id"].clone();
+    emit(
+        json_out,
+        &json!({"command": "sign", "root": signed["root"], "key_id": key_id, "publisher": did,
+            "signatures": signed["signatures"].as_array().map_or(0, Vec::len),
+            "archive": out.display().to_string()}),
+        &format!(
+            "forge sign: root {} signed by {} (public key {})\nwritten to {}",
+            signed["root"].as_str().unwrap_or("?"),
+            key_id.as_str().unwrap_or("?"),
+            did["keys"][0]["public_key"].as_str().unwrap_or("?"),
+            out.display()
+        ),
+    );
+    Ok(true)
+}
+
+/// `forge verify` (IF-FRG-010): the ten checks of STD-PKG-050 in a clean in-memory VAE
+/// and the signed record; exit status 1 when the archive is not verified.
+fn verify(args: &[String]) -> Result<bool, String> {
+    use ubos_dvm::host::Clock;
+    let (path, opts, json_out) = options(args);
+    let archive = archive_arg(&path, "verify")?;
+    let file = |k: &str| {
+        opts.get(k)
+            .map(|p| ubos_forge::pack::read(Path::new(p)))
+            .transpose()
+    };
+    let mut dependencies = Vec::new();
+    for p in opts.get("deps").into_iter().flat_map(|d| d.split(',')) {
+        dependencies.push(ubos_forge::pack::read(Path::new(p))?);
+    }
+    let input = ubos_forge::pack::Verify {
+        archive,
+        previous: file("previous")?,
+        dependencies,
+        publishers: ubos_forge::pack::publishers(&file("publishers")?.unwrap_or(Value::Null)),
+        at: opts
+            .get("at")
+            .cloned()
+            .unwrap_or_else(|| ubos_dvm::host::SystemClock.now()),
+        key: opts.get("key").map(|p| key_hex(p)).transpose()?,
+    };
+    let (record, verifier) =
+        ubos_forge::pack::verify(&input).map_err(|e| ubos_forge::pack::explain(&e))?;
+    let out = opts
+        .get("out")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| path.with_extension("verification.json"));
+    ubos_forge::pack::write(&out, &record)?;
+    let ok = ubos_forge::pack::verified(&record);
+    let mut json = json!({"command": "verify", "status": record["status"], "record": record,
+        "record_file": out.display().to_string()});
+    if let Some(v) = verifier {
+        json["verifier"] = v;
+    }
+    emit(
+        json_out,
+        &json,
+        &format!(
+            "{}forge verify: {} {} {} by {}; record {} written to {}",
+            ubos_forge::pack::checks_text(&record),
+            record["name"].as_str().unwrap_or("?"),
+            record["version"].as_str().unwrap_or("?"),
+            record["status"].as_str().unwrap_or("?"),
+            record["verified_by"].as_str().unwrap_or("?"),
+            record["record_id"].as_str().unwrap_or("?"),
+            out.display()
+        ),
+    );
+    Ok(ok)
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let project_cmd = |r: Result<bool, String>| match r {
@@ -627,6 +812,10 @@ fn main() -> ExitCode {
         Some("test") => project_cmd(test(&args[1..])),
         Some("dev") => project_cmd(dev(&args[1..])),
         Some("simulate") => project_cmd(simulate(&args[1..])),
+        Some("new") => project_cmd(new(&args[1..])),
+        Some("pack") => project_cmd(pack(&args[1..])),
+        Some("sign") => project_cmd(sign(&args[1..])),
+        Some("verify") => project_cmd(verify(&args[1..])),
         Some("conform") => match conform(&args[1..]) {
             Ok(true) => ExitCode::SUCCESS,
             Ok(false) => ExitCode::FAILURE,

@@ -2,6 +2,11 @@
 //! `forge.toml` and the source folders `model/`, `sheets/`, `logic/`, `components/`,
 //! `views/`, `seed/`, `tests/` and `docs/`. Sources are YAML (or JSON) files, so that they
 //! diff and merge in Git; every loaded item remembers its file for findings.
+//!
+//! Since PH-2 step 7d (DEC-107) the table `[buk]` of `forge.toml` holds the manifest of the
+//! Buk in the form of BPA 1.0-rc11 (`DAT-PkgManifest`), and `model/` may state `lenses`;
+//! [`crate::pack`] builds the archive from the same folders. A project without `[buk]`
+//! (the PH-1 form) loads, checks and tests as before.
 
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -65,6 +70,9 @@ pub struct Manifest {
     pub abi: String,
     /// Branch the generated types are versioned for.
     pub branch: String,
+    /// The table `[buk]`: the members of the Buk manifest (`DAT-PkgManifest`, STD-PKG-001)
+    /// that `[project]` does not state. A PH-1 project has none and is not packed.
+    pub buk: Option<Value>,
 }
 
 /// A loaded project.
@@ -78,6 +86,8 @@ pub struct Project {
     pub classes: Vec<Item>,
     /// Custom value types (`model/`, member `value_types`).
     pub value_types: Vec<Item>,
+    /// Lenses (`model/`, member `lenses`): bodies of `Lens` objects `{class, from, to, ops}`.
+    pub lenses: Vec<Item>,
     /// Logic assets (`logic/`): bodies of `Logic` objects.
     pub logic: Vec<Item>,
     /// Seed changes (`seed/`): commit changes in file order.
@@ -127,16 +137,18 @@ fn source_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// What a folder holds: its items and, in `model/`, the value types and the lenses.
+#[derive(Default)]
+struct Folder {
+    items: Vec<Item>,
+    value_types: Vec<Item>,
+    lenses: Vec<Item>,
+}
+
 /// Items of a folder: each file holds one item, a list of items, or a map with the
-/// member `key` holding the list (and `value_types` next to it in `model/`).
-fn load_folder(
-    root: &Path,
-    folder: &str,
-    key: &str,
-    findings: &mut Vec<Finding>,
-) -> (Vec<Item>, Vec<Item>) {
-    let mut items = Vec::new();
-    let mut extra = Vec::new();
+/// member `key` holding the list (and `value_types` and `lenses` next to it in `model/`).
+fn load_folder(root: &Path, folder: &str, key: &str, findings: &mut Vec<Finding>) -> Folder {
+    let mut out = Folder::default();
     for p in source_files(&root.join(folder)) {
         let file = rel(root, &p);
         let text = match std::fs::read_to_string(&p) {
@@ -167,28 +179,39 @@ fn load_folder(
                 continue;
             }
         };
-        let push = |list: &mut Vec<Item>, v: Value| {
-            list.push(Item {
-                file: file.clone(),
-                value: v,
-            })
+        let push = |list: &mut Vec<Item>, v: &Value| {
+            for x in v.as_array().into_iter().flatten() {
+                list.push(Item {
+                    file: file.clone(),
+                    value: x.clone(),
+                });
+            }
         };
-        match v {
-            Value::Array(a) => a.into_iter().for_each(|x| push(&mut items, x)),
-            Value::Object(ref o) if o.contains_key(key) => {
-                for x in o[key].as_array().cloned().unwrap_or_default() {
-                    push(&mut items, x);
-                }
-                if let Some(vts) = o.get("value_types").and_then(Value::as_array) {
-                    for x in vts.iter().cloned() {
-                        push(&mut extra, x);
+        let keyed = |o: &Map<String, Value>| {
+            [key, "value_types", "lenses"]
+                .iter()
+                .any(|k| o.contains_key(*k))
+        };
+        match &v {
+            Value::Array(_) => push(&mut out.items, &v),
+            Value::Object(o) if keyed(o) => {
+                push(&mut out.items, &o.get(key).cloned().unwrap_or(Value::Null));
+                if folder == "model" {
+                    for (k, list) in [
+                        ("value_types", &mut out.value_types),
+                        ("lenses", &mut out.lenses),
+                    ] {
+                        push(list, o.get(k).unwrap_or(&Value::Null));
                     }
                 }
             }
-            other => push(&mut items, other),
+            _ => out.items.push(Item {
+                file: file.clone(),
+                value: v.clone(),
+            }),
         }
     }
-    (items, extra)
+    out
 }
 
 impl Project {
@@ -216,12 +239,14 @@ impl Project {
             vae: get("vae", "acme"),
             abi: get("abi", "1.0"),
             branch: get("branch", "main"),
+            buk: t.get("buk").and_then(|b| serde_json::to_value(b).ok()),
         };
         let mut findings = Vec::new();
-        let (classes, value_types) = load_folder(root, "model", "classes", &mut findings);
-        let (logic, _) = load_folder(root, "logic", "assets", &mut findings);
-        let (seed, _) = load_folder(root, "seed", "changes", &mut findings);
-        let (tests, _) = load_folder(root, "tests", "tests", &mut findings);
+        let model = load_folder(root, "model", "classes", &mut findings);
+        let (classes, value_types, lenses) = (model.items, model.value_types, model.lenses);
+        let logic = load_folder(root, "logic", "assets", &mut findings).items;
+        let seed = load_folder(root, "seed", "changes", &mut findings).items;
+        let tests = load_folder(root, "tests", "tests", &mut findings).items;
         let mut later = Vec::new();
         for (folder, what) in [
             ("sheets", "governance sheets"),
@@ -237,6 +262,7 @@ impl Project {
             manifest,
             classes,
             value_types,
+            lenses,
             logic,
             seed,
             tests,

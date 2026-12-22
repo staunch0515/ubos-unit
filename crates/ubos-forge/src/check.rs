@@ -181,6 +181,32 @@ pub fn check(project: &Project) -> Vec<Finding> {
             Err(e) => out.push(finding("seed/", e.code, "error", e.message, "seed")),
         }
     }
+    // the lenses of the model (STD-CLS-060) and, for a project with `[buk]`, the Buk
+    // (STD-PKG-001…003): the manifest and the items `forge pack` would write
+    for l in &project.lenses {
+        if let Err(e) = ubos_dvm::model::lens::check_lens(&l.value) {
+            out.push(finding(&l.file, e.code, "error", e.message, "model"));
+        }
+    }
+    if project.manifest.buk.is_some()
+        && !out.iter().any(|f| f.severity == "error")
+        && let Err(e) = crate::pack::pack(project)
+    {
+        let file = e
+            .details
+            .as_ref()
+            .and_then(|d| d.get("file"))
+            .and_then(Value::as_str)
+            .unwrap_or("forge.toml")
+            .to_string();
+        out.push(finding(
+            &file,
+            e.code,
+            "error",
+            crate::pack::explain(&e),
+            "package",
+        ));
+    }
     out
 }
 
@@ -239,7 +265,14 @@ pub fn seed_vae_with(
             .seed
             .iter()
             .filter(|i| i.file == file)
-            .map(|i| i.value.clone())
+            .map(|i| {
+                // `branch_kinds` is a member of the seed item of a Buk, not of a change
+                let mut v = i.value.clone();
+                if let Some(o) = v.as_object_mut() {
+                    o.remove("branch_kinds");
+                }
+                v
+            })
             .collect();
         if let Err(e) = vae.commit(&ctx, json!({"branch": "main", "changes": changes})) {
             findings.push(finding(&file, e.code, "error", e.message, "seed"));
