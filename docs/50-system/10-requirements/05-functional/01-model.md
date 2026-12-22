@@ -526,12 +526,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-087 — Breaking changes need a migration process
 - **Statement:** A `breaking` class change MUST be applied only together with a migration process that rewrites affected current objects in one approved change set. History MUST remain readable in its original schema.
 - **Rationale:** Some changes (for example a type change without a total mapping) cannot be lensed.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM, STU
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, STU
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a breaking change without a migration, when merged, then it fails with `MODEL.MIGRATION_REQUIRED`.
 - **Verification:** CONF, SCN
 - **Origin:** IMP-04
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the migration process is not built in PH-2 (open from step 7b, DEC-107); the kernel refuses a breaking change without a total lens with `MODEL.MIGRATION_REQUIRED` (STD-CLS-050).
 
 ## CAP-MODEL-09 — Base ontology
 

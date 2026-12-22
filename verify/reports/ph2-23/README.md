@@ -173,3 +173,36 @@ python3 verify/tools/trace_ph2.py
 
 The PH-1 suites were started as in `.github/workflows/ci.yml`, with the release binaries.
 The PostgreSQL runs used a test role with its own databases, dropped after the step.
+
+## 8. Closing round 23d (DEC-114) — records part
+
+The owner confirmed the closing round on 2026-12-22 (DEC-114). This section records its records
+part; §1 … §7 stay as written at 23a and 23b. No test was re-run for it: the evidence is that of
+the signed reruns of §1.
+
+| Requirements | Change | Evidence in the traceability report |
+|---|---|---|
+| FR-LEDG-062, FR-LEDG-072, FR-TIME-042, FR-TIME-043, FR-TIME-044 | **Verification** states the method used in PH-2, CONF; a phase note names the part that stays with the finance scenarios in PH-3 | VER-CONF-8437 (new): the claimed vectors of STD-KIND-026, -027, -028, STD-TIME-031 and -042 on both backends, and the cases `periods`, `matching`, `restatement` of the ledger suite |
+| FR-FILE-011 | a record gap closed; the method stays CONF | VER-CONF-8438 (new): the case `file_versions` of `ubos-events-suite` |
+| FR-FLOW-046 | **Verification** INSP → CONF; no separate inspection record | VER-CONF-8416 (step 3 compares the approval evidence: one schema), STD-LGS-043 |
+| FR-ANL-023, FR-FLOW-054, FR-PKG-032 (Must) | moved to PH-3 with a phase note | no longer PH-2 requirements |
+| FR-EVT-053, FR-FLOW-083, FR-LEDG-063, FR-MODEL-087, FR-TIME-045, FR-TXN-064 (Should) | moved to PH-3 with a phase note | no longer PH-2 requirements |
+
+`traceability.md` was regenerated (`results.json` has the two new items):
+
+| | at 23b | after the records part of 23d |
+|---|---|---|
+| PH-2 requirements | 117 (106 Must, 11 Should) | 108 (103 Must, 5 Should) |
+| Must with passing evidence | 93 | 100 |
+| Must with incomplete evidence | 13 | 3: FR-FLOW-062, FR-PKG-044, FR-TXN-061 |
+| Should with incomplete evidence | 6 | 0 |
+
+The three remaining requirements get their tests in 23d (DEC-114 item 4), with the fixes of AC-1,
+AC-2 and AC-4. AC-3: `ci.yml` also runs on pushes to `claude/**`. What the changed methods leave
+open is in the Evidence field of VER-CONF-8437: breaks as tasks with age, owner and resolution
+code (FR-LEDG-072), the read of an original result with `time=` after the merge of a correction
+branch (FR-TIME-044), the property test of FR-TIME-042 and the scenarios SCN-104 and SCN-107.
+
+The release build of BPA 1.0-rc11 did not change: `standard/tools/bpa/scope.py` reads, for
+1.0-rc11, the phase a requirement had before DEC-108 and every later decision, so the nine
+moves of DEC-114 leave the scope of the candidate as released.

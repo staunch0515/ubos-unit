@@ -103,12 +103,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-032 — Install permissions
 - **Statement:** Installing, upgrading and removing Buks MUST require dedicated permissions and MUST be audited.
 - **Rationale:** Buks change behaviour broadly.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a user without `buk.install`, when installing, then it is denied.
 - **Verification:** SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): its security test needs grants computed from policies (finding PK-12; PH-3 by DEC-109 and DEC-112), and the `dev` preset of PH-2 is unrestricted; the permission check of the package operations is verified in PH-2 (STD-PKG-022, VER-CONF-8427).
 
 ### FR-PKG-033 — Install plan
 - **Statement:** The install plan MUST list the classes, extensions, sheets, logic, views, seed data, subscriptions, schedules, connectors and required configuration to be added or changed, with counts.

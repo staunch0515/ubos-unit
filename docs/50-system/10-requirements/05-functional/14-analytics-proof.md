@@ -76,12 +76,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-ANL-023 — Online rebuild
 - **Statement:** Rebuilds MUST run into a shadow table and switch atomically, with no read downtime.
 - **Rationale:** Availability.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a rebuild during reads, when switched, then no read fails.
 - **Verification:** FAULT, BENCH
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): its acceptance (no read fails while a rebuild switches) needs the benchmark and fault environment, which PH-2 does not have (DEC-108); the rebuild of a projection is built and tested in PH-2 (FR-ANL-021).
 
 ## CAP-ANL-03 — Reports
 

@@ -216,12 +216,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-EVT-053 — Poison detection
 - **Statement:** The platform MUST detect items that repeatedly crash executors and isolate them without blocking other items.
 - **Rationale:** One bad message must not stop a queue.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a payload that crashes the handler process, when it has crashed 3 times, then it is isolated, and other items continue.
 - **Verification:** FAULT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the fault test of crashing handlers on the node needs the fault environment (DEC-108); the poison policy of workflows is verified in PH-2 (STD-TXN-093).
 
 ## CAP-EVT-06 — Worker pool (enterprise-internal, DEC-002)
 

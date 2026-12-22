@@ -340,6 +340,29 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** PH-2 step 7e (DEC-107, DEC-108): runner reports `verify/reports/ph2-7/runs/7e-before-memory.json`, `7e-after-memory.json` and `7e-after-postgres.json`; notes `verify/reports/ph2-7/7e-rc11-kernel.md` with the findings K11-1…. The conformance test itself moved to BPA 1.0-rc11 in step 7f (VER-CONF-8421): the vectors selected here are in its claimed set and pass on both backends (`runs/7f-memory.json`, `7f-postgres.json`); STD-TXN-093 12 of 12.
 - **Supports:** EXIT-2-20
 
+### VER-CONF-8437 — Close artefacts, matching breaks, impact sets and restatement in the kernel
+- **Verifies:** STD-KIND-026, STD-KIND-027, STD-KIND-028, STD-TIME-031, STD-TIME-042, FR-LEDG-062, FR-LEDG-072, FR-TIME-042, FR-TIME-043, FR-TIME-044
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run every vector file of the latest release candidate with `forge conform` on both backends and select the claimed vectors of STD-KIND-026, STD-KIND-027, STD-KIND-028, STD-TIME-031 and STD-TIME-042.
+  2. Check in these vectors: closing a period creates the close artefact with the frozen balances and the signed tag, and a later correction does not change it (FR-LEDG-062); a matching run returns the unmatched entries of each side as breaks, and an unmatch makes its entries candidates again (FR-LEDG-072); the impact set of a retroactive change is the transitive closure over the derivation records (FR-TIME-042); a restatement re-runs the impacted processes on a branch of kind `correction` and reports the old and the new body of each change with the materiality flag (FR-TIME-043); the restated result keeps its valid time, and the original stays readable on the source branch (FR-TIME-044; VER-CONF-1910, VER-CONF-1911).
+  3. Run the cases `periods`, `matching` and `restatement` of `ubos-ledger-suite` against a Server on both backends: the same operations through the ledger routes.
+- **Pass criterion:** 100% of the selected vectors pass on both backends with identical outcomes; the three cases pass on both backends.
+- **Evidence:** PH-2 step 23d (DEC-114), from the signed reruns of step 23a (DEC-113; release build of `c3376c2`): `verify/reports/ph2-23/runs/conformance-memory.json` and `verify/reports/ph2-23/runs/conformance-postgres.json` — STD-KIND-026 10 of 10, STD-KIND-027 15 of 15, STD-KIND-028 11 of 11, STD-TIME-031 5 of 5, STD-TIME-042 8 of 8 claimed vectors pass on both backends; `verify/reports/ph2-23/runs/ledger-suite-memory.json` and `verify/reports/ph2-23/runs/ledger-suite-postgres.json` — the cases `periods`, `matching` and `restatement` pass (7 of 7 cases on each backend). Open: breaks as tasks with age, owner, category and resolution code (FR-LEDG-072); a read of the original result with `time=` after the correction branch is merged (FR-TIME-044); the property test of FR-TIME-042; the scenarios SCN-104 and SCN-107 — all with the finance scenarios in PH-3 (VER-SCN-2000).
+- **Supports:** EXIT-2-15
+
+### VER-CONF-8438 — File versions of a linking object on the Server
+- **Verifies:** FR-FILE-011
+- **Suite:** SUITE-NOD-FILES · **Phase:** PH-2
+- **Environment:** workstation or CI, a Server on PostgreSQL 16
+- **Procedure:**
+  1. Run the case `file_versions` of `ubos-events-suite`: a file is attached to an object, the attachment is replaced by another file in a later commit, and the object is read at its head and at the earlier commit.
+  2. Check that each read names the file of its version, that the two versions of the linking object differ, and that both files are downloaded with their content addresses.
+- **Pass criterion:** the case passes.
+- **Evidence:** PH-2 step 23d (DEC-114): the acceptance test of step 0b-2 (DEC-087, report `verify/reports/ph2-0b2/README.md`) had no verification item — a record gap. From the signed reruns of step 23a (DEC-113): `verify/reports/ph2-23/runs/ph1/events-suite-events.json` — the case `file_versions` passes on PostgreSQL (15 of 15 cases of the suite run). The program is the one of SUITE-NOD-EVENTS; the case is a conformance check of the file service.
+- **Supports:** EXIT-2-15
+
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032
 - **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3
@@ -518,7 +541,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   1. Generate the traceability report; list uncovered Must requirements.
   2. Confirm all PH-1 suites passed on the release candidate.
 - **Pass criterion:** empty list; all PH-1 suites green.
-- **Evidence:** traceability and regression reports. PH-2 step 23b (DEC-113): `verify/reports/ph2-23/traceability.md` by `verify/tools/trace_ph2.py` — of the 106 PH-2 Must requirements, 93 have passing evidence at step 23 by a verification method they state (a PH-2 verification item, a claimed clause whose vectors all pass on both backends, or a test or suite program that names the requirement); 13 have incomplete evidence: FR-ANL-023, FR-FILE-011, FR-FLOW-046, FR-FLOW-054, FR-FLOW-062, FR-LEDG-062, FR-LEDG-072, FR-PKG-032, FR-PKG-044, FR-TIME-042, FR-TIME-043, FR-TIME-044, FR-TXN-061 (each assessed in §3 of the report). The structural traceability (UBS-VER-23) has 0 Must gaps. PH-1 regression (§7 of the report, `verify/reports/ph2-23/runs/ph1/`): every PH-1 suite that runs on the workstation passes, except the scenario SCN-004 main over UBTP, which fails on both bindings (39 of 40; finding AC-2 of `verify/reports/ph2-23/README.md`). **The pass criterion is not met as written; the disposition is the owner's at the PH-2 acceptance.**
+- **Evidence:** traceability and regression reports. PH-2 step 23b (DEC-113): `verify/reports/ph2-23/traceability.md` by `verify/tools/trace_ph2.py` — of the 106 PH-2 Must requirements, 93 have passing evidence at step 23 by a verification method they state (a PH-2 verification item, a claimed clause whose vectors all pass on both backends, or a test or suite program that names the requirement); 13 have incomplete evidence: FR-ANL-023, FR-FILE-011, FR-FLOW-046, FR-FLOW-054, FR-FLOW-062, FR-LEDG-062, FR-LEDG-072, FR-PKG-032, FR-PKG-044, FR-TIME-042, FR-TIME-043, FR-TIME-044, FR-TXN-061 (each assessed in §3 of the report). The structural traceability (UBS-VER-23) has 0 Must gaps. PH-1 regression (§7 of the report, `verify/reports/ph2-23/runs/ph1/`): every PH-1 suite that runs on the workstation passes, except the scenario SCN-004 main over UBTP, which fails on both bindings (39 of 40; finding AC-2 of `verify/reports/ph2-23/README.md`). **The pass criterion is not met as written; the disposition is the owner's at the PH-2 acceptance.** PH-2 closing round 23d (DEC-114), records part: seven requirements state the method used in PH-2 (FR-LEDG-062, FR-LEDG-072, FR-TIME-042, FR-TIME-043, FR-TIME-044, FR-FLOW-046; FR-FILE-011 by VER-CONF-8438) and three Must requirements moved to PH-3 (FR-ANL-023, FR-FLOW-054, FR-PKG-032) — of the 103 PH-2 Must requirements, 100 have passing evidence and 3 are incomplete until the tests of 23d pass: FR-FLOW-062, FR-PKG-044, FR-TXN-061.
 - **Supports:** EXIT-2-15
 
 ### VER-USE-2001 — Finance workbench acceptance

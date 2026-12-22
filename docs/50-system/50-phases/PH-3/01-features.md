@@ -14,7 +14,7 @@ depends_on: [UBS-PH-3]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 286 |
+| Functional requirements (FR) | 295 |
 | Non-functional requirements (NR) | 62 |
 | Compliance requirements (CR) | 32 |
 | Scenarios (SCN) | 26 |
@@ -115,6 +115,12 @@ depends_on: [UBS-PH-3]
 | Proposals on evolution branches | FR-AI-102 | Must |
 | Only authorised merge | FR-AI-103 | Must |
 | Suppression of rejected proposals | FR-AI-104 | Should |
+
+### Capability ANL-02 — Projection rebuild
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Online rebuild | FR-ANL-023 | Must |
 
 ### Capability ANL-03 — Reports
 
@@ -235,6 +241,12 @@ depends_on: [UBS-PH-3]
 | Execution traces | FR-DEV-091 | Should |
 | Replay-based debugging | FR-DEV-092 | Should |
 
+### Capability EVT-05 — Retries and dead letters
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Poison detection | FR-EVT-053 | Should |
+
 ### Capability FILE-02 — Content safety
 
 | Title | Requirement | Priority |
@@ -268,12 +280,24 @@ depends_on: [UBS-PH-3]
 |---|---|---|
 | Batch invocation | FR-FLOW-023 | Must |
 
+### Capability FLOW-05 — Tasks and work queues
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Inbox | FR-FLOW-054 | Must |
+
 ### Capability FLOW-07 — Dialogues
 
 | Title | Requirement | Priority |
 |---|---|---|
 | Actions that ask for input | FR-FLOW-071 | Should |
 | Dialogues for agents | FR-FLOW-072 | Should |
+
+### Capability FLOW-08 — SLAs and escalation
+
+| Title | Requirement | Priority |
+|---|---|---|
+| SLA reporting | FR-FLOW-083 | Should |
 
 ### Capability IAM-02 — Enterprise SSO
 
@@ -388,6 +412,12 @@ depends_on: [UBS-PH-3]
 | Scopes | FR-INT-082 | Must |
 | Rotation without downtime | FR-INT-083 | Must |
 
+### Capability LEDG-06 — Period close
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Governed reopen | FR-LEDG-063 | Should |
+
 ### Capability LOC-01 — Languages
 
 | Title | Requirement | Priority |
@@ -474,6 +504,12 @@ depends_on: [UBS-PH-3]
 |---|---|---|
 | Cross-VAE references | FR-MODEL-064 | Should |
 | Graph traversal | FR-MODEL-065 | Should |
+
+### Capability MODEL-08 — Schema evolution
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Breaking changes need a migration process | FR-MODEL-087 | Should |
 
 ### Capability MODEL-09 — Base ontology
 
@@ -602,6 +638,7 @@ depends_on: [UBS-PH-3]
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Install permissions | FR-PKG-032 | Must |
 | Post-install configuration | FR-PKG-034 | Should |
 
 ### Capability PKG-04 — Upgrade
@@ -736,11 +773,23 @@ depends_on: [UBS-PH-3]
 | Full export | FR-TEN-061 | Must |
 | Scoped export | FR-TEN-063 | Should |
 
+### Capability TIME-04 — Retroactive correction
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Compensation proposals for ledger impacts | FR-TIME-045 | Should |
+
 ### Capability TIME-05 — Future-dated change
 
 | Title | Requirement | Priority |
 |---|---|---|
 | Upcoming changes | FR-TIME-053 | Should |
+
+### Capability TXN-06 — Long-running processes
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Saga monitoring | FR-TXN-064 | Should |
 
 ### Capability UX-01 — Server-driven UI
 

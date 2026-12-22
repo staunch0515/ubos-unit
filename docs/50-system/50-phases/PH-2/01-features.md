@@ -14,7 +14,7 @@ depends_on: [UBS-PH-2]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 117 |
+| Functional requirements (FR) | 108 |
 | Non-functional requirements (NR) | 0 |
 | Compliance requirements (CR) | 0 |
 | Scenarios (SCN) | 8 |
@@ -26,7 +26,6 @@ depends_on: [UBS-PH-2]
 | Title | Requirement | Priority |
 |---|---|---|
 | Rebuild from authoritative state | FR-ANL-021 | Must |
-| Online rebuild | FR-ANL-023 | Must |
 
 ### Capability DEV-04 — Simulator
 
@@ -34,12 +33,6 @@ depends_on: [UBS-PH-2]
 |---|---|---|
 | Replay history with changed logic | FR-DEV-041 | Must |
 | No external effects in simulation | FR-DEV-042 | Must |
-
-### Capability EVT-05 — Retries and dead letters
-
-| Title | Requirement | Priority |
-|---|---|---|
-| Poison detection | FR-EVT-053 | Should |
 
 ### Capability EVT-07 — Replay and backfill
 
@@ -73,7 +66,6 @@ depends_on: [UBS-PH-2]
 | Task objects | FR-FLOW-051 | Must |
 | Assignment rules | FR-FLOW-052 | Should |
 | Claim, release, reassign | FR-FLOW-053 | Must |
-| Inbox | FR-FLOW-054 | Must |
 
 ### Capability FLOW-06 — Durable workflows
 
@@ -90,7 +82,6 @@ depends_on: [UBS-PH-2]
 |---|---|---|
 | Due-date rules | FR-FLOW-081 | Must |
 | Escalation chains | FR-FLOW-082 | Must |
-| SLA reporting | FR-FLOW-083 | Should |
 
 ### Capability FLOW-09 — Delegation
 
@@ -162,7 +153,6 @@ depends_on: [UBS-PH-2]
 |---|---|---|
 | Periods and locks | FR-LEDG-061 | Must |
 | Close artefacts | FR-LEDG-062 | Must |
-| Governed reopen | FR-LEDG-063 | Should |
 
 ### Capability LEDG-07 — Reconciliation
 
@@ -212,7 +202,6 @@ depends_on: [UBS-PH-2]
 | Writes use the current schema | FR-MODEL-084 | Must |
 | Schema alignment before merge | FR-MODEL-085 | Must |
 | Lens verification | FR-MODEL-086 | Must |
-| Breaking changes need a migration process | FR-MODEL-087 | Should |
 
 ### Capability PKG-01 — Buk format
 
@@ -236,7 +225,6 @@ depends_on: [UBS-PH-2]
 | Title | Requirement | Priority |
 |---|---|---|
 | Install through a loader branch | FR-PKG-031 | Must |
-| Install permissions | FR-PKG-032 | Must |
 | Install plan | FR-PKG-033 | Must |
 
 ### Capability PKG-04 — Upgrade
@@ -313,7 +301,6 @@ depends_on: [UBS-PH-2]
 | Impact identification through lineage | FR-TIME-042 | Must |
 | Restatement on a correction branch | FR-TIME-043 | Must |
 | Restated results keep their valid time | FR-TIME-044 | Must |
-| Compensation proposals for ledger impacts | FR-TIME-045 | Should |
 
 ### Capability TIME-06 — Rule-version binding
 
@@ -341,7 +328,6 @@ depends_on: [UBS-PH-2]
 | Sagas | FR-TXN-061 | Must |
 | Saga linkage | FR-TXN-062 | Must |
 | Timeouts and compensation | FR-TXN-063 | Must |
-| Saga monitoring | FR-TXN-064 | Should |
 
 ## Non-functional requirements
 

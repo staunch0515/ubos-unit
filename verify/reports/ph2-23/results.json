@@ -239,6 +239,23 @@
    ],
    "note": "`tests/workflows.rs`, `tests/sagas.rs`, `tests/effects.rs`; STD-TXN-093"
   },
+  "VER-CONF-8437": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json",
+    "verify/reports/ph2-23/runs/ledger-suite-memory.json",
+    "verify/reports/ph2-23/runs/ledger-suite-postgres.json"
+   ],
+   "note": "added at 23d (DEC-114) from the reruns of 23a: STD-KIND-026 10 of 10, -027 15 of 15, -028 11 of 11, STD-TIME-031 5 of 5, -042 8 of 8; the cases `periods`, `matching`, `restatement`"
+  },
+  "VER-CONF-8438": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/events-suite-events.json"
+   ],
+   "note": "added at 23d (DEC-114) from the reruns of 23a: the case `file_versions` on PostgreSQL"
+  },
   "VER-SCN-2300": {
    "result": "passed",
    "evidence": [

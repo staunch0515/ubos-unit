@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (113)
+## DEC (114)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -207,4 +207,5 @@ depends_on: [UBS-IDX-00]
 | DEC-111 | The leave Buk and its demonstration (PH-2 step 22) | `90-decisions/000-index.md` |
 | DEC-112 | PH-2 step 22 complete and dispositions of its findings | `90-decisions/000-index.md` |
 | DEC-113 | PH-2 acceptance (step 23) | `90-decisions/000-index.md` |
+| DEC-114 | PH-2 closing round 23d | `90-decisions/000-index.md` |
 

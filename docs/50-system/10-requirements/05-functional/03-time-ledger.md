@@ -164,8 +164,9 @@ Terminology used in this file:
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given SCN-104, when the correction is committed on a correction branch, then exactly 5 NAV results and 37 orders are identified.
-- **Verification:** SCN, PROP
+- **Verification:** CONF
 - **Origin:** IMP-02, L40:SPEC-15
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification methods were SCN and PROP; the method used in PH-2 is CONF, by the claimed vectors of STD-TIME-031 (VER-CONF-8437). The scenario part (SCN-104, deferred by DEC-022) and the property test stay with the finance scenarios in PH-3 (VER-SCN-2000).
 
 ### FR-TIME-043 — Restatement on a correction branch
 - **Statement:** The platform MUST recompute the identified results on a `correction` branch with the corrected inputs and the logic versions effective at each valid date (FR-TIME-064). It MUST present old and new results as a diff, with materiality evaluated by rules.
@@ -174,8 +175,9 @@ Terminology used in this file:
 - **Personas:** PER-FundAccountant, PER-FundOperationsManager
 - **Acceptance:**
   1. Given SCN-104, when the restatement runs, then the diff shows 5 NAV pairs, and the materiality flag is set by the rule.
-- **Verification:** SCN
+- **Verification:** CONF
 - **Origin:** IMP-02
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was SCN and is now the method used in PH-2 — CONF, by the claimed vectors of STD-TIME-042 and the restatement through the Server (VER-CONF-8437). The scenario part (SCN-104, deferred by DEC-022) and the diff in Studio and the Workspace stay with the finance scenarios in PH-3.
 
 ### FR-TIME-044 — Restated results keep their valid time
 - **Statement:** Publishing a restatement MUST create new versions of the restated results with the same valid time as the originals. The original versions MUST remain readable with `time=` before the restatement.
@@ -184,18 +186,20 @@ Terminology used in this file:
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given SCN-104 postconditions, when both queries run, then the original and restated NAVs are returned respectively.
-- **Verification:** CONF, SCN
+- **Verification:** CONF
 - **Origin:** IMP-02
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification methods were CONF and SCN; the method used in PH-2 is CONF: a restated result keeps its valid time and the original stays readable on the source branch (vectors VER-CONF-1910 and -1911 of STD-TIME-042; VER-CONF-8437). Reading the original with `time=` after the correction branch is merged is shown by no vector of the restatement; that part and the scenario (SCN-104, deferred by DEC-022) stay with the finance scenarios in PH-3.
 
 ### FR-TIME-045 — Compensation proposals for ledger impacts
 - **Statement:** When restated results affect ledger entries, the platform MUST propose compensating or adjustment entries by rule, referencing the original entries, for approval with the restatement.
 - **Rationale:** Investors are made whole by new entries, never by rewriting.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a material restatement, when proposals are generated, then each affected order receives one compensation proposal with an amount computed by rule.
 - **Verification:** SCN
 - **Origin:** IMP-01, IMP-02
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): no scenario of PH-2 restates ledger entries; the compensation proposals follow the restatement scenarios of the finance package.
 
 ## CAP-TIME-05 — Future-dated change
 
@@ -488,18 +492,20 @@ Terminology used in this file:
 - **Personas:** PER-FundAccountant, PER-InternalAuditor
 - **Acceptance:**
   1. Given SCN-107, when the October report "as closed" is requested after a November correction, then the frozen figures are returned.
-- **Verification:** SCN
+- **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was SCN and is now the method used in PH-2 — CONF, by the claimed vectors of STD-KIND-026 and the close through the Server (VER-CONF-8437). The scenario part — the report "as closed" after a later correction, SCN-107 — stays with the finance scenarios in PH-3 (VER-SCN-2000).
 
 ### FR-LEDG-063 — Governed reopen
 - **Statement:** Reopening a closed period MUST require an approved change set with a reason. The reopen and re-close MUST be recorded as distinct events.
 - **Rationale:** Reopen is exceptional and auditable.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
 - **Personas:** PER-FundAccountant, PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a reopen without approval, when attempted, then it fails with `VER.CHANGE_SET_REQUIRED`.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): no clause or test names the requirement, and its scenario is one of the finance scenarios (VER-SCN-2000); the claimed vectors that reopen a period pass in PH-2 (STD-KIND-025).
 
 ## CAP-LEDG-07 — Reconciliation
 
@@ -520,8 +526,9 @@ Terminology used in this file:
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given 7 breaks, when listed, then each shows age and owner, and resolving requires a code.
-- **Verification:** SCN
+- **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was SCN and is now the method used in PH-2 — CONF: the matching runs of STD-KIND-027 and -028 return the unmatched entries of each side as breaks (VER-CONF-8437). Breaks as tasks with age, owner, category and resolution code are shown by no test of PH-2; that part and the scenario stay with the finance scenarios in PH-3 (VER-SCN-2000).
 
 ### FR-LEDG-073 — Immutable match records
 - **Statement:** Matches and unmatches MUST be recorded as ledger entries that reference both sides, the rule version and the actor.

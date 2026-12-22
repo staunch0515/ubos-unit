@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-22 (PH-2 step 22 complete, DEC-111; its findings await the owner's dispositions; next: step 23). This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-22 (PH-2 step 23 parts 23a–23c done, DEC-113; the closing round 23d is confirmed, DEC-114, and in progress — see owner item 15; next: the owner's acceptance decision). This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -85,9 +85,9 @@ Values confirmed by the owner (2026-09-29): Form 1099-NEC/MISC threshold for tax
 **System specification (`docs/50-system/`)** — about 250 documents, fully cross-checked:
 33 personas, 225 capabilities, 75 scenarios (19 deferred), 816 FR, 106 NR, 54 CR, 289
 standard clauses, 700 design items, 150 interfaces, 87 exit criteria (12 withdrawn; 9 of
-PH-2 deferred to PH-3), 79 suites, 121 verification items, 111 decisions (counts from
-`INDEX/03-statistics.md`). After DEC-108 and DEC-110 PH-2 holds 117 FR (101 kernel, 16
-FR-LEAVE), 0 NR, 0 CR and the 8 leave scenarios SCN-601…608; PH-3 holds 286 FR, 62 NR, 32 CR and 26 scenarios. Traceability has 0 Must gaps in every phase.
+PH-2 deferred to PH-3), 79 suites, 123 verification items, 114 decisions (counts from
+`INDEX/03-statistics.md`). After DEC-108, DEC-110 and DEC-114 PH-2 holds 108 FR (92 kernel, 16
+FR-LEAVE), 0 NR, 0 CR and the 8 leave scenarios SCN-601…608; PH-3 holds 295 FR, 62 NR, 32 CR and 26 scenarios. Traceability has 0 Must gaps in every phase.
 Annex `10-requirements/10-finance-mapping.md` maps the finance requirements to the platform.
 
 **Finance requirements (`docs/finance-requirements/`, version 1.0, frozen)** — 153 requirements (130 Must, 20
@@ -354,8 +354,13 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    still to be signed (item 10). Next: the plan of step 23.
 15. **Owner, PH-2 acceptance** (`docs/reports/ph2-acceptance-report-zh.md`, DEC-113): EXIT-2-02,
    -20 and -21 are met; EXIT-2-15 is not yet met (AC-2: SCN-004 over UBTP; AC-5: 13 Must
-   requirements with incomplete evidence). Recommended: a short closing round 23d (AC-1…AC-5)
-   before the acceptance decision.
+   requirements with incomplete evidence). The owner confirmed the closing round 23d with the
+   default suggestions on 2026-12-22 (**DEC-114**); it is **in progress**. Records part done:
+   seven requirements state the verification method used in PH-2 (VER-CONF-8437, -8438),
+   3 Must and 6 Should requirements moved to PH-3, CI also runs on `claude/**`; the
+   traceability report now lists 3 Must requirements (FR-PKG-044, FR-TXN-061, FR-FLOW-062),
+   whose tests are being built with the fixes of AC-1, AC-2 and AC-4. Then: the affected
+   reruns, the regenerated traceability report and the owner's acceptance decision.
 
 ## 5. Open items
 

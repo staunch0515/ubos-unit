@@ -236,7 +236,7 @@ def main():
          '> (`verify/reports/ph2-23/results.json`). Do not edit by hand; edit `results.json` or the',
          '> items and run the script.', '',
          '## 1. Method', '',
-         '- The requirements are those whose **Phase** is PH-2 after DEC-108 (%d; %d Must).' % (n, len(must)),
+         '- The requirements are those whose **Phase** is PH-2 after DEC-108 and DEC-114 (%d; %d Must).' % (n, len(must)),
          '- A requirement has **passing evidence** when one of these passed at step 23 by a verification',
          '  method the requirement states:',
          '  - (a) a verification item of PH-2 that names it in **Verifies**, with the result `passed` (§5);',

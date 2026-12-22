@@ -205,9 +205,10 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Personas:** PER-Approver, PER-AgentSupervisor
 - **Acceptance:**
   1. Given approvals of the three kinds, when their records are compared, then they share one schema.
-- **Verification:** INSP
+- **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** PH-2 step 5d (DEC-102 item 6, DEC-103, finding C-8): change-set approvals use the mechanism and the evidence model of action approvals where the target branch declares approval requirements for the class `ChangeSet` (DSN-DVM-740). Where nothing is declared, the approval of a change set stays as BPA 1.0-rc9 fixes it for STD-VER-021 — one approval, by any principal — until the owner decides the default (finding G-1 of `verify/reports/ph2-5/`). Agent change-set reviews follow with the agent work.
+- **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was INSP and is now the method used in PH-2 — CONF: the tests compare the approval evidence of a change set with that of a pending change, one schema (VER-CONF-8416, STD-LGS-043). No separate inspection record is written; the comparison with agent change-set reviews follows with the agent work.
 
 ## CAP-FLOW-05 — Tasks and work queues
 
@@ -244,12 +245,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-054 — Inbox
 - **Statement:** Each user MUST have an inbox combining their assigned tasks, their queue tasks and their approvals, sortable by due time and priority, with counts.
 - **Rationale:** A single place for work.
-- **Priority:** Must · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-BusinessUser, PER-Approver
 - **Acceptance:**
   1. Given 5 own tasks and 3 queue tasks, when the inbox is opened, then 8 items are listed with sources.
 - **Verification:** SCN, USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the inbox is content of the Web Workspace, which is built in PH-3 (DEC-108); the inbox query of the kernel is verified in PH-2 (VER-CONF-8411).
 
 ## CAP-FLOW-06 — Durable workflows
 
@@ -341,12 +343,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-083 — SLA reporting
 - **Statement:** The platform MUST report SLA attainment per task type, queue and period.
 - **Rationale:** Operations management.
-- **Priority:** Should · **Phase:** PH-2 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-3 · **Systems:** WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a month of tasks, when reported, then on-time percentages per queue are shown.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the SLA report is content of the Web Workspace, which is built in PH-3 (DEC-108); due and overdue data of tasks are verified in PH-2 (VER-CONF-8411).
 
 ## CAP-FLOW-09 — Delegation
 

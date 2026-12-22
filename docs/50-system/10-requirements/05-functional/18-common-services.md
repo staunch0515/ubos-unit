@@ -103,6 +103,7 @@ depends_on: [UBS-REQ-05]
 - **Verification:** CONF
 - **Origin:** L40:SPEC-11
 - **Phase note:** PH-2 step 0b (DEC-087): moved from PH-1 for its acceptance test (replacing an attachment and reading both files by version); the content-addressed file service exists since PH-1 step 17a.
+- **Phase note:** PH-2 closing round 23d (DEC-114): a record gap closed — the acceptance test of step 0b (the case `file_versions` of `ubos-events-suite`) had no verification item; VER-CONF-8438 records it. The method stays CONF.
 
 ### FR-FILE-012 — Size limits and streaming
 - **Statement:** File upload and download MUST stream, support resumable uploads, and enforce per-class and per-tenant size limits.
