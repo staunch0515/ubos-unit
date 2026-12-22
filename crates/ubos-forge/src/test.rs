@@ -15,6 +15,7 @@
 //!     - {advance: 30d}
 //!     - {op: released_effects, expect: {match: subset, result: {effects: [{type: BecameEffective}]}}}
 //!     - {concurrent: 100, op: commit, input: {…}, expect: {match: subset, result: {ok: 1}}}
+//!     - {op: change_set, as: <principal>, input: {action: approve, id: …}}   # the step of another principal
 //! - name: …
 //!   kind: unit         # a logic function
 //!   asset: acme.app, function: main, args: [], expect: {result: …} | {error: CODE}

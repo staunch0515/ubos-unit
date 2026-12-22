@@ -1,0 +1,16 @@
+ok   release_order (8113 ms)
+ok   outbox_claims (506 ms)
+ok   subscription_scope (517 ms)
+ok   handler_process_once (813 ms)
+ok   dead_letters (1635 ms)
+ok   became_effective (3636 ms)
+ok   event_log_query_retention (530 ms)
+ok   leader_leases (415 ms)
+ok   traces (399 ms)
+ok   diagnostics (647 ms)
+ok   files (1758 ms)
+ok   file_versions (252 ms)
+ok   idempotency_retention (1806 ms)
+FAIL crash_recovery (10364 ms) — NOD.STORAGE_UNAVAILABLE: check failed: port ping: {"v":"1.0","id":"s2","type":"error","body":{"code":"TXN.HEAD_MOVED","message":"TXN.HEAD_MOVED","details":{"objects":["7be82389-b3ad-477f-8a82-9e17dac0de32"]},"process_id":"00000002-0000-4000-8000-000000000073"},"reply_to":"m"}
+ok   failover (18261 ms)
+exit 1

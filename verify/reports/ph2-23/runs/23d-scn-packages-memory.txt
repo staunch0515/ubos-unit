@@ -1,0 +1,70 @@
+  ok   forge verify: a key without a DID is a usage error
+packages (memory)
+  ok   the test clock is set
+  ok   the package routes admit administrators only
+  ok   and need a bearer token
+  ok   the publisher is trusted
+  ok   and listed
+  ok   a request does not name its signer
+  ok   a request does not name its principal
+  ok   a request does not name its grants
+  ok   a member the operation does not take is refused
+  ok   the node verifies an archive with its own key
+  ok   main admits a verified Buk only
+  ok   a record signed with the key of the conformance convention admits nothing
+  ok   a record of a verifier the VAE does not trust admits nothing
+  ok   the verifier is trusted
+  ok   the installation is staged with its plan and change set
+  ok   nothing of the target changed
+  ok   the maker submits the change set
+  ok   and does not approve it
+  ok   a second principal approves
+  ok   the merge installs the Buk
+  ok   the Buk is listed as installed
+  ok   with its items
+  ok   and the origin of its class
+  ok   an object of the installed class is committed
+  ok   its validation is in force
+  ok   and read over the REST facade
+  ok   the node verifies the upgrade against the installed version
+  ok   the upgrade is staged with its class change and lens
+  ok   and merged
+  ok   the object written under version 1 is read through the lens
+  ok   the record names the node as the verifier of the upgrade
+  ok   the installed version is not staged again
+  ok   a removal is staged with its plan
+  ok   the security log has the package operations
+rollback
+  ok   a second Buk is installed at 0.1.0
+  ok   a record is written under 0.1.0
+  ok   the Buk record, its content and the class at 0.1.0
+  ok   the upgrade to 0.2.0 with its lens is merged, reversible
+  ok   the record of 0.1.0 is read through the lens
+  ok   ten records are written under the new schema
+  ok   the upgrade is reverted by reverting its change set, in one commit
+  ok   the Buk record names 0.1.0 and its schema versions again (STD-PKG-031)
+  ok   its content is that of 0.1.0 again: the lens and the migration are gone
+  ok   the seed of 0.1.0 is back: the stored version is the one before the upgrade
+  ok   the record of 0.1.0 is the same stored version, read in schema version 1 as it was written
+  ok   the schema version of the class is not lowered: a read without a version is lensed (STD-PKG-031)
+  ok   the ten records written after the upgrade remain readable (FR-PKG-044 acceptance 1)
+  ok   and are stored as they were written
+  ok   a client of 0.1.0 writes in its schema version, through the lens
+  ok   a third Buk is installed at 0.1.0 with a record
+  ok   an upgrade that ships a one-way lens states reversible: false and is merged
+  ok   its revert is refused: MODEL.LENS_REQUIRED
+  ok   and the Buk stays at 0.2.0 with its data readable
+clock
+  ok   an instant is canonical (microseconds, Z)
+  ok   a task with a due time and an escalation step
+  ok   a schedule is committed
+  ok   the due work runs on request and ends quiescent
+  ok   the slot of the schedule fires at its instant and its job has run when the request returns
+  ok   three hours later nothing is due
+  ok   at the due time the task is overdue when the request returns
+  ok   a slot the clock passed follows the misfire policy of the schedule
+  ok   a day later the escalation step is applied, once
+  ok   and nothing is left to do
+  ok   the clock only advances
+65 checks, 0 failed
+exit 0

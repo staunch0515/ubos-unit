@@ -1,0 +1,26 @@
+   Compiling ubos-crypto v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-crypto)
+   Compiling hyper v1.12.0
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling serde_yaml_ng v0.10.0
+   Compiling toml_edit v0.22.27
+   Compiling ubos-store v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-store)
+   Compiling hyper-util v0.1.21
+   Compiling ubos-proof v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-proof)
+   Compiling ubos-sdk v0.2.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-sdk)
+   Compiling toml v0.8.23
+   Compiling ubos-version v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-version)
+   Compiling ubos-time v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-time)
+   Compiling ubos-query v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-query)
+   Compiling ubos-dvm v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-dvm)
+   Compiling ubos-forge v0.0.0 (/home/user/ubos-unit/.claude/worktrees/agent-aeed71724d497da5f/crates/ubos-forge)
+    Finished `test` profile [unoptimized] target(s) in 22.16s
+     Running tests/conformance.rs (target/debug/deps/conformance-2a4390bbe857ed3d)
+
+running 1 test
+test every_vector_passes_in_memory has been running for over 60 seconds
+test every_vector_passes_in_memory ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.42s
+
+exit 0
