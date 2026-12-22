@@ -1,0 +1,269 @@
+{
+  "standard_version": "1.0.0-rc11",
+  "implementation": {
+    "name": "ubos-dvm prototype",
+    "vendor": "UBOS",
+    "version": "0.0.0",
+    "build_hash": "",
+    "backends": [
+      "postgresql"
+    ]
+  },
+  "profiles_claimed": [
+    "Core",
+    "Bitemporal",
+    "Ledger",
+    "Proof"
+  ],
+  "results": [
+    {
+      "vector": "VER-CONF-0860",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0861",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0862",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0863",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0864",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0865",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0866",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0867",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0868",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0869",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0870",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0871",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0872",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0880",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0881",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0882",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0883",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0884",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0885",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0886",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0887",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0888",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0889",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0890",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0891",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0892",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0893",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0894",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0895",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0896",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0897",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0898",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0899",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0900",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0920",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0921",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0922",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0923",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0924",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0925",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0926",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0927",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0928",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0929",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0930",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0940",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0941",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0942",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0943",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0944",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-0945",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6500",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6501",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6502",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6503",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6521",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6525",
+      "outcome": "not_applicable",
+      "detail": "s3: operation buk_trust is not implemented"
+    }
+  ],
+  "summary": {
+    "Core": {
+      "not_applicable": 6,
+      "pass": 51
+    }
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key": "a7bc00eb122900f7a6ea0516eb464ec6116b31209cf955fbcd15b08e7ff097d4",
+    "sig": "91fa9494552f9d09fa9ad12d81d94f785bb844f22e7c1dc59baa8d023c3a5a3d471fde3d943d3ca1d3516fc5352e653db4ccb9238720e31e77ba410816f5b308"
+  }
+}

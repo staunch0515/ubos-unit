@@ -555,13 +555,14 @@ impl Repo<'_> {
         res: &mut Option<Resolver>,
         tx: &mut Tx,
     ) -> Result<(Piece, Vec<Value>), BpaError> {
-        let body = |v: Value| v["body"].as_object().cloned().unwrap_or_default();
+        // STD-CLS-061, DSN-DVM-124: base, source and target are compared in the current
+        // schema version of the class
         let bb = match vb {
-            Some(h) => body(self.version_in(tx, h)?),
+            Some(h) => self.reg.current_body(&self.version_in(tx, h)?)?,
             None => Map::new(),
         };
-        let sb = body(self.version_in(tx, vs)?);
-        let tb = body(self.version_in(tx, vt)?);
+        let sb = self.reg.current_body(&self.version_in(tx, vs)?)?;
+        let tb = self.reg.current_body(&self.version_in(tx, vt)?)?;
         let keys: BTreeSet<&String> = bb.keys().chain(sb.keys()).chain(tb.keys()).collect();
         let mut out = Map::new();
         let mut conflicts = Vec::new();

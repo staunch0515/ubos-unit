@@ -12,6 +12,7 @@
 
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+pub mod lens;
 pub use ubos_types as types;
 use ubos_types::{BpaError, canonical, content_id, names, values};
 
@@ -556,6 +557,24 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("change_set", "text", false),
             ],
         ),
+        // STD-CLS-060 (BPA 1.0-rc8, DEC-092; PH-2 step 7b, DEC-107): lenses are Definition
+        // objects below ConfigAsset.
+        g(
+            lens::LENS_CLASS,
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("class", "text", true),
+                field("from", "integer", true),
+                field("to", "integer", true),
+                field("ops", "json", true),
+                field("residual_forward", "text", false),
+                field("residual_backward", "text", false),
+                field("one_way", "boolean", false),
+                field("one_way_reason", "text", false),
+            ],
+        ),
         // STD-TXN-090 (BPA 1.0-rc8, DEC-092; PH-2 step 6d, DEC-105): workflow definitions
         // are Definition objects below ConfigAsset; instances are System objects advanced
         // by the workflow operations only.
@@ -665,6 +684,7 @@ pub fn is_genesis(name: &str) -> bool {
             | "WorkflowDefinition"
             | "WorkflowInstance"
             | "Saga"
+            | "Lens"
     )
 }
 
@@ -1384,9 +1404,26 @@ impl std::fmt::Debug for Hook {
     }
 }
 
+#[derive(Clone)]
+struct LensHook(Option<std::sync::Arc<dyn lens::LensEval>>);
+
+impl std::fmt::Debug for LensHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() {
+            "LensEval(installed)"
+        } else {
+            "LensEval(none)"
+        })
+    }
+}
+
 /// A registry of class declarations with their effective definitions.
 #[derive(Debug, Clone)]
 pub struct Registry {
+    /// The steps of the classes: `steps[class][n]` leads from schema version `n - 1` to
+    /// `n` (STD-CLS-061).
+    steps: BTreeMap<String, BTreeMap<i64, std::sync::Arc<lens::Step>>>,
+    lens_eval: LensHook,
     decls: BTreeMap<String, Value>,
     classes: BTreeMap<String, Class>,
     value_types: BTreeMap<String, Value>,
@@ -1451,6 +1488,8 @@ impl Registry {
             classes: BTreeMap::new(),
             value_types: BTreeMap::new(),
             custom: Hook(None),
+            steps: BTreeMap::new(),
+            lens_eval: LensHook(None),
             max_body: MAX_BODY,
             indexes: BTreeMap::new(),
         };
@@ -1580,6 +1619,123 @@ impl Registry {
     pub fn with_custom(mut self, hook: std::sync::Arc<dyn CustomTypes>) -> Registry {
         self.custom = Hook(Some(hook));
         self
+    }
+
+    /// The registry with the evaluator of lens expressions installed (STD-CLS-060).
+    pub fn with_lens_eval(mut self, hook: std::sync::Arc<dyn lens::LensEval>) -> Registry {
+        self.lens_eval = LensHook(Some(hook));
+        self
+    }
+
+    /// The evaluator of lens expressions, or `ADAPTER.UNSUPPORTED` without one.
+    pub fn lens_eval(&self) -> Result<&dyn lens::LensEval, BpaError> {
+        self.lens_eval.0.as_deref().ok_or_else(|| {
+            err(
+                "ADAPTER.UNSUPPORTED",
+                "lens expressions need an evaluator (STD-CLS-060)",
+            )
+        })
+    }
+
+    /// The current schema version of a class.
+    pub fn schema_version(&self, class: &str) -> Result<i64, BpaError> {
+        Ok(self.class(class)?.schema_version)
+    }
+
+    /// Record the step of a class that leads to schema version `to` (STD-CLS-050): the
+    /// step keeps its lens from now on, also when the `Lens` object ends.
+    pub fn set_step(&mut self, class: &str, to: i64, step: lens::Step) {
+        self.steps
+            .entry(class.to_string())
+            .or_default()
+            .insert(to, std::sync::Arc::new(step));
+    }
+
+    /// The step of a class that leads to schema version `to`.
+    pub fn step(&self, class: &str, to: i64) -> Option<&lens::Step> {
+        self.steps.get(class)?.get(&to).map(|s| s.as_ref())
+    }
+
+    /// Every step, as `(class, schema version reached, step)`.
+    pub fn steps(&self) -> impl Iterator<Item = (&str, i64, &lens::Step)> {
+        self.steps
+            .iter()
+            .flat_map(|(c, m)| m.iter().map(move |(n, s)| (c.as_str(), *n, s.as_ref())))
+    }
+
+    /// True when no class has a step: every body is read as it is stored.
+    pub fn no_steps(&self) -> bool {
+        self.steps.is_empty()
+    }
+
+    /// A body stored at schema version `s` of a class in schema version `t` (STD-CLS-061):
+    /// the lenses `s→s+1→…→t` forward, or backward for `t < s`. A step made by an additive
+    /// change has no lens: forward it keeps the body, backward it leaves out the fields
+    /// the step added. Backward through a one-way lens fails with `MODEL.LENS_REQUIRED`.
+    pub fn lens_body(
+        &self,
+        class: &str,
+        body: &Map<String, Value>,
+        s: i64,
+        t: i64,
+    ) -> Result<Map<String, Value>, BpaError> {
+        if t < 1 || t > self.schema_version(class)? {
+            return Err(err(
+                "MODEL.INVALID_VALUE",
+                "schema_version is a schema version of the class",
+            ));
+        }
+        let mut b = body.clone();
+        let mut v = s;
+        while v < t {
+            if let Some(step) = self.step(class, v + 1)
+                && let Some(l) = &step.lens
+            {
+                b = lens::lens_forward(
+                    l,
+                    &b,
+                    &step.from_fields,
+                    &step.to_fields,
+                    self.lens_eval()?,
+                )?;
+            }
+            v += 1;
+        }
+        while v > t {
+            if let Some(step) = self.step(class, v) {
+                match &step.lens {
+                    Some(l) => {
+                        b = lens::lens_backward(
+                            l,
+                            &b,
+                            &step.from_fields,
+                            &step.to_fields,
+                            self.lens_eval()?,
+                        )?;
+                    }
+                    None => b.retain(|k, _| step.from_fields.contains_key(k) || k == lens::ARCHIVE),
+                }
+            }
+            v -= 1;
+        }
+        Ok(b)
+    }
+
+    /// The body of a stored version record in the current schema version of its class
+    /// (STD-CLS-061): reads, the base of an update and the sides of a merge.
+    pub fn current_body(&self, version: &Value) -> Result<Map<String, Value>, BpaError> {
+        let body = version["body"].as_object().cloned().unwrap_or_default();
+        if self.steps.is_empty() {
+            return Ok(body);
+        }
+        let class = s(version, "class").unwrap_or_default();
+        let Ok(cur) = self.schema_version(class) else {
+            return Ok(body);
+        };
+        match version.get("schema_version").and_then(Value::as_i64) {
+            Some(stored) if stored != cur => self.lens_body(class, &body, stored, cur),
+            _ => Ok(body),
+        }
     }
 
     /// Add or replace declarations (and custom value types) and recompute every
@@ -2041,6 +2197,11 @@ impl Registry {
                         None => values::validate_value(t, f.get("constraints"), v)?,
                     };
                     out.insert(k.clone(), value);
+                }
+                // STD-CLS-060 (1.0-rc8): the values a lens archived by `drop_with_archive`
+                None if k == lens::ARCHIVE && v.is_object() => {
+                    canonical(v)?;
+                    out.insert(k.clone(), v.clone());
                 }
                 None if c.kind.as_deref() == Some("raw_document") => {
                     canonical(v)?;

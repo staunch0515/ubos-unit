@@ -57,7 +57,8 @@ fn governed(reg: &Registry, class: &str) -> bool {
 }
 
 /// True when an L1 rule holds on `this` (with `old`, `params` typed by a port's parameter
-/// declarations, and `ctx`); a type error or a null access counts as not holding.
+/// declarations, and `ctx`); a type error or a null access counts as not holding, and so
+/// does a `null` result (a guard, STD-EXPR-003).
 pub(crate) fn eval_rule(
     reg: &Registry,
     class: &str,
@@ -67,6 +68,21 @@ pub(crate) fn eval_rule(
     params: Option<(&[Value], &Value)>,
     ctx: Option<&Map<String, Value>>,
 ) -> Result<bool, BpaError> {
+    Ok(eval_rule3(reg, class, rule, this, old, params, ctx)? == Some(true))
+}
+
+/// The result of an L1 rule in three values: `Some(true)` when it holds, `None` when it
+/// is `null`, `Some(false)` otherwise; a type error or a null access counts as not
+/// holding (STD-LGS-030: a rule that cannot be evaluated counts as violated).
+pub(crate) fn eval_rule3(
+    reg: &Registry,
+    class: &str,
+    rule: &str,
+    this: &Value,
+    old: Option<&Value>,
+    params: Option<(&[Value], &Value)>,
+    ctx: Option<&Map<String, Value>>,
+) -> Result<Option<bool>, BpaError> {
     let run = || -> Result<Val, BpaError> {
         let ast = ubos_expr::parse(&Value::String(rule.to_string()))?;
         let this_t = ubos_expr::class_type(reg, class)?;
@@ -107,9 +123,10 @@ pub(crate) fn eval_rule(
         ev.eval(&ast)
     };
     match run() {
-        Ok(Val::Bool(true)) => Ok(true),
-        Ok(_) => Ok(false),
-        Err(e) if matches!(e.code, "LOGIC.TYPE_ERROR" | "LOGIC.NULL_ACCESS") => Ok(false),
+        Ok(Val::Bool(true)) => Ok(Some(true)),
+        Ok(Val::Null) => Ok(None),
+        Ok(_) => Ok(Some(false)),
+        Err(e) if matches!(e.code, "LOGIC.TYPE_ERROR" | "LOGIC.NULL_ACCESS") => Ok(Some(false)),
         Err(e) => Err(e),
     }
 }
@@ -316,7 +333,9 @@ pub(crate) fn enforce(
                     r["name"].as_str().unwrap_or_default().to_string(),
                 ));
             }
-            if !eval_rule(reg_ext, &class, rule, body, Some(&old), None, None)? {
+            // STD-EXPR-003: a validation whose result is `null` is not violated (finding
+            // F-9 of PH-2 step 6: a rule that reads an absent field)
+            if eval_rule3(reg_ext, &class, rule, body, Some(&old), None, None)? == Some(false) {
                 let it = item("RULE.VALIDATION_FAILED", oid, r);
                 if r["severity"] == json!("error") {
                     violations.push(it);

@@ -127,6 +127,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "attachments",
     "rule_scope",
     "rule_tests",
+    // BPA 1.0-rc8 (PH-2 step 7b, DEC-107): class changes (STD-CLS-050)
+    "change_class",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -505,6 +507,15 @@ impl Adapter {
             "check_sheet" => ubos_rules::ops::check_sheet(i)?,
             "specificity" => ubos_rules::ops::specificity(i)?,
             "check_table" => ubos_rules::ops::check_table(i)?,
+            // STD-CLS-050, -060, -061, -062 (PH-2 step 7b, DEC-107): schema evolution;
+            // `schema_steps` is kernel host API
+            "change_class" => self.engine.change_class(i)?,
+            "schema_steps" => self.engine.schema_steps(i)?,
+            "classify_change" => {
+                ubos_model::lens::classify_change(i, self.engine.registry.lens_eval()?)?
+            }
+            "apply_lens" => ubos_model::lens::apply_lens(i, self.engine.registry.lens_eval()?)?,
+            "check_lens" => ubos_model::lens::lens_check(i, self.engine.registry.lens_eval()?)?,
             "eval_expr" => ubos_expr::eval_expr(i, None)?,
             "query" => self.engine.query(i)?,
             "execute" => self.engine.execute(i)?,

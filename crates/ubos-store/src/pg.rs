@@ -32,7 +32,8 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     derivation_edge, idempotency_record, outbox, tag, process_record, change_set, timer, \
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
     pending_change, work_timer, delegation, \
-    connector_call, connector_exchange, workflow_wait, workflow_event, saga_outcome";
+    connector_call, connector_exchange, workflow_wait, workflow_event, saga_outcome, \
+    schema_step";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -4598,6 +4599,59 @@ impl Store for PgStore {
     }
     fn saga_outcomes(&mut self, branch: &str, saga: &str) -> Result<Vec<Value>, BpaError> {
         self.saga_outcome_rows(branch, saga, None)
+    }
+    // ---- steps of class changes (PH-2 step 7b; migration 0028) ----
+    fn schema_steps(&mut self) -> Result<Vec<Value>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT class, schema_version, record::text FROM schema_step \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid \
+                     ORDER BY class, schema_version",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in &rows {
+            let class: String = r.try_get(0).map_err(db)?;
+            let version: i32 = r.try_get(1).map_err(db)?;
+            let record: String = r.try_get(2).map_err(db)?;
+            out.push(
+                serde_json::json!({"class": class, "schema_version": version,
+                                        "step": json(record.as_bytes())?}),
+            );
+        }
+        Ok(out)
+    }
+    fn put_schema_step(
+        &mut self,
+        class: &str,
+        schema_version: i64,
+        step: &Value,
+    ) -> Result<(), BpaError> {
+        let text = serde_json::to_string(step).map_err(db)?;
+        let version = i32::try_from(schema_version).map_err(db)?;
+        self.rt
+            .block_on(
+                sqlx::query(
+                    "INSERT INTO schema_step (tenant_id, vae_id, class, schema_version, record) \
+                     VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb) \
+                     ON CONFLICT (tenant_id, vae_id, class, schema_version) \
+                     DO UPDATE SET record = EXCLUDED.record",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(class)
+                .bind(version)
+                .bind(text)
+                .execute(&self.backend.pool),
+            )
+            .map_err(db)?;
+        Ok(())
     }
     fn next_counter(&mut self, key: &str) -> Result<u64, BpaError> {
         let row = self

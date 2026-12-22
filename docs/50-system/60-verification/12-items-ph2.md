@@ -242,6 +242,17 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** scenario report with the Buk verification record and the balance comparison (PH-2 step 23).
 - **Supports:** EXIT-2-21
 
+### VER-CONF-8422 — Schema evolution and lenses in the kernel
+- **Verifies:** STD-CLS-050, STD-CLS-060, STD-CLS-061, STD-CLS-062, DSN-DVM-120, DSN-DVM-121, DSN-DVM-122, DSN-DVM-124, FR-MODEL-081, FR-MODEL-082, FR-MODEL-083, FR-MODEL-084, FR-MODEL-085, FR-MODEL-086
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run the vectors of STD-CLS-050, -060, -061 and -062 of the release in implementation on both backends: the classification of class changes and its outcomes (`MODEL.LENS_REQUIRED`, `MODEL.MIGRATION_REQUIRED`), the nine lens operations forward and backward, reads in the current and in a named schema version, writes made in an older schema version, the alignment of a merge, and the totality report.
+  2. Run `cargo test -p ubos-dvm --test lenses` on both backends: a lens stays in force after its `Lens` object ends; the schema version of a class is not lowered when an earlier declaration is loaded, and versions are then written in the later version and read in the earlier one; a one-way lens makes its step irreversible; the steps persist with the VAE and a reopened VAE reads through them with unchanged version hashes; a `dry_run` classifies without effect; a validation that reads an absent field is not violated (STD-EXPR-003).
+- **Pass criterion:** 100% pass on both backends with identical outcomes.
+- **Evidence:** PH-2 step 7b (DEC-107): the vectors that reach the clauses without the Buk operations pass in memory and on PostgreSQL — STD-CLS-050 13 of 13, STD-CLS-060 21 of 21, STD-CLS-061 11 of 11, STD-CLS-062 6 of 6 (`verify/reports/ph2-7/runs/7b-lens-memory.json`, `7b-lens-postgres.json`); `crates/ubos-dvm/tests/lenses.rs` (6 tests) on both backends in the workspace runs; notes `verify/reports/ph2-7/7b-lenses.md`. Open: the six vectors of BPA 1.0-rc11 that reach the clauses through a Buk upgrade (VER-CONF-6500…6503, -6521, -6525) wait for the Buk lifecycle of step 7c; DSN-DVM-108 (the impact report beyond the classification) and DSN-DVM-123 with FR-MODEL-087 (the migration process of a breaking change) are not built; findings LN-1…LN-10.
+- **Supports:** EXIT-2-20
+
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032
 - **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3

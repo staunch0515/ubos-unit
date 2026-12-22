@@ -177,6 +177,9 @@ fn no_projections() -> BpaError {
     )
 }
 
+/// Settings key of the steps of class changes in the default implementation.
+const SCHEMA_STEPS: &str = "schema_steps";
+
 /// Storage of versions, commits, branches, kernel indexes and tree nodes.
 ///
 /// "Local" reads see only the rows written on the named branch with `cseq` at most the
@@ -939,6 +942,39 @@ pub trait Store {
     /// The recorded outcomes of a saga on a branch, in the order recorded.
     fn saga_outcomes(&mut self, branch: &str, saga: &str) -> Result<Vec<Value>, BpaError> {
         sagas::list(self, branch, saga)
+    }
+    // ---- steps of class changes (STD-CLS-050, -061; PH-2 step 7b, DEC-107). The defaults
+    // keep them under a settings key; the PostgreSQL adapter keeps the table
+    // `schema_step`. ----
+
+    /// The steps of the classes, `{class, schema_version, step}` each, by class and
+    /// schema version reached.
+    fn schema_steps(&mut self) -> Result<Vec<Value>, BpaError> {
+        Ok(self
+            .meta(SCHEMA_STEPS)?
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default())
+    }
+    /// Store the step of a class that leads to `schema_version`, replacing one stored
+    /// under the same class and schema version.
+    fn put_schema_step(
+        &mut self,
+        class: &str,
+        schema_version: i64,
+        step: &Value,
+    ) -> Result<(), BpaError> {
+        let mut all = self.schema_steps()?;
+        all.retain(|r| !(r["class"] == class && r["schema_version"] == schema_version));
+        all.push(
+            serde_json::json!({"class": class, "schema_version": schema_version, "step": step}),
+        );
+        all.sort_by_key(|r| {
+            (
+                r["class"].as_str().unwrap_or_default().to_string(),
+                r["schema_version"].as_i64().unwrap_or_default(),
+            )
+        });
+        self.put_meta(SCHEMA_STEPS, &Value::Array(all))
     }
     /// Add one to a counter of the VAE's settings and return it (1 the first time). The
     /// increment is atomic on a shared backend: two engines never get the same number
