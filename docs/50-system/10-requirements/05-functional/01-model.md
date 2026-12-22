@@ -615,12 +615,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-03]
 ### FR-MODEL-104 — Model graph export
 - **Statement:** The platform MUST export the class graph (inheritance, traits, relationships) as a machine-readable graph (JSON) and as a Mermaid diagram.
 - **Rationale:** Humans and AI need a compact view of large models.
-- **Priority:** Could · **Phase:** PH-2 · **Systems:** STU, FRG
+- **Priority:** Could · **Phase:** PH-3 · **Systems:** STU, FRG
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a Buk, when exported, then every class appears exactly once, and every relationship appears with its cardinality.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-2 to PH-3 by DEC-107 (PH-2 step 7): a Could with no PH-2 scenario depending on it.
 
 ### FR-MODEL-105 — Model as tool metadata
 - **Statement:** The effective model (descriptions, ports, parameter schemas, examples) MUST be retrievable in a form suitable for tool definitions for AI agents, respecting the caller's permissions.

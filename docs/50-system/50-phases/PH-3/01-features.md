@@ -14,7 +14,7 @@ depends_on: [UBS-PH-3]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 116 |
+| Functional requirements (FR) | 117 |
 | Non-functional requirements (NR) | 8 |
 | Compliance requirements (CR) | 16 |
 | Scenarios (SCN) | 9 |
@@ -234,6 +234,7 @@ depends_on: [UBS-PH-3]
 
 | Title | Requirement | Priority |
 |---|---|---|
+| Model graph export | FR-MODEL-104 | Could |
 | Model as tool metadata | FR-MODEL-105 | Must |
 
 ### Capability OFFICE-05 — War Room

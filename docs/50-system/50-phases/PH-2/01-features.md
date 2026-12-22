@@ -14,7 +14,7 @@ depends_on: [UBS-PH-2]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 271 |
+| Functional requirements (FR) | 270 |
 | Non-functional requirements (NR) | 54 |
 | Compliance requirements (CR) | 16 |
 | Scenarios (SCN) | 17 |
@@ -457,7 +457,6 @@ depends_on: [UBS-PH-2]
 | Title | Requirement | Priority |
 |---|---|---|
 | OpenAPI export | FR-MODEL-103 | Should |
-| Model graph export | FR-MODEL-104 | Could |
 
 ### Capability NTF-01 — Notification rules
 
