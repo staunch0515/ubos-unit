@@ -1,0 +1,202 @@
+{
+  "suite": "ledger routes",
+  "step": "PH-2 3f",
+  "decision": "DEC-098",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "memory",
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "currencies",
+      "op": "currencies"
+    },
+    {
+      "method": "GET",
+      "path": "rates",
+      "op": "fx_rate"
+    },
+    {
+      "method": "POST",
+      "path": "rates/convert",
+      "op": "convert"
+    },
+    {
+      "method": "GET",
+      "path": "calendars",
+      "op": "calendar"
+    },
+    {
+      "method": "POST",
+      "path": "calendars/business-day",
+      "op": "business_day"
+    },
+    {
+      "method": "POST",
+      "path": "totals",
+      "op": "ledger_totals"
+    },
+    {
+      "method": "POST",
+      "path": "rollup",
+      "op": "ledger_rollup"
+    },
+    {
+      "method": "GET",
+      "path": "hierarchy",
+      "op": "ledger_hierarchy"
+    },
+    {
+      "method": "POST",
+      "path": "aggregates",
+      "op": "query"
+    },
+    {
+      "method": "POST",
+      "path": "periods/close",
+      "op": "close_period"
+    },
+    {
+      "method": "POST",
+      "path": "periods/reopen",
+      "op": "reopen_period"
+    },
+    {
+      "method": "POST",
+      "path": "restatements",
+      "op": "restate"
+    },
+    {
+      "method": "POST",
+      "path": "matching/run",
+      "op": "match"
+    },
+    {
+      "method": "POST",
+      "path": "matching/undo",
+      "op": "unmatch"
+    },
+    {
+      "method": "POST",
+      "path": "ingestion",
+      "op": "ingest"
+    }
+  ],
+  "cases": 7,
+  "passed": 7,
+  "results": [
+    {
+      "case": "reference_data",
+      "operations": "currencies, fx_rate, convert, calendar, business_day",
+      "result": "pass",
+      "ms": 31,
+      "evidence": {
+        "rate": "1.1",
+        "converted": {
+          "amount": "110.00",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "case": "totals_and_rollups",
+      "operations": "ledger_totals, ledger_rollup, ledger_hierarchy, query",
+      "result": "pass",
+      "ms": 15,
+      "evidence": {
+        "rollup": {
+          "amount": [
+            {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          ]
+        },
+        "nodes": 3
+      }
+    },
+    {
+      "case": "ingestion",
+      "operations": "ingest",
+      "result": "pass",
+      "ms": 19,
+      "evidence": {
+        "ingested": 2,
+        "duplicates": 2,
+        "unbalanced": {
+          "groups": [
+            {
+              "scope": "Line",
+              "posting_group": "e0029a62-f011-88f3-949d-5f884bc445d4",
+              "differences": [
+                {
+                  "field": "amount",
+                  "currency": "USD",
+                  "difference": "0.01"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "matching",
+      "operations": "match, unmatch",
+      "result": "pass",
+      "ms": 18,
+      "evidence": {
+        "record": "97977988-a0ab-85d9-9c7d-e6b468299770",
+        "cseq": 14
+      }
+    },
+    {
+      "case": "periods",
+      "operations": "close_period, reopen_period",
+      "result": "pass",
+      "ms": 47,
+      "evidence": {
+        "tag": "close-all-1",
+        "process": "00000000-0000-4000-8000-000000000015",
+        "initiator": "did:ubos:acme:6aa482ac-c78b-4bcb-8e9d-901afcaf7a04",
+        "replayed": null,
+        "closed_problem": "LEDG.PERIOD_CLOSED"
+      }
+    },
+    {
+      "case": "restatement",
+      "operations": "restate",
+      "result": "pass",
+      "ms": 10,
+      "evidence": {
+        "branch": "correction/suite-e23446fe",
+        "processes": []
+      }
+    },
+    {
+      "case": "authorization",
+      "operations": "all",
+      "result": "pass",
+      "ms": 240,
+      "evidence": {
+        "denied": {
+          "action": "update",
+          "policies": []
+        },
+        "denials_logged": 22
+      }
+    }
+  ],
+  "seconds": 1.5,
+  "signature": {
+    "alg": "ed25519",
+    "key": "99ebcc2bd7de68cd5a43ae4e0f2c867ce67c7e0760061bf86aaf89c8afdb070a",
+    "sig": "e894ff2a449b356c6f3f123ad99337488b446361651d05a748a13c1e10a56ee082c24a92b9eace554dbaae93fa8730dfed35a083523ca1f7cec1d7c0e09bd90f"
+  }
+}

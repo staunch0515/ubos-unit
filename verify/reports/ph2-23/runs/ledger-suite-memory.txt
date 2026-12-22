@@ -1,0 +1,8 @@
+ok   reference_data (31 ms)
+ok   totals_and_rollups (15 ms)
+ok   ingestion (19 ms)
+ok   matching (18 ms)
+ok   periods (47 ms)
+ok   restatement (10 ms)
+ok   authorization (240 ms)
+ledger routes: 7 of 7 cases passed (1.5 s)

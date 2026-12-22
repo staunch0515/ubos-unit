@@ -1,0 +1,83 @@
+== leave 1.0 ==
+sheets/escalation.yaml: warning [later_gate] governance sheets are compiled from gate 1b; the file is not checked
+sheets/lifecycle.yaml: warning [later_gate] governance sheets are compiled from gate 1b; the file is not checked
+classification: 59 fields; 1 declared, 0 by class default, 58 default internal; public 0, internal 58, confidential 0, personal 1, sensitive_personal 0
+forge check: 10 classes, 1 assets, 6 seed changes, 12 tests; 2 findings, 0 errors
+ok   escalation (scenario, 435 ms)
+ok   year-end (scenario, 473 ms)
+ok   organisation (scenario, 290 ms)
+ok   scn-601 (scenario, 454 ms)
+ok   scn-602 (scenario, 412 ms)
+ok   scn-603 (scenario, 548 ms)
+ok   scn-604 (scenario, 416 ms)
+ok   scn-605 (scenario, 304 ms)
+ok   scn-606 (scenario, 701 ms)
+ok   scn-607 (scenario, 422 ms)
+ok   leave-approvers (buk, 92 ms)
+ok   leave-balance (buk, 57 ms)
+forge test: 12 of 12 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:3c5f36e3069088e3d5c198f0f1edc0c16355d5d6ea14fbf2d093483449a0a5fb"
+forge pack: leave 1.0.0 with 21 items written to dist/leave-1.0.0.buk
+root sha256:ea84858599f72e5b8db7d9f553315ecaf4dcd18b3f4325fa9fd7f149457de809
+forge sign: root sha256:ea84858599f72e5b8db7d9f553315ecaf4dcd18b3f4325fa9fd7f149457de809 signed by did:web:leave.ubos.example#k1 (public key OH2ZrPffCrSZWWHryPXGDXQ1EeYvj8YRcKZsgW9lVpc)
+written to dist/leave-1.0.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.0.0 verified by did:web:verifier.leave.ubos.example; record sha256:4bd1bdf8f14db69d6524a8be59a17ca953ad463db591cf12a185482d81eb7fa2 written to dist/leave-1.0.0.verification.json
+== leave 1.1 ==
+sheets/escalation.yaml: warning [later_gate] governance sheets are compiled from gate 1b; the file is not checked
+sheets/lifecycle.yaml: warning [later_gate] governance sheets are compiled from gate 1b; the file is not checked
+classification: 60 fields; 1 declared, 0 by class default, 59 default internal; public 0, internal 59, confidential 0, personal 1, sensitive_personal 0
+forge check: 10 classes, 1 assets, 6 seed changes, 14 tests; 2 findings, 0 errors
+ok   escalation (scenario, 468 ms)
+ok   year-end (scenario, 460 ms)
+ok   leave-reason (buk, 24 ms)
+ok   scn-608 (scenario, 233 ms)
+ok   organisation (scenario, 252 ms)
+ok   scn-601 (scenario, 461 ms)
+ok   scn-602 (scenario, 539 ms)
+ok   scn-603 (scenario, 573 ms)
+ok   scn-604 (scenario, 456 ms)
+ok   scn-605 (scenario, 286 ms)
+ok   scn-606 (scenario, 473 ms)
+ok   scn-607 (scenario, 370 ms)
+ok   leave-approvers (buk, 95 ms)
+ok   leave-balance (buk, 63 ms)
+forge test: 14 of 14 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:3c5f36e3069088e3d5c198f0f1edc0c16355d5d6ea14fbf2d093483449a0a5fb"
+forge pack: leave 1.1.0 with 24 items written to dist/leave-1.1.0.buk
+root sha256:d7873dbfccd90553d561728104c9cd86e2e09c20ca6529c95f388cae17c93c43
+forge sign: root sha256:d7873dbfccd90553d561728104c9cd86e2e09c20ca6529c95f388cae17c93c43 signed by did:web:leave.ubos.example#k1 (public key OH2ZrPffCrSZWWHryPXGDXQ1EeYvj8YRcKZsgW9lVpc)
+written to dist/leave-1.1.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.1.0 verified by did:web:verifier.leave.ubos.example; record sha256:16a648cd11fd58e72f0f56e06e3270314387ec5db5231af923a919df13720570 written to dist/leave-1.1.0.verification.json
+== leave 1.1 as the upgrade of 1.0 ==
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.1.0 verified by did:web:verifier.leave.ubos.example; record sha256:16a648cd11fd58e72f0f56e06e3270314387ec5db5231af923a919df13720570 written to dist/leave-1.1.0.upgrade.verification.json
+== built ==
+dist/leave-1.0.0.buk: leave 1.0.0 root sha256:ea84858599f72e5b8db7d9f553315ecaf4dcd18b3f4325fa9fd7f149457de809
+dist/leave-1.1.0.buk: leave 1.1.0 root sha256:d7873dbfccd90553d561728104c9cd86e2e09c20ca6529c95f388cae17c93c43
