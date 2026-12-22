@@ -168,6 +168,17 @@ fn contains(ts: &[Ty], pos: usize) -> Result<Ty, BpaError> {
     Ok(Ty::Boolean)
 }
 
+/// A conversion of one value of the source types.
+fn conv(name: &str, ts: &[Ty], pos: usize, src: &[Ty], result: Ty) -> Result<Ty, BpaError> {
+    if ts.len() != 1 || !one_of(&ts[0], src) {
+        return Err(terr(
+            pos,
+            &format!("{name} takes one value of a type it converts"),
+        ));
+    }
+    Ok(result)
+}
+
 fn list_of(name: &str, ts: &[Ty], pos: usize) -> Result<Ty, BpaError> {
     if ts.len() != 1 || !(ts[0].item().is_some() || ts[0].is_dyn()) {
         return Err(terr(pos, &format!("{name} takes a list")));
@@ -238,6 +249,18 @@ fn call_type(name: &str, ts: &[Ty], pos: usize) -> Result<Ty, BpaError> {
             }
         }
         "concat" => {
+            // 1.0-rc12 (finding LV-14): concat of lists is one list
+            if ts.iter().any(|t| t.item().is_some()) {
+                let mut item = Ty::Null;
+                for t in ts {
+                    match t.item() {
+                        Some(i) => item = compat(&item, i).unwrap_or(Ty::Any),
+                        None if t.is_dyn() => item = Ty::Any,
+                        None => return Err(terr(pos, "concat takes texts or lists")),
+                    }
+                }
+                return Ok(Ty::List(Box::new(item)));
+            }
             var(name, ts, pos, 1, &Ty::Text)?;
             Ok(Ty::Text)
         }
@@ -299,7 +322,32 @@ fn call_type(name: &str, ts: &[Ty], pos: usize) -> Result<Ty, BpaError> {
         }
         "today" => fixed(&[], Ty::Date),
         "now" => fixed(&[], Ty::Instant),
+        // 1.0-rc12 (findings LV-8, LV-14): date(text) reads a date; the conversions
+        "date" if ts.len() == 1 => conv(name, ts, pos, T, Ty::Date),
         "date" => fixed(&[I, I, I], Ty::Date),
+        "decimal" => conv(
+            name,
+            ts,
+            pos,
+            &[Ty::Integer, Ty::Decimal, Ty::Text],
+            Ty::Decimal,
+        ),
+        "text" => conv(
+            name,
+            ts,
+            pos,
+            &[
+                Ty::Text,
+                Ty::Integer,
+                Ty::Decimal,
+                Ty::Boolean,
+                Ty::Date,
+                Ty::Instant,
+                Ty::Money,
+                Ty::Duration,
+            ],
+            Ty::Text,
+        ),
         "year" | "month" | "day" | "weekday" => fixed(&[D], Ty::Integer),
         "add_days" | "add_months" => fixed(&[D, I], Ty::Date),
         "days_between" => fixed(&[D, D], Ty::Integer),
@@ -351,6 +399,10 @@ pub fn arith_type(op: char, a: &Ty, b: &Ty, pos: usize, env: &Env) -> Result<Ty,
     };
     match op {
         '+' | '-' => {
+            // 1.0-rc12 (finding LV-14): list concatenation
+            if let ('+', Ty::List(x), Ty::List(y)) = (op, a, b) {
+                return Ok(Ty::List(Box::new(compat(x, y).unwrap_or(Ty::Any))));
+            }
             if both_num {
                 return Ok(num_result());
             }
@@ -414,6 +466,13 @@ pub fn check(node: &Node, env: &mut Env) -> Result<Ty, BpaError> {
                 t = compat(&t, &x).unwrap_or(Ty::Any);
             }
             Ok(Ty::List(Box::new(t)))
+        }
+        Node::Map(_, members) => {
+            let mut out = BTreeMap::new();
+            for (k, x) in members {
+                out.insert(k.clone(), check(x, env)?);
+            }
+            Ok(Ty::Obj(out))
         }
         Node::Path(pos, name) => {
             if let Some(t) = env.vars.get(name) {

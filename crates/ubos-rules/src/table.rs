@@ -768,6 +768,7 @@ fn literals(node: &Node, name: &str, out: &mut Vec<Val>) {
     match node {
         Node::Lit(..) | Node::Path(..) => {}
         Node::List(_, items) | Node::Call(_, _, items) => items.iter().for_each(walk),
+        Node::Map(_, members) => members.iter().for_each(|(_, x)| walk(x)),
         Node::Member(_, a, _, _)
         | Node::Neg(_, a)
         | Node::IsNull(_, a, _)

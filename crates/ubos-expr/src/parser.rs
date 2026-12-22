@@ -270,6 +270,26 @@ impl Parser {
                 self.expect(Kind::Op, Some("]"))?;
                 Ok(Node::List(pos, items))
             }
+            Kind::Op if t.text == "{" => {
+                // 1.0-rc12 (finding LV-14): a map literal; a key is a string used once
+                let mut members: Vec<(String, Node)> = Vec::new();
+                while !self.at(Kind::Op, Some("}")) {
+                    if !members.is_empty() {
+                        self.expect(Kind::Op, Some(","))?;
+                    }
+                    let k = self.next();
+                    if k.kind != Kind::Str || members.iter().any(|(m, _)| *m == k.text) {
+                        return Err(terr(
+                            k.pos,
+                            "the key of a map literal is a string used once",
+                        ));
+                    }
+                    self.expect(Kind::Op, Some(":"))?;
+                    members.push((k.text, self.expr()?));
+                }
+                self.expect(Kind::Op, Some("}"))?;
+                Ok(Node::Map(pos, members))
+            }
             Kind::Ident => {
                 if self.at(Kind::Op, Some("(")) {
                     self.next();

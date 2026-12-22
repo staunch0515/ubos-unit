@@ -444,6 +444,7 @@ pub fn reaches_objects(n: &Node) -> bool {
             ) || args.iter().any(reaches_objects)
         }
         Node::List(_, items) => items.iter().any(reaches_objects),
+        Node::Map(_, members) => members.iter().any(|(_, x)| reaches_objects(x)),
         Node::Member(_, b, _, _) | Node::Neg(_, b) | Node::Not(_, b) | Node::Matches(_, b, _) => {
             reaches_objects(b)
         }

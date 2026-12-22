@@ -13,7 +13,7 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use ubos_model::types::BpaError;
 use ubos_model::types::decimal::{Decimal, Rounding};
-use ubos_model::types::time::{local_to_instant, parse_instant};
+use ubos_model::types::time::{local_to_instant, parse_date, parse_instant};
 use ubos_model::types::values::{is_reference, minor_unit, validate_value};
 
 /// Operation budget of the strict profile (STD-CTX-004).
@@ -213,6 +213,14 @@ impl<'a> Evaluator<'a> {
                 self.items(out.len())?;
                 Ok(Val::List(out))
             }
+            Node::Map(_, members) => {
+                self.items(members.len())?;
+                let mut out = BTreeMap::new();
+                for (k, x) in members {
+                    out.insert(k.clone(), self.eval(x)?);
+                }
+                Ok(Val::Map(out))
+            }
             Node::Path(_, name) => Ok(match self.vars.get(name) {
                 Some(v) => v.clone(),
                 None => self.root(name),
@@ -370,6 +378,10 @@ impl<'a> Evaluator<'a> {
     fn arith(&self, op: char, a: &Val, b: &Val, pos: usize) -> Result<Val, BpaError> {
         if a.is_null() || b.is_null() {
             return Ok(Val::Null);
+        }
+        if let ('+', Val::List(x), Val::List(y)) = (op, a, b) {
+            self.items(x.len() + y.len())?;
+            return Ok(Val::List(x.iter().chain(y).cloned().collect()));
         }
         if a.is_num() && b.is_num() {
             if let (Val::Int(x), Val::Int(y)) = (a, b) {
@@ -785,6 +797,17 @@ impl<'a> Evaluator<'a> {
                 if a.iter().any(Val::is_null) {
                     return Ok(Val::Null);
                 }
+                if a.iter().any(|x| matches!(x, Val::List(_))) {
+                    let mut out = Vec::new();
+                    for x in a {
+                        match x {
+                            Val::List(l) => out.extend(l.iter().cloned()),
+                            _ => return Err(terr(pos, "concat takes texts or lists")),
+                        }
+                    }
+                    self.items(out.len())?;
+                    return Ok(Val::List(out));
+                }
                 let mut s = String::new();
                 for i in 0..a.len() {
                     s.push_str(text(i)?);
@@ -963,6 +986,18 @@ impl<'a> Evaluator<'a> {
             // dates
             "today" => Val::Date(self.today()?),
             "now" => self.ctx_now(),
+            "date" if a.len() == 1 => Val::Date(parse_date(text(0)?)?),
+            "decimal" => match &a[0] {
+                Val::Text(s) => Val::Dec(Decimal::parse(s)?),
+                v => Val::Dec(v.as_decimal().ok_or_else(bad)?),
+            },
+            "text" => match &a[0] {
+                Val::Text(s) => Val::Text(s.clone()),
+                Val::List(_) | Val::Map(_) | Val::Period(..) => {
+                    return Err(terr(pos, "text takes a scalar value"));
+                }
+                v => Val::Text(canon_text(v)?),
+            },
             "date" => {
                 let (y, m, d) = (int(0)?, int(1)?, int(2)?);
                 let ok = i32::try_from(y)

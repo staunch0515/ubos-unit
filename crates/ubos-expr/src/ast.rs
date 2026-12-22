@@ -10,6 +10,8 @@ pub enum Node {
     Lit(usize, Val, Ty),
     /// A list literal.
     List(usize, Vec<Node>),
+    /// A map literal `{"key": expr, …}` (1.0-rc12, finding LV-14).
+    Map(usize, Vec<(String, Node)>),
     /// A root or variable name.
     Path(usize, String),
     /// Member access; `safe` for `?.`.
@@ -48,6 +50,7 @@ impl Node {
         match self {
             Node::Lit(p, ..)
             | Node::List(p, ..)
+            | Node::Map(p, ..)
             | Node::Path(p, ..)
             | Node::Member(p, ..)
             | Node::Index(p, ..)

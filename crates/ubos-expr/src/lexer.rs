@@ -195,7 +195,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>, BpaError> {
             i += 2;
             continue;
         }
-        if "-+*/%<>()[],.?:".contains(c) {
+        if "-+*/%<>()[],.?:{}".contains(c) {
             out.push(Token {
                 kind: Kind::Op,
                 text: c.to_string(),
