@@ -47,6 +47,11 @@ pub struct Engine {
     /// Whether the L2 host runs scripts (STD-CTX-020); off in the conformance adapter,
     /// whose vectors assume the oracle's declaration (DEC-058).
     pub l2: bool,
+    /// Whether the node of this VAE is a trusted verifier of Buks while it keeps the
+    /// public key of the conformance convention (STD-CONF-005, STD-PKG-050). The
+    /// conformance adapter says yes, as the vectors assume; a host says no, so that a
+    /// record anyone can sign with the public key admits nothing (FG-3, PK-11).
+    pub convention_verifier: bool,
     /// The host services (CTR-002) when a host opened this engine; the conformance adapter
     /// has none and seeds processes deterministically.
     pub services: Option<crate::host::Services>,
@@ -120,6 +125,7 @@ impl Engine {
             branch_cache: Default::default(),
             principal: crate::versioning::PRINCIPAL.into(),
             l2: false,
+            convention_verifier: true,
             services: None,
             max_scan: None,
             authz: Default::default(),
@@ -156,6 +162,7 @@ impl Engine {
             branch_cache: Default::default(),
             principal: crate::versioning::PRINCIPAL.into(),
             l2: false,
+            convention_verifier: true,
             services: None,
             max_scan: None,
             authz: Default::default(),
@@ -331,6 +338,7 @@ impl Engine {
             branch_cache: Default::default(),
             principal: crate::versioning::PRINCIPAL.into(),
             l2: false,
+            convention_verifier: true,
             services: None,
             max_scan: None,
             authz: Default::default(),

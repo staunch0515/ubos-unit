@@ -426,6 +426,9 @@ pub struct ProcessRow {
     pub journal_id: Option<Hash>,
     /// Content ID of the metering record chunk (STD-CTX-005).
     pub metering: Option<Hash>,
+    /// The members of the record that have no column, with the whole trigger, as a JSON
+    /// object (migration 0030; K11-13); `None` on a row written before it.
+    pub members: Option<String>,
 }
 
 /// A change-set row (`change_set`).

@@ -1,0 +1,14 @@
+-- PH-2 step 22b (DEC-109 item 10, DEC-111; findings K11-13, RP-4, B-10, E-5): the members
+-- of a process record that have no column of `process_record`.
+--
+-- The kernel keeps a process as one record. Until now PostgreSQL kept the members that
+-- have a column and of the trigger its type and its reference only, so a record read back
+-- had lost the rest of the trigger (`replay`, `replay_id`, …; K11-13, RP-4), the phases
+-- and attempts of the process (B-10) and the members `approvals`, `workflow`, `saga` and
+-- `saga_step`; the `restatement` member was a meta record (E-5).
+--
+-- members: every member of the record that has no column, with the whole trigger, as one
+-- JSON object. NULL on the rows written before this migration: they are read as before
+-- (the trigger from `trigger_kind` and `trigger_ref`, the restatement from its meta
+-- record).
+ALTER TABLE process_record ADD COLUMN members jsonb;

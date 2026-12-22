@@ -80,6 +80,8 @@ pub const DELIVERY_BATCH: usize = 100;
 pub const DELIVERY_LEASE_MS: i64 = 60_000;
 /// The job kinds the worker runs.
 pub const JOB_KINDS: &[&str] = &["delivery", "port", "bulk", "schedule"];
+/// The rounds one request to run the due work makes at most (IF-NOD-069).
+pub const RUN_DUE_ROUNDS: u64 = 50;
 /// The interval of the job sweeper (FR-EVT-032).
 pub const JOB_SWEEP_SECS: u64 = 30;
 /// The interval of the scan for VAEs with work.
@@ -189,6 +191,15 @@ const STATUS: &[(&str, u16)] = &[
     ("PKG.MANIFEST_INVALID", 422),
     ("PKG.NAMESPACE_VIOLATION", 409),
     ("PKG.CONFIGURATION_INCOMPLETE", 409),
+    ("PKG.ARCHIVE_INVALID", 422),
+    ("PKG.RESOLUTION_FAILED", 409),
+    ("PKG.VALIDATION_FAILED", 422),
+    ("PKG.NOT_INSTALLED", 409),
+    ("PKG.DEPENDENTS_EXIST", 409),
+    ("PKG.NOT_VERIFIED", 409),
+    ("FLOW.STEP_TIMED_OUT", 409),
+    ("FLOW.DIALOGUE_EXPIRED", 409),
+    ("ANL.PROJECTION_STALE", 409),
     ("PROOF.SIGNATURE_INVALID", 422),
     ("PROOF.VALUE_ERASED", 410),
     ("PROOF.VERIFICATION_FAILED", 422),
@@ -521,6 +532,8 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
         // due-date and escalation job (PH-2 step 4d, DEC-101)
         "host.work" => crate::work::call(vae, input),
         "host.work_tick" => crate::work::tick(vae),
+        // the package operations of the operator API (PH-2 step 22b, DEC-111)
+        "host.buks" => crate::buks::call(vae, input),
         // replay to a subscription and projection backfill (PH-2 step 6e, DEC-105)
         "host.replay" => crate::replay::call(vae, input),
         "host.listeners" => crate::platform::listeners(
@@ -1950,6 +1963,93 @@ impl Server {
             self.deliver_now.notify_one();
         }
         Ok(n)
+    }
+
+    /// Run the due work of a VAE now, until nothing is left to do (PH-2 step 22b,
+    /// DEC-111; IF-NOD-069): what the leader's loop, the releaser and the job worker do in
+    /// the background, in one request, so that a script driving the test clock sees the
+    /// state after it. A round fires the became-effective timers (`host.tick`), applies
+    /// the work timers due at the node's clock — the due times and escalation steps of
+    /// tasks, the `due` timers and resumptions of workflow instances (STD-TXN-090, -091;
+    /// DSN-NOD-227, -231) —, evaluates the schedules (DSN-NOD-224…226), releases the
+    /// outbox to the event log with the deliveries of the subscriptions (DSN-NOD-201) and
+    /// runs every ready job (deliveries, port, bulk and schedule jobs; DEC-076). Rounds
+    /// repeat while one did something, at most `rounds` times (`RUN_DUE_ROUNDS` by
+    /// default). Returns the counts and `quiescent`: `false` when the last round still
+    /// did something, or when jobs wait for the backoff of a failed attempt (the job
+    /// queue keeps the system clock).
+    pub async fn run_due(
+        self: &Shared,
+        key: &str,
+        h: &VaeHandle,
+        rounds: Option<u64>,
+    ) -> Result<Value, BpaError> {
+        let limit = rounds
+            .unwrap_or(RUN_DUE_ROUNDS)
+            .clamp(1, 10 * RUN_DUE_ROUNDS);
+        let (mut applied, mut fired, mut failed) = (0u64, 0u64, Vec::new());
+        let (mut schedules, mut released, mut jobs_run, mut n) = (0u64, 0u64, 0u64, 0u64);
+        let mut quiescent = false;
+        while n < limit {
+            n += 1;
+            let mut did = false;
+            h.call("host.tick", json!({})).await?;
+            loop {
+                let t = h.call("host.work_tick", json!({})).await?;
+                let count = |k: &str| t[k].as_array().map_or(0, Vec::len) as u64;
+                applied += count("applied");
+                fired += count("fired");
+                failed.extend(t["failed"].as_array().cloned().unwrap_or_default());
+                did |= count("applied") + count("fired") > 0;
+                if t["more"] != json!(true) {
+                    break;
+                }
+            }
+            let s = self.evaluate_schedules(key, h).await? as u64;
+            schedules += s;
+            did |= s > 0;
+            loop {
+                let r = h
+                    .call("host.release", json!({"holder": self.node_id, "n": RELEASE_BATCH, "lease_ms": RELEASE_LEASE_MS}))
+                    .await?;
+                let r = r["released"].as_u64().unwrap_or(0);
+                released += r;
+                did |= r > 0;
+                if (r as usize) < RELEASE_BATCH {
+                    break;
+                }
+            }
+            while self.run_one(key, h).await? {
+                jobs_run += 1;
+                did = true;
+            }
+            if !did {
+                quiescent = true;
+                break;
+            }
+        }
+        // jobs that are not ready yet: a failed attempt waits for its backoff
+        let (me, k) = (self.clone(), key.to_string());
+        let waiting = blocking(move || match me.jobs_of(&k)? {
+            Some(j) => Ok(j
+                .list(&JobFilter {
+                    state: Some("queued".into()),
+                    kind: None,
+                    queue: None,
+                    limit: 1_000,
+                })?
+                .len()),
+            None => Ok(0),
+        })
+        .await?;
+        if n > 0 {
+            let me = self.clone();
+            tokio::spawn(async move { me.fan_out(None).await });
+        }
+        Ok(json!({"rounds": n, "quiescent": quiescent && waiting == 0,
+            "timers": {"applied": applied, "fired": fired, "failed": failed},
+            "schedules_fired": schedules, "released": released, "jobs_run": jobs_run,
+            "jobs_waiting": waiting}))
     }
 
     /// The job sweeper (FR-EVT-032, DSN-NOD-220): every pending `Job` object without a row
@@ -3670,7 +3770,14 @@ async fn admin_api(
         };
     }
     if p.first() == Some(&"clock") {
-        return match admin_clock(&s, &tenant, &vae, &key, &method, &body, &me.did).await {
+        return match admin_clock(&s, &tenant, &vae, &key, &method, &p, &body, &me.did).await {
+            Ok(v) => Json(v).into_response(),
+            Err(e) => problem_response(&e),
+        };
+    }
+    // the package operations (PH-2 step 22b, DEC-111; IF-NOD-067, -068)
+    if p.first() == Some(&"buks") {
+        return match admin_buks(&s, &tenant, &vae, &key, &method, &rest, &q, &body, &me.did).await {
             Ok(v) => Json(v).into_response(),
             Err(e) => problem_response(&e),
         };
@@ -4159,18 +4266,97 @@ async fn admin_schedules(
     }
 }
 
+/// The package operations of the operator API under `/api/v1/admin/buks` (PH-2 step 22b,
+/// DEC-111; IF-NOD-067, -068): the routes, their inputs and their authorization are
+/// documented in [`crate::buks`]. The operation runs on the VAE's actor; a mutation is
+/// refused while the node is read-only, and afterwards its effects are released and the
+/// other sessions of the VAE notified. Mutations and verifications are written to the
+/// tenant's security log.
+#[allow(clippy::too_many_arguments)]
+async fn admin_buks(
+    s: &Shared,
+    tenant: &str,
+    vae: &str,
+    key: &str,
+    method: &Method,
+    path: &str,
+    q: &HashMap<String, String>,
+    body: &Value,
+    by: &str,
+) -> Result<Value, BpaError> {
+    let route = crate::buks::find(method.as_str(), path)
+        .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown admin route"))?;
+    let input = crate::buks::input_of(route, q, body)?;
+    let read_only = s.modes.lock().expect("modes").read_only.clone();
+    if route.mutating
+        && let Some(reason) = read_only
+    {
+        return Err(BpaError::with_details(
+            "NOD.STORAGE_UNAVAILABLE",
+            json!({"reason": "read_only", "detail": reason,
+                "message": "the node is read-only: the database does not accept writes; reads work"}),
+        ));
+    }
+    let h = s.vae_async(tenant, vae).await?;
+    let out = h
+        .call(
+            "host.buks",
+            json!({"op": route.op, "input": input, "by": by}),
+        )
+        .await;
+    if (route.mutating || route.op == "buk_verify")
+        && let Ok(id) = s.identity_async(tenant).await
+    {
+        let mut rec = crate::buks::audit(route.op, &input, out.as_ref().ok(), out.as_ref().err());
+        rec["vae"] = json!(key);
+        rec["by"] = json!(by);
+        let name = format!("admin.{}", route.op);
+        let _ = blocking(move || id.log(&name, rec)).await;
+    }
+    if route.mutating && out.is_ok() {
+        s.release_now.notify_one();
+        let me = s.clone();
+        tokio::spawn(async move { me.fan_out(None).await });
+    }
+    out
+}
+
 /// `/api/v1/admin/clock` (PH-1 step 18b, DEC-079): the node's clock; in the `dev` preset
 /// an operator sets it (`{set: instant | null}`) or advances it (`{advance: "<n>d|h|m|s"}`),
 /// after which the VAE of the request fires its due became-effective timers and schedules.
+///
+/// With `run: true` in the body, and at `POST clock/run` without a change of the clock,
+/// the due work of the VAE is run before the answer ([`Server::run_due`]; PH-2 step 22b,
+/// DEC-111, IF-NOD-069): the answer has the member `run`, and a script that sets the clock
+/// from instant to instant sees the timers, schedules and jobs of each instant applied
+/// when its request returns.
+#[allow(clippy::too_many_arguments)]
 async fn admin_clock(
     s: &Shared,
     tenant: &str,
     vae: &str,
     key: &str,
     method: &Method,
+    p: &[&str],
     body: &Value,
     by: &str,
 ) -> Result<Value, BpaError> {
+    if p.len() > 1 && (p != ["clock", "run"] || method != Method::POST) {
+        return Err(BpaError::new("IAM.NOT_FOUND", "unknown admin route"));
+    }
+    if p.len() == 2 {
+        if s.preset != Preset::Dev {
+            return Err(BpaError::new(
+                "LOGIC.NOT_AVAILABLE",
+                "running the due work on request is available in the dev preset only",
+            ));
+        }
+        let h = s.vae_async(tenant, vae).await?;
+        let run = s.run_due(key, &h, body["rounds"].as_u64()).await?;
+        return Ok(
+            json!({"now": crate::clock::now_text(), "test": crate::clock::is_test(), "run": run}),
+        );
+    }
     if method == Method::GET {
         return Ok(json!({"now": crate::clock::now_text(), "test": crate::clock::is_test()}));
     }
@@ -4203,9 +4389,11 @@ async fn admin_clock(
     let h = s.vae_async(tenant, vae).await?;
     let pending = h.call("host.tick", json!({})).await?;
     let fired = s.evaluate_schedules(key, &h).await?;
-    Ok(
-        json!({"now": now, "test": crate::clock::is_test(), "pending": pending["pending"], "schedules_fired": fired}),
-    )
+    let mut out = json!({"now": now, "test": crate::clock::is_test(), "pending": pending["pending"], "schedules_fired": fired});
+    if body["run"] == json!(true) {
+        out["run"] = s.run_due(key, &h, body["rounds"].as_u64()).await?;
+    }
+    Ok(out)
 }
 
 fn need_admin(me: Option<&Authenticated>) -> Result<&Authenticated, BpaError> {
@@ -4495,8 +4683,23 @@ pub fn memory_vae_with(
     jobs: Option<Arc<MemJobQueue>>,
 ) -> Result<Vae, BpaError> {
     use ubos_dvm::host::{NoConnectors, NoModels, OsEntropy, OutboxSink, Recorder, Services};
+    // the node of a memory VAE signs with a key of its own, made when the VAE is opened
+    // and lost with it: the key of the conformance convention is public, and a record
+    // anyone can sign is no verification (PH-2 step 22b; FG-3, PK-11)
     let mut engine = ubos_dvm::Engine::new(Box::new(ubos_dvm::store::MemStore::default()))?;
+    {
+        use ubos_dvm::store::node::{META_KEY, NODE_DID};
+        let seed: [u8; 32] = ubos_dvm::crypto::random_bytes()?;
+        let hex: String = seed.iter().map(|b| format!("{b:02x}")).collect();
+        let public = ubos_dvm::types::addr::b64u(&ubos_dvm::crypto::ed25519_public(&seed));
+        engine.store.put_meta(
+            META_KEY,
+            &json!({"seed": hex, "n": 1,
+                "keys": [{"key_id": format!("{NODE_DID}#k1"), "public_key": public}]}),
+        )?;
+    }
     engine.l2 = true;
+    engine.convention_verifier = false;
     if let Some(c) = classes {
         engine.load_genesis(c, None)?;
     }

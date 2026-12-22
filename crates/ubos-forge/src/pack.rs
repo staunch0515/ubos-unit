@@ -309,29 +309,44 @@ pub struct Verify {
     pub publishers: Vec<Value>,
     /// The instant of the verification (signatures are checked at it).
     pub at: String,
-    /// The seed of the verifier key in hex; the node key of the conformance convention
-    /// (STD-CONF-005) when absent.
+    /// The seed of the verifier key in hex, with `did`; the record is signed with the
+    /// node key of the conformance convention (STD-CONF-005) when both are absent.
     pub key: Option<String>,
+    /// The DID of the verifier, or one of its key identifiers (`<did>#<key>`); with `key`.
+    pub did: Option<String>,
+    /// Whether the clean VAE runs `l2` logic (STD-CTX-020; FG-12).
+    pub l2: bool,
 }
 
 /// `forge verify`: the signed verification record of an archive (`DAT-PkgVerification`,
-/// STD-PKG-050), made by `buk_verify` in a clean in-memory VAE; with a key, also the DID
-/// document of the verifier a VAE has to trust (`buk_trust`, role `verifier`).
+/// STD-PKG-050), made by `buk_verify` in a clean in-memory VAE. With a key and a DID the
+/// record is signed by that verifier (IF-DVM-073), and the DID document a VAE has to
+/// trust (`buk_trust`, role `verifier`) is returned; with neither it is signed with the
+/// public key of the conformance convention, which only a conformance adapter admits.
 pub fn verify(v: &Verify) -> Result<(Value, Option<Value>), BpaError> {
     let mut a = Adapter::new()?;
     a.execute("set_now", &json!({"now": v.at}))?;
-    let mut verifier = None;
-    if let Some(seed) = &v.key {
-        let id = ubos_dvm::store::node::NODE_DID;
-        let did = did_document(id, &format!("{id}#k1"), seed)?;
-        a.engine_mut().store.put_meta(
-            ubos_dvm::store::node::META_KEY,
-            &json!({"seed": seed, "n": 1, "keys": did["keys"]}),
-        )?;
-        verifier = Some(did);
-    }
+    a.engine_mut().l2 = v.l2;
     let mut input = json!({"archive": v.archive, "dependencies": v.dependencies,
                            "publishers": v.publishers});
+    let mut verifier = None;
+    match (&v.key, &v.did) {
+        (Some(seed), Some(d)) => {
+            let (id, key_id) = match d.split_once('#') {
+                Some((id, _)) => (id.to_string(), d.clone()),
+                None => (d.clone(), format!("{d}#k1")),
+            };
+            input["signer"] = json!({"did": id, "key": seed, "key_id": key_id});
+            verifier = Some(did_document(&id, &key_id, seed)?);
+        }
+        (None, None) => {}
+        _ => {
+            return Err(BpaError::new(
+                "MODEL.INVALID_VALUE",
+                "a verifier is a key and a DID: give both or neither",
+            ));
+        }
+    }
     if let Some(p) = &v.previous {
         input["previous"] = p.clone();
     }

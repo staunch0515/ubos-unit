@@ -391,3 +391,78 @@ fn the_node_records_its_genesis_buks_as_installation_records() {
         assert_eq!(e.code, "TXN.ALREADY_EXISTS", "{backend}");
     }
 }
+
+/// The signer of a verification record (PH-2 step 22b; IF-DVM-073; FG-3, PK-11): the
+/// caller names it, a VAE admits the record only from a verifier it trusts, and a host
+/// does not trust a node that keeps the public key of the conformance convention.
+#[test]
+fn a_verification_record_is_signed_by_the_signer_the_caller_names() {
+    const VERIFIER: &str = "did:web:ci.gadgets.example";
+    const VERIFIER_SEED: &str = "2222222222222222222222222222222222222222222222222222222222222222";
+    for (backend, mut a) in adapters("a_verification_record_is_signed_by_the_signer") {
+        setup(&mut a);
+        let arch = gadgets(&mut a);
+        let stage = |a: &mut Adapter, rec: &Value, cs: u32| {
+            a.execute(
+                "buk_install",
+                &json!({"archive": arch, "target": "main", "change_set": uuid(cs),
+                    "principal": MAKER, "verifications": [rec]}),
+            )
+        };
+        // a signer is a DID and a key; the key identifier is one of the DID
+        for signer in [
+            json!({"did": VERIFIER}),
+            json!({"did": "ci", "key": VERIFIER_SEED}),
+            json!({"did": VERIFIER, "key": VERIFIER_SEED, "key_id": "did:web:other#k1"}),
+        ] {
+            let e = fails(
+                &mut a,
+                "buk_verify",
+                json!({"archive": arch, "signer": signer}),
+            );
+            assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}");
+        }
+        let signer = json!({"did": VERIFIER, "key": VERIFIER_SEED});
+        let rec = ok(
+            &mut a,
+            "buk_verify",
+            json!({"archive": arch, "signer": signer}),
+        );
+        assert_eq!(rec["status"], "verified", "{backend} {rec}");
+        assert_eq!(rec["verified_by"], VERIFIER, "{backend}");
+        assert_eq!(rec["signature"]["signer"], VERIFIER, "{backend}");
+        assert_eq!(
+            rec["signature"]["key_id"],
+            format!("{VERIFIER}#k1"),
+            "{backend}"
+        );
+        // the same inputs give the same record
+        let again = ok(
+            &mut a,
+            "buk_verify",
+            json!({"archive": arch, "signer": signer}),
+        );
+        assert_eq!(again, rec, "{backend}");
+        // not admitted while the VAE does not trust the verifier
+        let e = stage(&mut a, &rec, 1).expect_err("an untrusted verifier");
+        assert_eq!(e.code, "PKG.NOT_VERIFIED", "{backend}");
+        let public = ubos_types::addr::b64u(&ubos_crypto::ed25519_public(
+            &ubos_crypto::unhex32(&json!(VERIFIER_SEED), "seed").expect("seed"),
+        ));
+        ok(
+            &mut a,
+            "buk_trust",
+            json!({"role": "verifier", "did": {"id": VERIFIER,
+                "keys": [{"key_id": format!("{VERIFIER}#k1"), "public_key": public}]}}),
+        );
+        // a record of the node with the key of the convention: admitted by the
+        // conformance adapter, not by a host
+        let own = ok(&mut a, "buk_verify", json!({"archive": arch}));
+        a.engine_mut().convention_verifier = false;
+        let e = stage(&mut a, &own, 2).expect_err("the public key of the convention");
+        assert_eq!(e.code, "PKG.NOT_VERIFIED", "{backend}");
+        // the record of the trusted verifier is admitted
+        let staged = stage(&mut a, &rec, 3).unwrap_or_else(|e| panic!("{backend}: {e}"));
+        assert_eq!(staged["plan"]["action"], "install", "{backend} {staged}");
+    }
+}

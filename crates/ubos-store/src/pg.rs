@@ -26,6 +26,24 @@ use ubos_types::{BpaError, canonical};
 
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
+/// The members of a process record that have a column of `process_record`; the others
+/// are kept together in `members` (migration 0030).
+const PROCESS_COLUMNS: &[&str] = &[
+    "process_id",
+    "kind",
+    "state",
+    "initiator",
+    "parent_process",
+    "bulk",
+    "idempotency_key",
+    "effects",
+    "commits",
+    "bulk_state",
+    "journal_id",
+    "metering",
+    "explicit",
+];
+
 /// Tables emptied by `reset` (adapter operation, STD-CONF-002).
 const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, object_version, \
     ledger_entry, ledger_sequence, merkle_node, head_index, temporal_index, field_index, \
@@ -981,7 +999,7 @@ impl StoreRead for PgBackend {
     async fn process(&self, process_id: &str) -> Result<Option<ProcessRow>, BpaError> {
         let r = self
             .opt(
-                sqlx::query("SELECT kind, state, initiator, trigger_kind, trigger_ref, parent_process::text, bulk::text, idempotency_key, effects, commits::text, bulk_state::text, journal_id, metering FROM process_record WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND process_id = $3::uuid")
+                sqlx::query("SELECT kind, state, initiator, trigger_kind, trigger_ref, parent_process::text, bulk::text, idempotency_key, effects, commits::text, bulk_state::text, journal_id, metering, members::text FROM process_record WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND process_id = $3::uuid")
                     .bind(&self.scope.tenant)
                     .bind(&self.scope.vae)
                     .bind(process_id),
@@ -1017,6 +1035,7 @@ impl StoreRead for PgBackend {
                     .map_err(db)?
                     .map(hash_col)
                     .transpose()?,
+                members: r.try_get(13).map_err(db)?,
             })
         })
         .transpose()
@@ -1909,7 +1928,7 @@ impl StoreTx for PgTx {
             .bulk_state
             .as_ref()
             .map(|b| String::from_utf8_lossy(b).into_owned());
-        sqlx::query("INSERT INTO process_record (tenant_id, process_id, vae_id, kind, state, initiator, trigger_kind, trigger_ref, parent_process, bulk, idempotency_key, effects, commits, bulk_state, journal_id, metering) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::uuid, $11, $12, $13::jsonb, $14::jsonb, $15, $16) ON CONFLICT (tenant_id, vae_id, process_id) DO UPDATE SET state = EXCLUDED.state, effects = EXCLUDED.effects, commits = EXCLUDED.commits, bulk_state = EXCLUDED.bulk_state, journal_id = EXCLUDED.journal_id, metering = EXCLUDED.metering")
+        sqlx::query("INSERT INTO process_record (tenant_id, process_id, vae_id, kind, state, initiator, trigger_kind, trigger_ref, parent_process, bulk, idempotency_key, effects, commits, bulk_state, journal_id, metering, members) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9::uuid, $10::uuid, $11, $12, $13::jsonb, $14::jsonb, $15, $16, $17::jsonb) ON CONFLICT (tenant_id, vae_id, process_id) DO UPDATE SET state = EXCLUDED.state, effects = EXCLUDED.effects, commits = EXCLUDED.commits, bulk_state = EXCLUDED.bulk_state, journal_id = EXCLUDED.journal_id, metering = EXCLUDED.metering, members = EXCLUDED.members")
             .bind(&self.scope.tenant)
             .bind(&row.process_id)
             .bind(&self.scope.vae)
@@ -1926,6 +1945,7 @@ impl StoreTx for PgTx {
             .bind(bulk_state)
             .bind(row.journal_id.as_ref().map(|h| h.to_vec()))
             .bind(row.metering.as_ref().map(|h| h.to_vec()))
+            .bind(row.members.as_deref())
             .execute(&mut *self.tx)
             .await
             .map_err(db)?;
@@ -4006,20 +4026,38 @@ impl Store for PgStore {
         if let Some(h) = &p.metering {
             out["metering"] = Value::String(hash_text(h));
         }
-        if let Some(r) = self.meta(&format!("process.restatement:{id}"))? {
+        // the members without a column and the whole trigger (migration 0030; K11-13,
+        // RP-4, B-10, E-5); a row written before it has none
+        let members: Option<Value> = p
+            .members
+            .as_deref()
+            .map(serde_json::from_str)
+            .transpose()
+            .map_err(db)?;
+        if let Some(Value::Object(m)) = members {
+            for (k, v) in m {
+                if !PROCESS_COLUMNS.contains(&k.as_str()) {
+                    out[k] = v;
+                }
+            }
+        }
+        if out.get("restatement").is_none()
+            && let Some(r) = self.meta(&format!("process.restatement:{id}"))?
+        {
             out["restatement"] = r;
         }
         Ok(Some(out))
     }
     fn put_process_rec(&mut self, id: &str, rec: &Value) -> Result<(), BpaError> {
-        // the restatement of a `job` process (STD-KIND-026, 1.0-rc9) has no column of
-        // `process_record`; it is written once, before the row, as a meta record
-        if let Some(r) = rec.get("restatement").filter(|r| !r.is_null()) {
-            let name = format!("process.restatement:{id}");
-            if self.meta(&name)?.as_ref() != Some(r) {
-                self.put_meta(&name, r)?;
-            }
-        }
+        // every member without a column is kept as it is given, the trigger whole
+        let members: serde_json::Map<String, Value> = rec
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, v)| !PROCESS_COLUMNS.contains(&k.as_str()) && !v.is_null())
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        let members = serde_json::to_string(&members).map_err(db)?;
         let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_string);
         let commits: Vec<(String, u64)> = rec
             .get("commits")
@@ -4068,6 +4106,7 @@ impl Store for PgStore {
                 .filter(|v| !v.is_null())
                 .map(bytes)
                 .transpose()?,
+            members: Some(members),
         };
         let backend = self.backend.clone();
         self.rt.block_on(async move {

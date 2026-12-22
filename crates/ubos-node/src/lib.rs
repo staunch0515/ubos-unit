@@ -18,6 +18,7 @@
 //! The Server of gate 1b (UBTP, sessions, schedules, backup) builds on these services.
 
 pub mod backup;
+pub mod buks;
 pub mod clock;
 pub mod config;
 pub mod db;
@@ -770,6 +771,9 @@ impl Node {
         // the node runs L2 scripts (STD-CTX-020, DEC-058); only the conformance adapter
         // keeps them off (DEC-082: found by the scenarios over UBTP)
         engine.l2 = true;
+        // the node signs with the key of its hierarchy; a record signed with the public
+        // key of the conformance convention admits nothing (PH-2 step 22b, FG-3)
+        engine.convention_verifier = false;
         let services = self.vae_services(tenant, &vae_id)?;
         Ok(Vae::open(engine, services))
     }

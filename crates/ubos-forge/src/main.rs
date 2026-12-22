@@ -33,8 +33,9 @@ const USAGE: &str = "usage:
   forge sign <archive file> --key <file with 64 hex chars> [--did <did or key id>] \
 [--out <archive file>] [--publisher <DID document file>] [--json]
   forge verify <archive file> [--previous <archive file>] [--deps <archive file>,...] \
-[--publishers <DID documents file>] [--out <record file>] [--key <file with 64 hex chars>] \
-[--at <instant>] [--json]
+[--publishers <DID documents file>] [--out <record file>] \
+[--key <file with 64 hex chars> --did <did or key id>] [--verifier <DID document file>] \
+[--l2] [--at <instant>] [--json]
   forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--report <file>] \
 [--key <file with 64 hex chars>] [--standard <version>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
@@ -743,8 +744,17 @@ fn sign(args: &[String]) -> Result<bool, String> {
 /// and the signed record; exit status 1 when the archive is not verified.
 fn verify(args: &[String]) -> Result<bool, String> {
     use ubos_dvm::host::Clock;
-    let (path, opts, json_out) = options(args);
+    // `--l2` takes no value: the clean VAE runs `l2` logic (FG-12)
+    let l2 = args.iter().any(|a| a == "--l2");
+    let args: Vec<String> = args.iter().filter(|a| *a != "--l2").cloned().collect();
+    let (path, opts, json_out) = options(&args);
     let archive = archive_arg(&path, "verify")?;
+    if opts.contains_key("key") != opts.contains_key("did") {
+        return Err(
+            "forge verify: --key and --did go together (the key and the DID of the verifier)"
+                .into(),
+        );
+    }
     let file = |k: &str| {
         opts.get(k)
             .map(|p| ubos_forge::pack::read(Path::new(p)))
@@ -764,6 +774,8 @@ fn verify(args: &[String]) -> Result<bool, String> {
             .cloned()
             .unwrap_or_else(|| ubos_dvm::host::SystemClock.now()),
         key: opts.get("key").map(|p| key_hex(p)).transpose()?,
+        did: opts.get("did").cloned(),
+        l2,
     };
     let (record, verifier) =
         ubos_forge::pack::verify(&input).map_err(|e| ubos_forge::pack::explain(&e))?;
@@ -776,6 +788,10 @@ fn verify(args: &[String]) -> Result<bool, String> {
     let mut json = json!({"command": "verify", "status": record["status"], "record": record,
         "record_file": out.display().to_string()});
     if let Some(v) = verifier {
+        // the DID document a VAE trusts with `buk_trust` and the role `verifier`
+        if let Some(p) = opts.get("verifier") {
+            ubos_forge::pack::write(Path::new(p), &v)?;
+        }
         json["verifier"] = v;
     }
     emit(

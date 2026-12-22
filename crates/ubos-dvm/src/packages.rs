@@ -20,7 +20,10 @@
 //!   (`PKG.NOT_INSTALLED`); a Buk that others depend on is not removed
 //!   (`PKG.DEPENDENTS_EXIST`).
 //! - **Verification** (`buk_verify`): ten ordered checks in a clean VAE, recorded and
-//!   signed by the node with the role `notary`.
+//!   signed with the role `notary` by the signer the caller names or, without one, by the
+//!   node. A protected line admits a record of a verifier the VAE trusts: one of
+//!   `buk_trust` with the role `verifier`, or its own node (a host does not trust a node
+//!   that keeps the public key of the conformance convention; PH-2 step 22b, FG-3).
 //!
 //! What a trial declares is taken back when it ends; the sandbox branches it ran on stay
 //! as evidence, like those of a rule-test run. Deferred to PH-3 (DEC-108): STD-PKG-032
@@ -536,9 +539,13 @@ impl Engine {
             .filter(|(k, _)| !matches!(k.as_str(), "signature" | "record_id"))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
+        // the verifiers the VAE trusts: those of `buk_trust` and its own node, unless the
+        // node keeps the public key of the conformance convention outside conformance
         let mut dids = self.buk_trusted("verifier")?;
         let node = self.node_did()?;
-        dids.insert(s(&node, "id").unwrap_or_default().to_string(), node);
+        if self.convention_verifier || !convention_key(&node) {
+            dids.insert(s(&node, "id").unwrap_or_default().to_string(), node);
+        }
         let cid = content_id("ubos.chunk.v1", &json!({"buk_verification": body}))?;
         let signed = dids
             .get(s(rec, "verified_by").unwrap_or_default())
@@ -1918,11 +1925,32 @@ impl Engine {
         Ok(())
     }
 
-    /// `buk_verify {archive, previous?, dependencies?, publishers?}`: the signed
+    /// `buk_verify {archive, previous?, dependencies?, publishers?, signer?}`: the signed
     /// verification record of an archive (`DAT-PkgVerification`), made in a clean VAE;
-    /// the same inputs give the same record.
+    /// the same inputs give the same record. The record is signed by `signer`
+    /// (`{did, key, key_id?}`: the DID of the verifier, the seed of its Ed25519 key in
+    /// hexadecimal and the key identifier, `<did>#k1` when absent) or, without one, by
+    /// the node of this VAE (IF-DVM-073; FG-3, PK-11).
     pub fn buk_verify(&mut self, i: &Value) -> Result<Value, BpaError> {
         let arch = i.get("archive").cloned().unwrap_or(Value::Null);
+        let signer = match i.get("signer").filter(|x| !x.is_null()) {
+            Some(x) => {
+                let did = s(x, "did")
+                    .filter(|d| d.starts_with("did:") && !d.contains('#'))
+                    .ok_or_else(|| invalid("signer is {did, key, key_id?}"))?;
+                let seed = ubos_crypto::unhex32(x.get("key").unwrap_or(&Value::Null), "key")?;
+                let key_id = match x.get("key_id").filter(|k| !k.is_null()) {
+                    Some(k) => k
+                        .as_str()
+                        .filter(|k| k.starts_with(&format!("{did}#")))
+                        .ok_or_else(|| invalid("key_id is a key of the signer"))?
+                        .to_string(),
+                    None => format!("{did}#k1"),
+                };
+                Some((did.to_string(), key_id, seed))
+            }
+            None => None,
+        };
         let mut checks: Vec<Value> = Vec::new();
         fn check(checks: &mut Vec<Value>, name: &str, r: Result<Vec<Value>, BpaError>) -> bool {
             let findings = match r {
@@ -2049,17 +2077,32 @@ impl Engine {
             .cloned()
             .unwrap_or_else(|| json!({}));
         let verified = checks.iter().all(|c| s(c, "result") == Some("pass"));
-        let node = self.node_did()?;
+        let by = match &signer {
+            Some((did, _, _)) => json!(did),
+            None => self.node_did()?["id"].clone(),
+        };
         let mut rec = json!({"archive_root": arch.get("root"), "name": m.get("name"),
             "version": m.get("version"), "verifier_version": VERIFIER, "abi": ABI,
             "checks": checks,
             "status": if verified { "verified" } else { "not_verified" },
-            "verified_by": node["id"]});
+            "verified_by": by});
         let rid = content_id("ubos.chunk.v1", &json!({"buk_verification": rec}))?;
-        rec["signature"] = self.node_sign(&rid, "notary")?;
+        rec["signature"] = match &signer {
+            Some((did, key_id, seed)) => ubos_crypto::sign(seed, &rid, did, key_id, "notary")?,
+            None => self.node_sign(&rid, "notary")?,
+        };
         rec["record_id"] = json!(rid);
         Ok(rec)
     }
+}
+
+/// Whether a node DID document is the one of the conformance convention: its current
+/// key is the public key of the seed every adapter starts with (STD-CONF-005).
+fn convention_key(node: &Value) -> bool {
+    let public = ubos_types::addr::b64u(&ubos_crypto::ed25519_public(&ubos_store::node::NODE_SEED));
+    list(&node["keys"])
+        .last()
+        .is_some_and(|k| s(k, "public_key") == Some(public.as_str()))
 }
 
 /// The classes of an archive outside the namespaces of its Buk.
