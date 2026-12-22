@@ -214,9 +214,15 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
         }
         match t {
             "action" => {
-                if !st["target"].is_string() || !st["port"].is_string() {
+                // 1.0-rc12 (finding LV-6): the target is a constant or an expression over
+                // the variables
+                let target = match (st.get("target"), st.get("target_expr")) {
+                    (Some(t), None) | (None, Some(t)) => t.is_string(),
+                    _ => false,
+                };
+                if !target || !st["port"].is_string() {
                     return Err(incomplete(format!(
-                        "step {name}: an action names target and port"
+                        "step {name}: an action names target or target_expr, and port"
                     )));
                 }
                 if !map_or_absent(st.get("params")) {
@@ -672,6 +678,29 @@ impl Engine {
         self.workflow(&json!({"branch": branch, "instance": iid}))
     }
 
+    /// The body of a new instance of the definition version `version`.
+    pub(crate) fn wf_new(
+        &mut self,
+        doid: &str,
+        version: &str,
+        variables: &Value,
+        initiator: Option<String>,
+        parent: Option<Value>,
+    ) -> Result<Value, BpaError> {
+        let d = self.version_body(version)?;
+        check_definition(&d)?;
+        let mut body = json!({"definition": doid, "definition_version": version,
+            "status": "running", "variables": start_vars(&d, variables)?, "tokens": [],
+            "forks": {}, "visits": {}, "done": {}, "log": [], "next_token": 1,
+            "initiator": initiator.unwrap_or_else(|| crate::versioning::PRINCIPAL.into()),
+            "migrations": []});
+        if let Some(p) = parent {
+            body["parent"] = p;
+        }
+        token(&mut body, s(&d, "start").unwrap_or_default(), Vec::new());
+        Ok(body)
+    }
+
     fn wf_create(
         &mut self,
         branch: &str,
@@ -682,21 +711,11 @@ impl Engine {
         parent: Option<Value>,
     ) -> Result<String, BpaError> {
         let (doid, o) = self.wf_ref(branch, definition, DEFINITION_CLASS)?;
-        let d = self.version_body(&o.head)?;
-        check_definition(&d)?;
         let iid = iid
             .and_then(Value::as_str)
             .ok_or_else(|| incomplete("instance_id"))?
             .to_string();
-        let mut body = json!({"definition": doid, "definition_version": o.head,
-            "status": "running", "variables": start_vars(&d, variables)?, "tokens": [],
-            "forks": {}, "visits": {}, "done": {}, "log": [], "next_token": 1,
-            "initiator": initiator.unwrap_or_else(|| crate::versioning::PRINCIPAL.into()),
-            "migrations": []});
-        if let Some(p) = parent {
-            body["parent"] = p;
-        }
-        token(&mut body, s(&d, "start").unwrap_or_default(), Vec::new());
+        let body = self.wf_new(&doid, &o.head, variables, initiator, parent)?;
         self.system_commit(&json!({"branch": branch, "process": {"kind": "kernel"},
             "changes": [{"op": "create", "object_id": iid, "class": INSTANCE_CLASS,
                 "slug": format!("wf-{iid}"), "body": body}]}))?;
@@ -773,7 +792,16 @@ impl Engine {
             // under a host the process is recorded, linked to its instance (DSN-DVM-750)
             process["process_id"] = json!(derived_uuid(&json!(["ubos.workflow.action", key]))?);
         }
-        match self.execute(&json!({"branch": branch, "target": st["target"],
+        // 1.0-rc12 (finding LV-6): the target as an expression over the variables; an
+        // expression that fails is the failure of the action
+        let target = match s(st, "target_expr") {
+            Some(x) if st.get("target").is_none() => match wx(d, x, &body["variables"]) {
+                Ok(t) => t,
+                Err(e) => return Ok(Err(e.code)),
+            },
+            _ => st["target"].clone(),
+        };
+        match self.execute(&json!({"branch": branch, "target": target,
             "port": st["port"], "params": params, "process": process}))
         {
             Ok(out) => Ok(Ok(out["result"].clone())),

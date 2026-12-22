@@ -1952,6 +1952,38 @@ impl<'a> EngineHost<'a> {
         Ok(json!({"job_id": job}))
     }
 
+    /// STD-ISA-056 (1.0-rc12, finding LV-6): start a workflow instance in the commit of
+    /// the process. The instance is a change of the unit of work, so a process that fails
+    /// leaves none; it is advanced when the commit has been made.
+    fn run_workflow(
+        &mut self,
+        core: &mut Core,
+        a: &Map<String, Value>,
+        d: &Instruction,
+    ) -> Result<Value, BpaError> {
+        use crate::workflows::{DEFINITION_CLASS, INSTANCE_CLASS};
+        let branch = core.branch.clone();
+        let (doid, o) = self
+            .e
+            .wf_ref(&branch, a.get("definition"), DEFINITION_CLASS)?;
+        self.permit(core, &d.authorization, DEFINITION_CLASS, None)?;
+        let iid = match a.get("instance_id").and_then(Value::as_str) {
+            Some(x) if !x.is_empty() => x.to_string(),
+            _ => core.uuid(),
+        };
+        let variables = match a.get("variables") {
+            Some(v) if !v.is_null() => v.clone(),
+            _ => json!({}),
+        };
+        let initiator = s(&core.context, "principal").map(str::to_string);
+        let body = self.e.wf_new(&doid, &o.head, &variables, initiator, None)?;
+        core.add(json!({"op": "create", "object_id": iid, "class": INSTANCE_CLASS,
+            "slug": format!("wf-{iid}"), "body": body,
+            crate::stateful::SYSTEM_MARK: true}))?;
+        core.starts.push(iid.clone());
+        Ok(json!({"instance_id": iid, "definition_version": o.head}))
+    }
+
     fn emit_event(
         &mut self,
         core: &mut Core,
@@ -2033,6 +2065,7 @@ impl Host for EngineHost<'_> {
             "run.logic" => self.run_logic(core, a, d),
             "run.decision" => self.run_decision(core, a, d),
             "run.async" => self.run_async(core, a),
+            "run.workflow" => self.run_workflow(core, a, d),
             "emit.event" => self.emit_event(core, a, d),
             "call.connector" | "ask.model" => self.host_call(core, d, a),
             other => Err(BpaError::new(
@@ -2743,6 +2776,12 @@ impl Engine {
                     if calendar {
                         // the due rules that read a calendar follow its change
                         self.calendar_changed(&branch)?;
+                    }
+                    if cseq.is_some() && !held {
+                        // STD-ISA-056 (1.0-rc12): the instances the commit created run
+                        for iid in &core.starts {
+                            self.wf_run(&branch, iid)?;
+                        }
                     }
                     if let Some(view) = pending {
                         // one task per requirement, once the deferring process has ended
