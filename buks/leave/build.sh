@@ -28,7 +28,7 @@ if [ "$differing" != "$ALLOWED" ]; then
 fi
 
 mkdir -p dist
-rm -f dist/leave-*.buk dist/leave-*.verification.json dist/publisher.json
+rm -f dist/leave-*.buk dist/leave-*.verification.json dist/publisher.json dist/verifier.json
 for v in 1.0 1.1; do
   echo "== leave $v =="
   "$FORGE" check "v$v"
@@ -36,11 +36,13 @@ for v in 1.0 1.1; do
   "$FORGE" pack "v$v" --out "dist/leave-$v.0.buk"
   "$FORGE" sign "dist/leave-$v.0.buk" --key keys/demo-publisher.key --publisher dist/publisher.json
   "$FORGE" verify "dist/leave-$v.0.buk" --publishers dist/publisher.json \
-    --key keys/demo-verifier.key --at "$AT" --out "dist/leave-$v.0.verification.json"
+    --key keys/demo-verifier.key --did did:web:verifier.leave.ubos.example --verifier dist/verifier.json \
+    --at "$AT" --out "dist/leave-$v.0.verification.json"
 done
 echo "== leave 1.1 as the upgrade of 1.0 =="
 "$FORGE" verify dist/leave-1.1.0.buk --previous dist/leave-1.0.0.buk --publishers dist/publisher.json \
-  --key keys/demo-verifier.key --at "$AT" --out dist/leave-1.1.0.upgrade.verification.json
+  --key keys/demo-verifier.key --did did:web:verifier.leave.ubos.example --verifier dist/verifier.json \
+  --at "$AT" --out dist/leave-1.1.0.upgrade.verification.json
 
 echo "== built =="
 for v in 1.0 1.1; do
