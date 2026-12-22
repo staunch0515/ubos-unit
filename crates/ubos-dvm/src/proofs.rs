@@ -172,8 +172,25 @@ impl Engine {
                     .cloned()
             })
             .collect();
-        let registry = crate::expressions::registry().load(&classes, None)?;
+        let mut registry = crate::expressions::registry().load(&classes, None)?;
         self.store.reset()?;
+        // STD-PROOF-070 (1.0-rc12, finding LN-6): the schema steps of the archive, so
+        // that its versions are read through the same lenses as in the exporting VAE
+        for step in archive["manifest"]["schema_steps"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let (Some(class), Some(to)) = (step["class"].as_str(), step["to"].as_i64()) else {
+                return Err(BpaError::new(
+                    "MODEL.INVALID_VALUE",
+                    "a schema step names its class and the schema version it leads to",
+                ));
+            };
+            let st = ubos_model::lens::Step::from_json(step);
+            self.store.put_schema_step(class, to, &st.to_json())?;
+            registry.set_step(class, to, st);
+        }
         self.registry = registry;
         self.instances.clear();
         self.branch_cache.clear();

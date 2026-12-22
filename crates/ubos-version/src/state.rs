@@ -1369,9 +1369,11 @@ impl<'a> Repo<'a> {
     }
 
     /// A version record, looking first at the versions of an open transaction.
+    /// Like [`Repo::version`], the record is given in the current schema version of its
+    /// class (the versions of an imported archive are written as they were stored).
     pub fn version_in(&mut self, tx: &Tx, hash: &str) -> Result<Value, BpaError> {
         match tx.version_ix.get(hash) {
-            Some(i) => Ok(tx.versions[*i].1.clone()),
+            Some(i) => self.reg.to_current(tx.versions[*i].1.clone()),
             None => self.version(hash),
         }
     }

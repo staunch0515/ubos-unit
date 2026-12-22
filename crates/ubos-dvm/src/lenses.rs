@@ -23,6 +23,17 @@
 //! backward across an additive step the fields it added are left out; a step keeps the
 //! body of its lens, so the lens stays in force when the `Lens` object ends; and a
 //! one-way lens makes its step irreversible ([`Engine::schema_reversible`]).
+//!
+//! **Rules of BPA 1.0-rc12 (PH-3 step 2a, DEC-117).** Every read is a read through the
+//! lenses: `Repo::version`, `version_in` and `versions` give a version in the current
+//! schema version of its class, `Repo::stored_version` gives it as it was written (the
+//! `schema_version` selector of a read, `diff`). A field index is an index over the lensed
+//! body, rebuilt for the class after a step with a lens (`reindex_classes`). A class
+//! change is classified on the named branch and on every `main` and `release` branch, and
+//! steps the subclasses of the class with it (`subclasses` in the result). Loading a
+//! declaration is not a class change and never lowers a schema version
+//! ([`Engine::check_not_lowered`]); logic runs in the schema versions of the installation
+//! record of its Buk (`EngineHost` in `execution`).
 
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
@@ -420,7 +431,11 @@ impl Engine {
             lens.as_ref(),
             self.registry.lens_eval()?,
         )?;
-        let rank = |c: &str| ["additive", "lens_required", "breaking"].iter().position(|x| *x == c);
+        let rank = |c: &str| {
+            ["additive", "lens_required", "breaking"]
+                .iter()
+                .position(|x| *x == c)
+        };
         let mut classification = res["classification"]
             .as_str()
             .unwrap_or_default()

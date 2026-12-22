@@ -921,10 +921,7 @@ impl Repo<'_> {
                         self.stored_version_in(tx, &x.head)?,
                         self.stored_version_in(tx, &y.head)?,
                     ),
-                    None => (
-                        self.stored_version(&x.head)?,
-                        self.stored_version(&y.head)?,
-                    ),
+                    None => (self.stored_version(&x.head)?, self.stored_version(&y.head)?),
                 };
                 if vy["tombstone"] == true && vx["tombstone"] != true {
                     ent["op"] = json!("ended");

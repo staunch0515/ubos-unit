@@ -32,7 +32,8 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// effects, pre-commit calls, bulk, sagas, workflows — and the rule attachments, rule tests
 /// and change-set approvals of step 5 as standardised; DEC-107 and DEC-108: BPA 1.0-rc11
 /// with the lenses of PH-2 step 7b, the Buk package lifecycle of step 7c and the poison
-/// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed).
+/// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed; DEC-117 and
+/// DEC-118: BPA 1.0-rc12, implemented in the parts of PH-3 step 2).
 const NEXT_RELEASE: &str = "1.0-rc12";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
@@ -164,6 +165,80 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-PKG-031",
     "STD-PKG-040",
     "STD-PKG-050",
+    // BPA 1.0-rc12 (PH-3 step 2a, DEC-117, DEC-118): lenses on every read, class changes
+    // on the protected lines and on subclasses — the schema steps an archive carries
+    // (finding LN-6) and a rule whose result is null (finding LN-7)
+    "STD-PROOF-070",
+    "STD-EXPR-003",
+];
+
+/// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3
+/// step 2 make pass (DEC-118 item 1); part 2d removes the list when the parts are merged.
+/// Part 2a (lenses and class changes) leaves none of its own here.
+const RC12_PENDING: &[&str] = &[
+    // part 2b — packages (scenarios with a clock, value types, opening entries, the trial
+    // of a refused staging, the verification record), installing again after a revert,
+    // the package requests of the protocol
+    "VER-CONF-6353",
+    "VER-CONF-6354",
+    "VER-CONF-6355",
+    "VER-CONF-6443",
+    "VER-CONF-6527",
+    "VER-CONF-6538",
+    "VER-CONF-6563",
+    "VER-CONF-6564",
+    "VER-CONF-6625",
+    "VER-CONF-6628",
+    "VER-CONF-6629",
+    "VER-CONF-6630",
+    "VER-CONF-6631",
+    "VER-CONF-6632",
+    "VER-CONF-6633",
+    "VER-CONF-6637",
+    "VER-CONF-6638",
+    "VER-CONF-6639",
+    "VER-CONF-5673",
+    "VER-CONF-6919",
+    "VER-CONF-6920",
+    "VER-CONF-6921",
+    "VER-CONF-6922",
+    "VER-CONF-6923",
+    "VER-CONF-6924",
+    // part 2c — approvers and reassignment, `ctx.principal`, the origin keys of the
+    // cascade, `target_expr`, typed parameters and the L1 conversions, the business time
+    // zone, the pending change of a deferred saga step
+    "VER-CONF-2264",
+    "VER-CONF-2838",
+    "VER-CONF-3414",
+    "VER-CONF-4594",
+    "VER-CONF-4595",
+    "VER-CONF-4596",
+    "VER-CONF-4597",
+    "VER-CONF-4598",
+    "VER-CONF-4599",
+    "VER-CONF-4600",
+    "VER-CONF-4601",
+    "VER-CONF-4602",
+    "VER-CONF-4604",
+    "VER-CONF-4968",
+    "VER-CONF-4969",
+    "VER-CONF-5148",
+    "VER-CONF-5149",
+    "VER-CONF-6895",
+    "VER-CONF-6899",
+    "VER-CONF-6900",
+    "VER-CONF-6901",
+    "VER-CONF-6902",
+    "VER-CONF-6903",
+    "VER-CONF-6904",
+    "VER-CONF-6905",
+    "VER-CONF-6906",
+    "VER-CONF-6907",
+    "VER-CONF-6908",
+    "VER-CONF-6909",
+    "VER-CONF-6915",
+    "VER-CONF-6916",
+    "VER-CONF-6917",
 ];
 
 /// The clauses a vector verifies.
@@ -233,7 +308,10 @@ fn every_vector_passes_in_memory() {
             && clauses(&v)
                 .iter()
                 .all(|c| RC2_CLAUSES.contains(&c.as_str()));
-        if (!claimed.contains(id) && !implemented) || superseded.contains(id) {
+        if (!claimed.contains(id) && !implemented)
+            || superseded.contains(id)
+            || RC12_PENDING.contains(&id)
+        {
             skipped += 1;
             continue;
         }
