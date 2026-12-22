@@ -33,7 +33,7 @@ Normative content appears as:
 | UBS-ARC-05 | `05-runtime-flows.md` | end-to-end flows: commit, read, merge, event, schedule, agent, install, sync, anchor, fallback, erasure |
 | UBS-ARC-06 | `06-cross-cutting.md` | security, identity, error model, observability, configuration, tenancy, performance, resilience, AI governance, evolution |
 | UBS-ARC-07 | `07-codebase-and-delivery.md` | repositories, crates and packages, dependency rules, build, release trains, CI gates |
-| UBS-ARC-08 | `08-capability-allocation.md` | the 220 capabilities allocated to primary and supporting systems |
+| UBS-ARC-08 | `08-capability-allocation.md` | the 225 capabilities allocated to primary and supporting systems |
 
 ## How the architecture traces to requirements
 

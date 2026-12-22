@@ -16,3 +16,5 @@ python3 "$DIR/../../standard/tools/build_release.py"
 python3 "$DIR/../../standard/tools/gen_isa_json.py"
 # Finance requirements (self-contained folder docs/finance-requirements, own tools)
 sh "$DIR/../finance-requirements/tools/regen.sh"
+# Leave sample organisation (buks/leave/sample, DEC-110): the expected results must be current
+python3 "$DIR/../../buks/leave/sample/tools/expected.py" --check

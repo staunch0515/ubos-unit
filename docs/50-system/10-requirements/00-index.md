@@ -18,7 +18,7 @@ system chapters (`20-`, `30-`, `40-`) do that and trace back to these IDs.
 |---|---|---|
 | UBS-REQ-01 | `01-vision-and-scope.md` | problem, vision, principles, value propositions, product layers, editions, goals, scope, competitive frame |
 | UBS-REQ-02 | `02-personas.md` | 33 personas across business, assurance, builder, platform, AI and ecosystem layers |
-| UBS-REQ-03 | `03-capability-map.md` | 220 capabilities in 30 domains, with phases and FR numbering ranges |
+| UBS-REQ-03 | `03-capability-map.md` | 225 capabilities in 31 domains (30 platform domains and the application domain LEAVE), with phases and FR numbering ranges |
 | UBS-REQ-04 | `04-scenarios/` | end-to-end reference scenarios (SCN-*) |
 | UBS-REQ-05 | `05-functional/` | functional requirements (FR-*) by domain |
 | UBS-REQ-06 | `06-nonfunctional/` | non-functional requirements (NR-*) with measurable targets |
@@ -43,16 +43,18 @@ The FR number encodes the capability: `FR-VER-051` refines `CAP-VER-05`.
 | Item kind | Count |
 |---|---|
 | Personas (PER) | 33 |
-| Capabilities (CAP) | 220 in 30 domains |
-| Scenarios (SCN) | 67 (48 active, 19 deferred by DEC-022) |
-| Functional requirements (FR) | 800 |
+| Capabilities (CAP) | 225 in 31 domains (5 in the application domain LEAVE, DEC-110) |
+| Scenarios (SCN) | 75 (56 active, 19 deferred by DEC-022; 8 leave scenarios added by DEC-110) |
+| Functional requirements (FR) | 816 (16 FR-LEAVE items added by DEC-110) |
 | Non-functional requirements (NR) | 106 |
 | Compliance requirements (CR) | 54 |
 | Constraints (CST) and assumptions (ASM) | 18 and 14 |
 | Glossary terms (GL) | 146 |
 | Reference environments (ENV) | 7 |
 
-Requirements by kind, phase and priority:
+Requirements by kind, phase and priority, as confirmed on 2026-09-29 (the table does not
+include the phase moves of DEC-108 or the 16 FR-LEAVE items of DEC-110: PH-2, 15 Must and
+1 Should; the current figures per phase are in UBS-VER-20):
 
 | Kind | PH-0 | PH-1 | PH-2 | PH-3 | PH-4 | PH-5 | Total | Must | Should | Could |
 |---|---|---|---|---|---|---|---|---|---|---|

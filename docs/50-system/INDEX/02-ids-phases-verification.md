@@ -61,7 +61,7 @@ depends_on: [UBS-IDX-00]
 | EXIT-2-18 | **Withdrawn** (DEC-108): the `finance` Buk is not built in PH-2 — acceptance of the finance workbenc | `50-phases/PH-2/00-plan.md` |
 | EXIT-2-19 | **Withdrawn** (DEC-108): no PH-2 comparison with the owner's Java system — the PH-2 comparison data  | `50-phases/PH-2/00-plan.md` |
 | EXIT-2-20 | Every vector the kernel claims of the latest BPA 1.0 release candidate passes in memory and on Postg | `50-phases/PH-2/00-plan.md` |
-| EXIT-2-21 | The `leave` Buk is installed, upgraded with a lens and verified by Forge; the leave scenarios SCN-6x | `50-phases/PH-2/00-plan.md` |
+| EXIT-2-21 | The `leave` Buk is installed, upgraded with a lens and verified by Forge; the leave scenarios SCN-60 | `50-phases/PH-2/00-plan.md` |
 | EXIT-3-01 | **Withdrawn** (DEC-023): no design-partner pilot; replaced by EXIT-3-14 | `50-phases/PH-3/00-plan.md` |
 | EXIT-3-02 | MET-AI-001 and MET-AI-002 met in the demonstration operation with `recon-bot` and `ap-coder` (SCN-30 | `50-phases/PH-3/00-plan.md` |
 | EXIT-3-03 | AGT security suites pass: 0 leaks, 0 successful injections, kill switch within bound | `50-phases/PH-3/00-plan.md` |
@@ -287,7 +287,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-PH2-CONTRACTS | **Deferred (DEC-022).** contract scenarios SCN-201…208 with WL-CONTRACT-M, including independent sea | `60-verification/04-suites.md` |
 | SUITE-PH2-FINANCE | **Moved to PH-3 (DEC-108); the suite keeps its name.** Basic Finance scenarios SCN-501…510 on the HA | `60-verification/04-suites.md` |
 | SUITE-PH2-FUND | **Deferred (DEC-022).** fund-operations scenarios SCN-101…110 with WL-FUND-M and vertical fixtures | `60-verification/04-suites.md` |
-| SUITE-PH2-LEAVE | the leave-request scenario family (SCN-6xx, defined in PH-2 step 21, DEC-108) in memory and on Postg | `60-verification/04-suites.md` |
+| SUITE-PH2-LEAVE | the leave-request scenario family SCN-601 … SCN-608 (DEC-108, DEC-110) in memory and on PostgreSQL w | `60-verification/04-suites.md` |
 | SUITE-PH3-PILOT | CPA audit drill and demonstration operation: monthly and year-end close, restatement, auditor reques | `60-verification/04-suites.md` |
 | SUITE-PH4-PLATFORM | platform scenarios SCN-403, SCN-404, SCN-407, SCN-410 on Cells with CTL and EXC | `60-verification/04-suites.md` |
 | SUITE-PH5-FED | federation scenarios SCN-408, SCN-409, SCN-411 across two organisations' nodes | `60-verification/04-suites.md` |

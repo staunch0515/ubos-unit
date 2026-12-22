@@ -407,7 +407,22 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | CAP-STD-06 | Reference licensing | Licensing of the reference DVM for embedding | PER-ThirdPartyImplementer | PH-4 | FR-STD-061…069 |
 | CAP-STD-07 | Extension registry | Registered vendor extensions (instructions, value types, declarations) | PER-StandardsSteward | PH-4 | FR-STD-071…079 |
 
-## 31. Summary
+## 31. LEAVE — Leave-request system (application domain)
+
+LEAVE is an **application domain**, not a platform domain (DEC-108, DEC-110): its capabilities
+are business abilities of the small leave-request system that validates the kernel in PH-2.
+They are delivered by the `leave` Buk and built only from the platform capabilities above; no
+system holds leave-specific code (MET-BIZ-005).
+
+| ID | Name | Description | Personas | Phase | FR range |
+|---|---|---|---|---|---|
+| CAP-LEAVE-01 | Organisation and leave calendar | Employees, departments with a head and a manager, the HR approver, leave types with entitlements, business days and holidays | PER-TenantAdministrator, PER-BusinessUser | PH-2 | FR-LEAVE-011…019 |
+| CAP-LEAVE-02 | Leave balances | Balances as a ledger in days, the annual grant, the year-end carry-over and lapse | PER-BusinessUser, PER-InternalAuditor | PH-2 | FR-LEAVE-021…029 |
+| CAP-LEAVE-03 | Leave requests | Requests in whole business days, refused beyond the available balance, cancelled with reversal | PER-BusinessUser | PH-2 | FR-LEAVE-031…039 |
+| CAP-LEAVE-04 | Leave approval | Approvers by one table, no self-approval, deduction on approval, escalation after two business days | PER-Approver, PER-BusinessUser | PH-2 | FR-LEAVE-041…049 |
+| CAP-LEAVE-05 | Evolution and history | A package version that adds a field with old requests still readable; the history of a request | PER-TenantAdministrator, PER-IsvDeveloper | PH-2 | FR-LEAVE-051…059 |
+
+## 32. Summary
 
 | Domain | Capabilities | Earliest phase | Domain | Capabilities | Earliest phase |
 |---|---|---|---|---|---|
@@ -426,5 +441,7 @@ Columns: ID · Name · Description · Main personas · Phase · FR range.
 | AUD | 7 | PH-1 | STD | 7 | PH-0 |
 | UX | 10 | PH-2 | AI | 10 | PH-3 |
 | OFFICE | 8 | PH-2 | PKG | 8 | PH-1 |
+| LEAVE | 5 | PH-2 | | | |
 
-Total: **220 capabilities** across 30 domains.
+Total: **225 capabilities** across 31 domains: 220 platform capabilities in 30 domains and 5
+capabilities of the application domain LEAVE (DEC-110).

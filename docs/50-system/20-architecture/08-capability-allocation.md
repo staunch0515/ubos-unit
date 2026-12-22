@@ -244,3 +244,13 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Certification | CAP-STD-05 | PH-4 | BPA | — |
 | Reference licensing | CAP-STD-06 | PH-4 | BPA | DVM |
 | Extension registry | CAP-STD-07 | PH-4 | BPA | — |
+| Organisation and leave calendar | CAP-LEAVE-01 | PH-2 | DVM | — |
+| Leave balances | CAP-LEAVE-02 | PH-2 | DVM | — |
+| Leave requests | CAP-LEAVE-03 | PH-2 | DVM | — |
+| Leave approval | CAP-LEAVE-04 | PH-2 | DVM | — |
+| Evolution and history | CAP-LEAVE-05 | PH-2 | DVM | NOD, FRG |
+
+**Note on LEAVE (DEC-110):** the five CAP-LEAVE capabilities are application capabilities of
+the `leave` Buk. The columns name the systems that run them. AR-034 applies to them through
+the Buk: they are specified end to end in UBS-REQ-05-20 and built in `buks/leave/`; no
+system chapter gains a design item for them (MET-BIZ-005).

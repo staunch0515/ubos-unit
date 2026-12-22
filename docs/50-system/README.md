@@ -36,7 +36,7 @@ Processing Unit (BPU)** on a **Data Virtual Machine (DVM)**.
 | Folder | Content | Status |
 |---|---|---|
 | `00-meta/` | charter, rules, templates, progress, inputs, AI guide | complete |
-| `10-requirements/` | vision, 33 personas, 220 capabilities, 67 scenarios (19 deferred, DEC-022), 800 FR, 106 NR, 54 CR, constraints, assumptions, 146 glossary terms | complete (confirmed 2026-09-29) |
+| `10-requirements/` | vision, 33 personas, 225 capabilities, 75 scenarios (19 deferred, DEC-022), 816 FR, 106 NR, 54 CR, constraints, assumptions, 146 glossary terms | complete (confirmed 2026-09-29) |
 | `20-architecture/` | 13-system family, 36 contracts, topologies, data architecture, runtime flows, cross-cutting rules (34 AR), codebase, capability allocation | complete |
 | `30-standard/` | the BPA standard: 239 normative clauses, 48 data schemas, instruction set ABI 1.0, UBTP, sync, errors, conformance | complete (normative) |
 | `40-systems/` | 13 system chapters: 695 design items (DSN), 118 interfaces, data, state machines, configuration, operations, verification | complete |

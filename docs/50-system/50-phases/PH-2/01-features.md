@@ -14,10 +14,10 @@ depends_on: [UBS-PH-2]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 101 |
+| Functional requirements (FR) | 117 |
 | Non-functional requirements (NR) | 0 |
 | Compliance requirements (CR) | 0 |
-| Scenarios (SCN) | 0 |
+| Scenarios (SCN) | 8 |
 
 ## Functional requirements by capability
 
@@ -99,6 +99,47 @@ depends_on: [UBS-PH-2]
 | Delegation objects | FR-FLOW-091 | Must |
 | Delegation within policy | FR-FLOW-092 | Must |
 | Delegation audit | FR-FLOW-093 | Must |
+
+### Capability LEAVE-01 — Organisation and leave calendar
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Employees, departments and the HR approver | FR-LEAVE-011 | Must |
+| Leave types and entitlements | FR-LEAVE-012 | Must |
+| Business days | FR-LEAVE-013 | Must |
+
+### Capability LEAVE-02 — Leave balances
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Balance ledger in days | FR-LEAVE-021 | Must |
+| Annual grant | FR-LEAVE-022 | Must |
+| Year-end close: carry-over and lapse | FR-LEAVE-023 | Must |
+
+### Capability LEAVE-03 — Leave requests
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Leave request and its states | FR-LEAVE-031 | Must |
+| Period and day count | FR-LEAVE-032 | Must |
+| Sufficient balance at submission | FR-LEAVE-033 | Must |
+| Cancellation and reversal | FR-LEAVE-034 | Must |
+
+### Capability LEAVE-04 — Leave approval
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Approval steps | FR-LEAVE-041 | Must |
+| No self-approval | FR-LEAVE-042 | Must |
+| Decisions and deduction on approval | FR-LEAVE-043 | Must |
+| Escalation after two business days | FR-LEAVE-044 | Must |
+
+### Capability LEAVE-05 — Evolution and history
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Upgrade that adds a field | FR-LEAVE-051 | Must |
+| History of a request | FR-LEAVE-052 | Should |
 
 ### Capability LEDG-03 — Balances as projections
 
@@ -312,4 +353,13 @@ None in this phase.
 
 ## Scenarios
 
-None in this phase.
+| Title | Scenario |
+|---|---|
+| A short leave request is approved by the manager | SCN-601 |
+| A request beyond the balance is refused | SCN-602 |
+| A request of more than three days needs two approvals | SCN-603 |
+| Self-approval is refused | SCN-604 |
+| An undecided request escalates after two business days | SCN-605 |
+| An approved request is cancelled and the days return | SCN-606 |
+| Annual grant and year-end carry-over | SCN-607 |
+| The package is upgraded and old requests stay readable | SCN-608 |

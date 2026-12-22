@@ -29,13 +29,14 @@ Scenarios are **end-to-end, observable business stories**. They serve three purp
 | `04-ai-agents.md` | SCN-301 … SCN-307 | governed AI (IMP-10) |
 | `05-operations-federation.md` | SCN-401 … SCN-412 | offline, ecosystem, operations, federation |
 | `06-finance.md` | SCN-501 … SCN-512 | US basic finance (DEC-022), built in PH-3 (DEC-108) |
+| `07-leave.md` | SCN-601 … SCN-608 | the leave-request system, the first small business package (DEC-108, DEC-110) |
 
 ## Scenario-to-phase summary
 
 | Phase | Scenarios that MUST pass at exit |
 |---|---|
 | PH-1 | SCN-001 … SCN-011, SCN-017, SCN-018 |
-| PH-2 | the leave-request scenario family SCN-6xx, defined in PH-2 step 21 (DEC-108) |
+| PH-2 | SCN-601 … SCN-608 (the leave-request scenario family, DEC-108, DEC-110) |
 | PH-3 | SCN-012 … SCN-016, SCN-405, SCN-406, SCN-501 … SCN-510 (moved from PH-2 by DEC-108), SCN-301, SCN-302, SCN-304 … SCN-307, SCN-412, SCN-511, SCN-512 |
 | PH-4 | SCN-401, SCN-402, SCN-403, SCN-404, SCN-407, SCN-410 |
 | PH-5 | SCN-408, SCN-409, SCN-411 |

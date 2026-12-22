@@ -230,15 +230,15 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Supports:** EXIT-2-20
 
 ### VER-SCN-2300 — Leave-request scenario family and leave balances
-- **Verifies:** MET-BIZ-006, MET-QUAL-023; FR-LEDG-051, FR-LEDG-061, FR-LOC-041, FR-FLOW-041, FR-FLOW-042, FR-FLOW-043, FR-FLOW-081, FR-FLOW-082, FR-RULE-041, FR-TXN-053, FR-MODEL-082, FR-MODEL-083, FR-PKG-031, FR-PKG-041, FR-PKG-061
+- **Verifies:** MET-BIZ-006, MET-QUAL-023; FR-LEAVE-011…013, FR-LEAVE-021…023, FR-LEAVE-031…034, FR-LEAVE-041…044, FR-LEAVE-051, FR-LEAVE-052; FR-LEDG-051, FR-LEDG-061, FR-LOC-041, FR-FLOW-041, FR-FLOW-042, FR-FLOW-043, FR-FLOW-081, FR-FLOW-082, FR-RULE-041, FR-TXN-053, FR-MODEL-082, FR-MODEL-083, FR-PKG-031, FR-PKG-041, FR-PKG-061
 - **Suite:** SUITE-PH2-LEAVE · **Phase:** PH-2
 - **Environment:** CI and workstation, in memory and on PostgreSQL 16; single node
 - **Procedure:**
   1. Pack, sign and verify the `leave` Buk with Forge and install it through its install plan.
-  2. Load the leave sample organisation and run every scenario of the leave-request family (SCN-6xx and the FR-LEAVE requirements, defined in PH-2 step 21) through the API and the Forge commands: requests refused for an insufficient balance, approvers chosen by the decision table, no self-approval, escalation after two business days, deduction posted on approval and reversed on cancellation, the annual grant and the year-end carry-over.
-  3. Upgrade the Buk to the version that adds a field to the leave request and read the requests written before the upgrade through the lens.
-  4. Compare every leave balance of the sample organisation with the expected results.
-- **Pass criterion:** all scenarios pass on both backends with identical outcomes; 0 balances differ from the expected results (MET-BIZ-006).
+  2. Load the leave sample organisation (`buks/leave/sample/`) and run every scenario of the leave-request family, SCN-601 … SCN-608, with the 45 requests of the sample year through the API and the Forge commands, against the requirements FR-LEAVE-011 … FR-LEAVE-052: requests refused for an insufficient balance, approvers chosen by the decision table, no self-approval, escalation after two business days, deduction posted on approval and reversed on cancellation, the annual grant and the year-end carry-over.
+  3. At 2027-07-01 of the sample year, upgrade the Buk to version 1.1, which adds `reason_code` to the leave request, and read the requests written before the upgrade through the lens (SCN-608).
+  4. Compare every leave balance of the sample organisation (24 balances at 12 month ends, the days lapsed and the days carried over), the outcome of every request and every ledger entry with the expected results (`expected-balances.csv`, `expected-requests.csv`, `expected-ledger.csv`).
+- **Pass criterion:** all scenarios pass on both backends with identical outcomes; 0 balances, 0 request outcomes and 0 ledger entries differ from the expected results (MET-BIZ-006).
 - **Evidence:** scenario report with the Buk verification record and the balance comparison (PH-2 step 23).
 - **Supports:** EXIT-2-21
 

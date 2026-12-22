@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-22. This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-22 (PH-2 step 21 drafted, DEC-110). This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -26,6 +26,7 @@ the work without the earlier conversations. Read `CLAUDE.md` first for the worki
 | Decision | Content |
 |---|---|
 | DEC-108 | **PH-2 re-planned (2026-12-22).** PH-2 no longer builds the Basic Finance Buk, the HA Server, the production edge or the clients. A very small **leave-request Buk** (`leave`: Employee, LeaveType, a leave ledger in days, LeaveRequest; approvers by a decision table with no self-approval, escalation after 2 business days, deduction on approval and reversal on cancellation, annual grant with carry-over, a version upgrade read through a lens) validates the kernel through the API and Forge. Step 7 is trimmed; steps 8–20 are deferred to PH-3 with 169 FR, 54 NR, 16 CR, 167 DSN, 17 scenarios and 14 verification items; new steps 21 (leave requirements), 22 (the Buk and a demonstration script), 23 (acceptance). Exit criteria of PH-2: EXIT-2-02, -15, -20, -21. The finance requirements stay frozen at 1.0. |
+| DEC-110 | **Leave requirements (PH-2 step 21, 2026-12-22), drafted and awaiting the owner's confirmation.** Application domain `LEAVE`: CAP-LEAVE-01…05, FR-LEAVE-011…052 (`10-requirements/05-functional/20-leave.md`), scenarios SCN-601…608 (`04-scenarios/07-leave.md`). Rules: annual 15 days (carry-over at most 5), sick 10 days (none); whole business days (Mon–Fri minus the holiday table, UTC); refused beyond the available balance (balance minus pending days); up to 3 days the manager, above 3 days then the department head, a manager's request to the department head, a head's request to the HR approver, no self-approval; escalation after 2 business days along manager → head → HR approver; deduction on the final approval, reversal when an approved request is cancelled before its first day; grant on 1 January, year-end close with lapse above the limit; version 1.1 adds `reason_code`. Sample organisation and expected results in `buks/leave/sample/` (12 employees, 45 requests of 2027; generated `expected-*.csv` by `tools/expected.py`, checked by `regen_all.sh`). |
 | DEC-022 | The first business package is **US Basic Finance** for one company (GL, journals with approval, periods and close, AR, AP with Form 1099, bank reconciliation, fixed assets, multi-currency ASC 830, basic state sales tax, four statements, audit trail and controls). Fund operations and contract management are **Deferred** with IDs kept; contract-only capabilities move to PH-5. Excluded: payroll, inventory, consolidation, budgeting, project accounting, complex ASC 606, ASC 842. |
 | DEC-023 | The product is **not for sale**; it demonstrates the capabilities the platform imposes and is compared with the owner's Java system. PH-3 acceptance is an external CPA audit drill, not a customer pilot. |
 | DEC-024 | **PostgreSQL only** until PH-4; SQLite, Box and device sync move to PH-4. |
@@ -80,11 +81,11 @@ Values confirmed by the owner (2026-09-29): Form 1099-NEC/MISC threshold for tax
 ## 3. What exists
 
 **System specification (`docs/50-system/`)** — about 250 documents, fully cross-checked:
-33 personas, 220 capabilities, 67 scenarios (19 deferred), 800 FR, 106 NR, 54 CR, 289
+33 personas, 225 capabilities, 75 scenarios (19 deferred), 816 FR, 106 NR, 54 CR, 289
 standard clauses, 700 design items, 132 interfaces, 87 exit criteria (12 withdrawn; 9 of
-PH-2 deferred to PH-3), 79 suites, 113 verification items, 108 decisions (counts from
-`INDEX/03-statistics.md`). After DEC-108 PH-2 holds 101 FR, 0 NR, 0 CR and no scenario until
-step 21; PH-3 holds 286 FR, 62 NR, 32 CR and 26 scenarios. Traceability has 0 Must gaps in every phase.
+PH-2 deferred to PH-3), 79 suites, 117 verification items, 110 decisions (counts from
+`INDEX/03-statistics.md`). After DEC-108 and DEC-110 PH-2 holds 117 FR (101 kernel, 16
+FR-LEAVE), 0 NR, 0 CR and the 8 leave scenarios SCN-601…608; PH-3 holds 286 FR, 62 NR, 32 CR and 26 scenarios. Traceability has 0 Must gaps in every phase.
 Annex `10-requirements/10-finance-mapping.md` maps the finance requirements to the platform.
 
 **Finance requirements (`docs/finance-requirements/`, version 1.0, frozen)** — 153 requirements (130 Must, 20
@@ -108,7 +109,8 @@ finance `errors: 0`.
 
 **Current status (2026-12-22, DEC-108).** PH-2 steps 0–7 are done. The owner re-planned
 PH-2 during step 7: no Basic Finance Buk, no production server and no clients in PH-2; a
-small leave-request Buk validates the kernel. **Next: step 21** (its plan goes to the owner
+small leave-request Buk validates the kernel. **Step 21 is drafted (DEC-110) and awaits the
+owner's confirmation of the leave requirements; next: step 22** (its plan goes to the owner
 first). What was done last and what remains of PH-2, in order:
 
 - **Step 7, done** (DEC-107, trimmed by DEC-108; report `verify/reports/ph2-7/README.md`,
@@ -132,10 +134,17 @@ first). What was done last and what remains of PH-2, in order:
   small kernel and Forge changes proposed for step 22 (FG-3, FG-6, FG-11, FG-12, K11-3,
   K11-4, K11-13), the rest PH-3. No decision record closes the step yet: the owner decides
   the ten items of owner item 12 below first.
-- **Step 21** — leave requirements: FR-LEAVE items (new domain `LEAVE`, to be registered in
-  `docs/tools/check_system.py` and the capability map), scenarios SCN-6xx, a sample
-  organisation of about 12 employees with one year of activity, expected balances. Its plan
-  goes to the owner first.
+- **Step 21, drafted 2026-12-22** (DEC-110; Chinese summary
+  `docs/reports/ph2-step21-leave-requirements-zh.md`) — leave requirements: the application
+  domain `LEAVE` (registered in `docs/tools/check_system.py`, the capability map and the
+  allocation), CAP-LEAVE-01…05, FR-LEAVE-011…052, scenarios SCN-601…608, the sample
+  organisation Harbor Lane Studio in `buks/leave/sample/` (12 employees, 45 requests of 2027)
+  and its expected results (`expected-balances.csv`, `expected-requests.csv`,
+  `expected-ledger.csv`, generated by `tools/expected.py`; `regen_all.sh` runs its
+  `--check`). The owner reviews the requirements and the choices of the summary §5 (owner
+  item 13); a changed rule changes the source data or the script and regenerates the results.
+  Step 22 must replay the sample year with a controlled clock (events carry dates in UTC;
+  the order within a day is in `buks/leave/sample/README.md`).
 - **Step 22** — the `leave` Buk and the demonstration script (API and Forge; no page by
   default).
 - **Step 23** — acceptance: scenarios in memory and on PostgreSQL, traceability, PH-1
@@ -293,12 +302,18 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    §4 were decided with the default suggestions on 2026-12-21 (DEC-106).
 10. **Owner, after PH-2 step 7a**: sign the tag `bpa-v1.0.0-rc11` on the merge commit of
    step 7a (DEC-107), which freezes the candidate that steps 7b–7f implement.
-11. **Owner, PH-2 as re-planned (DEC-108)**: confirm the plan of step 21 (leave
-   requirements, sample organisation, expected balances) when it is proposed; no external
-   party is needed for PH-2.
+11. **Owner, PH-2 as re-planned (DEC-108)**: the plan of step 21 was confirmed with the
+   default suggestions on 2026-12-22 (DEC-110); see item 13 for the review of its result. No
+   external party is needed for PH-2.
 12. **Owner, after PH-2 step 7**: sign the tag `bpa-v1.0.0-rc11` (item 10). The ten items of
    `docs/reports/ph2-step7-report-zh.md` §4 were decided with the default suggestions on
    2026-12-22 (DEC-109).
+13. **Owner, after PH-2 step 21** (DEC-110): review the leave requirements
+   (`docs/50-system/10-requirements/05-functional/20-leave.md`), the scenarios SCN-601…608
+   and the sample organisation (`buks/leave/sample/`), and decide the choices listed in
+   `docs/reports/ph2-step21-leave-requirements-zh.md` §5 (default: as recommended). On
+   confirmation, extend `CLAUDE.md` (the path table with `buks/`, rule 6 with
+   `buks/leave/sample/expected-*.csv`); then the plan of step 22 is proposed.
 
 ## 5. Open items
 

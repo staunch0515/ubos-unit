@@ -45,6 +45,22 @@ naming the requirement directly.
 | Delegation objects | FR-FLOW-091 | Must | CONF | DSN-DVM-745 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-CONF-8412 |
 | Delegation within policy | FR-FLOW-092 | Must | CONF, SEC | DSN-DVM-745 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-CONF-8412 |
 | Delegation audit | FR-FLOW-093 | Must | CONF | DSN-DVM-745 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-CONF-8412 |
+| Employees, departments and the HR approver | FR-LEAVE-011 | Must | SCN | — | — | VER-SCN-2300 |
+| Leave types and entitlements | FR-LEAVE-012 | Must | SCN | — | — | VER-SCN-2300 |
+| Business days | FR-LEAVE-013 | Must | SCN | — | — | VER-SCN-2300 |
+| Balance ledger in days | FR-LEAVE-021 | Must | SCN | — | — | VER-SCN-2300 |
+| Annual grant | FR-LEAVE-022 | Must | SCN | — | — | VER-SCN-2300 |
+| Year-end close: carry-over and lapse | FR-LEAVE-023 | Must | SCN | — | — | VER-SCN-2300 |
+| Leave request and its states | FR-LEAVE-031 | Must | SCN | — | — | VER-SCN-2300 |
+| Period and day count | FR-LEAVE-032 | Must | SCN | — | — | VER-SCN-2300 |
+| Sufficient balance at submission | FR-LEAVE-033 | Must | SCN | — | — | VER-SCN-2300 |
+| Cancellation and reversal | FR-LEAVE-034 | Must | SCN | — | — | VER-SCN-2300 |
+| Approval steps | FR-LEAVE-041 | Must | SCN | — | — | VER-SCN-2300 |
+| No self-approval | FR-LEAVE-042 | Must | SCN, SEC | — | — | VER-SCN-2300 |
+| Decisions and deduction on approval | FR-LEAVE-043 | Must | SCN | — | — | VER-SCN-2300 |
+| Escalation after two business days | FR-LEAVE-044 | Must | SCN | — | — | VER-SCN-2300 |
+| Upgrade that adds a field | FR-LEAVE-051 | Must | SCN | — | — | VER-SCN-2300 |
+| History of a request | FR-LEAVE-052 | Should | SCN | — | — | VER-SCN-2300 |
 | Declared balance projections | FR-LEDG-031 | Must | CONF | DSN-DVM-420, DSN-DVM-422, STD-KIND-033 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-PROP | VER-SCN-2000 |
 | Projection freshness | FR-LEDG-033 | Must | CONF | DSN-DVM-420, STD-KIND-033 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-PROP | — |
 | Balanced posting groups | FR-LEDG-051 | Must | CONF, PROP | DSN-DVM-440, DSN-EXC-007, STD-ISA-014, STD-KIND-024 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-2000, VER-SCN-2300 |

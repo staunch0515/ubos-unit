@@ -49,7 +49,7 @@ seq,date,employee,leave_type,entry,days,request,balance_after
 48,2027-05-18,E09,annual,deduction,-10,R017,10
 49,2027-06-08,E10,annual,deduction,-5,R018,10
 50,2027-06-11,E03,sick,deduction,-2,R019,8
-51,2027-06-21,E04,annual,deduction,-5,R020,15
+51,2027-07-01,E04,annual,deduction,-5,R020,15
 52,2027-07-13,E08,annual,deduction,-5,R022,9
 53,2027-07-14,E12,annual,deduction,-10,R023,6
 54,2027-07-14,E06,sick,deduction,-2,R024,8

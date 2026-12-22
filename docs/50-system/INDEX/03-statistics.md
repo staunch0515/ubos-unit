@@ -16,16 +16,16 @@ depends_on: [UBS-IDX-00]
 |---|---|
 | AR | 34 |
 | ASM | 14 |
-| CAP | 220 |
+| CAP | 225 |
 | CR | 54 |
 | CST | 18 |
 | CTR | 36 |
 | DAT | 104 |
-| DEC | 109 |
+| DEC | 110 |
 | DSN | 700 |
 | ENV | 7 |
 | EXIT | 87 |
-| FR | 800 |
+| FR | 816 |
 | GL | 146 |
 | IF | 146 |
 | IMP | 12 |
@@ -35,7 +35,7 @@ depends_on: [UBS-IDX-00]
 | OQ | 8 |
 | PER | 33 |
 | RSK | 42 |
-| SCN | 67 |
+| SCN | 75 |
 | STD | 289 |
 | SUITE | 79 |
 | VER | 117 |
@@ -44,8 +44,8 @@ depends_on: [UBS-IDX-00]
 
 | Kind | PH-0 | PH-1 | PH-2 | PH-3 | PH-4 | PH-5 |
 |---|---|---|---|---|---|---|
-| FR | 8 | 294 | 101 | 286 | 69 | 42 |
+| FR | 8 | 294 | 117 | 286 | 69 | 42 |
 | NR | 0 | 30 | 0 | 62 | 13 | 1 |
 | CR | 0 | 4 | 0 | 32 | 10 | 8 |
 
-| Documents | 250 |
+| Documents | 252 |

@@ -29,6 +29,7 @@ depends_on: [UBS-IDX-00]
 | UBS-REQ-04-04 | Scenarios — Governed AI | complete | PH-3 | `10-requirements/04-scenarios/04-ai-agents.md` |
 | UBS-REQ-04-05 | Scenarios — Offline, Ecosystem, Operations and Federation | complete | PH-2 | `10-requirements/04-scenarios/05-operations-federation.md` |
 | UBS-REQ-04-06 | Scenarios — Basic Finance (First Business Package) | draft | PH-2 | `10-requirements/04-scenarios/06-finance.md` |
+| UBS-REQ-04-07 | Scenarios — Leave Requests (First Small Business Package) | draft | PH-2 | `10-requirements/04-scenarios/07-leave.md` |
 | UBS-REQ-05 | Functional Requirements — Index | complete | ALL | `10-requirements/05-functional/00-index.md` |
 | UBS-REQ-05-01 | Functional Requirements — MODEL (Classes, Inheritance, Polymorphism) | complete | PH-1 | `10-requirements/05-functional/01-model.md` |
 | UBS-REQ-05-02 | Functional Requirements — VER (Versioning, Branches, Merge, Release) | complete | PH-1 | `10-requirements/05-functional/02-versioning.md` |
@@ -49,6 +50,7 @@ depends_on: [UBS-IDX-00]
 | UBS-REQ-05-17 | Functional Requirements — DEV (Developer Experience) and MIG (Migration and Import) | complete | PH-1 | `10-requirements/05-functional/17-developer-migration.md` |
 | UBS-REQ-05-18 | Functional Requirements — NTF (Notifications), FILE (Files), SIGN (Signatures), LOC (Localisation) | complete | PH-1 | `10-requirements/05-functional/18-common-services.md` |
 | UBS-REQ-05-19 | Functional Requirements — STD (Governance of the BPA Standard) | complete | PH-0 | `10-requirements/05-functional/19-standard.md` |
+| UBS-REQ-05-20 | Functional Requirements — LEAVE (Leave-Request System) | draft | PH-2 | `10-requirements/05-functional/20-leave.md` |
 | UBS-REQ-06 | Non-Functional Requirements — Index, Reference Environments and Workloads | complete | ALL | `10-requirements/06-nonfunctional/00-index.md` |
 | UBS-REQ-06-01 | Non-Functional Requirements — PERF, SCAL, COST | complete | PH-1 | `10-requirements/06-nonfunctional/01-performance-scale-cost.md` |
 | UBS-REQ-06-02 | Non-Functional Requirements — AVAIL, DUR, DET, SEC, PRIV | complete | PH-1 | `10-requirements/06-nonfunctional/02-reliability-security-privacy.md` |
