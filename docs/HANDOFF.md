@@ -348,17 +348,10 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    organisation and the choices of `docs/reports/ph2-step21-leave-requirements-zh.md` §5 were
    confirmed with the default suggestions on 2026-12-22; `CLAUDE.md` names `buks/` and the
    generated expected results. The plan of step 22 was confirmed the same day (DEC-111).
-14. **Owner, after PH-2 step 22** (`docs/reports/ph2-step22-report-zh.md` §4): decide the
-   nine items — LV-1 (shipped scenarios on an isolated sandbox with their own clock), DM-1
-   (the verification record names the previous version and the dependencies; a precondition
-   of production use), LV-5 (approvers derived from data in the kernel's approvals), LV-10
-   (logic reads a ledger balance), LV-6 with LV-7 and LV-8 (workflow and logic
-   expressiveness), DM-2 with DM-3 and LV-13 (schedules and `close_period`), LV-2
-   (authority-relative URIs), DM-7 with PK-12 and LV-12 (permissions), and whether anything
-   must be fixed before the acceptance of PH-2. Recommended: nothing before the acceptance;
-   every item goes to 1.0-rc12 or PH-3. The coordinating session then writes the decision
-   record that closes step 22 and proposes the plan of step 23. The tag `bpa-v1.0.0-rc11` is
-   still to be signed (item 10).
+14. **Owner, after PH-2 step 22**: the nine items of `docs/reports/ph2-step22-report-zh.md` §4
+   were decided with the default suggestions on 2026-12-22 (DEC-112): nothing is fixed before
+   the acceptance of PH-2; every item goes to 1.0-rc12 or PH-3. The tag `bpa-v1.0.0-rc11` is
+   still to be signed (item 10). Next: the plan of step 23.
 
 ## 5. Open items
 

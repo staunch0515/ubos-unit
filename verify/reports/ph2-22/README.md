@@ -239,3 +239,5 @@ into the step and they stay open for PH-3.
   VER-INSP-0002, and runs the traceability and PH-1 regression checks (EXIT-2-15, -20, -21).
 - **Tag.** `bpa-v1.0.0-rc11` is still to be signed by the owner (DEC-107).
 - **Next.** Step 23 (acceptance); its plan goes to the owner first.
+
+**Owner decision (2026-12-22, DEC-112).** The default suggestions of the step report were confirmed.

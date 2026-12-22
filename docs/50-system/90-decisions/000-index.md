@@ -35,6 +35,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-109 | PH-2 step 7 complete (2,349 claimed vectors of 1.0-rc11 pass in memory and on PostgreSQL); dispositions of LN-1, LN-3, PK-5, PK-12, FG-3, K11-1, K11-3, K11-5, K11-13 and the timing of the next release candidate | Accepted |
 | DEC-110 | PH-2 step 21 (leave requirements): the application domain `LEAVE` with CAP-LEAVE-01…05 and FR-LEAVE-011…052, scenarios SCN-601…608, the sample organisation Harbor Lane Studio with 45 requests of 2027 and independently computed expected results in `buks/leave/sample/`; the business rules and the choices made in writing them | Accepted (plan); requirements await the owner's confirmation |
 | DEC-111 | PH-2 step 22 in parts 22a–22d: the `leave` Buk 1.0 and 1.1 (22a); generic kernel and Server items — explicit signer of `buk_verify`, the stored trigger on PostgreSQL, Server package routes, the test clock for the demonstration (22b); the demonstration script over 2027 compared with the expected results on both backends (22c); report and records (22d) | Accepted |
+| DEC-112 | PH-2 step 22 complete (the `leave` Buk runs 2027 through the Server and equals the expected results on both backends); its 33 findings go to 1.0-rc12 or PH-3, nothing is fixed before the PH-2 acceptance | Accepted |
 
 ---
 
@@ -553,3 +554,16 @@ DEC-090 on follow.
 - **Consequences:** Step 23 (acceptance) reruns the demonstration and the conformance runs.
 - **Alternatives considered:** Driving the demonstration in-process without the Server was rejected: EXIT-2-21 requires the API.
 - **Affects:** FR-LEAVE-011, FR-LEAVE-051, SCN-601, SCN-608, EXIT-2-21, VER-SCN-2300, DEC-079, DEC-108, DEC-109, DEC-110
+
+### DEC-112 — PH-2 step 22 complete and dispositions of its findings
+- **Date:** 2026-12-22 · **Status:** Accepted
+- **Context:** Step 22 (DEC-111) is complete: the `leave` Buk 1.0 and 1.1 build, test, pack, sign and verify; the Server has package routes and runs due work on the test clock; the demonstration `buks/leave/demo/run.py` replays 2027 through the API and equals the expected results on both backends (45 requests, 90 ledger entries, 24 balance rows; `verify/reports/ph2-22/`). No leave-specific code is in the kernel. The owner confirmed the default suggestions of the step report (`docs/reports/ph2-step22-report-zh.md` §4) on 2026-12-22.
+- **Decision:**
+  1. **Nothing is fixed before the PH-2 acceptance.** No finding changes a result of the demonstration, and the Buk works around each.
+  2. **Next release candidate (1.0-rc12, opened with PH-3 by DEC-109), then the kernel in PH-3:** LV-1 (shipped scenarios run on an isolated sandbox with their own clock, a principal per step and references between steps); DM-1 (the verification record names the previous version and the dependencies, checked on protected lines; a precondition of production use with PK-5); LV-5 (approvers derived from object data, reassignment of a pending change, `ctx.principal` in guards); LV-10 (logic reads a ledger balance); LV-6, LV-7, LV-8 (workflow target as an expression, starting a workflow from logic, calls within an asset, typed parameters and `date(text)`); DM-2, DM-3, LV-13 (schedule parameters, `close_period` callable from logic or a schedule, schedules as a Buk item kind); LV-2 (authority-relative URIs); the context member naming the port of a write (LV-12).
+  3. **PH-3:** grants computed from the policy set (DM-7, PK-12, LV-12, with DEC-109 item 4); the `dev` preset stays unrestricted in PH-2. The step-7 items FG-6, FG-11, K11-3 (message) and K11-4, proposed for step 22 but outside DEC-111, also go to PH-3.
+  4. **Step 23** renames the two non-functional mentions of `leave` in `crates/` (a doc-comment example in `crates/ubos-forge/src/pack.rs`, the fixture Buk of `crates/ubos-forge/tests/buk.rs`) before the purity inspection VER-INSP-0002.
+  5. **Other findings** keep the targets of `verify/reports/ph2-22/README.md`.
+- **Consequences:** The acceptance record of step 23 states the four limits of the demonstration: the Buk's approvals are its own port logic (LV-5), the `dev` preset is unrestricted (DM-7), the Buk keeps balance objects beside the ledger (LV-10), lists are not lensed (DM-5).
+- **Alternatives considered:** Fixing DM-1 and LV-1 before the acceptance was rejected: both change rc11 schemas, which DEC-109 keeps for the next release candidate.
+- **Affects:** EXIT-2-21, VER-INSP-0002, VER-SCN-2300, STD-PKG-050, STD-PKG-051, DEC-109, DEC-111
