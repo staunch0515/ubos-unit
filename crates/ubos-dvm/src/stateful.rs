@@ -1,9 +1,7 @@
 //! Stateful adapter operations (STD-CONF-005): branches, commits, reads, merge, diff, state.
 
 use crate::relations::{Checks, extensions_of, needs_full_state};
-use crate::transactions::{
-    add_derived, derivation_of, derived_entry, effects_of, pending_starts,
-};
+use crate::transactions::{add_derived, derivation_of, derived_entry, effects_of, pending_starts};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use ubos_model::Registry;
@@ -274,7 +272,10 @@ impl Engine {
                 let name = s(d, "name").unwrap_or_default();
                 let below = |cur: &Value| {
                     d.get("schema_version").and_then(Value::as_i64).unwrap_or(1)
-                        < cur.get("schema_version").and_then(Value::as_i64).unwrap_or(1)
+                        < cur
+                            .get("schema_version")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(1)
                 };
                 ubos_model::is_genesis(name) || !self.registry.decl(name).is_ok_and(below)
             })

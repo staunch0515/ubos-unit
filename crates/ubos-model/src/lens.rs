@@ -169,7 +169,9 @@ pub fn check_lens(lens: &Value) -> Result<(), BpaError> {
     for op in ops {
         let kind = text(op, "op");
         let Some(params) = parameters(kind).filter(|_| op.is_object()) else {
-            return Err(invalid("a lens operation is one of the nine of STD-CLS-060"));
+            return Err(invalid(
+                "a lens operation is one of the nine of STD-CLS-060",
+            ));
         };
         for p in params {
             if op.get(*p).is_none() {
@@ -776,7 +778,13 @@ pub fn classify(
             add(&format!("{m}_changed"), "breaking", json!({}));
         }
     }
-    let keys = |d: &Value| -> Vec<String> { d.as_object().into_iter().flatten().map(|(k, _)| k.clone()).collect() };
+    let keys = |d: &Value| -> Vec<String> {
+        d.as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, _)| k.clone())
+            .collect()
+    };
     let rest: BTreeSet<String> = keys(old).into_iter().chain(keys(new)).collect();
     for k in rest {
         let skip = STRUCTURE.contains(&k.as_str())

@@ -668,6 +668,16 @@ continues at IF-DVM-060.
 - **Authorization:** host-internal.
 - **Satisfies:** FR-TXN-053
 
+### IF-DVM-065 — Class changes and lenses
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `change_class { class, lens?, branch?, dry_run? }` — `class` is the new declaration with `schema_version` raised by one, `lens` a `Lens` object of the branch (identifier or canonical URI), `branch` the branch whose current versions the change is classified on (default `main`); `classify_change { from, to, stored?, lens? }`; `apply_lens { lens, from, to, body, direction? }`; `check_lens { lens, from, to, stored? }`; `schema_steps { class? }`; `read { …, schema_version? }` and the changes of `commit` with `schema_version` (STD-CLS-061)
+- **Response:** `change_class`: `{ class, from, to, classification, changes, totality? }` (STD-CLS-050), with `effective` and `error?` added for a `dry_run`, which changes nothing; `classify_change`: `{ classification, changes, totality? }` over the own fields of two declarations; `apply_lens`: `{ body }`; `check_lens`: the totality report `{ total, generated, stored, failures, ungenerated? }` (STD-CLS-062); `schema_steps`: `{ steps }`, each `{ class, schema_version, classification, lens, one_way }`; a `read` gives the body in the current schema version of the class, or in the one asked for, with `schema_version` when it differs from the stored one or was asked for
+- **Errors:** `MODEL.REFERENCE_INVALID` (a class that is not declared), `MODEL.INVALID_VALUE` (a schema version that is not the current one plus one, a lens of another class or version, a schema version outside the history of the class, a malformed lens), `MODEL.DECLARATION_INCOMPLETE`, `MODEL.LENS_REQUIRED` (a lens-required change without a lens, with its items; a read or a write backward through a one-way lens), `MODEL.MIGRATION_REQUIRED` (a breaking change, with the result as details), `LOGIC.NOT_AVAILABLE` (an L2 residual function), `IAM.NOT_FOUND` (the branch or the lens)
+- **Idempotency:** a class change is one step of the class: repeated with the same declaration it fails with `MODEL.INVALID_VALUE`, because the schema version it states is no longer the current one plus one. The step is stored before the declaration, and a step above the schema version of its class is not read, so a change that stopped half-way left nothing in force. The other operations change nothing.
+- **Authorization:** host-internal: the host admits a class change through the Buk lifecycle or a change set of the model (DSN-DVM-123, -124); the pure operations need none.
+- **Satisfies:** FR-MODEL-081, FR-MODEL-082, FR-MODEL-083, FR-MODEL-084, FR-MODEL-085, FR-MODEL-086
+
 ## Storage adapter
 
 ### IF-DVM-080 — `StoreTx` flush operations

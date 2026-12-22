@@ -27,7 +27,7 @@ depends_on: [UBS-IDX-00]
 | EXIT | 85 |
 | FR | 800 |
 | GL | 146 |
-| IF | 132 |
+| IF | 133 |
 | IMP | 12 |
 | IN | 6 |
 | MET | 65 |
@@ -38,7 +38,7 @@ depends_on: [UBS-IDX-00]
 | SCN | 67 |
 | STD | 289 |
 | SUITE | 78 |
-| VER | 111 |
+| VER | 112 |
 
 ## Requirements by phase
 

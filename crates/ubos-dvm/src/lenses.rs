@@ -181,7 +181,11 @@ impl Engine {
             let (Some(class), Some(n)) = (s(&r, "class"), r["schema_version"].as_i64()) else {
                 continue;
             };
-            if self.registry.schema_version(class).is_ok_and(|cur| n <= cur) {
+            if self
+                .registry
+                .schema_version(class)
+                .is_ok_and(|cur| n <= cur)
+            {
                 self.registry
                     .set_step(class, n, Step::from_json(&r["step"]));
             }

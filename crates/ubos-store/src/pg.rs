@@ -4620,8 +4620,10 @@ impl Store for PgStore {
             let class: String = r.try_get(0).map_err(db)?;
             let version: i32 = r.try_get(1).map_err(db)?;
             let record: String = r.try_get(2).map_err(db)?;
-            out.push(serde_json::json!({"class": class, "schema_version": version,
-                                        "step": json(record.as_bytes())?}));
+            out.push(
+                serde_json::json!({"class": class, "schema_version": version,
+                                        "step": json(record.as_bytes())?}),
+            );
         }
         Ok(out)
     }

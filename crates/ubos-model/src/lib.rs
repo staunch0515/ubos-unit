@@ -1691,7 +1691,13 @@ impl Registry {
             if let Some(step) = self.step(class, v + 1)
                 && let Some(l) = &step.lens
             {
-                b = lens::lens_forward(l, &b, &step.from_fields, &step.to_fields, self.lens_eval()?)?;
+                b = lens::lens_forward(
+                    l,
+                    &b,
+                    &step.from_fields,
+                    &step.to_fields,
+                    self.lens_eval()?,
+                )?;
             }
             v += 1;
         }

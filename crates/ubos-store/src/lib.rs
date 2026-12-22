@@ -965,7 +965,9 @@ pub trait Store {
     ) -> Result<(), BpaError> {
         let mut all = self.schema_steps()?;
         all.retain(|r| !(r["class"] == class && r["schema_version"] == schema_version));
-        all.push(serde_json::json!({"class": class, "schema_version": schema_version, "step": step}));
+        all.push(
+            serde_json::json!({"class": class, "schema_version": schema_version, "step": step}),
+        );
         all.sort_by_key(|r| {
             (
                 r["class"].as_str().unwrap_or_default().to_string(),

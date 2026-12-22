@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (132)
+## IF (133)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -795,6 +795,7 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-062 | `released_events` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-063 | `backfill_projection`, `backfill_status` and `projection_build` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-064 | Connector calls of a process | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-065 | Class changes and lenses | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-080 | `StoreTx` flush operations | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-081 | `StoreRead` snapshot reads | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-082 | Storage conformance suite | `40-systems/01-dvm/03-interfaces.md` |
