@@ -511,7 +511,7 @@ DEC-090 on follow.
 - **Affects:** STD-CLS-050, STD-PKG-051, STD-TXN-051, STD-TXN-052, STD-ISA-101, FR-PKG-061, DSN-FRG-305, EXIT-2-20, EXIT-2-21, DEC-107, DEC-108
 
 ### DEC-110 — Leave requirements (PH-2 step 21): rules, scenarios, sample organisation and expected results
-- **Date:** 2026-12-22 · **Status:** Accepted (plan); the drafted requirements await the owner's confirmation
+- **Date:** 2026-12-22 · **Status:** Accepted (plan, and on 2026-12-22 the drafted requirements and the choices of item 3 with the default suggestions)
 - **Context:** DEC-108 re-planned PH-2 around a small leave-request system and left its requirements, scenarios (SCN-6xx), sample organisation and expected results to step 21; DEC-109 started the step and fixed UTC for the sample organisation (K11-5). The owner confirmed the plan of step 21 with the default suggestions on 2026-12-22.
 - **Decision:**
   1. **Requirements.** `LEAVE` is an application domain: its capabilities CAP-LEAVE-01…05 and its 16 requirements FR-LEAVE-011…052 (UBS-REQ-05-20, all PH-2, 15 Must and 1 Should, Origin NEW) are business requirements of the `leave` Buk, written implementation-neutral; only FR-LEAVE-051 names a platform mechanism (the upgrade with a lens). The numbers follow the capability rule of UBS-REQ-03 §0 (FR-LEAVE-011, not -001). Their **Systems** field names the systems that run them; no system chapter gains a design item (MET-BIZ-005). An informative field **Relies on** names the platform requirements each one is built from. The domain is registered in the checker, the writing rules, the capability map and the allocation.

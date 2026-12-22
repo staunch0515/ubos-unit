@@ -308,12 +308,10 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 12. **Owner, after PH-2 step 7**: sign the tag `bpa-v1.0.0-rc11` (item 10). The ten items of
    `docs/reports/ph2-step7-report-zh.md` §4 were decided with the default suggestions on
    2026-12-22 (DEC-109).
-13. **Owner, after PH-2 step 21** (DEC-110): review the leave requirements
-   (`docs/50-system/10-requirements/05-functional/20-leave.md`), the scenarios SCN-601…608
-   and the sample organisation (`buks/leave/sample/`), and decide the choices listed in
-   `docs/reports/ph2-step21-leave-requirements-zh.md` §5 (default: as recommended). On
-   confirmation, extend `CLAUDE.md` (the path table with `buks/`, rule 6 with
-   `buks/leave/sample/expected-*.csv`); then the plan of step 22 is proposed.
+13. **Owner, after PH-2 step 21** (DEC-110): the leave requirements, scenarios, sample
+   organisation and the choices of `docs/reports/ph2-step21-leave-requirements-zh.md` §5 were
+   confirmed with the default suggestions on 2026-12-22; `CLAUDE.md` names `buks/` and the
+   generated expected results. Next: the plan of step 22.
 
 ## 5. Open items
 
