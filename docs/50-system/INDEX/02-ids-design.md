@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (146)
+## IF (150)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -803,6 +803,7 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-070 | Buk verification | `40-systems/01-dvm/03b-interfaces.md` |
 | IF-DVM-071 | Buk configuration values | `40-systems/01-dvm/03b-interfaces.md` |
 | IF-DVM-072 | Record of a genesis Buk | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-073 | Signer of a Buk verification record | `40-systems/01-dvm/03b-interfaces.md` |
 | IF-DVM-080 | `StoreTx` flush operations | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-081 | `StoreRead` snapshot reads | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-082 | Storage conformance suite | `40-systems/01-dvm/03-interfaces.md` |
@@ -851,6 +852,9 @@ depends_on: [UBS-IDX-00]
 | IF-NOD-064 | `usage.push` and heartbeat | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-065 | Replay and backfill operator routes | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-066 | Genesis Buks as installation records | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-067 | Package operator routes: trust and verification | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-068 | Package operator routes: staging and installed Buks | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-069 | Test clock and due work on request | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-070 | Operator commands | `40-systems/02-nod/03-interfaces.md` |
 | IF-NTY-001 | Evidence request | `40-systems/11-nty/03-interfaces.md` |
 | IF-NTY-002 | Verifier CLI and library | `40-systems/11-nty/03-interfaces.md` |

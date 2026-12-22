@@ -1,0 +1,238 @@
+{
+ "suite": "scn_packages",
+ "backend": "memory",
+ "checks": [
+  {
+   "check": "forge verify: a key without a DID is a usage error",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the test clock is set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the package routes admit administrators only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and need a bearer token",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the publisher is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and listed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a request does not name its signer",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a request does not name its principal",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a request does not name its grants",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a member the operation does not take is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the node verifies an archive with its own key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "main admits a verified Buk only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a record signed with the key of the conformance convention admits nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a record of a verifier the VAE does not trust admits nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verifier is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installation is staged with its plan and change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "nothing of the target changed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the maker submits the change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and does not approve it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a second principal approves",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the merge installs the Buk",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the Buk is listed as installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "with its items",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and the origin of its class",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "an object of the installed class is committed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "its validation is in force",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and read over the REST facade",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the node verifies the upgrade against the installed version",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade is staged with its class change and lens",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the object written under version 1 is read through the lens",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the record names the node as the verifier of the upgrade",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installed version is not staged again",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a removal is staged with its plan",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the security log has the package operations",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "an instant is canonical (microseconds, Z)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a task with a due time and an escalation step",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a schedule is committed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the due work runs on request and ends quiescent",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the slot of the schedule fires at its instant and its job has run when the request returns",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "three hours later nothing is due",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at the due time the task is overdue when the request returns",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a slot the clock passed follows the misfire policy of the schedule",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a day later the escalation step is applied, once",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and nothing is left to do",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the clock only advances",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "passed": 46,
+ "failed": 0
+}

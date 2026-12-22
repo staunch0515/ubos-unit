@@ -118,6 +118,12 @@ jobs:
         run: |
           python3 verify/scenarios/server/scn_server.py --binary target/debug/ubos-server \
             --pg-bin /usr/lib/postgresql/16/bin --report scenarios-server.json
+      - name: the package routes and the test clock of a dev-preset Server, in memory and on PostgreSQL (VER-CONF-8427, -8428)
+        run: |
+          python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge \
+            --report scenarios-packages-memory.json
+          python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge \
+            --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-packages-postgres.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

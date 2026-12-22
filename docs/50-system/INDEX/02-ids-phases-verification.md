@@ -307,7 +307,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (117)
+## VER (121)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -348,6 +348,10 @@ depends_on: [UBS-IDX-00]
 | VER-CONF-8422 | Schema evolution and lenses in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8423 | Buk packages in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8424 | A Forge project as a Buk: new, pack, sign, verify, install, upgrade | `60-verification/12-items-ph2.md` |
+| VER-CONF-8425 | The signer of a Buk verification record | `60-verification/12-items-ph2.md` |
+| VER-CONF-8426 | The process record on PostgreSQL | `60-verification/12-items-ph2.md` |
+| VER-CONF-8427 | Package routes of the Server | `60-verification/12-items-ph2.md` |
+| VER-CONF-8428 | Test clock and due work on request | `60-verification/12-items-ph2.md` |
 | VER-CONF-8430 | BPA 1.0-rc11 changes to durable work in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8500 | Replay fidelity across platforms | `60-verification/10-items-ph0-ph1.md` |
 | VER-CONF-8700 | Usage chain and rating reproducibility | `60-verification/14-items-ph4.md` |

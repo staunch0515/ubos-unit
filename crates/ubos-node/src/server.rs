@@ -82,6 +82,9 @@ pub const DELIVERY_LEASE_MS: i64 = 60_000;
 pub const JOB_KINDS: &[&str] = &["delivery", "port", "bulk", "schedule"];
 /// The rounds one request to run the due work makes at most (IF-NOD-069).
 pub const RUN_DUE_ROUNDS: u64 = 50;
+/// How long a request to run the due work waits for a job that the background worker
+/// is running, in seconds.
+pub const RUN_DUE_WAIT_SECS: u64 = 60;
 /// The interval of the job sweeper (FR-EVT-032).
 pub const JOB_SWEEP_SECS: u64 = 30;
 /// The interval of the scan for VAEs with work.
@@ -2023,25 +2026,24 @@ impl Server {
                 jobs_run += 1;
                 did = true;
             }
+            // a job the background worker claimed is waited for: its commits belong to
+            // the state the caller reads next
+            let until =
+                std::time::Instant::now() + std::time::Duration::from_secs(RUN_DUE_WAIT_SECS);
+            while self.jobs_in(key, "running").await? > 0 {
+                did = true;
+                if std::time::Instant::now() > until {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
             if !did {
                 quiescent = true;
                 break;
             }
         }
         // jobs that are not ready yet: a failed attempt waits for its backoff
-        let (me, k) = (self.clone(), key.to_string());
-        let waiting = blocking(move || match me.jobs_of(&k)? {
-            Some(j) => Ok(j
-                .list(&JobFilter {
-                    state: Some("queued".into()),
-                    kind: None,
-                    queue: None,
-                    limit: 1_000,
-                })?
-                .len()),
-            None => Ok(0),
-        })
-        .await?;
+        let waiting = self.jobs_in(key, "queued").await?;
         if n > 0 {
             let me = self.clone();
             tokio::spawn(async move { me.fan_out(None).await });
@@ -2050,6 +2052,23 @@ impl Server {
             "timers": {"applied": applied, "fired": fired, "failed": failed},
             "schedules_fired": schedules, "released": released, "jobs_run": jobs_run,
             "jobs_waiting": waiting}))
+    }
+
+    /// The number of jobs of a VAE in a state (at most 1,000 are counted).
+    async fn jobs_in(self: &Shared, key: &str, state: &'static str) -> Result<usize, BpaError> {
+        let (me, k) = (self.clone(), key.to_string());
+        blocking(move || match me.jobs_of(&k)? {
+            Some(j) => Ok(j
+                .list(&JobFilter {
+                    state: Some(state.into()),
+                    kind: None,
+                    queue: None,
+                    limit: 1_000,
+                })?
+                .len()),
+            None => Ok(0),
+        })
+        .await
     }
 
     /// The job sweeper (FR-EVT-032, DSN-NOD-220): every pending `Job` object without a row

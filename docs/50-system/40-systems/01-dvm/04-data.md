@@ -270,6 +270,7 @@ CREATE TABLE process_record (                 -- STD-TXN-031 (DEC-054)
   effects integer, commits jsonb,          -- [[branch, cseq], …]
   bulk_state jsonb,                        -- STD-TXN-070: mode, staging, children, attempts
   journal_id bytea, metering bytea, error bytea,     -- step 5
+  members jsonb,                           -- migration 0030: the members without a column, the trigger whole
   started_at timestamptz, ended_at timestamptz,
   PRIMARY KEY (tenant_id, vae_id, process_id)
 );
@@ -302,6 +303,16 @@ CREATE TABLE decision_log (
   outcome smallint, policy_ids text[], process_id uuid
 ) PARTITION BY RANGE (at);
 ```
+
+The kernel keeps a process as one record. `process_record.members` (migration 0030, PH-2
+step 22b, DEC-109 item 10) holds every member of the record that has no column, as one JSON
+object: the whole trigger (with `replay`, `replay_id` and the members of a schedule or
+subscription trigger), the phases and attempts of the process (DSN-DVM-501), `approvals`,
+`workflow`, `saga`, `saga_step` and `restatement`. A record read back on PostgreSQL is the
+record that was written, as in memory (findings K11-13, RP-4, B-10 and E-5 of PH-2 steps 4, 6
+and 7). A row written before the migration has no `members`: its trigger is read from
+`trigger_kind` and `trigger_ref` and its restatement from the meta record
+`process.restatement:<id>`, as before.
 
 Journals are stored as chunks. `process_record.journal_id` points to the journal's root
 chunk, and `process_record.metering` to the metering record's chunk (migration

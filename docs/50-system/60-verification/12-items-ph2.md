@@ -279,6 +279,55 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** PH-2 step 7d (DEC-107, DEC-108): `crates/ubos-forge/tests/buk.rs` (2 tests) in the workspace run; notes and findings FG-1… in `verify/reports/ph2-7/7d-forge.md`.
 - **Supports:** EXIT-2-21
 
+### VER-CONF-8425 — The signer of a Buk verification record
+- **Verifies:** STD-PKG-050, FR-PKG-061, FR-PKG-062, DSN-FRG-305
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `cargo test -p ubos-dvm --test packages` on both backends, case `a_verification_record_is_signed_by_the_signer_the_caller_names`: a signer without a key, with a DID that is none or with a key identifier of another DID is refused; `buk_verify` with a signer gives a record whose `verified_by` and signature name that signer, the same for the same inputs; `main` does not admit the record before the VAE trusts the verifier (`buk_trust`, role `verifier`) and admits it afterwards; an engine of a host (`convention_verifier` off) does not admit a record signed by a node that keeps the public key of the conformance convention.
+  2. Run the vectors of STD-PKG-050 and STD-PKG-051 on both backends: they give no signer and pass as before (the conformance adapter trusts its node).
+  3. `forge verify --key --did --verifier` writes a record of that verifier and its DID document; `--key` without `--did` ends with exit status 2 (`verify/scenarios/server/scn_packages.py`).
+- **Pass criterion:** the test passes on both backends; no vector of the package clauses that passed before fails.
+- **Evidence:** PH-2 step 22b (DEC-111): `crates/ubos-dvm/tests/packages.rs` (5 tests) on both backends; the conformance runs of `verify/reports/ph2-22/runs/`; notes in `verify/reports/ph2-22/22b-kernel-server.md` §1.
+- **Supports:** EXIT-2-21
+
+### VER-CONF-8426 — The process record on PostgreSQL
+- **Verifies:** STD-TXN-031, STD-CTX-012, DSN-DVM-501
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run every vector file of the release candidate in implementation with `forge conform` on both backends, every profile, and compare the outcome of each file.
+  2. Check VER-CONF-2841 (STD-TXN-052 with STD-ISA-090): `process_info` of a replayed delivery has `trigger.replay` and `replay_id` on PostgreSQL as in memory.
+  3. Run `cargo test --workspace` on PostgreSQL: the store migration 0030 is applied to a database of the earlier schema, and a process record written before it is read as before.
+- **Pass criterion:** the outcomes of all vector files are identical on both backends (the difference of VER-CONF-2841 reported by PH-2 step 7 is gone); no workspace test fails.
+- **Evidence:** PH-2 step 22b (DEC-111): `verify/reports/ph2-22/runs/22b-memory.json` and `22b-postgres.json` — 2,564 files, 2,382 pass, 80 fail, 102 not applicable on each backend with identical outcomes per file; notes in `verify/reports/ph2-22/22b-kernel-server.md` §2.
+- **Supports:** EXIT-2-20
+
+### VER-CONF-8427 — Package routes of the Server
+- **Verifies:** FR-PKG-014, FR-PKG-031, FR-PKG-032, FR-PKG-033, FR-PKG-042, FR-PKG-051, FR-PKG-061, FR-PKG-062, STD-PKG-020, STD-PKG-021, STD-PKG-022, STD-PKG-050, STD-CLS-061
+- **Suite:** SUITE-NOD-PROTO · **Phase:** PH-2
+- **Environment:** workstation or CI, a `dev`-preset Server in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `verify/scenarios/server/scn_packages.py --binary <ubos-server> --forge <forge>` and again with `--database`: a Buk is scaffolded, packed and signed with Forge and taken through the Server over HTTP.
+  2. The routes admit an administrator only; a request that names a signer, a principal or grants is refused; the node verifies the archive with its own key; `main` admits neither an archive without a record, nor a record signed with the key of the conformance convention, nor a record of a verifier the VAE does not trust, and admits the record of a verifier after `POST buks/trust`.
+  3. The staging answers with the plan and the change set; the maker submits, a second principal approves and the merge installs the Buk over UBTP; the Buk is listed with its record, items and class origin; an object of its class is committed, its validation is in force, and the object is read over the REST facade.
+  4. Version 0.2.0 with a lens is verified by the node against the installed version, staged as an upgrade and merged; the object written under version 1 is read through the lens over the REST facade; a removal is staged; the security log has the package operations.
+- **Pass criterion:** every check of the part `packages` passes on both backends.
+- **Evidence:** PH-2 step 22b (DEC-111): `verify/reports/ph2-22/runs/22b-scn-packages-memory.json` and `22b-scn-packages-postgres.json` (46 checks each, 0 failed); notes in `verify/reports/ph2-22/22b-kernel-server.md` §3.
+- **Supports:** EXIT-2-21
+
+### VER-CONF-8428 — Test clock and due work on request
+- **Verifies:** FR-EVT-041, FR-EVT-043, FR-EVT-044, FR-FLOW-081, FR-FLOW-082, DSN-NOD-224, DSN-NOD-227, DSN-NOD-231
+- **Suite:** SUITE-NOD-JOBS · **Phase:** PH-2
+- **Environment:** workstation or CI, a `dev`-preset Server in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run `verify/scenarios/server/scn_packages.py` (part `clock`) on both backends: the test clock is set to a canonical instant; an instant in another form and a negative advance are refused.
+  2. A task with a due time and an escalation step and a daily schedule are created. The clock is set to the slot of the schedule with `run: true`: the slot has fired and its job has run when the request returns, and the answer says that the failed attempt waits (`quiescent: false`). Three hours later nothing is due.
+  3. The clock is set to the due time of the task: the task is overdue when the request returns, and the slot the clock passed has fired by the misfire policy. A day later the escalation step is applied, once; `POST clock/run` then applies nothing.
+- **Pass criterion:** every check of the part `clock` passes on both backends.
+- **Evidence:** PH-2 step 22b (DEC-111): the reports of VER-CONF-8427; notes and the way a script drives a year of time in `verify/reports/ph2-22/22b-kernel-server.md` §4.
+- **Supports:** EXIT-2-21
+
 ### VER-CONF-8430 — BPA 1.0-rc11 changes to durable work in the kernel
 - **Verifies:** STD-TXN-051, STD-TXN-060, STD-TXN-080, STD-TXN-081, STD-TXN-090, STD-TXN-091, STD-TXN-093, STD-CTX-012, FR-FLOW-063, FR-FLOW-064, FR-TXN-053, FR-TXN-061
 - **Suite:** SUITE-DVM-CONF · **Phase:** PH-2

@@ -139,11 +139,11 @@ continues at IF-DVM-060.
 - **Kind:** library API
 - **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). STD-PKG-050 (`crates/ubos-dvm/src/packages.rs`).
 - **Caller → Callee:** FRG, NOD → DVM
-- **Request:** `buk_verify { archive, previous?, dependencies?, publishers? }`
+- **Request:** `buk_verify { archive, previous?, dependencies?, publishers?, signer? }` (the signer since PH-2 step 22b, IF-DVM-073)
 - **Response:** the verification record (`DAT-PkgVerification`): `{ archive_root, name, version, verifier_version, abi, checks, status, verified_by, record_id, signature }` with the ten checks in order — `archive`, `signature`, `abi`, `capabilities`, `documentation`, `namespaces`, `dependencies`, `lenses`, `logic`, `scenarios` — each `{ name, result, findings }`; the installation is made in a clean in-memory VAE over the dependencies and the previous version; the record is signed by the node with the role `notary`
 - **Errors:** none of the checks: a failed check is a finding of the record (`status: not_verified`); a check that could not run has the finding `{ reason: "not run" }`
 - **Idempotency:** the same inputs give the same record and `record_id`.
-- **Authorization:** none; the record is admitted where its signer is the node or a trusted verifier.
+- **Authorization:** none; the record is admitted where its signer is the node or a trusted verifier (IF-DVM-073).
 - **Satisfies:** FR-PKG-061, FR-PKG-063
 
 ### IF-DVM-071 — Buk configuration values
@@ -167,3 +167,14 @@ continues at IF-DVM-060.
 - **Idempotency:** by the archive root.
 - **Authorization:** host-internal: the node verified the signature of the Buk and declared its classes. The classes of a genesis Buk are not gated by its record.
 - **Satisfies:** FR-PKG-071, FR-PKG-072
+
+### IF-DVM-073 — Signer of a Buk verification record
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 22b (DEC-111; DEC-109 item 5; findings FG-3 and PK-11). STD-PKG-050 and -051 (`crates/ubos-dvm/src/packages.rs`). Until this step the record was always signed by the node of the calling engine, which in every in-memory adapter and in `forge verify` is the node of the conformance convention (STD-CONF-005, convention 10): its key is public, and two verifiers could not be told apart by DID.
+- **Caller → Callee:** FRG, NOD → DVM
+- **Request:** `buk_verify { …, signer: { did, key, key_id? } }`: the DID of the verifier, the seed of its Ed25519 key as 64 hexadecimal characters and the key identifier (`<did>#k1` when absent; it is a key of that DID). Without `signer` the record is signed by the node of the VAE: the key of the host's hierarchy where the host installed a signer (DSN-NOD-134), the node record of the store otherwise. `Engine::convention_verifier` says whether a node that keeps the public key of the conformance convention is a trusted verifier: `true` in the conformance adapter, as the vectors of STD-PKG-050 and -051 assume; a host sets it to `false`.
+- **Response:** the record of IF-DVM-070 with `verified_by` the DID of the signer and `signature { role: notary, signer, key_id, alg, sig }` by its key. On a `main` or `release` line `buk_install` admits a record whose signer is a verifier the VAE trusts — a DID document of `buk_trust` with the role `verifier` (IF-DVM-068), or the node of the VAE unless it keeps the convention key and `convention_verifier` is `false`.
+- **Errors:** `MODEL.INVALID_VALUE` (a signer without a DID or a key, a key identifier of another DID); at staging `PKG.NOT_VERIFIED { buk, reason }` with the reason `the record is not signed by a trusted verifier`
+- **Idempotency:** the same inputs and the same signer give the same record and `record_id`.
+- **Authorization:** the caller holds the key it signs with; the Server's route takes no signer from a request and signs with the node key (IF-NOD-067). `forge verify --key <file> --did <did or key id>` signs as that verifier and writes its DID document with `--verifier <file>`; `--key` and `--did` go together.
+- **Satisfies:** FR-PKG-061, FR-PKG-062

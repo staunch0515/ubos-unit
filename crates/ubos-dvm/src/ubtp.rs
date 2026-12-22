@@ -1301,10 +1301,20 @@ impl Engine {
                     if let Some(a) = sel.get("asof") {
                         i["asof"] = a.clone();
                     }
-                    if let Err(e) = self.read(&i)
-                        && e.code.starts_with("IAM.")
-                    {
-                        return Err(e);
+                    match self.read(&i) {
+                        Err(e) if e.code.starts_with("IAM.") => return Err(e),
+                        // STD-CLS-061: a read gives the body in the current schema
+                        // version of the class; a version stored in another one is seen
+                        // through its lenses, over the Protocol as in process (PH-2 step
+                        // 22b, finding SV-1)
+                        Ok(r)
+                            if r.get("schema_version").is_some()
+                                && r.get("version_hash") == item.get("version_hash") =>
+                        {
+                            item["body"] = r["body"].clone();
+                            item["schema_version"] = r["schema_version"].clone();
+                        }
+                        _ => {}
                     }
                 }
                 let class = {

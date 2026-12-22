@@ -174,14 +174,18 @@ pub fn input_of(
             _ => return Err(invalid("the body is the JSON map of the operation's input")),
         }
     };
-    if let Some(k) = FORBIDDEN.iter().find(|k| input.contains_key(**k)) {
+    let taken = members(route.op);
+    // `role` of `buk_trust` is the role of the DID document, not of the caller
+    if let Some(k) = FORBIDDEN
+        .iter()
+        .find(|k| input.contains_key(**k) && !taken.contains(*k))
+    {
         return Err(BpaError::with_details(
             "LOGIC.PARAMETER_FORBIDDEN",
             json!({"parameter": k,
                 "message": "the execution context comes from the session, not from the request"}),
         ));
     }
-    let taken = members(route.op);
     if let Some(k) = input.keys().find(|k| !taken.contains(&k.as_str())) {
         return Err(BpaError::with_details(
             "MODEL.INVALID_VALUE",
