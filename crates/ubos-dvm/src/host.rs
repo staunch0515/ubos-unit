@@ -515,6 +515,17 @@ impl Vae {
         self.call("withdraw_pending_change", &Self::with_ctx(ctx, input))
     }
 
+    /// `reassign_pending_change`: a named approver who has not decided passes its place
+    /// in the requirements of a pending change to another principal (STD-LGS-041 since
+    /// BPA 1.0-rc12).
+    pub fn reassign_pending_change(
+        &mut self,
+        ctx: &Context,
+        input: Value,
+    ) -> Result<Value, BpaError> {
+        self.call("reassign_pending_change", &Self::with_ctx(ctx, input))
+    }
+
     /// `declare_projection`: declare a balance projection of a ledger class — its group-by
     /// fields, its summed amounts and its mode (FR-LEDG-031; DSN-DVM-420; PH-2 step 3e).
     pub fn declare_projection(&mut self, input: Value) -> Result<Value, BpaError> {

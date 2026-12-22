@@ -126,6 +126,7 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "run_saga",
     // BPA 1.0-rc10 (PH-2 step 6f, DEC-105): STD-TXN-060, STD-LGS-046, -047
     "withdraw_pending_change",
+    "reassign_pending_change",
     "attachments",
     "rule_scope",
     "rule_tests",
@@ -442,6 +443,7 @@ impl Adapter {
             "pending_change" => self.engine.pending_change(i)?,
             "approve" => self.engine.approve(i)?,
             "withdraw_pending_change" => self.engine.withdraw_pending_change(i)?,
+            "reassign_pending_change" => self.engine.reassign_pending_change(i)?,
             "pending_changes" => self.engine.pending_changes(i)?,
             "sweep_pending_changes" => self.engine.sweep_pending_changes(i)?,
             // delegation directory (STD-LGS-041 since BPA 1.0-rc9; PH-2 step 4d)

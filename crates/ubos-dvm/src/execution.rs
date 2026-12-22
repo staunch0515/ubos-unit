@@ -1473,6 +1473,90 @@ impl<'a> EngineHost<'a> {
         Ok(out)
     }
 
+    /// STD-LGS-041 (1.0-rc12, finding LV-5): the approvers a requirement derives from its
+    /// object — the L1 expression `approvers` over `this`, the object as the process read
+    /// it, whose value is a principal or a list of principals. They are evaluated once,
+    /// when the change is requested, and added to the named principals of the
+    /// requirement; a requirement whose expression names nobody refuses the request
+    /// (`RULE.DECISION_REQUIRES`, `approval: no_approver`). The evaluation is not metered.
+    pub(crate) fn fix_approvers(
+        &mut self,
+        core: &mut Core,
+        required: &mut [crate::pending::Required],
+    ) -> Result<(), BpaError> {
+        for (oid, port, r) in required.iter_mut() {
+            let Some(spec) = r["explanations"]
+                .as_array_mut()
+                .into_iter()
+                .flatten()
+                .find(|e| s(e, "name") == Some("approvals") && e["value"].is_object())
+                .map(|e| &mut e["value"])
+            else {
+                continue;
+            };
+            let Some(expr) = s(spec, "approvers")
+                .filter(|x| !x.is_empty())
+                .map(str::to_string)
+            else {
+                continue;
+            };
+            let found = match self.object(core, oid)? {
+                Some(o) => Some((o.class.clone(), self.version(&o.head)?["body"].clone())),
+                None => None,
+            };
+            let value = match found {
+                None => Value::Null,
+                Some((class, body)) => {
+                    let units = core.units;
+                    core.frames.push(Frame {
+                        asset: json!({}),
+                        this: Some(body),
+                        cls: Some(class),
+                        ..Frame::default()
+                    });
+                    let v = program::eval(core, self, &json!(expr), &BTreeMap::new());
+                    core.frames.pop();
+                    core.units = units;
+                    match v {
+                        Ok(v) => ubos_expr::to_json(&v)?,
+                        Err(e)
+                            if matches!(
+                                e.code,
+                                "LOGIC.TYPE_ERROR" | "LOGIC.NULL_ACCESS" | "LOGIC.UNKNOWN_FIELD"
+                            ) =>
+                        {
+                            Value::Null
+                        }
+                        Err(e) => return Err(e),
+                    }
+                }
+            };
+            let named: Vec<Value> = match value {
+                Value::Array(a) => a,
+                v => vec![v],
+            };
+            if named.is_empty()
+                || named
+                    .iter()
+                    .any(|x| x.as_str().is_none_or(|t| t.is_empty()))
+            {
+                return Err(BpaError::with_details(
+                    "RULE.DECISION_REQUIRES",
+                    json!({"approval": "no_approver", "object_id": oid, "port": port}),
+                ));
+            }
+            let mut principals: Vec<Value> =
+                spec["principals"].as_array().cloned().unwrap_or_default();
+            for x in named {
+                if !principals.contains(&x) {
+                    principals.push(x);
+                }
+            }
+            spec["principals"] = Value::Array(principals);
+        }
+        Ok(())
+    }
+
     /// STD-ISA-054: the validation preview of proposed changes or of the unit of work on a
     /// target (FR-RULE-035).
     fn run_validate(
@@ -2439,11 +2523,12 @@ impl Engine {
                 for t in std::mem::take(&mut host.e.rules.consulted) {
                     flow.evaluated(&t);
                 }
-                let required = host.deferring.take().unwrap_or_default();
+                let mut required = host.deferring.take().unwrap_or_default();
                 retryable = rt;
                 if replay.is_some() {
                     return Ok((result, None));
                 }
+                host.fix_approvers(&mut core, &mut required)?;
                 if !required.is_empty() {
                     // staged → deferred (DSN-DVM-501): nothing is committed to the target.
                     // The changes are validated as the commit would validate them now, so

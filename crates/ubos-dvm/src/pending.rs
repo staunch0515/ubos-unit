@@ -18,6 +18,7 @@
 //! | `execute` with `defer` | the port call, optionally `rerun_of` | the result of `execute` with `pending` |
 //! | `pending_change` | `{pending_change_id}` | the view of the pending change |
 //! | `approve` | `{pending_change_id, approver, decision?, preview?, comment?, auth_level?, on_behalf_of?, roles?, signature?}` | the view after the decision |
+//! | `reassign_pending_change` | `{pending_change_id, principal, to, comment?}` | the view with `reassignments`, after `principal` passed its place among the approvers to `to`; STD-CONF-005 since 1.0-rc12 |
 //! | `withdraw_pending_change` | `{pending_change_id, principal, reason?}` | the view (`withdrawn`, with `withdrawn_by`, `withdraw_reason` and the approvals as `voided`); STD-CONF-005 since 1.0-rc10 |
 //! | `pending_changes` | `{state?, branch?, initiator?, limit?}` | `{items}`: the views in order of creation; kernel operation |
 //! | `sweep_pending_changes` | `{limit?}` | `{expired, resumed}`; kernel operation, also run by the engine's tick |
@@ -224,7 +225,13 @@ pub fn requirements(required: &[Required]) -> Vec<Value> {
                     .unwrap_or_else(|| json!({}));
                 item["count"] = spec.get("count").cloned().unwrap_or(json!(1));
                 item["order"] = spec.get("order").cloned().unwrap_or(json!("any"));
-                for k in ["roles", "principals", "incompatible", "expires_in"] {
+                for k in [
+                    "roles",
+                    "principals",
+                    "incompatible",
+                    "expires_in",
+                    "approvers",
+                ] {
                     if let Some(v) = spec.get(k).filter(|v| !v.is_null()) {
                         item[k] = v.clone();
                     }
@@ -325,6 +332,8 @@ pub fn view(rec: &Value) -> Value {
         // calls the deferring process made (finding F-6)
         "applying_process",
         "compensations",
+        // 1.0-rc12 (finding LV-5): the places approvers passed on
+        "reassignments",
     ] {
         if let Some(v) = rec.get(k).filter(|v| !v.is_null()) {
             out.insert(k.into(), v.clone());
@@ -671,8 +680,17 @@ impl Engine {
                 payload[k] = v.clone();
             }
         }
+        let mut effect_id = format!("pending-change/{id}/{kind}");
+        if kind == "PendingChangeReassigned" {
+            // one event per reassignment (STD-LGS-041, 1.0-rc12)
+            let list = rec["reassignments"].as_array().cloned().unwrap_or_default();
+            if let Some(last) = list.last() {
+                payload["reassigned"] = json!({"from": last["from"], "to": last["to"]});
+            }
+            effect_id = format!("{effect_id}/{}", list.len());
+        }
         self.store.outbox_push(&[json!({
-            "effect_id": format!("pending-change/{id}/{kind}"),
+            "effect_id": effect_id,
             "type": kind, "branch": rec["target_branch"], "payload": payload})])
     }
 
@@ -1142,6 +1160,109 @@ impl Engine {
             if self.put_pending(&mut rec)? {
                 self.pending_ended(&mut rec)?;
                 self.pending_event(&rec, "PendingChangeWithdrawn")?;
+                return Ok(view(&rec));
+            }
+        }
+        Err(BpaError::new(
+            "TXN.HEAD_MOVED",
+            "the pending change is being changed by other requests",
+        ))
+    }
+
+    /// `reassign_pending_change {pending_change_id, principal?, to, comment?}`
+    /// (STD-LGS-041 since 1.0-rc12, finding LV-5): a named approver who has not decided
+    /// passes the place in the requirements to another principal, who is neither a maker
+    /// nor has decided. The reassignment is recorded (`reassignments`) and emits
+    /// `PendingChangeReassigned`.
+    pub fn reassign_pending_change(&mut self, i: &Value) -> Result<Value, BpaError> {
+        let id = s(i, "pending_change_id").ok_or_else(not_found)?.to_string();
+        let who = s(i, "principal").unwrap_or(&self.principal).to_string();
+        for _ in 0..CAS_ATTEMPTS {
+            let mut rec = self.load_pending(&id)?;
+            let Some(to) = s(i, "to").filter(|t| !t.is_empty()).map(str::to_string) else {
+                return Err(BpaError::new(
+                    "MODEL.DECLARATION_INCOMPLETE",
+                    "a reassignment names the new approver",
+                ));
+            };
+            if state_of(&rec) != State::Awaiting {
+                return Err(BpaError::with_details(
+                    "FLOW.TRANSITION_NOT_ALLOWED",
+                    json!({"pending_change_id": id, "state": state_of(&rec).reported()}),
+                ));
+            }
+            let decided: Vec<String> = rec["approvals"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|a| [s(a, "approver"), s(a, "on_behalf_of")])
+                .flatten()
+                .map(str::to_string)
+                .collect();
+            let named = |r: &Value, p: &str| {
+                r["principals"]
+                    .as_array()
+                    .is_some_and(|ps| ps.iter().any(|x| x.as_str() == Some(p)))
+            };
+            let places: Vec<usize> = rec["requirements"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .filter(|(_, r)| r["step"] == json!("approval") && named(r, &who))
+                .map(|(n, _)| n)
+                .collect();
+            if places.is_empty() || decided.contains(&who) {
+                return Err(BpaError::with_details(
+                    "IAM.DENIED",
+                    json!({"approval": "not_eligible", "principal": who}),
+                ));
+            }
+            let makers: Vec<String> = match rec["makers"].as_array().filter(|m| !m.is_empty()) {
+                Some(m) => m
+                    .iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect(),
+                None => [s(&rec, "initiator"), s(&rec["requester"], "on_behalf_of")]
+                    .into_iter()
+                    .flatten()
+                    .map(str::to_string)
+                    .collect(),
+            };
+            if makers.contains(&to) {
+                return Err(BpaError::with_details(
+                    "IAM.DENIED",
+                    json!({"sod": "maker_checker", "principal": to}),
+                ));
+            }
+            if decided.contains(&to) {
+                return Err(BpaError::with_details(
+                    "IAM.DENIED",
+                    json!({"sod": "one_decision_per_principal", "principal": to}),
+                ));
+            }
+            for n in &places {
+                if let Some(ps) = rec["requirements"][*n]["principals"].as_array_mut() {
+                    if ps.iter().any(|x| x.as_str() == Some(to.as_str())) {
+                        ps.retain(|x| x.as_str() != Some(who.as_str()));
+                    } else if let Some(x) =
+                        ps.iter_mut().find(|x| x.as_str() == Some(who.as_str()))
+                    {
+                        *x = json!(to);
+                    }
+                }
+            }
+            let mut item =
+                json!({"from": who, "to": to, "at": self.now, "requirements": places});
+            if let Some(c) = s(i, "comment").filter(|c| !c.is_empty()) {
+                item["comment"] = json!(c);
+            }
+            match rec["reassignments"].as_array_mut() {
+                Some(list) => list.push(item),
+                None => rec["reassignments"] = json!([item]),
+            }
+            if self.put_pending(&mut rec)? {
+                self.pending_event(&rec, "PendingChangeReassigned")?;
                 return Ok(view(&rec));
             }
         }

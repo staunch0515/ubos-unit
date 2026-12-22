@@ -75,6 +75,9 @@ pub fn kernel_properties() -> Vec<Property> {
                 "principals": list_of(text.clone()),
                 "incompatible": list_of(text.clone()),
                 "expires_in": {"type": "duration"},
+                // since BPA 1.0-rc12 (STD-LGS-041, finding LV-5): the approvers as an L1
+                // expression over the object
+                "approvers": text.clone(),
             })),
         ),
         (
