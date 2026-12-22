@@ -807,6 +807,28 @@ impl Engine {
         Ok((!state_of(&rec).is_final()).then_some(id))
     }
 
+    /// STD-TXN-081 since 1.0-rc12 (finding K11-9): the timeout of a saga attempt was
+    /// recorded under `key` — the pending change its step process stored, while it awaits
+    /// its approvals, ends `invalidated` with `FLOW.STEP_TIMED_OUT`. One that is being
+    /// applied is fenced by the key (`saga_key_taken`).
+    pub(crate) fn saga_timeout_voids(&mut self, key: &Value) -> Result<(), BpaError> {
+        let Some(id) = self.saga_waiting(key)? else {
+            return Ok(());
+        };
+        for _ in 0..CAS_ATTEMPTS {
+            let mut rec = self.load_pending(&id)?;
+            if state_of(&rec) != State::Awaiting {
+                return Ok(());
+            }
+            self.void(&mut rec, crate::sagas::TIMED_OUT, None)?;
+            if self.put_pending(&mut rec)? {
+                self.pending_ended(&mut rec)?;
+                return self.pending_event(&rec, "PendingChangeInvalidated");
+            }
+        }
+        Ok(())
+    }
+
     fn lease(&self) -> Result<String, BpaError> {
         let t = ubos_types::time::parse_instant(&self.now)?
             + chrono::Duration::seconds(APPLY_LEASE_SECONDS);

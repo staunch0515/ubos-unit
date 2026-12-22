@@ -501,7 +501,11 @@ impl Engine {
                 let mut o = outcome(&key, "timed_out", json!(TIMED_OUT), None);
                 o["recorded_at"] = json!(now);
                 // when the process recorded its outcome first, the timeout is void
-                self.store.put_saga_outcome(&o)?;
+                if self.store.put_saga_outcome(&o)? {
+                    // 1.0-rc12 (finding K11-9): the pending change of the attempt ends
+                    // with the timeout
+                    self.saga_timeout_voids(&key)?;
+                }
             } else if self.saga_waiting(&key)?.is_some() {
                 // the pending change of the attempt has not ended
                 return Ok(Called::Waiting);

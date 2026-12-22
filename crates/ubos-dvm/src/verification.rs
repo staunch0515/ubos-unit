@@ -491,6 +491,13 @@ impl Engine {
         if let Some(d) = drop {
             records.truncate((d as usize).saturating_sub(1));
         }
+        // STD-CTX-011 since 1.0-rc12 (finding K11-1): a journal may hold records of further
+        // kinds; a replay ignores a kind it does not consume
+        records.retain(|r| {
+            s(r, "instruction").is_none_or(|k| {
+                k == "decision" || ubos_runtime::isa::instruction_names().any(|n| n == k)
+            })
+        });
         let mut inv = j["invocation"].clone();
         if !inv.is_object() {
             inv = json!({});

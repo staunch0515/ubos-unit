@@ -369,6 +369,8 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("cutoff_time", "time", false),
                 field("cutoff_tz", "text", false),
                 field("description", "text", false),
+                // 1.0-rc12 (finding K11-5): the zone in which a due date ends
+                field("time_zone", "text", false),
             ],
         ),
         // DSN-DVM-441 (PH-2 step 3b, DEC-098): the nodes of a hierarchy of ledger keys are

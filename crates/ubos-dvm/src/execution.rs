@@ -2291,15 +2291,11 @@ impl EngineHost<'_> {
                 c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
             })?
         } else {
-            // the number of the call is its journal record as the standard counts them
-            // (STD-TXN-051 `comp:<process>:<seq>`): the decision records this
-            // implementation journals before a port (DSN-DVM-721) are not counted
-            let seq = core
-                .records
-                .iter()
-                .filter(|r| r["instruction"] != json!("decision"))
-                .count() as u64
-                + 1;
+            // the number of the call among the connector calls of the attempt, from 1
+            // (STD-TXN-051 `comp:<process>:<seq>` since 1.0-rc12, finding K11-1): not a
+            // position in the journal, so the other records of the journal — the decision
+            // records before a port (DSN-DVM-721), for example — do not change the keys
+            let seq = made + 1;
             let pid = core.process_id.clone();
             self.e.call_begin(
                 &pid,

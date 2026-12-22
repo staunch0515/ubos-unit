@@ -62,6 +62,8 @@ use ubos_version::{ObjectState, Repo};
 pub const DEFINITION_CLASS: &str = "WorkflowDefinition";
 /// The genesis class of workflow instances.
 pub const INSTANCE_CLASS: &str = "WorkflowInstance";
+/// The genesis class of business calendars (a timer step names one, STD-TXN-091).
+const CALENDAR_CLASS: &str = "BusinessCalendar";
 /// The task type and subject kind of the tasks of human-task steps.
 pub const TASK_KIND: &str = "workflow_step";
 /// The task type and subject kind of the task of a suspended instance (STD-TXN-093).
@@ -260,6 +262,12 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
                 (_, true) => {
                     if s(st, "due").is_none_or(|e| e.trim().is_empty()) {
                         return Err(invalid(format!("step {name}: due is an L1 expression")));
+                    }
+                    // 1.0-rc12 (finding K11-5)
+                    if present(st, "calendar") && !st["calendar"].is_string() {
+                        return Err(invalid(format!(
+                            "step {name}: calendar is the URI of a business calendar"
+                        )));
                     }
                 }
                 _ => {
@@ -976,7 +984,11 @@ impl Engine {
                         .filter(|(_, v)| !v.is_null())
                         .map(|(k, v)| (k.clone(), v.clone()))
                         .collect();
-                    let rule = json!({"expr": st["due"], "at": self.now, "params": params});
+                    let mut rule = json!({"expr": st["due"], "at": self.now, "params": params});
+                    if present(&st, "calendar") {
+                        // 1.0-rc12 (finding K11-5)
+                        rule["calendar"] = st["calendar"].clone();
+                    }
                     let (due, rule) = self.wf_due(branch, &d, &rule)?;
                     wait["due"] = json!(due);
                     wait["rule"] = rule;
@@ -1071,7 +1083,23 @@ impl Engine {
                 let day = ubos_types::time::parse_date(&value)?
                     .succ_opt()
                     .ok_or_else(|| invalid("the due date is out of range"))?;
-                format!("{}T00:00:00.000000Z", day.format("%Y-%m-%d"))
+                let day = day.format("%Y-%m-%d").to_string();
+                match rule.get("calendar").filter(|c| !c.is_null()) {
+                    // 1.0-rc12 (finding K11-5): the day ends in the time zone of the
+                    // calendar the step names (UTC when the calendar has none)
+                    Some(c) => {
+                        let (_, o) = self.wf_ref(branch, Some(c), CALENDAR_CLASS)?;
+                        let cal = self.version_body(&o.head)?;
+                        let tz = s(&cal, "time_zone").filter(|z| !z.is_empty());
+                        ubos_types::time::local_to_instant(
+                            &day,
+                            "00:00:00",
+                            tz.unwrap_or("UTC"),
+                            None,
+                        )?
+                    }
+                    None => format!("{day}T00:00:00.000000Z"),
+                }
             }
             "instant" => value.clone(),
             _ => return Err(wrong()),
@@ -1084,6 +1112,9 @@ impl Engine {
             .map(|(o, v)| json!({"object_id": o, "version": v}))
             .collect();
         let mut out = json!({"expr": expr, "at": at, "params": rule["params"]});
+        if let Some(c) = rule.get("calendar").filter(|c| !c.is_null()) {
+            out["calendar"] = c.clone();
+        }
         if !out["params"].is_object() {
             out["params"] = json!({});
         }

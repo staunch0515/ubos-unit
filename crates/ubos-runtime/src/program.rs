@@ -1053,7 +1053,9 @@ pub fn journaled(
             || r.get("args_hash") != req.get("args_hash")
         {
             rp.divergence.get_or_insert_with(
-                || json!({"seq": seq, "expected": r["instruction"], "actual": name}),
+                // the number the journal gave the record (it may hold further records)
+                || json!({"seq": r.get("seq").and_then(Value::as_u64).unwrap_or(seq as u64),
+                    "expected": r["instruction"], "actual": name}),
             );
         }
         r["result"].clone()
