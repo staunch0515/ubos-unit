@@ -205,7 +205,7 @@ Reading order:
   1. Given 10,000 timers due in the same minute, when processed, then all fire within 60 s.
 - **Verification:** BENCH
 - **Origin:** FR-FLOW-063, FR-FLOW-082
-- **Phase note:** PH-2 step 6d (DEC-105): the leader's work tick calls the kernel's `timers_run` (claim under a lease, then apply) at least every second for the timers of tasks and of workflow instances; a VAE without timers due is not written. A timer whose item fails stays leased and is tried again when the lease ends. The benchmark of acceptance 1 is not run in this step.
+- **Phase note:** PH-2 step 6d (DEC-105): the leader's work tick calls the kernel's `timers_run` (claim under a lease, then apply) at least every second for the timers of tasks and of workflow instances; a VAE without timers due is not written. A timer whose item fails stays leased and is tried again when the lease ends. The benchmark of acceptance 1 is not run in this step. PH-2 step 22b (DEC-111): in the `dev` preset the same work — became-effective timers, work timers, schedules, the outbox and every ready job — is run on request and reported before the answer (`run` of `POST clock`, `POST clock/run`; IF-NOD-069), so that a script which replays business time sees the work of each instant applied.
 
 ### DSN-NOD-228 — Leadership leases
 - **Statement:** Leadership (schedules, became-effective, sweeps) MUST use database rows with lease expiry and a monotonically increasing fencing token (CTR-008). Default lease 15 s, renewal every 5 s.

@@ -522,7 +522,7 @@ Reading order:
   1. Given 1,000 commits per second, when signed with custodial keys, then signing adds under 0.2 ms p95.
 - **Verification:** BENCH
 - **Origin:** NR-SEC-006, STD-PROOF-010
-- **Phase note:** PH-1 step 7a (DEC-060): the node signer of `ubos-node` signs commit records and verification records through the store's signer hook with keys derived from the tenant KEK; the key history is `node_key` and the DID is the VAE's registered form.
+- **Phase note:** PH-1 step 7a (DEC-060): the node signer of `ubos-node` signs commit records and verification records through the store's signer hook with keys derived from the tenant KEK; the key history is `node_key` and the DID is the VAE's registered form. PH-2 step 22b (DEC-111): the memory preset of the Server makes a node key when a VAE is opened and no longer keeps the public key of the conformance convention (finding SV-3 of `verify/reports/ph2-22/`); the node signs the verification records of the package route `POST buks/verify` (IF-NOD-067).
 
 ### DSN-NOD-135 — Subject key destruction
 - **Statement:** Destroying a subject key MUST remove it from the key store, add a tombstone that key-store restores apply (DSN-DVM-832), and produce an erasure certificate.
