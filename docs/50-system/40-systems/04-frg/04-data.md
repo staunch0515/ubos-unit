@@ -47,6 +47,7 @@ DAT-BukManifest:
 - **Invariants:**
   1. The archive root hash covers the manifest and the content tree.
 - **Satisfies:** FR-PKG-011, FR-PKG-012, FR-STD-062
+- **Phase note:** PH-2 step 7d (DEC-107): superseded by `DAT-PkgManifest` of BPA 1.0-rc11 (STD-PKG-001), which `forge pack` writes: `publisher`, `namespaces` (a list), `configuration` and `genesis` are members, `content_root` and `migrations` are not (the root is a member of the archive, a migration is an item). In a project the manifest is the table `[buk]` of `forge.toml` (DSN-FRG-002); the archive is one canonical JSON file `<name>-<version>.buk` (`DAT-PkgArchive`), not a `manifest.json` in a container.
 
 ### DAT-BukVerificationRecord
 - **Purpose:** The signed outcome of verifying one Buk archive.
@@ -65,3 +66,4 @@ DAT-BukVerificationRecord:
 - **Invariants:**
   1. Re-running verification on the same archive with the same Forge version yields the same record body.
 - **Satisfies:** FR-PKG-061, FR-PKG-063
+- **Phase note:** PH-2 step 7d (DEC-107): superseded by `DAT-PkgVerification` of BPA 1.0-rc11 (STD-PKG-050), which `forge verify` writes as a file beside the archive: `archive_root`, `name`, `version`, `verifier_version`, `abi`, the ten `checks` with their findings, `status`, `verified_by`, `signature` (role `notary`) and `record_id`. It has no `coverage` and no `capabilities` member (the capabilities are one of the checks) and is not part of the archive.

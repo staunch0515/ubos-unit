@@ -6,6 +6,9 @@
 //! PH-0 prototype scope (DSN-FRG-401, DSN-FRG-402, DEC-033): the conformance runner. It
 //! executes BPA vectors (STD-CONF-001) through the in-process adapter (STD-CONF-002,
 //! STD-CONF-005) and produces a signed `DAT-ConformanceReport` (STD-CONF-003).
+//!
+//! PH-2 step 7d (DEC-107, DEC-108): [`pack`] — a project as a Buk of BPA 1.0-rc11
+//! (`forge new`, `pack`, `sign`, `verify`; DSN-FRG-301, -304, -305).
 
 pub mod check;
 pub mod dev;
