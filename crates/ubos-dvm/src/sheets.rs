@@ -265,7 +265,7 @@ impl StateMatcher<'_, '_> {
         else {
             return Ok(None);
         };
-        if auth != self.authority {
+        if !(auth == self.authority || auth.is_empty()) {
             return Ok(None);
         }
         let cseq = self.repo.ordinal(branch, *time)?;

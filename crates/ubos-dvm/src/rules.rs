@@ -204,6 +204,10 @@ pub(crate) struct Enforce<'a> {
     pub default_valid: &'a dyn Fn(&str) -> String,
     /// Largest number of violations reported.
     pub max_violations: u64,
+    /// The origin of the write of each object (STD-CTX-001, 1.0-rc12, finding LV-12):
+    /// `{origin, origin_port, origin_asset}` of the logic that wrote it; an object
+    /// without an entry was written by the commit itself (`origin: commit`).
+    pub origins: Option<&'a Map<String, Value>>,
 }
 
 /// STD-LGS-011 commit properties, STD-LGS-030 validations and invariants (DSN-DVM-707,
@@ -217,7 +221,28 @@ pub(crate) fn enforce(
     cache: &mut Cache,
     e: &Enforce<'_>,
 ) -> Result<(Vec<Value>, BTreeSet<String>), BpaError> {
-    let ctx = rule_ctx(e.process, e.branch_kind, &repo.store.authority());
+    let ctx0 = rule_ctx(e.process, e.branch_kind, &repo.store.authority());
+    // the context of the commit properties of one object: with the origin of its write
+    let octx = |oid: &str| -> Map<String, Value> {
+        let mut ctx = ctx0.clone();
+        match e
+            .origins
+            .and_then(|o| o.get(oid))
+            .and_then(Value::as_object)
+        {
+            Some(o) => {
+                for k in ["origin", "origin_port", "origin_asset"] {
+                    if let Some(v) = o.get(k).filter(|v| !v.is_null()) {
+                        ctx.insert(k.into(), v.clone());
+                    }
+                }
+            }
+            None => {
+                ctx.insert("origin".into(), json!("commit"));
+            }
+        }
+        ctx
+    };
     let mut bound: BTreeSet<String> = BTreeSet::new();
     let mut written: Vec<(String, String, Value, Option<String>)> = Vec::new();
     for (oid, vh) in e.written {
@@ -257,7 +282,7 @@ pub(crate) fn enforce(
             &o.class,
             &body,
             &asof,
-            &ctx,
+            &octx(oid),
             crate::flow::state_of(&v).as_deref(),
         )?;
         bound.extend(b);
@@ -283,6 +308,7 @@ pub(crate) fn enforce(
             _ => json!({}),
         };
         let asof = (e.default_valid)(&class);
+        let ctx = octx(oid);
         let (eff, b, _) = cascade_state(
             repo,
             Some(tx),

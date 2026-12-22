@@ -392,6 +392,7 @@ impl Engine {
         pc["serializable"] = i.get("serializable").cloned().unwrap_or(json!(false));
         pc["reads"] = json!(core.reads);
         pc["effects"] = json!(core.effects);
+        pc["origins"] = json!(core.origins);
         let pr = Process {
             id: p.id.clone(),
             explicit: p.explicit,
@@ -506,6 +507,11 @@ impl Engine {
             "flow": {"transitions": transitions, "guards": flow.guards},
             "result": result,
         });
+        // STD-CTX-001 (1.0-rc12, finding LV-12): the origin of each write is kept with the
+        // pending change, for the commit properties of the applying commit
+        if !core.origins.is_empty() {
+            rec["origins"] = json!(core.origins);
+        }
         // STD-ISA-053: the table versions the process evaluated go to the rule binding of
         // the applied commit
         if !flow.tables.is_empty() {
@@ -1279,6 +1285,10 @@ impl Engine {
         // finding B-2): `<deferring process>/<n>`, as `emit.event` answered them
         if rec["effects"].as_array().is_some_and(|e| !e.is_empty()) {
             p.p["effects_as"] = rec["pending_change_id"].clone();
+        }
+        // STD-CTX-001 (1.0-rc12): the origin of each write, as the deferring process had it
+        if let Some(o) = rec.get("origins").filter(|o| o.is_object()) {
+            p.p["origins"] = o.clone();
         }
         // STD-TXN-081 since 1.0-rc11 (finding SG-5): the outcome `ok` of a deferred step
         // process of a saga is recorded in the applying commit

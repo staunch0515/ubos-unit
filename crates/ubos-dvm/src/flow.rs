@@ -47,7 +47,10 @@ impl Lifecycles {
         let rest = uri.strip_prefix("ubos://")?;
         let mut parts = rest.split('/');
         let (auth, class, slug) = (parts.next()?, parts.next()?, parts.next()?);
-        if parts.next().is_some() || auth != self.authority || class != "Lifecycle" {
+        if parts.next().is_some()
+            || !(auth == self.authority || auth.is_empty())
+            || class != "Lifecycle"
+        {
             return None;
         }
         st.objects

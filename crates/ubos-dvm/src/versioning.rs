@@ -73,6 +73,9 @@ pub fn process(
         m.remove("effects_as");
         // and the outcome a step process of a saga records with its commit (STD-TXN-081)
         m.remove(crate::sagas::OUTCOME_MEMBER);
+        // and the origin of the writes of a process (STD-CTX-001, 1.0-rc12): the kernel
+        // states which port or asset wrote an object, never the caller
+        m.remove("origins");
     }
     let explicit = p.get("process_id").is_some_and(|v| !v.is_null());
     if explicit

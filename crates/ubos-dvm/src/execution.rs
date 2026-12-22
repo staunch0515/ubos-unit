@@ -2539,6 +2539,9 @@ impl Engine {
                         Some(_) => json!([]),
                         None => json!(core.effects),
                     };
+                    // where the write of each object comes from (STD-CTX-001, 1.0-rc12): read
+                    // by the commit properties, never stored
+                    pc["origins"] = json!(core.origins);
                     if fenced == crate::integration::Fence::Held {
                         // the commit names the fence it passed, for the sweep
                         pc["precommit"] = json!(p.id);

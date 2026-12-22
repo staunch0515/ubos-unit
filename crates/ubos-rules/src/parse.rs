@@ -6,7 +6,18 @@ use ubos_expr::{Node, Val};
 use ubos_model::types::BpaError;
 
 /// Context keys of a `:ctx(…)` qualifier (STD-LGS-001).
-pub const CTX_KEYS: &[&str] = &["branch_kind", "channel", "role", "principal_kind", "vae"];
+pub const CTX_KEYS: &[&str] = &[
+    "branch_kind",
+    "channel",
+    "role",
+    "principal_kind",
+    "vae",
+    // 1.0-rc12 (STD-CTX-001, finding LV-12): where a write comes from; the keys exist when
+    // the commit properties of an object are evaluated
+    "origin",
+    "origin_port",
+    "origin_asset",
+];
 
 fn parse_error(position: usize, message: impl Into<String>) -> BpaError {
     BpaError::with_details(

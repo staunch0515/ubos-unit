@@ -105,6 +105,9 @@ pub(crate) struct Snapshot {
     /// The URIs of the calendars and rates of the state, valid at the coordinate or not.
     known: BTreeSet<String>,
     used: RefCell<BTreeSet<(String, String)>>,
+    /// The authority of the VAE: a URI in the authority-relative form names an object of
+    /// it (STD-ADDR-001, 1.0-rc12).
+    authority: String,
 }
 
 fn resolve_union(
@@ -150,7 +153,10 @@ impl Snapshot {
         default_valid: &dyn Fn(&str) -> String,
     ) -> Result<Snapshot, BpaError> {
         let reg = repo.reg;
-        let mut out = Snapshot::default();
+        let mut out = Snapshot {
+            authority: authority.to_string(),
+            ..Snapshot::default()
+        };
         let mut segs = Vec::new();
         for (oid, o) in &st.objects {
             let rate = is_a(reg, &o.class, RATE_CLASS);
@@ -221,7 +227,8 @@ impl Snapshot {
     /// The calendar of a URI, recorded as used; `None` when there is none at the
     /// coordinate.
     pub(crate) fn stored_calendar(&self, uri: &str) -> Result<Option<StoredCalendar>, BpaError> {
-        match self.calendars.get(uri) {
+        let uri = ubos_types::values::absolute(uri, &self.authority);
+        match self.calendars.get(uri.as_ref()) {
             None => Ok(None),
             Some(Err(e)) => Err(e.clone()),
             Some(Ok(c)) => {
@@ -233,7 +240,8 @@ impl Snapshot {
 
     /// The rate object of a URI, recorded as used.
     pub(crate) fn stored_rate(&self, uri: &str) -> Option<StoredRate> {
-        let r = self.rates.get(uri)?;
+        let uri = ubos_types::values::absolute(uri, &self.authority);
+        let r = self.rates.get(uri.as_ref())?;
         self.note([(r.oid.clone(), r.quote.version.clone())]);
         Some(r.clone())
     }
@@ -258,7 +266,8 @@ impl Snapshot {
     /// True when the state holds a calendar or a rate object of the URI, valid at the
     /// coordinate or not.
     pub(crate) fn knows(&self, uri: &str) -> bool {
-        self.known.contains(uri)
+        self.known
+            .contains(ubos_types::values::absolute(uri, &self.authority).as_ref())
     }
 
     /// The `(object, version)` pairs used since the last call.

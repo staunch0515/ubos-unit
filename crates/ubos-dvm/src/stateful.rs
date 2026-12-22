@@ -2010,6 +2010,7 @@ fn commit_changes(
                 ended: &ended,
                 default_valid: &default_valid,
                 max_violations,
+                origins: process.p.get("origins").and_then(Value::as_object),
             },
         )?;
         let warnings: Vec<Value> = warnings
