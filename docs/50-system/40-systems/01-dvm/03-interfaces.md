@@ -678,6 +678,83 @@ continues at IF-DVM-060.
 - **Authorization:** host-internal: the host admits a class change through the Buk lifecycle or a change set of the model (DSN-DVM-123, -124); the pure operations need none.
 - **Satisfies:** FR-MODEL-081, FR-MODEL-082, FR-MODEL-083, FR-MODEL-084, FR-MODEL-085, FR-MODEL-086
 
+### IF-DVM-066 — Buk manifest and archive
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). The pure part of STD-PKG-001…003 of BPA 1.0-rc11 (`crates/ubos-dvm/src/buk.rs`); Forge calls the same functions for `pack`, `sign` and `verify` (step 7d).
+- **Caller → Callee:** FRG, NOD → DVM
+- **Request:** `buk_manifest { manifest }`; `buk_pack { manifest, items }` with items `{ path, kind, content }` of the kinds `class`, `object`, `seed`, `migration`, `scenario`; `buk_sign { archive, seed, key_id }`; `buk_check { archive, publishers?, at? }`
+- **Response:** `buk_manifest`: the manifest in canonical form (`DAT-PkgManifest`); `buk_pack`: the unsigned archive `{ format: "ubos.buk.v1", manifest, items, content, root, signatures: [] }` (`DAT-PkgArchive`), the index ordered by path, the root the content identifier of `{ buk: { format, manifest, items } }` under `ubos.chunk.v1`; `buk_sign`: the archive with the publisher's signature over the root (`DAT-Signature`, role `signer`), one per key, ordered by `key_id`; `buk_check`: `{ root, name, version, publisher, items }` and, with DID documents, `signed_by`
+- **Errors:** `PKG.MANIFEST_INVALID` (with `member`), `PKG.ARCHIVE_INVALID` (with `path`), `PKG.NAMESPACE_VIOLATION`, `PKG.SIGNATURE_INVALID` (reason `unsigned`, `unknown publisher` or `invalid signature`), `MODEL.INVALID_VALUE`
+- **Idempotency:** pure: the same inputs give the same archive, root and signature.
+- **Authorization:** none; the seed of `buk_sign` is the caller's.
+- **Satisfies:** FR-PKG-011, FR-PKG-012, FR-PKG-013
+
+### IF-DVM-067 — Version ranges and dependency resolution
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). STD-PKG-010…012 (`crates/ubos-dvm/src/buk.rs`).
+- **Caller → Callee:** FRG, NOD → DVM
+- **Request:** `buk_range { range, versions }`; `buk_resolve { requirements, available, installed?, abi? }` with requirements `{ name, range }`, available `{ manifest, root }` and installed `{ name, version }`
+- **Response:** `buk_range`: `{ selected, matching }`, the admitted versions in descending precedence; `buk_resolve`: the lock `{ abi, packages, lock_id }` (`DAT-PkgLock`), packages ordered by name with their archive root and selected dependencies
+- **Errors:** `PKG.RESOLUTION_FAILED` with every conflict (`DAT-PkgConflict`: `missing`, `version`, `abi`, `namespace`, `cycle`, and `downgrade` at staging), ordered by kind and then by Buk or namespace; `MODEL.INVALID_VALUE` (a version or a range), `MODEL.DECLARATION_INCOMPLETE`, `PKG.MANIFEST_INVALID`
+- **Idempotency:** pure and deterministic: names are chosen in order, the installed version first and then the highest.
+- **Authorization:** none.
+- **Satisfies:** FR-PKG-021, FR-PKG-022, FR-PKG-023
+
+### IF-DVM-068 — Installed Buks of a branch
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). STD-PKG-004, -020, -023 (`crates/ubos-dvm/src/packages.rs`). The installation record is an object of the genesis class `BukInstallation`; its identifier is derived from the name of the Buk (`buk::record_id`) and its slug is `buk-` and the name with dots as `-`.
+- **Caller → Callee:** NOD, FRG → DVM
+- **Request:** `buk_trust { did, role? }` with the role `publisher` (default) or `verifier`; `buks { branch?, time?, commit?, tag? }`; `buk_info { branch?, buk }`; `buk_origin { branch?, object_id | class }`
+- **Response:** `buk_trust`: `{ did, role, keys }`; `buks`: `{ buks }`, each record with `name, version, publisher, archive_root, status, namespaces, dependencies, classes, configuration, genesis, verification, history, staged, lock, uri` and `configuration_missing` when required entries have no value; `buk_info`: one record with its `items`; `buk_origin`: `{ buk, version, path, kind, status, uri }`
+- **Errors:** `IAM.NOT_FOUND` (no such Buk on the branch; nothing supplies the object or class), `MODEL.INVALID_VALUE`; a commit that writes an installation record outside the package operations fails with `IAM.DENIED`; a commit or a call on a class of a Buk whose record on the branch is absent, staged or removed fails with `PKG.NOT_INSTALLED { buk, status, class }`
+- **Idempotency:** reads are pure; `buk_trust` replaces the document of the DID.
+- **Authorization:** host-internal; the host decides who may trust a publisher.
+- **Satisfies:** FR-PKG-014, FR-PKG-031
+
+### IF-DVM-069 — Staging, merge and revert of a Buk
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). STD-PKG-020…022, -030, -031, -040 (`crates/ubos-dvm/src/packages.rs`).
+- **Caller → Callee:** NOD, FRG → DVM
+- **Request:** `buk_install { archive, with?, target?, change_set, principal?, grants?, verifications?, loader? }`; `buk_remove { buk, target?, change_set, principal?, grants?, loader? }`; then `change_set { action: submit | approve | merge, id }` and `revert { change_set }`
+- **Response:** `{ buk, version, action, loader, change_set, plan, lock? }`: the action is `install`, `upgrade` or `remove`, the plan is `DAT-PkgPlan` (counts by category, the objects added, changed and ended, capabilities, packages, class changes with their lens, `reversible`, `read_only` for a removal). Staging checks the archive, the signature, the dependencies and, on `main` and `release`, the verification record; it applies the installation and runs the scenarios of the Buk on sandbox branches, creates the loader branch with the staged record and opens the change set. Nothing of the target changes before the merge. The merge applies the class declarations and changes, then one commit with the content and the record; it is tried on a sandbox branch first. One `revert` of the change set takes the merge and the applying commits back in one commit.
+- **Errors:** `PKG.ARCHIVE_INVALID`, `PKG.SIGNATURE_INVALID`, `PKG.RESOLUTION_FAILED`, `PKG.NAMESPACE_VIOLATION`, `PKG.VALIDATION_FAILED` (findings of the trial and of the scenarios), `PKG.NOT_VERIFIED`, `PKG.DEPENDENTS_EXIST`, `TXN.ALREADY_EXISTS` (the installed version again; a loader branch that exists), `IAM.DENIED` (`grants` without `buk.install`, `buk.upgrade` or `buk.remove`), `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`, `MODEL.LENS_REQUIRED` (the revert of an upgrade that shipped a one-way lens)
+- **Idempotency:** a staging is identified by its change set and its loader branch; repeated, it fails with `TXN.ALREADY_EXISTS`. A merge that fails leaves the target as it was and the change set approved.
+- **Authorization:** the host passes the permissions of the principal as `grants`; the approval of the change set is that of any change set (STD-VER-021).
+- **Satisfies:** FR-PKG-031, FR-PKG-032, FR-PKG-033, FR-PKG-042, FR-PKG-044, FR-PKG-051, FR-PKG-053
+
+### IF-DVM-070 — Buk verification
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). STD-PKG-050 (`crates/ubos-dvm/src/packages.rs`).
+- **Caller → Callee:** FRG, NOD → DVM
+- **Request:** `buk_verify { archive, previous?, dependencies?, publishers? }`
+- **Response:** the verification record (`DAT-PkgVerification`): `{ archive_root, name, version, verifier_version, abi, checks, status, verified_by, record_id, signature }` with the ten checks in order — `archive`, `signature`, `abi`, `capabilities`, `documentation`, `namespaces`, `dependencies`, `lenses`, `logic`, `scenarios` — each `{ name, result, findings }`; the installation is made in a clean in-memory VAE over the dependencies and the previous version; the record is signed by the node with the role `notary`
+- **Errors:** none of the checks: a failed check is a finding of the record (`status: not_verified`); a check that could not run has the finding `{ reason: "not run" }`
+- **Idempotency:** the same inputs give the same record and `record_id`.
+- **Authorization:** none; the record is admitted where its signer is the node or a trusted verifier.
+- **Satisfies:** FR-PKG-061, FR-PKG-063
+
+### IF-DVM-071 — Buk configuration values
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). The operation of STD-PKG-024, built because the scenarios of a Buk and the vectors of STD-PKG-040 use it; the clause itself is deferred to PH-3 (DEC-108) and is not claimed.
+- **Caller → Callee:** NOD → DVM
+- **Request:** `buk_configure { branch?, buk, values, principal? }`
+- **Response:** the record of `buk_info` with `cseq`: one commit that sets the values on the installation record
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.DECLARATION_INCOMPLETE`, `MODEL.INVALID_VALUE` (an entry the Buk does not declare, a value outside its type), `VER.CHANGE_SET_REQUIRED` on a protected branch; a call on a class whose required entries have no value fails with `PKG.CONFIGURATION_INCOMPLETE`
+- **Idempotency:** setting the same values again is a commit without a change of content.
+- **Authorization:** host-internal.
+- **Satisfies:** FR-PKG-034
+
+### IF-DVM-072 — Record of a genesis Buk
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). Host-internal; replaces the `system_commit` of a `Buk` object of PH-1 (DEC-077).
+- **Caller → Callee:** NOD → DVM
+- **Request:** `buk_genesis { name, version, publisher, archive_root, description?, classes, message? }`
+- **Response:** `{ buk, version, status, cseq? }` with the status `installed` or, when a record of the same root exists, `present`; the record is a `BukInstallation` object on `main` with `genesis: true`, the classes with their schema versions and one item per class
+- **Errors:** `PKG.MANIFEST_INVALID`, `TXN.ALREADY_EXISTS` (another content under the name: genesis upgrades are STD-PKG-032, PH-3)
+- **Idempotency:** by the archive root.
+- **Authorization:** host-internal: the node verified the signature of the Buk and declared its classes. The classes of a genesis Buk are not gated by its record.
+- **Satisfies:** FR-PKG-071, FR-PKG-072
+
 ## Storage adapter
 
 ### IF-DVM-080 — `StoreTx` flush operations

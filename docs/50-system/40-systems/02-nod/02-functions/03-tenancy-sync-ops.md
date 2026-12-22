@@ -159,7 +159,7 @@ Reading order:
   1. Given a VAE installed twice with the same genesis version, when compared, then roots are equal.
 - **Verification:** CONF
 - **Origin:** FR-PKG-071, FR-PKG-072
-- **Phase note:** PH-1 step 16 (DEC-077): the PH-1 genesis Buks are `system` (the platform classes) and `ontology` (the party–role core); notifications, files and tasks follow with their systems.
+- **Phase note:** PH-1 step 16 (DEC-077): the PH-1 genesis Buks are `system` (the platform classes) and `ontology` (the party–role core); notifications, files and tasks follow with their systems. PH-2 step 7c (DEC-107, DEC-108): the node records a genesis Buk as an object of the genesis class `BukInstallation` (`genesis: true`, the content hash as `archive_root`; IF-NOD-066, IF-DVM-072) instead of an object of the platform class `Buk`, which leaves the `system` Buk (0.2.0).
 
 ### DSN-NOD-421 — Genesis upgrades
 - **Statement:** A node upgrade carrying newer genesis Buks MUST propose upgrade change sets per VAE rather than changing `main` directly (FR-PKG-073).

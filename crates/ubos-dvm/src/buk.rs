@@ -70,10 +70,7 @@ fn re(cell: &'static OnceLock<regex::Regex>, pattern: &str) -> &'static regex::R
 
 fn name_re() -> &'static regex::Regex {
     static R: OnceLock<regex::Regex> = OnceLock::new();
-    re(
-        &R,
-        r"\A[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,7}\z",
-    )
+    re(&R, r"\A[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,7}\z")
 }
 
 fn path_re() -> &'static regex::Regex {
@@ -170,9 +167,9 @@ fn pre_of(text: &str) -> Result<Vec<Pre>, BpaError> {
 
 /// A version of Semantic Versioning 2.0.0; build metadata takes no part in precedence.
 pub fn parse_version(text: &str) -> Result<Version, BpaError> {
-    let m = semver_re().captures(text).ok_or_else(|| {
-        invalid("a version is MAJOR.MINOR.PATCH of Semantic Versioning 2.0.0")
-    })?;
+    let m = semver_re()
+        .captures(text)
+        .ok_or_else(|| invalid("a version is MAJOR.MINOR.PATCH of Semantic Versioning 2.0.0"))?;
     let n = |i: usize| number(m.get(i).map(|x| x.as_str()).unwrap_or_default());
     Ok(Version {
         core: (n(1)?, n(2)?, n(3)?),
@@ -184,9 +181,11 @@ pub fn parse_version(text: &str) -> Result<Version, BpaError> {
 }
 
 fn version_of(v: &Value) -> Result<Version, BpaError> {
-    parse_version(v.as_str().ok_or_else(|| {
-        invalid("a version is MAJOR.MINOR.PATCH of Semantic Versioning 2.0.0")
-    })?)
+    parse_version(
+        v.as_str().ok_or_else(|| {
+            invalid("a version is MAJOR.MINOR.PATCH of Semantic Versioning 2.0.0")
+        })?,
+    )
 }
 
 /// A comparator of a range: the operator, the version and whether it names a pre-release.
@@ -279,9 +278,7 @@ pub fn parse_range(text: &str) -> Result<Vec<Comparator>, BpaError> {
             }
             _ => {
                 if n != 3 {
-                    return Err(invalid(format!(
-                        "a comparator names a full version: {tok}"
-                    )));
+                    return Err(invalid(format!("a comparator names a full version: {tok}")));
                 }
                 out.push(Comparator {
                     op,
@@ -305,11 +302,7 @@ fn range_of(v: Option<&Value>) -> Result<Vec<Comparator>, BpaError> {
 /// range only when a comparator names a pre-release of the same `MAJOR.MINOR.PATCH`; the
 /// upper bound of a caret or tilde range excludes the pre-releases of the bound.
 pub fn admits(v: &Version, comps: &[Comparator]) -> bool {
-    if !v.pre.is_empty()
-        && !comps
-            .iter()
-            .any(|c| c.named && c.version.core == v.core)
-    {
+    if !v.pre.is_empty() && !comps.iter().any(|c| c.named && c.version.core == v.core) {
         return false;
     }
     comps.iter().all(|c| {
@@ -600,7 +593,10 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
                     json!({"path": path, "reason": "class declaration", "code": e.code}),
                 ));
             }
-            if !in_namespaces(s(c, "namespace").unwrap_or_default(), &manifest["namespaces"]) {
+            if !in_namespaces(
+                s(c, "namespace").unwrap_or_default(),
+                &manifest["namespaces"],
+            ) {
                 return Err(bad(
                     "PKG.NAMESPACE_VIOLATION",
                     json!({"path": path, "namespace": c.get("namespace"),
@@ -618,7 +614,14 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
             }
             let seed = kind == "seed";
             let members: &[&str] = if seed {
-                &["object_id", "class", "slug", "body", "valid", "branch_kinds"]
+                &[
+                    "object_id",
+                    "class",
+                    "slug",
+                    "body",
+                    "valid",
+                    "branch_kinds",
+                ]
             } else {
                 &["object_id", "class", "slug", "body", "valid"]
             };
@@ -654,8 +657,7 @@ fn item_check(path: &str, kind: &str, c: &Value, manifest: &Value) -> Result<(),
             let steps = c["steps"].as_array().is_some_and(|l| {
                 !l.is_empty()
                     && l.iter().all(|x| {
-                        x.is_object()
-                            && matches!(s(x, "do"), Some("commit" | "call" | "read"))
+                        x.is_object() && matches!(s(x, "do"), Some("commit" | "call" | "read"))
                     })
             });
             if !c["name"].is_string() || !steps {
@@ -712,10 +714,7 @@ pub fn pack(i: &Value) -> Result<Value, BpaError> {
         if matches!(s(x, "kind"), Some("object" | "seed"))
             && !ids.insert(s(c, "object_id").unwrap_or_default().to_string())
         {
-            return Err(archive_invalid(
-                None,
-                "an object identifier names one item",
-            ));
+            return Err(archive_invalid(None, "an object identifier names one item"));
         }
         if s(x, "kind") == Some("object") && s(c, "class") == Some(ubos_model::lens::LENS_CLASS) {
             lenses.insert(s(x, "path").unwrap_or_default().to_string());
@@ -990,10 +989,7 @@ impl Resolver {
     fn search(&self, chosen: Chosen) -> Option<Chosen> {
         let cons = self.constraints(&chosen);
         for (n, v) in &chosen {
-            if !cons
-                .get(n)
-                .is_none_or(|l| l.iter().all(|c| c.admits(v)))
-            {
+            if !cons.get(n).is_none_or(|l| l.iter().all(|c| c.admits(v))) {
                 return None;
             }
         }
@@ -1186,8 +1182,10 @@ pub fn resolve(i: &Value) -> Result<Value, BpaError> {
                         .filter(|v| Some(v) != inst)
                         .collect();
                     all.extend(inst.cloned());
-                    conflicts.push(json!({"kind": "version", "buk": name, "requirements": wanted,
-                                          "available": r.order(&name, all)}));
+                    conflicts.push(
+                        json!({"kind": "version", "buk": name, "requirements": wanted,
+                                          "available": r.order(&name, all)}),
+                    );
                     continue;
                 }
                 let ok: Vec<&String> = in_range.iter().filter(|v| r.abi_ok(&name, v)).collect();
@@ -1346,7 +1344,10 @@ mod tests {
         }
         assert!(parse_range(">=1.2").is_err());
         assert!(parse_range("latest").is_err());
-        assert!(parse_version("1.0.0-alpha.1").expect("v") < parse_version("1.0.0-alpha.beta").expect("v"));
+        assert!(
+            parse_version("1.0.0-alpha.1").expect("v")
+                < parse_version("1.0.0-alpha.beta").expect("v")
+        );
         assert!(parse_version("1.0.0-rc.1").expect("v") < parse_version("1.0.0").expect("v"));
     }
 

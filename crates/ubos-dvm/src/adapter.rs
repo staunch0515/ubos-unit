@@ -530,7 +530,9 @@ impl Adapter {
             // STD-PKG-001…004, -010…012 (PH-2 step 7c, DEC-107): archives, ranges and the
             // resolver are pure; the lifecycle of a Buk is `crate::packages`. Deferred to
             // PH-3 (DEC-108) and not answered: `buk_bootstrap`, `buk_deprecate`.
-            "buk_manifest" => crate::buk::check_manifest(i.get("manifest").unwrap_or(&Value::Null))?,
+            "buk_manifest" => {
+                crate::buk::check_manifest(i.get("manifest").unwrap_or(&Value::Null))?
+            }
             "buk_pack" => crate::buk::pack(i)?,
             "buk_sign" => crate::buk::sign(i)?,
             "buk_check" => crate::buk::inspect(i)?,

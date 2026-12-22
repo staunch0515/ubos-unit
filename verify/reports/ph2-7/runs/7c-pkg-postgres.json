@@ -1,0 +1,757 @@
+{
+  "standard_version": "0.1.0",
+  "implementation": {
+    "name": "ubos-dvm prototype",
+    "vendor": "UBOS",
+    "version": "0.0.0",
+    "build_hash": "",
+    "backends": [
+      "postgresql"
+    ]
+  },
+  "profiles_claimed": [
+    "Core",
+    "Bitemporal",
+    "Ledger",
+    "Proof",
+    "Governance",
+    "Protocol"
+  ],
+  "results": [
+    {
+      "vector": "VER-CONF-6300",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6301",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6302",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6303",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6304",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6305",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6306",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6307",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6308",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6309",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6310",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6311",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6320",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6321",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6322",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6323",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6324",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6325",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6326",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6327",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6328",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6329",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6330",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6331",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6332",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6340",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6341",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6342",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6343",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6344",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6345",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6346",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6347",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6348",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6349",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6350",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6351",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6352",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6360",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6361",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6362",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6363",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6364",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6365",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6370",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6371",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6372",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6373",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6374",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6375",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6376",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6377",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6378",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6379",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6380",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6381",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6382",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6383",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6384",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6385",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6386",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6387",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6388",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6390",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6391",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6392",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6393",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6394",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6395",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6396",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6397",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6398",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6410",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6411",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6412",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6413",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6414",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6415",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6416",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6417",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6418",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6430",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6431",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6432",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6433",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6434",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6435",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6436",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6437",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6438",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6439",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6440",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6441",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6460",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6461",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6462",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6463",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6464",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6470",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6471",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6472",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6473",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6474",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6480",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6481",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6482",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6483",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6484",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6490",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6491",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6492",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6493",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6494",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6495",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6496",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6497",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6498",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6499",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6500",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6501",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6502",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6503",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6504",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6505",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6506",
+      "outcome": "not_applicable",
+      "detail": "s11: operation upstream_changes is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6507",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6520",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6521",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6522",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6523",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6524",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6525",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6526",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6530",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6531",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6532",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6533",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6534",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6535",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6536",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6537",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6540",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6541",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6542",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6543",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6544",
+      "outcome": "not_applicable",
+      "detail": "s2: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6545",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6546",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_deprecate is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6550",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6551",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6552",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6553",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6554",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6555",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6556",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6557",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6558",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6559",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6560",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6561",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6562",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6570",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6571",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6572",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6573",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6574",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6575",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6576",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6577",
+      "outcome": "pass"
+    },
+    {
+      "vector": "VER-CONF-6578",
+      "outcome": "fail",
+      "detail": "s6: expected PKG.NOT_VERIFIED, got VER.CHANGE_SET_REQUIRED: BukInstallation"
+    },
+    {
+      "vector": "VER-CONF-6580",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6581",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6582",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6583",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6584",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    },
+    {
+      "vector": "VER-CONF-6585",
+      "outcome": "not_applicable",
+      "detail": "s1: operation buk_bootstrap is not implemented"
+    }
+  ],
+  "summary": {
+    "Core": {
+      "fail": 1,
+      "not_applicable": 14,
+      "pass": 161
+    }
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key": "6df930df17e3d41b838c70711afae84b13869fd1fc4aa0e2d329acb77bef01ff",
+    "sig": "3edfcce20ba7b06d4859b66769a165ce447f05c67764503a3d3ccc35c8287a38cdefe4321d32af823dcf81cb630afce5e6ecd6c5ceefda384bd413e9808b7504"
+  }
+}

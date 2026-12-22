@@ -307,7 +307,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (114)
+## VER (115)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -346,6 +346,7 @@ depends_on: [UBS-IDX-00]
 | VER-CONF-8420 | Replay to a subscription, replay safety and projection backfill | `60-verification/12-items-ph2.md` |
 | VER-CONF-8421 | Claimed vectors of the latest release candidate in memory and on PostgreSQL | `60-verification/12-items-ph2.md` |
 | VER-CONF-8422 | Schema evolution and lenses in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8423 | Buk packages in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8500 | Replay fidelity across platforms | `60-verification/10-items-ph0-ph1.md` |
 | VER-CONF-8700 | Usage chain and rating reproducibility | `60-verification/14-items-ph4.md` |
 | VER-FAULT-0001 | Durability under real crashes | `60-verification/10-items-ph0-ph1.md` |

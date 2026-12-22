@@ -208,7 +208,8 @@ impl Engine {
             return Err(invalid("a DID document is {id, keys}"));
         };
         let role = s(i, "role").unwrap_or("publisher");
-        if !matches!(role, "publisher" | "verifier") || i.get("role").is_some_and(|r| !r.is_string())
+        if !matches!(role, "publisher" | "verifier")
+            || i.get("role").is_some_and(|r| !r.is_string())
         {
             return Err(invalid("role is publisher or verifier"));
         }
@@ -391,8 +392,10 @@ impl Engine {
                 let class = given("class")
                     .is_some_and(|c| it.get("class") == Some(c) && s(it, "kind") == Some("class"));
                 if object || class {
-                    return Ok(json!({"buk": name, "version": b["version"], "path": it["path"],
-                        "kind": it["kind"], "status": b["status"], "uri": self.buk_uri(&name)}));
+                    return Ok(
+                        json!({"buk": name, "version": b["version"], "path": it["path"],
+                        "kind": it["kind"], "status": b["status"], "uri": self.buk_uri(&name)}),
+                    );
                 }
             }
         }
@@ -686,10 +689,8 @@ impl Engine {
                                 .and_then(|g| s(g, "lens"))
                                 .map(str::to_string);
                             prep.class_changes.push((c.clone(), lens, path.to_string()));
-                            prep.entries.push((
-                                None,
-                                json!({"path": path, "op": "change", "class": name}),
-                            ));
+                            prep.entries
+                                .push((None, json!({"path": path, "op": "change", "class": name})));
                         }
                         Some(_) => {}
                     }
@@ -785,7 +786,8 @@ impl Engine {
             let oc = &old_content[path];
             let oid = s(oc, "object_id").unwrap_or_default();
             if let Some((cur, true, _)) = self.buk_object(branch, oid)? {
-                prep.changes.push(json!({"op": "end", "object_id": oid, "base": cur.head,
+                prep.changes
+                    .push(json!({"op": "end", "object_id": oid, "base": cur.head,
                                          "valid": {"from": today}}));
                 prep.entries.push((
                     Some((
@@ -867,7 +869,8 @@ impl Engine {
             .flat_map(|o| list(&o.2["history"]))
             .cloned()
             .collect();
-        let mut entry = json!({"action": action, "version": m["version"], "by": who, "at": self.now});
+        let mut entry =
+            json!({"action": action, "version": m["version"], "by": who, "at": self.now});
         if let Some(o) = &old
             && s(&o.2, "status") == Some("installed")
             && action == "upgrade"
@@ -1391,7 +1394,13 @@ impl Engine {
                 let v: String = version
                     .to_lowercase()
                     .chars()
-                    .map(|c| if c.is_ascii_lowercase() || c.is_ascii_digit() { c } else { '-' })
+                    .map(|c| {
+                        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+                            c
+                        } else {
+                            '-'
+                        }
+                    })
                     .collect();
                 let mut dashed = String::new();
                 for c in v.chars() {
@@ -1404,23 +1413,28 @@ impl Engine {
         };
         self.buk_loader_free(&loader)?;
         // the trial: the installation is made and its scenarios run on sandbox branches
-        let old_version = cur.as_ref().and_then(|c| s(c, "version")).map(str::to_string);
+        let old_version = cur
+            .as_ref()
+            .and_then(|c| s(c, "version"))
+            .map(str::to_string);
         let plan = self.buk_trial(&target, |e, trial| {
             let mut plans: Vec<(&Todo, Prep, Vec<Value>)> = Vec::new();
             let mut reversible = true;
             for t in &todo {
-                let (prep, steps, _) = e
-                    .buk_one(trial, t, &lock, Some(&cs), &who, &kind)
-                    .map_err(|err| {
-                        if err.code.starts_with("PKG.") || err.code == "VER.CHANGE_SET_REQUIRED" {
-                            return err;
-                        }
-                        let mut f = json!({"buk": t.archive["manifest"]["name"], "code": err.code});
-                        if let Some(d) = err.details.filter(Value::is_object) {
-                            f["details"] = d;
-                        }
-                        bad("PKG.VALIDATION_FAILED", json!({"findings": [f]}))
-                    })?;
+                let (prep, steps, _) =
+                    e.buk_one(trial, t, &lock, Some(&cs), &who, &kind)
+                        .map_err(|err| {
+                            if err.code.starts_with("PKG.") || err.code == "VER.CHANGE_SET_REQUIRED"
+                            {
+                                return err;
+                            }
+                            let mut f =
+                                json!({"buk": t.archive["manifest"]["name"], "code": err.code});
+                            if let Some(d) = err.details.filter(Value::is_object) {
+                                f["details"] = d;
+                            }
+                            bad("PKG.VALIDATION_FAILED", json!({"findings": [f]}))
+                        })?;
                 let mut cc = Vec::new();
                 for (step, (_, lens, _)) in steps.iter().zip(&prep.class_changes) {
                     let mut c = json!({"class": step["class"], "from": step["from"],
@@ -1509,8 +1523,10 @@ impl Engine {
                 self.store.put_buk_rec("archive", root, &t.archive)?;
             }
         }
-        self.change_set(&json!({"action": "open", "id": cs, "source": loader, "target": target,
-            "title": format!("{action} {name} {version}"), "principal": who}))?;
+        self.change_set(
+            &json!({"action": "open", "id": cs, "source": loader, "target": target,
+            "title": format!("{action} {name} {version}"), "principal": who}),
+        )?;
         let staged_todo: Vec<Value> = todo
             .iter()
             .map(|t| {
@@ -1525,8 +1541,10 @@ impl Engine {
                 "who": who, "kind": kind, "action": action, "reversible": reversible,
                 "buk": name}),
         )?;
-        Ok(json!({"buk": name, "version": version, "action": action, "loader": loader,
-                  "change_set": cs, "plan": plan, "lock": lock}))
+        Ok(
+            json!({"buk": name, "version": version, "action": action, "loader": loader,
+                  "change_set": cs, "plan": plan, "lock": lock}),
+        )
     }
 
     /// `buk_remove {buk, target?, change_set, principal?, grants?, loader?}`: stage the
@@ -1604,15 +1622,19 @@ impl Engine {
             .ok_or_else(|| not_found("the Buk is not installed on the branch"))?;
         self.buk_commit(
             &loader,
-            vec![json!({"op": "update", "object_id": rec.0, "base": rec.1.head,
+            vec![
+                json!({"op": "update", "object_id": rec.0, "base": rec.1.head,
                 "body": {"staged": {"action": "remove", "version": cur["version"],
-                                    "plan": plan, "by": who, "at": self.now}}})],
+                                    "plan": plan, "by": who, "at": self.now}}}),
+            ],
             Some(&who),
         )?;
         let version = cur["version"].clone();
-        self.change_set(&json!({"action": "open", "id": cs, "source": loader, "target": target,
+        self.change_set(
+            &json!({"action": "open", "id": cs, "source": loader, "target": target,
             "title": format!("remove {name} {}", version.as_str().unwrap_or_default()),
-            "principal": who}))?;
+            "principal": who}),
+        )?;
         let kind = self.branch_meta(&target)?.kind.clone();
         self.store.put_buk_rec(
             "staged",
@@ -1620,8 +1642,10 @@ impl Engine {
             &json!({"loader": loader, "target": target, "todo": [], "who": who,
                 "action": "remove", "buk": name, "reversible": true, "kind": kind}),
         )?;
-        Ok(json!({"buk": name, "version": version, "action": "remove", "loader": loader,
-                  "change_set": cs, "plan": plan}))
+        Ok(
+            json!({"buk": name, "version": version, "action": "remove", "loader": loader,
+                  "change_set": cs, "plan": plan}),
+        )
     }
 
     // ---- the merge of a Buk change set ----
@@ -1656,8 +1680,10 @@ impl Engine {
                 }
             }
             let mut hist: Vec<Value> = list(&b["history"]).cloned().collect();
-            hist.push(json!({"action": "remove", "version": b["version"], "by": who,
-                             "at": self.now, "change_set": cs}));
+            hist.push(
+                json!({"action": "remove", "version": b["version"], "by": who,
+                             "at": self.now, "change_set": cs}),
+            );
             changes.push(json!({"op": "update", "object_id": rid, "base": o.head,
                 "body": {"status": "removed", "staged": null, "history": hist}}));
             self.buk_commit(branch, changes, Some(&who))?;
@@ -1717,25 +1743,22 @@ impl Engine {
                 }
             }
         }
-        let mut rec = self
-            .store
-            .change_set_rec(cs)?
-            .unwrap_or_else(|| json!({"target": target}));
-        rec["install"] = json!(commits);
-        self.store.put_change_set_rec(cs, &rec)?;
         let mut done = st.clone();
         done["done"] = json!(true);
+        done["install"] = json!(commits);
         self.store.put_buk_rec("staged", cs, &done)
     }
 
-    /// STD-PKG-031: an upgrade that shipped a one-way lens is not reverted.
-    pub(crate) fn buk_revert_check(&mut self, cs: &str) -> Result<(), BpaError> {
+    /// STD-PKG-031: the commits that applied what a change set staged, reverted with its
+    /// merge; an upgrade that shipped a one-way lens is not reverted.
+    pub(crate) fn buk_revert_commits(&mut self, cs: &str) -> Result<Vec<u64>, BpaError> {
         match self.store.buk_rec("staged", cs)? {
             Some(st) if st["reversible"] == json!(false) => Err(bad(
                 "MODEL.LENS_REQUIRED",
                 json!({"buk": st["buk"], "reason": "the upgrade ships a one-way lens"}),
             )),
-            _ => Ok(()),
+            Some(st) => Ok(list(&st["install"]).filter_map(Value::as_u64).collect()),
+            None => Ok(Vec::new()),
         }
     }
 
@@ -1769,7 +1792,8 @@ impl Engine {
             })?;
         let mut conf = b["configuration"].as_object().cloned().unwrap_or_default();
         for (k, v) in values {
-            let Some(d) = list(&arch["manifest"]["configuration"]).find(|c| s(c, "name") == Some(k))
+            let Some(d) =
+                list(&arch["manifest"]["configuration"]).find(|c| s(c, "name") == Some(k))
             else {
                 return Err(bad(
                     "MODEL.INVALID_VALUE",
@@ -1861,8 +1885,10 @@ impl Engine {
                          "slug": buk::record_slug(name), "body": body}]}));
         self.registry.packages.writer = before.writer;
         self.registry.packages.applying = before.applying;
-        Ok(json!({"buk": name, "version": version, "status": "installed",
-                  "cseq": r?["cseq"]}))
+        Ok(
+            json!({"buk": name, "version": version, "status": "installed",
+                  "cseq": r?["cseq"]}),
+        )
     }
 
     // ---- verification (STD-PKG-050) ----
@@ -1898,11 +1924,7 @@ impl Engine {
     pub fn buk_verify(&mut self, i: &Value) -> Result<Value, BpaError> {
         let arch = i.get("archive").cloned().unwrap_or(Value::Null);
         let mut checks: Vec<Value> = Vec::new();
-        fn check(
-            checks: &mut Vec<Value>,
-            name: &str,
-            r: Result<Vec<Value>, BpaError>,
-        ) -> bool {
+        fn check(checks: &mut Vec<Value>, name: &str, r: Result<Vec<Value>, BpaError>) -> bool {
             let findings = match r {
                 Ok(f) => f,
                 Err(e) => {
@@ -1924,8 +1946,10 @@ impl Engine {
                 }
             };
             let ok = findings.is_empty();
-            checks.push(json!({"name": name, "result": if ok { "pass" } else { "fail" },
-                               "findings": findings}));
+            checks.push(
+                json!({"name": name, "result": if ok { "pass" } else { "fail" },
+                               "findings": findings}),
+            );
             ok
         }
         let given = buk::by_did(&list(&i["publishers"]).cloned().collect::<Vec<_>>());
@@ -2088,9 +2112,7 @@ fn documentation(arch: &Value) -> Vec<Value> {
         }
         let c = &arch["content"][s(x, "path").unwrap_or_default()];
         if empty(c, "description") || empty(c, "label") {
-            out.push(
-                json!({"path": x["path"], "reason": "a class has a label and a description"}),
-            );
+            out.push(json!({"path": x["path"], "reason": "a class has a label and a description"}));
         }
         for f in list(&c["fields"]) {
             if empty(f, "description") || empty(f, "label") {

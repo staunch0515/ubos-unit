@@ -1393,13 +1393,10 @@ impl Engine {
             };
             // STD-PKG-031 (PH-2 step 7c): the commits that applied a Buk are reverted
             // with the merge of its change set; a one-way lens forbids it
-            self.buk_revert_check(cs)?;
             let target = s(&rec, "target").unwrap_or_default().to_string();
-            let mut targets: Vec<(String, u64)> = rec["install"]
-                .as_array()
+            let mut targets: Vec<(String, u64)> = self
+                .buk_revert_commits(cs)?
                 .into_iter()
-                .flatten()
-                .filter_map(Value::as_u64)
                 .map(|c| (target.clone(), c))
                 .collect();
             targets.push((target, m));
