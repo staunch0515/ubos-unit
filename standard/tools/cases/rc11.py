@@ -298,6 +298,145 @@ def replays(g):
        ex('retry', 1, interfere=moved, error='RULE.INVARIANT_VIOLATED'), outbox])
 
 
+def pending(g):
+    """Findings F-6 (calls of a deferring process, STD-TXN-051) and AL-8 (the applying process, STD-TXN-060)."""
+    from . import integration as it, approvals as ap
+    from .sheets import sheet
+    CALL, ok, stub = it.CALL, it.ok, it.stub
+    MAKER, CHECKER, PC = ap.MAKER, ap.CHECKER, ap.PC
+    q = lambda t: '"%s"' % t  # noqa: E731
+    GET = {'do': 'read.get', 'args': {'target': 'self_id'}}
+    HELD = {'do': 'commit.update', 'args': {'target': 'self_id', 'set': {'name': '"Held"'}}}
+    HOLD = asset(84, 'acme.hold', {
+        'hold': fn([GET, dict(CALL('reserve', it.RESERVE), **{'as': 'r'}), HELD, {'return': 'r.reservation'}]),
+        'hold_ask': fn([GET, CALL('reserve', it.RESERVE),
+                        {'do': 'ask.input', 'args': {'name': q('why'), 'message': q('Reason'),
+                                                     'form': [{'name': q('reason'), 'type': q('text')}]}, 'as': 'a'},
+                        HELD, {'return': 'a.reason'}])},
+        caps=('commit', 'read', 'call', 'ask', 'connector:' + it.BANK_URI))
+    CUSTOMER = dict(it.CUSTOMER, ports=it.CUSTOMER['ports'] + [port('hold', 'acme.hold#hold'),
+                                                              port('hold_ask', 'acme.hold#hold_ask')])
+    T = 'ubos://acme/Customer/c-1'
+
+    def call(port_='hold', pid=1, error=None, **kw):
+        return op('execute', None, error, branch=it.BR, target=T, port=port_, params={}, entropy_seed='11' * 32,
+                  process={'process_id': uid(500 + pid), 'initiator': MAKER}, **kw)
+
+    def S(clause, desc, steps, rule='Customer { approvals: 1; }', also=()):
+        g.vector(clause, desc, setup=[wf.now(NOW), {'op': 'load_genesis', 'input': {'classes': [it.PERSON, CUSTOMER]}},
+                                      {'op': 'create_branch', 'input': {'name': it.BR, 'from': 'main'}},
+                                      op('egress_allow', None, None, hosts=[it.HOST]),
+                                      it.commit(it.DATA + [HOLD, it.connector(), sheet(uid(900), 'd', rule)], label='d'),
+                                      stub('reserve', ok(reservation='R-1')), stub('release', ok())],
+                 steps=steps, prototype=False, also=also)
+
+    view = op('pending_change', 'p', None, pending_change_id=PC)
+    exchanges = op('exchanges')
+    reject = ap.approve(CHECKER, decision='reject', comment='not now')
+    S('STD-TXN-051', 'the calls a deferring process made before its request are compensated when the pending change '
+      'is rejected', [call(defer=True), view, reject, view, exchanges,
+                      op('process_info', None, None, process_id=PC)], also=('STD-TXN-060',))
+    S('STD-TXN-051', 'the calls of a deferring process stay in place when its pending change is applied',
+      [call(defer=True), ap.approve(CHECKER), view, exchanges], also=('STD-TXN-060',))
+    S('STD-TXN-051', 'the calls of a deferring process are compensated when its pending change expires',
+      [call(defer=True), wf.now('2026-03-16T10:00:00.000000Z'), view, exchanges],
+      rule='Customer { approvals: {count: 1, expires_in: "P1D"}; }', also=('STD-TXN-060',))
+    S('STD-TXN-060', 'the process that applies a pending change has an identifier of its own, which the pending change '
+      'keeps', [call(defer=True), view, ap.approve(CHECKER), view,
+                op('process_info', None, None, process_id={'$ref': 'p/applying_process'})])
+    S('STD-ISA-101', 'a process that ends with a request for input compensates the calls it made before the request',
+      [call('hold_ask'), exchanges, op('process_info', None, None, process_id=PC)],
+      rule='Person { approvals: 1; }', also=('STD-TXN-051',))
+    S('STD-TXN-060', 'a call that was continued with answers is deferred as any call; the applying process serves '
+      'the recorded answers',
+      [call('hold_ask', defer=True), stub('reserve', ok(reservation='R-2')),
+       call('hold_ask', 2, defer=True, dialogue=PC, answers={'why': {'reason': 'audit'}}),
+       ap.approve(CHECKER, pc=uid(502)), op('pending_change', None, None, pending_change_id=uid(502)),
+       op('read', None, None, branch=it.BR, object_id=it.C1)], also=('STD-ISA-101',))
+
+
+def sagas(g):
+    """Findings SG-1, SG-4, SG-5 and SG-10 of PH-2 step 6 (STD-TXN-080, -081)."""
+    from .sheets import sheet
+    BR, A1, S1, URI1 = wf.BR, wf.A1, wf.S1, wf.URI1
+    V1, URIV = uid(3), 'ubos://acme/Vault/v-1'
+    VAULT = cls('Vault', [], parent='Account')
+    TRANSFER = cls('Transfer', [field('memo', 'text')], parent='Saga')
+    run, rd, now, commit, saga, step = wf.run, wf.rd, wf.now, wf.commit, wf.saga, wf.step
+    RESERVE = wf.SAGA_STEPS[0]
+
+    def store(defer=True, **kw):
+        st = {'name': 'store', 'process': {'target': URIV, 'port': 'credit', 'params': {'amount': 30}},
+              'compensation': {'target': URIV, 'port': 'debit', 'params': {'amount': 30}}}
+        if defer is not None:
+            st['process']['defer'] = defer
+        st.update(kw)
+        return st
+
+    def S(clause, desc, sg, steps, also=()):
+        g.vector(clause, desc, setup=[now(NOW), {'op': 'load_genesis', 'input': {'classes': wf.WF_CLASSES + [VAULT, TRANSFER]}},
+                                      {'op': 'create_branch', 'input': {'name': BR, 'from': 'main'}},
+                                      commit([wf.WFA, wf.ACC1, wf.ACC2, sheet(uid(900), 'd', 'Vault { approvals: 1; }'),
+                                              create(V1, 'Vault', 'v-1', {'name': 'Vault', 'balance': '0',
+                                                                          'status': 'open'})]),
+                                      commit(sg if isinstance(sg, list) else [sg], label='s')],
+                 steps=steps, prototype=False, also=also)
+
+    PCREF = {'$ref': 'r/waiting/pending_change_id'}
+    approve = lambda **kw: op('approve', None, kw.pop('error', None), pending_change_id=PCREF,  # noqa: E731
+                              approver=wf.CHECKER, **kw)
+    pc = op('pending_change', None, None, pending_change_id=PCREF)
+    two = saga([RESERVE, store()])
+    # ---- SG-5: deferred step processes ----
+    S('STD-TXN-081', 'a deferred step process stores a pending change and records no outcome yet: the saga waits',
+      two, [run(label='r'), pc, rd(S1), run()], also=('STD-TXN-080',))
+    S('STD-TXN-081', 'the commit that applies the pending change of a step records its outcome; the saga continues',
+      two, [run(label='r'), approve(), pc, run(), rd(V1)], also=('STD-TXN-060',))
+    S('STD-TXN-081', 'a rejected pending change records its step as failed; the completed steps are compensated',
+      two, [run(label='r'), approve(decision='reject', comment='no'), run(), rd(A1), rd(V1)], also=('STD-TXN-060',))
+    S('STD-TXN-081', 'the timeout of a deferred step keeps running: once it is recorded the pending change is not applied',
+      saga([RESERVE, store(timeout='PT5M')]),
+      [run(label='r'), now(T1), run(), approve(), pc, rd(V1), rd(A1)], also=('STD-TXN-060',))
+    S('STD-TXN-081', 'without defer a step whose decision requires approvals fails',
+      saga([RESERVE, store(defer=None)]), [run(), rd(A1)], also=('STD-TXN-080',))
+    # ---- SG-1, SG-10: the key of an outcome and its commit ----
+    S('STD-TXN-081', 'the outcomes of a saga are recorded per branch, and an outcome ok names the commit of its process',
+      saga(wf.SAGA_STEPS),
+      [{'op': 'create_branch', 'input': {'name': 'feature/other', 'from': BR}}, run(),
+       op('run_saga', None, None, branch='feature/other', saga=S1), rd(A1),
+       op('read', None, None, branch='feature/other', object_id=A1)])
+    # ---- SG-4: classes below Saga ----
+    S('STD-TXN-080', 'an object of a class below Saga is a saga',
+      create(S1, 'Transfer', 'transfer', {'name': 'transfer', 'memo': 'm', 'steps': wf.SAGA_STEPS}), [run(), rd(A1)])
+    S('STD-TXN-080', 'the declaration of a saga of a class below Saga is checked',
+      [], [commit([create(S1, 'Transfer', 'transfer', {'name': 'transfer', 'steps': [{'name': 'x'}]})],
+                  error='MODEL.DECLARATION_INCOMPLETE')])
+    S('STD-TXN-080', 'defer in a process spec is a boolean',
+      [], [commit([saga([dict(RESERVE, process=dict(RESERVE['process'], defer='yes'))])], error='MODEL.INVALID_VALUE')])
+
+
+def attachments(g):
+    """Finding AL-5 of PH-2 step 6 (STD-LGS-046)."""
+    from . import approvals as ap
+    from .rules import CLASSES as RULE_CLASSES, BR, FB, SHEET
+    from .sheets import sheet
+    att = dict(create(uid(50), 'RuleAttachment', 'att-50', {'rule': SHEET}), valid={'from': '2026-03-01', 'to': '2026-03-10'})
+    ref = lambda label: wf.base(label, uid(50))  # noqa: E731
+    g.vector('STD-LGS-046', 'an end that is written again after it was taken back is released under an identifier '
+             'with the commit sequence number; rewriting an attachment that keeps its end releases nothing',
+             setup=[{'op': 'set_now', 'input': {'now': NOW}}, {'op': 'load_genesis', 'input': {'classes': RULE_CLASSES}},
+                    FB, ap.commit([ap.ACCT, ap.ACC, sheet(SHEET, 'd', 'Account { approvals: 2; }')])],
+             steps=[ap.commit([att], label='a'),
+                    ap.commit([{'op': 'update', 'object_id': uid(50), 'base': ref('a'), 'body': {'priority': 1},
+                                'valid': {'kind': 'set_period', 'from': '2026-03-01', 'to': '2026-03-10'}}], label='b'),
+                    op('outbox'),
+                    ap.commit([{'op': 'update', 'object_id': uid(50), 'base': ref('b'), 'body': {},
+                                'valid': {'kind': 'replace_future', 'from': '2026-03-01'}}], label='c'),
+                    ap.commit([{'op': 'end', 'object_id': uid(50), 'base': ref('c'), 'valid': {'from': '2026-03-10'}}]),
+                    op('outbox')],
+             prototype=False, also=('STD-TXN-050',))
+
+
 def catalogue(g):
     # VER-CONF-3003 asserts the catalogue of 1.0-rc8…rc10: superseded by 1.0-rc11, which adds ask.input
     g.pure('STD-ISA-001', 'the descriptors of ABI 1.0 are normative (since 1.0-rc11)', 'instructions', {},
@@ -309,3 +448,6 @@ def cases(g):
     workflows(g)
     dialogues(g)
     replays(g)
+    pending(g)
+    sagas(g)
+    attachments(g)
