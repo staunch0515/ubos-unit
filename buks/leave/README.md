@@ -16,6 +16,7 @@ LV-1 … LV-15 at the end of this file.
 | `keys/` | the demonstration keys `build.sh` signs with — published, **not secrets** (`keys/README.md`) |
 | `dist/` | the built archives, the publisher document and the verification records; written by `build.sh`, not committed |
 | `sample/` | the sample organisation Harbor Lane Studio and its expected results (DEC-110), independent of this implementation |
+| `demo/run.py` | the demonstration (step 22c): one command runs the whole of 2027 of the sample on a UBOS Server through the API and compares every result with `sample/expected-*.csv` |
 
 ## Build
 
@@ -25,15 +26,19 @@ bash buks/leave/build.sh
 
 builds `crates/ubos-forge` (or uses `FORGE=<binary>`) and runs, for each version, `forge
 check`, `forge test`, `forge pack`, `forge sign` (publisher `did:web:leave.ubos.example`,
-key `keys/demo-publisher.key`) and `forge verify`; then `forge verify --previous` for 1.1
-against 1.0. The result in `dist/`:
+key `keys/demo-publisher.key`) and `forge verify --key keys/demo-verifier.key --did
+did:web:verifier.leave.ubos.example`; then `forge verify --previous` for 1.1 against 1.0.
+`forge verify` signs the record with the key and the DID it is given (step 22b; `--key`
+and `--did` go together): the records of `dist/` are those of a verifier with a DID of its
+own, which a VAE trusts with the role `verifier`. The result in `dist/`:
 
 | File | Content |
 |---|---|
 | `leave-1.0.0.buk`, `leave-1.1.0.buk` | the signed archives |
 | `publisher.json` | the DID document of the publisher, to be trusted by a VAE before it installs the Buk |
+| `verifier.json` | the DID document of the verifier `did:web:verifier.leave.ubos.example`, to be trusted by a VAE with the role `verifier` before `main` admits its records |
 | `leave-1.0.0.verification.json`, `leave-1.1.0.verification.json` | the verification records of a fresh installation |
-| `leave-1.1.0.upgrade.verification.json` | the verification record of 1.1 installed over 1.0 (lens, logic and scenarios after the upgrade) |
+| `leave-1.1.0.upgrade.verification.json` | the verification record of 1.1 installed over 1.0 (lens, logic and scenarios after the upgrade); the record does not name the previous version, so it is the same record as `leave-1.1.0.verification.json` (finding DM-1 of step 22c) |
 
 The build is reproducible: the same sources give the same archive roots, printed at the
 end. `forge check` reports two warnings (`later_gate` for the two files of `sheets/`, which
@@ -228,7 +233,9 @@ its calls.
 4. `LeaveYear.grant` on Y+1.
 
 The two jobs are `Schedule` objects of the node that call `grant` (1 January) and `close`
-(31 December, end of day); the demonstration creates them (LV-13).
+(31 December, end of day); the demonstration creates them (LV-13). A schedule names one
+target, so each leave year has its own two schedules (finding DM-2 of step 22c); the grant
+schedule of a year fires again a year later and posts nothing.
 
 **Reading results.**
 
@@ -252,7 +259,58 @@ The two jobs are `Schedule` objects of the node that call `grant` (1 January) an
 Buk run at each of these steps on a sandbox of the VAE; they create and discard objects
 with the codes `LEAVE-SCN-*` and change the HR approver on the sandbox only. After the
 upgrade a request written under 1.0 reads `reason_code: none`; read with `schema_version:
-1` it is as it was stored.
+1` — an input of the adapter operation `read`, not of the Server's API (DM-9 of step 22c) —
+it is as it was stored.
+
+## The demonstration
+
+```
+python3 buks/leave/demo/run.py                                   # in memory
+PGPASSWORD=… python3 buks/leave/demo/run.py --backend postgres \
+    --database "host=127.0.0.1 user=<role> dbname=<database>"    # on PostgreSQL 16
+```
+
+Options: `--report out.json` (the JSON report), `--keep` (the Server stays up after the
+comparison, with the sign-in data printed, until Ctrl-C), `--binary` and `--forge` (the
+binaries; `target/debug/ubos-server` and `target/debug/forge` are built when missing),
+`--work DIR` (where the Server log goes). The script builds `dist/` with `build.sh` when it
+is missing. It needs Python 3 and nothing else; on PostgreSQL the role must be able to
+create the role `ubos_app` and the tenant, and the connection string holds no password.
+
+What it does, over HTTP only (operator routes and UBTP):
+
+1. starts `ubos-server` in the `dev` preset and sets the test clock to 2027-01-01;
+2. creates a second administrator and a principal with a session for each of the 12
+   employees;
+3. trusts the publisher and the verifier, stages the installation of `leave-1.0.0.buk` with
+   its verification record, and takes its change set through submit, approval by the second
+   administrator and merge;
+4. commits the departments, the employees, the 8 holidays, the leave years 2027 and 2028,
+   names the HR approver, creates the `Schedule` objects `leave-grant-2027` (1 January,
+   00:05) and `leave-close-2027` (31 December, 23:55), posts the opening balances and lets
+   the grant job run at its slot;
+5. goes through 2027 day by day: the clock is set to the day with `run: true`, so the
+   escalation timers fire first; then the submissions and the actions of the day are sent
+   as the employees who make them, an escalation workflow is started for every stored
+   request, and the code of every refusal is checked;
+6. on 2027-07-01 verifies 1.1.0 against 1.0.0 with the node, stages the upgrade with the
+   record of the verifier, merges it the same way, and reads R001 — written under 1.0 —
+   with `reason_code: none`; from then on requests with a reason use
+   `request_leave_with_reason`;
+7. reads the balances at every month end (the projection `leave-balance`, compared with
+   the balances the logic keeps);
+8. on 31 December lets the close job run, closes the period with `close_period`, and on
+   1 January 2028 lets the grant job of 2028 run on the carry-over;
+9. reads every request, its history and every ledger entry back and compares three tables
+   with `sample/expected-requests.csv`, `expected-ledger.csv` and `expected-balances.csv`;
+   a difference is printed row by row and the exit status is 1.
+
+Result of step 22c, in memory and on PostgreSQL: 53 checks pass, 45 of 45 requests, 90 of
+90 ledger entries and 24 of 24 balance rows are equal (`verify/reports/ph2-22/runs/22c-memory.json`,
+`22c-postgres.json`; notes and the findings DM-1 … DM-9 in `verify/reports/ph2-22/22c-demo.md`).
+The ledger is compared account by account in the order of its entries: the ledger has no
+read over all accounts in posting order (DM-4). A refused submission stores nothing, so the
+days of a refused request are not read back; its refusal reason and code are.
 
 ## Tests
 
@@ -265,9 +323,9 @@ upgrade a request written under 1.0 reads `reason_code: none`; read with `schema
 | `scn-608` (1.1) | `scenario` | a request with a reason, without one, with a value outside the list |
 
 `forge test`: 12 of 12 tests pass for 1.0 and 14 of 14 for 1.1. The full sample year of
-2027 with its 45 requests is the demonstration (step 22c), which compares the results with
-`sample/expected-*.csv`; a `forge test` fixture cannot hold it, because its branches end
-after 180 days.
+2027 with its 45 requests is the demonstration (`demo/run.py`, above), which compares the
+results with `sample/expected-*.csv`; a `forge test` fixture cannot hold it, because its
+branches end after 180 days.
 
 ## Findings
 

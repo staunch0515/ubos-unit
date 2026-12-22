@@ -1,0 +1,726 @@
+#!/usr/bin/env python3
+"""The demonstration of the `leave` Buk (PH-2 step 22c, DEC-111; VER-SCN-2300, EXIT-2-21).
+
+One command starts a UBOS Server, installs the Buk, replays the whole of 2027 of the
+sample organisation through the API and compares every result with the expected results
+of `buks/leave/sample/` (DEC-110), which were computed independently of UBOS:
+
+  1. build the Buk with `build.sh` when `dist/` is missing;
+  2. start `ubos-server` in the `dev` preset and set the test clock to 2027-01-01;
+  3. create a second administrator (maker-checker) and a principal per employee;
+  4. trust the publisher and the verifier, then stage, approve and merge `leave-1.0.0.buk`;
+  5. load the departments, the employees, the holidays, the leave years 2027 and 2028,
+     the HR approver, the two schedules (grant, close) and the opening balances;
+  6. go through 2027 day by day: set the clock to the day with `run: true` (escalation
+     timers and schedule slots fire before the answer), submit, approve, reject and
+     cancel as the employees, start the escalation workflow of every request, check the
+     code of every refusal, upgrade to 1.1 on 2027-07-01 through the same maker-checker
+     path, read the balances at every month end, close the year on 31 December;
+  7. compare the request outcomes, every ledger entry and every balance with
+     `expected-requests.csv`, `expected-ledger.csv` and `expected-balances.csv`;
+  8. write a JSON report.
+
+Everything goes over HTTP: the operator routes of the Server and UBTP over `POST /ubtp/v1`.
+
+Usage:
+  python3 buks/leave/demo/run.py [--backend memory|postgres] [--database "host=… user=… dbname=…"]
+                                 [--keep] [--report out.json]
+                                 [--binary ubos-server] [--forge forge] [--work DIR]
+
+Without `--backend` the Server runs in memory (on PostgreSQL when `--database` is given).
+The connection string holds no password: use `PGPASSWORD` or a trusted connection (SV-9).
+`--keep` leaves the Server running after the comparison, for a look at the data, until
+Ctrl-C. The exit status is 0 when every check passed and the three tables are equal.
+Standard library only; the helpers are those of `verify/scenarios/server/scn_packages.py`.
+"""
+
+import argparse
+import csv
+import datetime
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BUK = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(BUK))
+SAMPLE = os.path.join(BUK, "sample")
+DIST = os.path.join(BUK, "dist")
+sys.path.insert(0, os.path.join(ROOT, "verify", "scenarios", "server"))
+import scn_packages as sp  # noqa: E402  (Node, Ubtp, check, the administrators)
+
+check, CHECKS = sp.check, sp.CHECKS
+DAY = datetime.timedelta(days=1)
+YEAR = 2027
+EMPLOYEE_PASSWORD = "Employee-pass-" + sp.secrets.token_hex(6)
+
+# fixed objects of the Buk (buks/leave/README.md)
+POLICY = "1eafe000-0000-4000-8000-000000000002"
+CALENDAR = "1eafe000-0000-4000-8000-000000000001"
+WORKFLOW = "1eafe000-0000-4000-8000-000000000041"
+TYPES = {"annual": "1eafe000-0000-4000-8000-000000000011", "sick": "1eafe000-0000-4000-8000-000000000012"}
+# the slots of the two jobs (LV-13): after the opening balances, and at the end of the last day
+GRANT_CRON, GRANT_AT = "5 0 1 1 *", "T00:05:00.000000Z"
+CLOSE_CRON, CLOSE_AT = "55 23 31 12 *", "T23:55:00.000000Z"
+
+# the registered code of every refusal (buks/leave/README.md, "Refusals")
+REFUSALS = {
+    "not_self": "IAM.DENIED",
+    "invalid_period": "MODEL.CONSTRAINT_VIOLATED",
+    "no_business_days": "RULE.VALIDATION_FAILED",
+    "insufficient_balance": "RULE.INVARIANT_VIOLATED",
+    "not_pending": "FLOW.PORT_UNAVAILABLE",
+    "self_approval": "FLOW.GUARD_FAILED",
+    "not_current_approver": "IAM.DENIED",
+    "not_cancellable": "FLOW.PORT_UNAVAILABLE",
+    "not_requester": "IAM.DENIED",
+    "leave_started": "FLOW.TRANSITION_NOT_ALLOWED",
+}
+
+
+def oid(kind, n):
+    """Object identifiers of the organisation: departments 0d, employees 0e, years 00,
+    schedules 5c."""
+    return "1eafe000-0000-4000-8000-%s%010d" % (kind, n)
+
+
+def instant(day, at="T00:00:00.000000Z"):
+    return day.isoformat() + at
+
+
+def load_json(*path):
+    with open(os.path.join(*path), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_csv(name):
+    with open(os.path.join(SAMPLE, name), encoding="utf-8", newline="") as fh:
+        return [row for row in csv.reader(fh)]
+
+
+class Demo:
+    def __init__(self, node, backend):
+        self.node, self.backend = node, backend
+        self.org = load_json(SAMPLE, "organisation.json")
+        self.cal = load_json(SAMPLE, "calendar-2027.json")
+        self.src = load_json(SAMPLE, "requests-2027.json")
+        self.expected = {n: load_csv("expected-%s.csv" % n) for n in ("requests", "ledger", "balances")}
+        self.exp_req = {r[0]: dict(zip(self.expected["requests"][0], r)) for r in self.expected["requests"][1:]}
+        self.emp_oid = {e["id"]: oid("0e", int(e["id"][1:])) for e in self.org["employees"]}
+        self.emp_code = {v: k for k, v in self.emp_oid.items()}
+        self.type_code = {v: k for k, v in TYPES.items()}
+        self.sessions, self.did = {}, {}
+        self.requests = {}        # request id of the sample -> what the run saw of it
+        self.by_object = {}       # object identifier of a stored request -> request id
+        self.month_end = {}       # (employee, type) -> balances at the month ends
+        self.timings, self.calls = {}, 0
+        self.counts = {"clock_steps": 0, "timers_fired": 0, "schedule_slots": 0, "workflows_started": 0,
+                       "submissions": 0, "actions": 0, "refusals_checked": 0}
+        self.version = None
+        self.archives, self.records = {}, {}
+
+    # ---- the API ------------------------------------------------------------------------
+    def http(self, method, path, body=None, token=None):
+        self.calls += 1
+        return self.node.http(method, path, body, token)[:2]
+
+    def admin_api(self, method, path, body=None):
+        return self.http(method, "/api/v1/admin/" + path, body, self.admin)
+
+    def port(self, who, target, name, params=None):
+        """Call a port as the principal of a session; (result, None) or (None, error body)."""
+        self.calls += 1
+        r = self.sessions[who].mutate({"port": {"target": target, "name": name, "params": params or {}}})
+        if r["type"] == "result":
+            return r["body"]["result"], None
+        return None, r["body"]
+
+    def query(self, body):
+        self.calls += 1
+        r = self.sessions["admin"].send("query", dict(body, branch="main"))
+        if r["type"] != "result":
+            raise SystemExit("query %s: %s" % (json.dumps(body), json.dumps(r["body"])))
+        return r["body"]["items"]
+
+    def clock(self, to):
+        """Set the test clock and run the work that is due at it (IF-NOD-069)."""
+        st, r = self.admin_api("POST", "clock", {"set": to, "run": True})
+        run = r.get("run", {}) if st == 200 else {}
+        if st != 200 or r.get("now") != to or not run.get("quiescent") or run["timers"]["failed"]:
+            check("the clock is set to %s and its due work has run" % to, False, (st, r))
+            raise SystemExit(1)
+        self.counts["clock_steps"] += 1
+        self.counts["timers_fired"] += run["timers"]["fired"]
+        self.counts["schedule_slots"] += r["schedules_fired"] + run["schedules_fired"]
+        return r
+
+    def timed(self, name, fn):
+        t = time.time()
+        out = fn()
+        self.timings[name] = round(time.time() - t, 3)
+        return out
+
+    # ---- 2, 3: the clock, the administrators and the employees ---------------------------
+    def principals(self):
+        node = self.node
+        self.admin = node.sign_in(*sp.ADMIN)
+        st, r = self.admin_api("POST", "clock", {"set": instant(datetime.date(YEAR, 1, 1)), "run": True})
+        check("the test clock is set to 1 January %d before any data" % YEAR,
+              st == 200 and r["test"] is True and r["now"] == instant(datetime.date(YEAR, 1, 1)), (st, r))
+        ident = lambda m, p, b=None: self.http(m, "/api/v1/identity/" + p, b, self.admin)  # noqa: E731
+        _, p = ident("POST", "principals", {"kind": "human", "name": "Checker", "role": "admin"})
+        ident("POST", "principals/%s/password" % p["did"], {"username": sp.CHECKER[0], "password": sp.CHECKER[1]})
+        self.sessions["admin"] = sp.Ubtp(node, self.admin)
+        self.sessions["checker"] = sp.Ubtp(node, node.sign_in(*sp.CHECKER))
+        made = 0
+        for e in self.org["employees"]:
+            st, p = ident("POST", "principals", {"kind": "human", "name": e["name"]})
+            st2, _ = ident("POST", "principals/%s/password" % p.get("did"),
+                           {"username": e["id"].lower(), "password": EMPLOYEE_PASSWORD})
+            if st == 200 and st2 == 200:
+                made += 1
+                self.did[e["id"]] = p["did"]
+                self.sessions[e["id"]] = sp.Ubtp(node, node.sign_in(e["id"].lower(), EMPLOYEE_PASSWORD))
+        check("a principal and a session per employee (%d), the HR approver %s among them"
+              % (len(self.org["employees"]), self.org["hr_approver"]),
+              made == len(self.org["employees"]) and self.org["hr_approver"] in self.sessions
+              and all(self.sessions[e].principal == d for e, d in self.did.items()), made)
+        st, r = self.http("POST", "/api/v1/identity/principals", {"kind": "service", "name": "leave-jobs"}, self.admin)
+        self.jobs_did = r["did"]
+
+    # ---- 4: trust, verification, installation -------------------------------------------
+    def change_set(self, cs, what):
+        maker, checker = self.sessions["admin"], self.sessions["checker"]
+        r = maker.change_set("submit", cs)
+        check("%s: the maker submits the change set" % what, r["type"] == "result", r)
+        r = maker.change_set("approve", cs)
+        check("%s: the maker does not approve it (SV-7)" % what,
+              r["type"] == "error" and r["body"]["code"] == "IAM.DENIED", r)
+        r = checker.change_set("approve", cs)
+        check("%s: the second administrator approves" % what, r["type"] == "result", r)
+        r = maker.change_set("merge", cs)
+        check("%s: the merge takes effect" % what, r["type"] == "result", r)
+        self.calls += 4
+
+    def install(self):
+        publisher, verifier = load_json(DIST, "publisher.json"), load_json(DIST, "verifier.json")
+        for v in ("1.0.0", "1.1.0"):
+            self.archives[v] = load_json(DIST, "leave-%s.buk" % v)
+        self.records["1.0.0"] = load_json(DIST, "leave-1.0.0.verification.json")
+        self.records["1.1.0"] = load_json(DIST, "leave-1.1.0.upgrade.verification.json")
+        st, r = self.admin_api("POST", "buks/install", {"archive": self.archives["1.0.0"],
+                                                        "verifications": [self.records["1.0.0"]]})
+        check("before the trust the archive is refused: its publisher is unknown",
+              st == 422 and r["code"] == "PKG.SIGNATURE_INVALID", (st, r))
+        st, r = self.admin_api("POST", "buks/trust", {"did": publisher})
+        check("the publisher %s is trusted" % publisher["id"], st == 200 and r["role"] == "publisher", (st, r))
+        st, r = self.admin_api("POST", "buks/trust", {"did": verifier, "role": "verifier"})
+        check("the verifier %s is trusted" % verifier["id"], st == 200 and r["role"] == "verifier", (st, r))
+        rec = self.records["1.0.0"]
+        check("the verification record of 1.0.0 names the archive and passed its 10 checks",
+              rec["status"] == "verified" and rec["archive_root"] == self.archives["1.0.0"]["root"]
+              and len(rec["checks"]) == 10 and all(c["result"] == "pass" for c in rec["checks"]), rec)
+        st, r = self.admin_api("POST", "buks/install", {"archive": self.archives["1.0.0"], "verifications": [rec]})
+        plan = r.get("plan", {}).get("categories", {})
+        check("the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 2 configuration objects",
+              st == 200 and r["action"] == "install" and r["version"] == "1.0.0" and plan["classes"]["add"] == 10
+              and plan["logic"]["add"] == 1 and plan["seeds"]["add"] == 6 and plan["other"]["add"] == 2, (st, r))
+        self.change_set(r["change_set"], "installation")
+        self.installed("1.0.0", ["install"], verifier["id"])
+
+    def installed(self, version, history, verified_by):
+        st, r = self.admin_api("GET", "buks/item?buk=leave")
+        check("leave %s is installed, verified by %s" % (version, verified_by),
+              st == 200 and r["status"] == "installed" and r["version"] == version
+              and r["archive_root"] == self.archives[version]["root"]
+              and r["verification"]["verified_by"] == verified_by
+              and [h["action"] for h in r["history"]] == history, (st, r))
+        self.version = version[:3]
+
+    # ---- 5: the organisation ------------------------------------------------------------
+    def commit(self, changes, message):
+        self.calls += 1
+        r = self.sessions["admin"].mutate({"commit": {"changes": changes, "message": message}})
+        return r["type"] == "result", r
+
+    def organisation(self):
+        org, uri = self.org, "ubos://acme/%s/%s"
+        changes = []
+        for n, d in enumerate(org["departments"], 1):
+            changes.append({"op": "create", "class": "Department", "object_id": oid("0d", n), "slug": d["id"].lower(),
+                            "body": {"code": d["id"], "name": d["name"], "head": uri % ("Employee", d["head"].lower()),
+                                     "manager": uri % ("Employee", d["manager"].lower())}})
+        for e in org["employees"]:
+            changes.append({"op": "create", "class": "Employee", "object_id": self.emp_oid[e["id"]],
+                            "slug": e["id"].lower(),
+                            "body": {"code": e["id"], "name": e["name"], "principal": self.did[e["id"]],
+                                     "department": uri % ("Department", e["department"].lower())}})
+        for y in (YEAR, YEAR + 1):
+            changes.append({"op": "create", "class": "LeaveYear", "object_id": oid("00", y), "slug": str(y),
+                            "body": {"year": y, "start": "%d-01-01" % y, "end": "%d-01-01" % (y + 1), "state": "open"}})
+        ok, r = self.commit(changes, "Harbor Lane Studio: departments, employees, leave years")
+        check("%d departments, %d employees and the leave years %d and %d are committed"
+              % (len(org["departments"]), len(org["employees"]), YEAR, YEAR + 1), ok, r)
+
+        st, r = self.http("GET", "/api/v1/acme/BusinessCalendar/leave", token=self.admin)
+        item = r["items"][0]
+        holidays = [h["date"] for h in self.cal["holidays"]]
+        ok, r = self.commit([{"op": "update", "class": "BusinessCalendar", "object_id": CALENDAR,
+                              "base": item["version_hash"], "body": dict(item["body"], holidays=holidays)}],
+                            "the holidays of %d" % YEAR)
+        check("the %d holidays of %d are in the calendar of the Buk" % (len(holidays), YEAR), ok, r)
+
+        hr = org["hr_approver"]
+        head = org["departments"][0]["head"]
+        r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[head]})
+        check("a department head is refused as the HR approver (hr_approver_is_head)",
+              e is not None and e["code"] == "RULE.VALIDATION_FAILED"
+              and str(e["details"]).startswith("hr_approver_is_head"), (r, e))
+        r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[hr]})
+        check("the HR approver is %s" % hr, r == self.emp_oid[hr], (r, e))
+        ladders = {}
+        for emp in self.emp_oid:
+            r, e = self.port(emp, uri % ("Employee", emp.lower()), "approvers")
+            ladders[emp] = [self.emp_code.get(x, x) for x in (r or [])]
+        want = {e["id"]: self.ladder(e["id"]) for e in org["employees"]}
+        check("the approver ladder of every employee follows the organisation", ladders == want, ladders)
+
+        # the two jobs are schedules of the node (LV-13); a schedule names one target, so
+        # the schedules of a leave year are created with it
+        self.schedules([("grant", YEAR, 1), ("close", YEAR, 2)])
+        st, r = self.admin_api("POST", "clock/run", {})
+        check("the first evaluation of the schedules sets their cursor and fires nothing (SV-5)",
+              st == 200 and r["run"]["schedules_fired"] == 0 and r["run"]["quiescent"], (st, r))
+
+        opened = 0
+        for t in org["leave_types"]:
+            for emp, days in org["opening_balances"][t["id"]].items():
+                r, e = self.port("admin", self.emp_oid[emp], "open_balance", {"leave_type": t["id"], "days": days})
+                opened += e is None
+        check("the opening balances of 1 January are posted (%d accounts)" % opened,
+              opened == len(self.emp_oid) * len(TYPES), opened)
+        r, e = self.port("admin", self.emp_oid[head], "open_balance", {"leave_type": "annual", "days": 1})
+        check("an opening balance is posted once (already_opened)",
+              e is not None and e["code"] == "TXN.ALREADY_EXISTS", (r, e))
+
+        # the annual grant: the slot of its schedule
+        day = datetime.date(YEAR, 1, 1)
+        r = self.clock(instant(day, GRANT_AT))
+        job = self.job(oid("5c", 1), instant(day, GRANT_AT))
+        n = len(self.emp_oid) * len(TYPES)
+        check("the grant job of %d ran at its slot and posted %d grants" % (YEAR, n),
+              job is not None and job["state"] == "done" and job["result"]["result"] == n, (r, job))
+
+    def ladder(self, emp):
+        e = next(x for x in self.org["employees"] if x["id"] == emp)
+        d = next(x for x in self.org["departments"] if x["id"] == e["department"])
+        out = []
+        for a in (e["manager"], d["head"], self.org["hr_approver"]):
+            if a and a != emp and a not in out:
+                out.append(a)
+        return out
+
+    def schedules(self, which):
+        changes = []
+        for port, year, n in which:
+            name = "leave-%s-%d" % (port, year)
+            changes.append({"op": "create", "class": "Schedule", "object_id": oid("5c", n), "slug": name, "body": {
+                "name": name, "rule": {"cron": GRANT_CRON if port == "grant" else CLOSE_CRON}, "time_zone": "UTC",
+                "run_as": self.jobs_did,
+                "target": {"kind": "port", "port": port, "target": "ubos://acme/LeaveYear/%d" % year, "params": {}}}})
+        ok, r = self.commit(changes, "schedules of the leave year")
+        check("the schedules %s are committed" % ", ".join(c["slug"] for c in changes), ok, r)
+
+    def job(self, schedule, slot):
+        st, r = self.admin_api("GET", "jobs?kind=schedule")
+        for j in r.get("items", []):
+            if j["payload"]["schedule"] == schedule and j["payload"]["slot"] == slot:
+                return j
+        return None
+
+    # ---- 6: the year --------------------------------------------------------------------
+    def upgrade(self):
+        v10, v11 = self.archives["1.0.0"], self.archives["1.1.0"]
+        st, r = self.admin_api("POST", "buks/verify", {"archive": v11, "previous": v10})
+        rec = r.get("record", {})
+        check("the node verifies 1.1.0 as the upgrade of 1.0.0 with its own key",
+              st == 200 and rec.get("status") == "verified" and rec["verified_by"] == r["verifier"]["id"], (st, r))
+        self.records["1.1.0 (node)"] = rec
+        st, r = self.admin_api("POST", "buks/install", {"archive": v11, "verifications": [self.records["1.1.0"]]})
+        plan = r.get("plan", {})
+        changed = sorted(c.get("class") for c in plan.get("class_changes", []))
+        lenses = [c.get("lens") for c in plan.get("class_changes", []) if c.get("lens")]
+        check("the upgrade to 1.1.0 is staged: Employee and LeaveRequest change, one lens",
+              st == 200 and r["action"] == "upgrade" and plan.get("from_version") == "1.0.0"
+              and changed == ["Employee", "LeaveRequest"] and len(lenses) == 1, (st, r))
+        self.change_set(r["change_set"], "upgrade")
+        self.installed("1.1.0", ["install", "upgrade"], self.records["1.1.0"]["verified_by"])
+        # SV-1: a request written under 1.0 is read in the current schema version
+        first = next(s for s in self.requests.values() if s.get("slug"))
+        st, r = self.http("GET", "/api/v1/acme/LeaveRequest/" + first["slug"], token=self.admin)
+        body = r["items"][0]["body"] if st == 200 else {}
+        check("%s, written under 1.0, reads reason_code none through the lens (SV-1, FR-LEAVE-051)" % first["id"],
+              body.get("reason_code") == "none" and r["items"][0].get("schema_version") == 2, (st, r))
+        item = self.query({"read": "ubos://acme/LeaveRequest/" + first["slug"]})[0]
+        check("and the same over UBTP, in schema version 2",
+              item["body"].get("reason_code") == "none" and item.get("schema_version") == 2, item)
+
+    def submit(self, r, day):
+        emp, exp = r["employee"], self.exp_req[r["id"]]
+        s = {"id": r["id"], "employee": emp, "type": r["type"], "from": r["from"], "to": r["to"],
+             "submitted": day.isoformat(), "version": self.version, "refused_actions": [], "refusal": "",
+             "object_id": None, "slug": None}
+        self.requests[r["id"]] = s
+        params = {"leave_type": r["type"], "first_day": r["from"], "last_day": r["to"]}
+        name = "request_leave"
+        if "reason_code" in r:
+            name, params["reason_code"] = "request_leave_with_reason", r["reason_code"]
+        res, err = self.port(emp, self.emp_oid[emp], name, params)
+        self.counts["submissions"] += 1
+        if err is not None:
+            reason = str(err.get("details")).split(":")[0]
+            s["refusal"] = reason
+            self.counts["refusals_checked"] += 1
+            check("%s %s: the submission of %s is refused with %s (%s)"
+                  % (day, r["id"], emp, exp["refusal_reason"] or "nothing", REFUSALS.get(exp["refusal_reason"])),
+                  r["expect"] == "refused" and reason == exp["refusal_reason"]
+                  and err["code"] == REFUSALS.get(reason), err)
+            return
+        f = res["fields"]
+        s.update(object_id=res["object_id"], days=f["days"], ladder=f["ladder"],
+                 steps=[f["ladder"][i] for i in f["steps"]])
+        s["slug"] = "%s-%d" % (emp.lower(), sum(1 for x in self.requests.values()
+                                                if x["employee"] == emp and x["object_id"]))
+        self.by_object[res["object_id"]] = r["id"]
+        if r["expect"] == "refused":
+            check("%s %s: the submission is refused" % (day, r["id"]), False, res)
+        # one instance of the escalation workflow per request (LV-6), started by the requester
+        self.calls += 1
+        w = self.sessions[emp].mutate({"start_workflow": {"definition": WORKFLOW, "instance_id": str(uuid.uuid4()),
+                                                          "variables": {"request": res["object_id"],
+                                                                        "due_on": f["due_on"]}}})
+        if w["type"] != "result" or w["body"]["result"]["status"] != "running":
+            check("%s %s: the escalation workflow is started" % (day, r["id"]), False, w)
+        else:
+            self.counts["workflows_started"] += 1
+
+    def act(self, r, a, day):
+        s, actor, what = self.requests[r["id"]], a["by"], a["action"]
+        want = None
+        for x in self.exp_req[r["id"]]["refused_actions"].split("; "):
+            if x.startswith("%s %s %s " % (day, actor, what)):
+                want = x.split(" ")[3]
+        self.counts["actions"] += 1
+        if not s["object_id"]:
+            check("%s %s: %s by %s has a stored request" % (day, r["id"], what, actor), False, s)
+            return
+        res, err = self.port(actor, s["object_id"], what)
+        if err is not None:
+            d = err.get("details")
+            # a refusal of the kernel (the port is not available in the state) has no message
+            reason = d.split(":")[0] if isinstance(d, str) else \
+                ("not_cancellable" if what == "cancel" else "not_pending") if err["code"] == "FLOW.PORT_UNAVAILABLE" else str(d)
+            s["refused_actions"].append("%s %s %s %s" % (day, actor, what, reason))
+            self.counts["refusals_checked"] += 1
+            check("%s %s: %s by %s is refused with %s (%s)" % (day, r["id"], what, actor, want, REFUSALS.get(want)),
+                  reason == want and err["code"] == REFUSALS.get(reason), err)
+        elif want is not None:
+            check("%s %s: %s by %s is refused with %s" % (day, r["id"], what, actor, want), False, res)
+
+    def balances(self):
+        """The balance of every employee account: the projection of the ledger, which must
+        equal the balance the logic keeps (LV-10)."""
+        proj = {}
+        for b in self.query({"balance": {"projection": "leave-balance"}})[0]["balances"]:
+            proj[(b["key"]["account"], b["key"]["leave_type"])] = int(b["amounts"]["days"])
+        out, kept = {}, {}
+        for emp in self.emp_oid:
+            for t in TYPES:
+                out[(emp, t)] = proj.get((emp, t), 0)
+                r, e = self.port("admin", self.emp_oid[emp], "balance", {"leave_type": t})
+                kept[(emp, t)] = r["fields"]["balance"] if r else None
+        if out != kept:
+            check("the projection leave-balance equals the balances the logic keeps", False,
+                  {"%s %s" % k: (out[k], kept[k]) for k in out if out[k] != kept[k]})
+        for t in TYPES:
+            other = proj.get(("leave-type", t), 0)
+            if other != -sum(v for (e, tt), v in out.items() if tt == t):
+                check("the two sides of the ledger of %s balance" % t, False, proj)
+        return out
+
+    def year(self):
+        events = {}
+        for r in self.src["requests"]:
+            events.setdefault(r["submitted"], ([], []))[0].append(r)
+            for a in r["actions"]:
+                events.setdefault(a["date"], ([], []))[1].append((r, a))
+        upgrade_on = next(v["effective"] for v in self.src["package_versions"] if v["version"] == "1.1")
+        day, last = datetime.date(YEAR, 1, 1), datetime.date(YEAR, 12, 31)
+        while day <= last:
+            if day.day > 1 or day.month > 1:
+                self.clock(instant(day))          # the timers of the day fire before its calls
+            if day.isoformat() == upgrade_on:
+                self.timed("upgrade", self.upgrade)
+            subs, acts = events.get(day.isoformat(), ([], []))
+            for r in subs:
+                self.submit(r, day)
+            for r, a in acts:
+                self.act(r, a, day)
+            if (day + DAY).month != day.month:
+                for k, v in self.balances().items():
+                    self.month_end.setdefault(k, []).append(v)
+            day += DAY
+        check("the year is replayed: %d submissions, %d actions, %d refusals with their codes, %d workflows, %d timers"
+              % (self.counts["submissions"], self.counts["actions"], self.counts["refusals_checked"],
+                 self.counts["workflows_started"], self.counts["timers_fired"]),
+              self.counts["submissions"] == len(self.src["requests"])
+              and self.counts["actions"] == sum(len(r["actions"]) for r in self.src["requests"]), self.counts)
+
+    def close(self):
+        last = datetime.date(YEAR, 12, 31)
+        year = oid("00", YEAR)
+        r, e = self.port("admin", oid("00", YEAR + 1), "grant")
+        check("the grant of %d is refused before the close of %d (year_not_closed)" % (YEAR + 1, YEAR),
+              e is not None and e["code"] == "FLOW.TRANSITION_NOT_ALLOWED"
+              and str(e["details"]).startswith("year_not_closed"), (r, e))
+        r = self.clock(instant(last, CLOSE_AT))
+        job = self.job(oid("5c", 2), instant(last, CLOSE_AT))
+        lapses = sum(1 for row in self.expected["ledger"][1:] if row[4] == "lapse")
+        check("the close job ran at the end of 31 December and posted %d lapses" % lapses,
+              job is not None and job["state"] == "done" and job["result"]["result"] == lapses, (r, job))
+        self.calls += 1
+        r = self.sessions["admin"].mutate({"close_period": {"period": year, "artefact_id": str(uuid.uuid4())}})
+        check("the period %d of the leave ledger is closed" % YEAR, r["type"] == "result", r)
+        st, y = self.http("GET", "/api/v1/acme/LeaveYear/%d" % YEAR, token=self.admin)
+        body = y["items"][0]["body"] if st == 200 else {}
+        check("the leave year %d is closed, dated 31 December" % YEAR,
+              body.get("closed_on") == last.isoformat() and body.get("granted_on") == "%d-01-01" % YEAR, (st, y))
+        self.carried = self.balances()
+        # the first day of the next year: the grant of the new year (outside the sample)
+        self.schedules([("grant", YEAR + 1, 3)])
+        self.admin_api("POST", "clock/run", {})
+        first = datetime.date(YEAR + 1, 1, 1)
+        self.clock(instant(first))
+        self.clock(instant(first, GRANT_AT))
+        job, again = self.job(oid("5c", 3), instant(first, GRANT_AT)), self.job(oid("5c", 1), instant(first, GRANT_AT))
+        opening = self.balances()
+        ent = {t["id"]: t["entitlement_days"] for t in self.org["leave_types"]}
+        check("on 1 January %d the grant job posts the new entitlement on the carry-over, and the job of %d posts nothing again"
+              % (YEAR + 1, YEAR),
+              job is not None and job["state"] == "done" and job["result"]["result"] == len(opening)
+              and again is not None and again["state"] == "done" and again["result"]["result"] == 0
+              and all(opening[k] == self.carried[k] + ent[k[1]] for k in opening), (job, again))
+
+    # ---- 7: the comparison --------------------------------------------------------------
+    def read_results(self):
+        """Read the requests, their history and the ledger back from the Server."""
+        code = lambda x: self.emp_code.get(x, x)  # noqa: E731
+        self.ledger = {}          # (employee, type) -> entries in the order of the ledger
+        sides = {}
+        for t in TYPES:
+            for acc in list(self.emp_oid) + ["leave-type"]:
+                rows = self.query({"ledger": {"class": "LeaveEntry", "ledger_key": {"leave_type": t, "account": acc}}})
+                year = [x for x in rows if x["valid_at"] < "%d-01-01" % (YEAR + 1)]
+                sides[(acc, t)] = year
+                if acc != "leave-type":
+                    self.ledger[(acc, t)] = year
+        for t in TYPES:
+            own = sum(len(v) for (a, tt), v in sides.items() if tt == t and a != "leave-type")
+            total = sum(int(x["body"]["days"]) for (a, tt), v in sides.items() if tt == t for x in v)
+            check("the ledger of %s is double entry: %d postings, the two sides sum to 0" % (t, own),
+                  own == len(sides[("leave-type", t)]) and total == 0, (own, len(sides[("leave-type", t)]), total))
+        for s in self.requests.values():
+            if not s["object_id"]:
+                continue
+            st, r = self.http("GET", "/api/v1/acme/LeaveRequest/" + s["slug"], token=self.admin)
+            item = r["items"][0] if st == 200 and r.get("items") else {}
+            if item.get("object_id") != s["object_id"]:
+                check("%s is read as %s" % (s["id"], s["slug"]), False, (st, r))
+                continue
+            s["stored"], s["state"] = item["body"], item.get("state")
+            s["history"] = [x["body"] for x in self.query({"query": {
+                "from": "LeaveAction", "where": 'this.request == "%s"' % s["object_id"],
+                "order_by": [{"path": "this.sequence"}]}})]
+            s["decided_by"] = ["year_end" if h["action"] == "year_end" else code(h["actor"])
+                               for h in s["history"] if h["action"] in ("approve", "reject", "year_end")]
+            s["escalations"] = ["%s %s>%s" % (h["on"], code(h["from_approver"]), code(h["to_approver"]))
+                                for h in s["history"] if h["action"] == "escalate"]
+
+    def tables(self):
+        org, code = self.org, lambda x: self.emp_code.get(x, x)  # noqa: E731
+        req = [self.expected["requests"][0]]
+        for r in self.src["requests"]:
+            s, exp = self.requests[r["id"]], self.exp_req[r["id"]]
+            if not s["object_id"]:
+                # a refused submission stores nothing: the days are those of the sample
+                req.append([s["id"], s["employee"], s["type"], s["from"], s["to"], exp["days"], s["submitted"],
+                            s["version"], r.get("reason_code", "none"), "refused", s["refusal"],
+                            "", "", "", "", "", "0", "0", ""])
+                continue
+            b = s["stored"]
+            entries = [x for x in self.ledger[(s["employee"], s["type"])] if x["body"].get("request") == s["object_id"]]
+            deducted = -sum(int(x["body"]["days"]) for x in entries if "correction_type" not in x)
+            reversed_ = sum(int(x["body"]["days"]) for x in entries if x.get("correction_type") == "reversal")
+            req.append([s["id"], code(b["employee"]), self.type_code.get(b["leave_type"]), b["first_day"], b["last_day"],
+                        str(b["days"]), b["submitted_on"], s["version"], b.get("reason_code", ""), s["state"], "",
+                        " ".join(code(x) for x in s["steps"]), " ".join(s["decided_by"]), b.get("decided_on") or "",
+                        "; ".join(s["escalations"]), "; ".join(s["refused_actions"]), str(deducted), str(reversed_),
+                        b.get("cancelled_on") or ""])
+
+        # the ledger: the order of the sample within every account (the sample orders the
+        # postings of one commit by employee, which the ledger does not record)
+        led = [self.expected["ledger"][0][1:]]
+        want_led = [self.expected["ledger"][0][1:]]
+        totals = {}
+        for e in org["employees"]:
+            for t in org["leave_types"]:
+                k, bal = (e["id"], t["id"]), 0
+                for x in self.ledger[k]:
+                    kind = "reversal" if x.get("correction_type") == "reversal" else x["body"]["kind"]
+                    days = int(x["body"]["days"])
+                    bal += days
+                    totals.setdefault(k, {}).setdefault(kind, 0)
+                    totals[k][kind] += days
+                    led.append([x["valid_at"], x["body"]["account"], x["body"]["leave_type"], kind, str(days),
+                                self.by_object.get(x["body"].get("request"), x["body"].get("request") or ""), str(bal)])
+                want_led += [row[1:] for row in self.expected["ledger"][1:] if (row[2], row[3]) == k]
+
+        bal = [self.expected["balances"][0]]
+        for e in org["employees"]:
+            for t in org["leave_types"]:
+                k = (e["id"], t["id"])
+                tot = totals.get(k, {})
+                bal.append([e["id"], e["name"], e["department"], t["id"]]
+                           + [str(x) for x in [tot.get("carry_in", 0), tot.get("grant", 0), -tot.get("deduction", 0),
+                                               tot.get("reversal", 0)] + self.month_end[k]
+                              + [-tot.get("lapse", 0), self.carried[k]]])
+        return [("requests", "expected-requests.csv", self.expected["requests"], req),
+                ("ledger", "expected-ledger.csv (per account)", want_led, led),
+                ("balances", "expected-balances.csv", self.expected["balances"], bal)]
+
+    def compare(self):
+        self.read_results()
+        out = {}
+        for name, title, want, got in self.tables():
+            head, diffs = want[0], []
+            for n in range(1, max(len(want), len(got))):
+                w = want[n] if n < len(want) else None
+                g = got[n] if n < len(got) else None
+                if w != g:
+                    cols = [head[i] for i in range(len(head)) if w and g and w[i] != g[i]]
+                    diffs.append({"row": n, "columns": cols, "expected": w, "actual": g})
+            out[name] = {"rows": len(want) - 1, "matched": len(want) - 1 - len(diffs), "differences": diffs}
+            check("%s: %d of %d rows equal" % (title, len(want) - 1 - len(diffs), len(want) - 1), not diffs,
+                  "%d rows differ" % len(diffs))
+            for d in diffs:
+                print("    row %d %s" % (d["row"], ", ".join(d["columns"])))
+                print("      - " + ",".join(d["expected"] or ["(no row)"]))
+                print("      + " + ",".join(d["actual"] or ["(no row)"]))
+        return out
+
+
+def build(a):
+    """The Server and Forge binaries, and the archives of the Buk."""
+    target = os.path.join(ROOT, "target", "debug")
+    if not a.binary or not a.forge:
+        a.binary, a.forge = a.binary or os.path.join(target, "ubos-server"), a.forge or os.path.join(target, "forge")
+        if not (os.path.exists(a.binary) and os.path.exists(a.forge)):
+            print("building ubos-server and forge", flush=True)
+            env = dict(os.environ, CARGO_PROFILE_DEV_DEBUG=os.environ.get("CARGO_PROFILE_DEV_DEBUG", "0"))
+            subprocess.run(["cargo", "build", "--quiet", "--locked", "-p", "ubos-node", "--bin", "ubos-server",
+                            "-p", "ubos-forge", "--bin", "forge"], cwd=ROOT, env=env, check=True)
+    a.binary, a.forge = os.path.abspath(a.binary), os.path.abspath(a.forge)
+    need = ["leave-1.0.0.buk", "leave-1.1.0.buk", "publisher.json", "verifier.json",
+            "leave-1.0.0.verification.json", "leave-1.1.0.upgrade.verification.json"]
+    if not all(os.path.exists(os.path.join(DIST, n)) for n in need):
+        print("building the Buk (build.sh)", flush=True)
+        r = subprocess.run(["bash", os.path.join(BUK, "build.sh")], env=dict(os.environ, FORGE=a.forge),
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit("build.sh failed:\n" + r.stdout[-4000:] + r.stderr[-4000:])
+
+
+def main():
+    ap = argparse.ArgumentParser(description="The demonstration of the leave Buk: the year 2027 through the API.")
+    ap.add_argument("--backend", choices=["memory", "postgres"])
+    ap.add_argument("--database", help='PostgreSQL connection string without a password, e.g. "host=127.0.0.1 user=u dbname=d"')
+    ap.add_argument("--keep", action="store_true", help="leave the Server running after the comparison, until Ctrl-C")
+    ap.add_argument("--report", help="write the JSON report to this file")
+    ap.add_argument("--binary", help="ubos-server (default: target/debug/ubos-server, built when missing)")
+    ap.add_argument("--forge", help="forge (default: target/debug/forge, built when missing)")
+    ap.add_argument("--work", help="working directory of the Server log (default: a temporary directory)")
+    a = ap.parse_args()
+    a.backend = a.backend or ("postgres" if a.database else "memory")
+    if a.backend == "postgres" and not a.database:
+        ap.error("--backend postgres needs --database")
+    if a.backend == "memory":
+        a.database = None
+    started = time.time()
+    build(a)
+    work = a.work or tempfile.mkdtemp(prefix="leave-demo-")
+    os.makedirs(work, exist_ok=True)
+    node = sp.Node(a, work)
+    demo, comparison, failure = Demo(node, a.backend), {}, None
+    title = "PostgreSQL" if a.database else "memory"
+    try:
+        try:
+            for name, step in [("principals", demo.principals), ("install", demo.install),
+                               ("organisation", demo.organisation), ("year", demo.year), ("close", demo.close)]:
+                print("%s (%s)" % (name, title), flush=True)
+                demo.timed(name, step)
+            print("comparison with buks/leave/sample (%s)" % title, flush=True)
+            comparison = demo.timed("compare", demo.compare)
+        except SystemExit as e:
+            failure = "stopped: %s" % (e.code,)
+        except Exception as e:  # the report is written also when the run breaks
+            failure = "%s: %s" % (type(e).__name__, e)
+            check("the run completes", False, failure)
+        failed = [c for c in CHECKS if not c["ok"]]
+        ok = not failed and failure is None and len(comparison) == 3
+        states = [s.get("state") or "refused" for s in demo.requests.values()]
+        report = {
+            "suite": "leave-demo", "scenario": "VER-SCN-2300", "backend": a.backend, "result": "pass" if ok else "fail",
+            "failure": failure, "seconds": round(time.time() - started, 1), "timings": demo.timings,
+            "archives": {v: {"root": x["root"], "verification_record": demo.records[v]["record_id"],
+                             "verified_by": demo.records[v]["verified_by"]} for v, x in demo.archives.items()},
+            "counts": dict(demo.counts, api_calls=demo.calls, employees=len(demo.emp_oid),
+                           requests={k: states.count(k) for k in ("approved", "rejected", "refused", "cancelled", "pending")},
+                           ledger_entries=sum(len(v) for v in getattr(demo, "ledger", {}).values()),
+                           escalations=sum(len(s.get("escalations", [])) for s in demo.requests.values())),
+            "comparison": comparison, "checks": CHECKS, "passed": len(CHECKS) - len(failed), "failed": len(failed)}
+        if a.report:
+            with open(a.report, "w", encoding="utf-8") as fh:
+                json.dump(report, fh, indent=1)
+                fh.write("\n")
+        print("%d checks, %d failed; requests %s, ledger %s, balances %s; %.1f s on %s" % (
+            len(CHECKS), len(failed),
+            *["%d/%d" % (comparison[k]["matched"], comparison[k]["rows"]) if k in comparison else "not compared"
+              for k in ("requests", "ledger", "balances")], time.time() - started, title))
+        print("leave demonstration: %s" % ("PASS" if ok else "FAIL"), flush=True)
+        if a.keep:
+            print("the Server stays up at %s (tenant %s, VAE acme); administrator %s / %s; the employees sign in as "
+                  "e01 … e12 / %s; Ctrl-C stops it" % (node.base, node.tenant, sp.ADMIN[0], sp.ADMIN[1], EMPLOYEE_PASSWORD),
+                  flush=True)
+            signal.signal(signal.SIGTERM, signal.default_int_handler)
+            try:
+                while node.proc.poll() is None:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                pass
+    finally:
+        node.stop()
+        if not a.work and not a.keep and not [c for c in CHECKS if not c["ok"]]:
+            shutil.rmtree(work, ignore_errors=True)
+        elif [c for c in CHECKS if not c["ok"]]:
+            print("the Server log is in %s" % os.path.join(work, "server.log"))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()
