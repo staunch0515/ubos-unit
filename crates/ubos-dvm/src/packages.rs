@@ -337,6 +337,35 @@ impl Engine {
         self.buk_records_at(branch, &Value::Null)
     }
 
+    /// The classes of the Buks that the installation records of a branch state at an
+    /// earlier schema version than the current one, with that version (STD-CLS-061 since
+    /// 1.0-rc12, STD-PKG-031): after the revert of an upgrade the record names the
+    /// versions of the earlier Buk version, and its logic runs in them.
+    pub(crate) fn buk_schema_versions(
+        &mut self,
+        branch: &str,
+    ) -> Result<BTreeMap<String, i64>, BpaError> {
+        let mut out = BTreeMap::new();
+        if self.registry.packages.classes.is_empty() || self.registry.no_steps() {
+            return Ok(out);
+        }
+        let records = self.buk_records(branch)?;
+        for (class, buk) in &self.registry.packages.classes {
+            let Ok(cur) = self.registry.schema_version(class) else {
+                continue;
+            };
+            if let Some(v) = records
+                .get(buk)
+                .and_then(|r| r.2["classes"].get(class))
+                .and_then(Value::as_i64)
+                && (1..cur).contains(&v)
+            {
+                out.insert(class.clone(), v);
+            }
+        }
+        Ok(out)
+    }
+
     fn buk_installed(&mut self, branch: &str) -> Result<BTreeMap<String, Value>, BpaError> {
         Ok(self
             .buk_records(branch)?

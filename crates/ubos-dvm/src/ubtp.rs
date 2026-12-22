@@ -1363,6 +1363,7 @@ impl Engine {
                     }
                 }
                 let mut item = self.resolve(&json!(uri))?;
+                let asked = b.get("schema_version").filter(|v| !v.is_null()).cloned();
                 // the read is authorized on the object it resolved to, at the same commit
                 // (DSN-DVM-804: not readable is not found)
                 {
@@ -1377,8 +1378,16 @@ impl Engine {
                     if let Some(a) = sel.get("asof") {
                         i["asof"] = a.clone();
                     }
+                    // STD-PROTO-011 (1.0-rc12, finding DM-9): the schema version the
+                    // read asks for; one the class has not had is refused
+                    if let Some(v) = &asked {
+                        i["schema_version"] = v.clone();
+                    }
                     match self.read(&i) {
                         Err(e) if e.code.starts_with("IAM.") => return Err(e),
+                        Err(e) if asked.is_some() && e.code.starts_with("MODEL.") => {
+                            return Err(e);
+                        }
                         // STD-CLS-061: a read gives the body in the current schema
                         // version of the class; a version stored in another one is seen
                         // through its lenses, over the Protocol as in process (PH-2 step

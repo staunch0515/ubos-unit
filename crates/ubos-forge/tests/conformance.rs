@@ -32,7 +32,8 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// effects, pre-commit calls, bulk, sagas, workflows — and the rule attachments, rule tests
 /// and change-set approvals of step 5 as standardised; DEC-107 and DEC-108: BPA 1.0-rc11
 /// with the lenses of PH-2 step 7b, the Buk package lifecycle of step 7c and the poison
-/// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed).
+/// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed; DEC-117 and
+/// DEC-118: BPA 1.0-rc12, implemented in the parts of PH-3 step 2).
 const NEXT_RELEASE: &str = "1.0-rc12";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
@@ -164,10 +165,59 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-PKG-031",
     "STD-PKG-040",
     "STD-PKG-050",
+    // BPA 1.0-rc12 (PH-3 step 2a, DEC-117, DEC-118): lenses on every read, class changes
+    // on the protected lines and on subclasses — the schema steps an archive carries
+    // (finding LN-6) and a rule whose result is null (finding LN-7)
+    "STD-PROOF-070",
+    "STD-EXPR-003",
     // BPA 1.0-rc12, PH-3 step 2b (DEC-118): an object created again after a revert emptied
-    // its timeline (CL-1) and schedules
+    // its timeline (CL-1) and schedules. STD-PKG-051 stays unclaimed: the record states
+    // `previous_root` and `dependency_roots` (DM-1), the check of a direct merge into a
+    // protected line (VER-CONF-6578) is PH-3 step 3
     "STD-OBJ-013",
     "STD-TXN-095",
+];
+
+/// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3
+/// step 2 make pass (DEC-118 item 1); part 2d removes the list when the parts are merged.
+/// Parts 2a (lenses and class changes) and 2b (packages, schedules, the package requests
+/// of the protocol) leave none of their own here.
+const RC12_PENDING: &[&str] = &[
+    // part 2c — approvers and reassignment, `ctx.principal`, the origin keys of the
+    // cascade, `target_expr`, typed parameters and the L1 conversions, the business time
+    // zone, the pending change of a deferred saga step
+    "VER-CONF-2264",
+    "VER-CONF-2838",
+    "VER-CONF-3414",
+    "VER-CONF-4594",
+    "VER-CONF-4595",
+    "VER-CONF-4596",
+    "VER-CONF-4597",
+    "VER-CONF-4598",
+    "VER-CONF-4599",
+    "VER-CONF-4600",
+    "VER-CONF-4601",
+    "VER-CONF-4602",
+    "VER-CONF-4604",
+    "VER-CONF-4968",
+    "VER-CONF-4969",
+    "VER-CONF-5148",
+    "VER-CONF-5149",
+    "VER-CONF-6895",
+    "VER-CONF-6899",
+    "VER-CONF-6900",
+    "VER-CONF-6901",
+    "VER-CONF-6902",
+    "VER-CONF-6903",
+    "VER-CONF-6904",
+    "VER-CONF-6905",
+    "VER-CONF-6906",
+    "VER-CONF-6907",
+    "VER-CONF-6908",
+    "VER-CONF-6909",
+    "VER-CONF-6915",
+    "VER-CONF-6916",
+    "VER-CONF-6917",
 ];
 
 /// The clauses a vector verifies.
@@ -211,72 +261,6 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// PH-3 step 2b (DEC-118): the vectors of 1.0-rc12 under clauses claimed above whose new
-/// expectation is the work of part 2a (lenses, class changes) or 2c (logic, approvals,
-/// origin, addressing, ledger reads, durable work). Part 2d empties this list.
-const RC12_OTHER_PARTS: &[&str] = &[
-    // 2a: class changes and their classification (STD-CLS-050)
-    "VER-CONF-0873",
-    "VER-CONF-0875",
-    "VER-CONF-0876",
-    "VER-CONF-0877",
-    "VER-CONF-0879",
-    "VER-CONF-6600",
-    "VER-CONF-6601",
-    // 2a: bodies in a schema version, logic in the schema versions of its Buk (STD-CLS-061,
-    // STD-PROTO-011)
-    "VER-CONF-0931",
-    "VER-CONF-0932",
-    "VER-CONF-0934",
-    "VER-CONF-0938",
-    "VER-CONF-0939",
-    "VER-CONF-6911",
-    "VER-CONF-5486",
-    "VER-CONF-5487",
-    // 2a: totality of a lens (STD-CLS-062)
-    "VER-CONF-0946",
-    "VER-CONF-0948",
-    // 2c: `target_expr` of an action step (STD-TXN-090)
-    "VER-CONF-2264",
-    "VER-CONF-6907",
-    "VER-CONF-6908",
-    "VER-CONF-6909",
-    // 2c: deferred steps of a saga (STD-TXN-081)
-    "VER-CONF-2838",
-    // 2c: the principal of the process, approvers from object data, reassignment (STD-ISA-050,
-    // STD-LGS-041)
-    "VER-CONF-3414",
-    "VER-CONF-5148",
-    "VER-CONF-5149",
-    "VER-CONF-6899",
-    "VER-CONF-6900",
-    "VER-CONF-6901",
-    "VER-CONF-6902",
-    "VER-CONF-6903",
-    "VER-CONF-6904",
-    "VER-CONF-6905",
-    "VER-CONF-6906",
-    // 2c: conversions of the expression language (STD-EXPR-005)
-    "VER-CONF-4594",
-    "VER-CONF-4595",
-    "VER-CONF-4596",
-    "VER-CONF-4597",
-    "VER-CONF-4598",
-    "VER-CONF-4599",
-    "VER-CONF-4600",
-    "VER-CONF-4601",
-    "VER-CONF-4602",
-    "VER-CONF-4604",
-    // 2c: the time zone of a business calendar in timers (STD-TXN-091, STD-KIND-030)
-    "VER-CONF-6915",
-    "VER-CONF-6916",
-    "VER-CONF-6917",
-    // 2c: the origin of a write as context keys (STD-LGS-020)
-    "VER-CONF-4968",
-    "VER-CONF-4969",
-    "VER-CONF-6895",
-];
-
 #[test]
 fn every_vector_passes_in_memory() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../standard/vectors");
@@ -305,7 +289,7 @@ fn every_vector_passes_in_memory() {
                 .all(|c| RC2_CLAUSES.contains(&c.as_str()));
         if (!claimed.contains(id) && !implemented)
             || superseded.contains(id)
-            || RC12_OTHER_PARTS.contains(&id)
+            || RC12_PENDING.contains(&id)
         {
             skipped += 1;
             continue;

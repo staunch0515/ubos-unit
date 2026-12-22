@@ -224,6 +224,22 @@ impl Repo<'_> {
             "commits": commits.len(), "refs": refs.len(), "tags": tags.len()});
         let mut manifest = json!({"format": ARCHIVE_FORMAT, "vae": vae, "counts": counts, "heads": heads,
             "classes": classes});
+        // STD-PROOF-070 (1.0-rc12, finding LN-6): the schema steps of the classes travel
+        // with the declarations, ordered by class and schema version and covered by the
+        // signature; the member is absent when no class took a step
+        let steps: Vec<Value> = self
+            .reg
+            .steps()
+            .map(|(class, to, step)| {
+                let mut j = step.to_json();
+                j["class"] = json!(class);
+                j["to"] = json!(to);
+                j
+            })
+            .collect();
+        if !steps.is_empty() {
+            manifest["schema_steps"] = json!(steps);
+        }
         manifest["signature"] =
             ubos_store::node::sign(self.store, &chunk_of(&manifest)?, "signer")?;
         let archive = json!({"manifest": manifest, "chunks": chunks, "versions": versions, "entries": entries,

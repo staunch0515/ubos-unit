@@ -23,9 +23,21 @@
 //! backward across an additive step the fields it added are left out; a step keeps the
 //! body of its lens, so the lens stays in force when the `Lens` object ends; and a
 //! one-way lens makes its step irreversible ([`Engine::schema_reversible`]).
+//!
+//! **Rules of BPA 1.0-rc12 (PH-3 step 2a, DEC-117).** Every read is a read through the
+//! lenses: `Repo::version`, `version_in` and `versions` give a version in the current
+//! schema version of its class, `Repo::stored_version` gives it as it was written (the
+//! `schema_version` selector of a read, `diff`). A field index is an index over the lensed
+//! body, rebuilt for the class after a step with a lens (`reindex_classes`). A class
+//! change is classified on the named branch and on every `main` and `release` branch, and
+//! steps the subclasses of the class with it (`subclasses` in the result). Loading a
+//! declaration is not a class change and never lowers a schema version
+//! ([`Engine::check_not_lowered`]); logic runs in the schema versions of the installation
+//! record of its Buk (`EngineHost` in `execution`).
 
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use ubos_model::Registry;
 use ubos_model::lens::{self, Fields, LENS_CLASS, LensEval, SAMPLE, Step};
 use ubos_types::BpaError;
@@ -138,11 +150,17 @@ pub(crate) fn lens_change(
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
+    // 1.0-rc12 (finding LN-5): a change names a schema version the class has had — not
+    // one above the current one, nor one below 1
     let older = |reg: &Registry, class: &str| -> Result<(i64, i64), BpaError> {
         let cur = reg.schema_version(class)?;
-        match asked(ch)? {
+        match ch["schema_version"].as_i64() {
             Some(v) if (1..=cur).contains(&v) => Ok((v, cur)),
-            _ => Err(invalid("schema_version is a schema version of the class")),
+            _ => Err(BpaError::with_details(
+                "MODEL.INVALID_VALUE",
+                json!({"schema_version": ch["schema_version"], "current": cur,
+                       "reason": "schema_version is a schema version of the class"}),
+            )),
         }
     };
     let body = if op == "create" {
@@ -193,60 +211,177 @@ impl Engine {
         Ok(())
     }
 
-    /// The bodies of the current versions of a class on a branch, in the current schema
-    /// version, sampled in object order (STD-CLS-062): at most [`SAMPLE`].
+    /// The branches a class change is classified on (STD-CLS-050 since 1.0-rc12, finding
+    /// LN-1): the branch named and every `main` and `release` branch — declarations are
+    /// those of the VAE, so the change takes effect on all of them.
+    fn class_branches(&mut self, branch: &str) -> Result<Vec<String>, BpaError> {
+        let mut names = vec![branch.to_string()];
+        let mut others = self.store.branch_names()?;
+        others.sort();
+        for b in others {
+            if b != branch && matches!(self.branch_meta(&b)?.kind.as_str(), "main" | "release") {
+                names.push(b);
+            }
+        }
+        Ok(names)
+    }
+
+    /// The bodies of the current versions of a class on the branches, in the current
+    /// schema version, each version once, sampled in branch and object order
+    /// (STD-CLS-062): at most [`SAMPLE`].
     fn stored_current(
         &mut self,
-        branch: &str,
+        branches: &[String],
         class: &str,
     ) -> Result<Vec<Map<String, Value>>, BpaError> {
-        let view = self.needs_view(branch, &json!({}))?;
-        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
-        let heads: Vec<String> = if view {
-            let (v, _) = repo.view(branch, &json!({}))?;
-            v.state
-                .objects
-                .values()
-                .filter(|o| o.class == class)
-                .map(|o| o.head.clone())
-                .collect()
-        } else {
-            let h = repo.head(branch)?;
-            let cseq = repo.meta(h)?.cseq;
-            repo.objects_in(branch, cseq, Some(class))?
-                .values()
-                .filter(|o| o.class == class)
-                .map(|o| o.head.clone())
-                .collect()
-        };
         let mut out = Vec::new();
-        for chunk in heads.chunks(1000) {
-            let versions = repo.versions(chunk)?;
-            for h in chunk {
-                let Some(v) = versions.get(h) else { continue };
-                if v["tombstone"] == json!(true) {
-                    continue;
-                }
-                out.push(self.registry.current_body(v)?);
-                if out.len() == SAMPLE {
-                    return Ok(out);
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for branch in branches {
+            let view = self.needs_view(branch, &json!({}))?;
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            let heads: Vec<String> = if view {
+                let (v, _) = repo.view(branch, &json!({}))?;
+                v.state
+                    .objects
+                    .values()
+                    .filter(|o| o.class == class)
+                    .map(|o| o.head.clone())
+                    .collect()
+            } else {
+                let h = repo.head(branch)?;
+                let cseq = repo.meta(h)?.cseq;
+                repo.objects_in(branch, cseq, Some(class))?
+                    .values()
+                    .filter(|o| o.class == class)
+                    .map(|o| o.head.clone())
+                    .collect()
+            };
+            let heads: Vec<String> = heads
+                .into_iter()
+                .filter(|h| seen.insert(h.clone()))
+                .collect();
+            for chunk in heads.chunks(1000) {
+                let versions = repo.versions(chunk)?;
+                for h in chunk {
+                    let Some(v) = versions.get(h) else { continue };
+                    if v["tombstone"] == json!(true) {
+                        continue;
+                    }
+                    out.push(self.registry.current_body(v)?);
+                    if out.len() == SAMPLE {
+                        return Ok(out);
+                    }
                 }
             }
         }
         Ok(out)
     }
 
+    /// STD-CLS-050 (1.0-rc12, finding LN-9): a load never lowers the schema version of a
+    /// class. The declarations a load names are checked against the current ones.
+    pub fn check_not_lowered(&self, classes: &Value) -> Result<(), BpaError> {
+        for d in classes.as_array().into_iter().flatten() {
+            let name = s(d, "name").unwrap_or_default();
+            let (Some(v), Ok(old)) = (
+                d.get("schema_version").and_then(Value::as_i64),
+                self.registry.decl(name),
+            ) else {
+                continue;
+            };
+            let cur = old
+                .get("schema_version")
+                .and_then(Value::as_i64)
+                .unwrap_or(1);
+            if v < cur {
+                return Err(BpaError::with_details(
+                    "MODEL.INVALID_VALUE",
+                    json!({"class": name, "schema_version": v, "current": cur,
+                           "reason": "the schema version of a class is never lowered"}),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The field index after a schema step (STD-CLS-061 since 1.0-rc12, findings LN-3 and
+    /// DM-5): a field index is an index over the lensed body, so the rows of the classes
+    /// that took a step with a lens are rebuilt over the head objects of every branch.
+    /// The index serves a branch from its head commit at the rebuild (`index_since`); a
+    /// query at an earlier commit scans. Until the rebuild is complete no query answers
+    /// from the index: the classes are marked unusable first.
+    fn reindex_classes(&mut self, classes: &[String]) -> Result<(), BpaError> {
+        if classes.is_empty() || !self.store.has_field_index() {
+            return Ok(());
+        }
+        let mut keys: BTreeSet<String> = BTreeSet::new();
+        let mut refs = false;
+        for c in classes {
+            let lin = self.registry.class(c)?.linearization.clone();
+            for (f, _) in self.registry.indexed_fields(c) {
+                keys.extend(lin.iter().map(|a| format!("{a}.{f}")));
+            }
+            refs |= ubos_version::state::has_relationships(&self.registry, c);
+        }
+        if refs {
+            keys.insert(crate::stateful::REF_SINCE.to_string());
+        }
+        if keys.is_empty() {
+            return Ok(());
+        }
+        let branches = self.store.branch_names()?;
+        let mark = |e: &mut Engine, at: &dyn Fn(&str) -> u64| -> Result<(), BpaError> {
+            for k in &keys {
+                let since = e.index_since.entry(k.clone()).or_default();
+                for b in &branches {
+                    since.insert(b.clone(), at(b));
+                }
+            }
+            let since = serde_json::to_value(&e.index_since).unwrap_or_default();
+            e.store.put_meta("index_since", &since)
+        };
+        mark(self, &|_| u64::MAX)?;
+        let mut heads: BTreeMap<String, u64> = BTreeMap::new();
+        for branch in &branches {
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            let head = repo.head(branch)?;
+            let cseq = repo.meta(head)?.cseq;
+            let mut rows: Vec<(String, String, Vec<u8>, String)> = Vec::new();
+            for c in classes {
+                for (oid, o) in repo.objects_in(branch, cseq, Some(c))? {
+                    if o.class != *c {
+                        continue;
+                    }
+                    // the version as a read gives it: the lensed body
+                    let v = repo.version(&o.head)?;
+                    for (f, key) in ubos_version::state::index_rows(&self.registry, &o.class, &v) {
+                        rows.push((o.class.clone(), f, key, oid.clone()));
+                    }
+                }
+            }
+            self.store
+                .replace_field_rows(branch, cseq, classes, &rows)?;
+            heads.insert(branch.clone(), cseq);
+        }
+        mark(self, &|b| heads.get(b).copied().unwrap_or(u64::MAX))
+    }
+
     /// `change_class {class, lens?, branch?}` (STD-CLS-050, -062): change a class
     /// declaration by one schema version. The change is classified by the kernel on the
-    /// current versions of the class on `branch`. An additive change takes effect; a
-    /// lens-required change takes effect with a total lens and fails with
-    /// `MODEL.LENS_REQUIRED` without one; a breaking change fails with
-    /// `MODEL.MIGRATION_REQUIRED`, reporting its items. `lens` names a `Lens` object of
-    /// the branch. `dry_run: true` classifies and changes nothing: the result is returned
-    /// also for a change that would be refused, with `effective: false` (the impact
-    /// report of DSN-DVM-108 as far as the classification goes).
+    /// current versions of the class on `branch` and on every `main` and `release` branch
+    /// (finding LN-1). An additive change takes effect; a lens-required change takes
+    /// effect with a total lens and fails with `MODEL.LENS_REQUIRED` without one; a
+    /// breaking change fails with `MODEL.MIGRATION_REQUIRED`, reporting its items. `lens`
+    /// names a `Lens` object of the branch. `dry_run: true` classifies and changes
+    /// nothing: the result is returned also for a change that would be refused, with
+    /// `effective: false` (the impact report of DSN-DVM-108 as far as the classification
+    /// goes).
     ///
-    /// Result: `{class, from, to, classification, changes, totality?}`.
+    /// A subclass that inherits changed fields takes one schema step in the same change,
+    /// with the lens of the change (finding LN-2): its stored versions take part in the
+    /// classification and in the totality check, and the change is classified by the
+    /// highest item over the class and these subclasses.
+    ///
+    /// Result: `{class, from, to, classification, changes, totality?, subclasses?}`.
     pub fn change_class(&mut self, i: &Value) -> Result<Value, BpaError> {
         let new = i.get("class").filter(|c| c.is_object());
         let name = new
@@ -285,7 +420,8 @@ impl Engine {
         let old_fields = self.registry.class(&name)?.fields.clone();
         let next = self.registry.load(std::slice::from_ref(&new), None)?;
         let new_fields = next.class(&name)?.fields.clone();
-        let stored = self.stored_current(&branch, &name)?;
+        let branches = self.class_branches(&branch)?;
+        let stored = self.stored_current(&branches, &name)?;
         let res = lens::classify(
             &old,
             &new,
@@ -295,13 +431,72 @@ impl Engine {
             lens.as_ref(),
             self.registry.lens_eval()?,
         )?;
-        let classification = res["classification"].as_str().unwrap_or_default();
+        let rank = |c: &str| {
+            ["additive", "lens_required", "breaking"]
+                .iter()
+                .position(|x| *x == c)
+        };
+        let mut classification = res["classification"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
         let mut out = json!({"class": name, "from": from, "to": from + 1,
                              "classification": classification, "changes": res["changes"]});
         if let Some(t) = res.get("totality") {
             out["totality"] = t.clone();
         }
-        let refusal = match classification {
+        // the subclasses that inherit changed fields (finding LN-2)
+        let mut subs: Vec<(String, Value, Step)> = Vec::new();
+        let mut items: Vec<Value> = Vec::new();
+        let mut names = self.registry.subclasses(&name);
+        names.sort();
+        for n in names.into_iter().filter(|n| *n != name) {
+            let (of, nf) = (
+                self.registry.class(&n)?.fields.clone(),
+                next.class(&n)?.fields.clone(),
+            );
+            if of == nf {
+                continue;
+            }
+            let d = self.registry.decl(&n)?.clone();
+            let stored = self.stored_current(&branches, &n)?;
+            let r = lens::classify(
+                &d,
+                &d,
+                &of,
+                &nf,
+                &stored,
+                lens.as_ref(),
+                self.registry.lens_eval()?,
+            )?;
+            let sv = d.get("schema_version").and_then(Value::as_i64).unwrap_or(1);
+            let c = r["classification"].as_str().unwrap_or_default().to_string();
+            let mut item = json!({"class": n, "from": sv, "to": sv + 1, "classification": c});
+            if let Some(t) = r.get("totality") {
+                item["totality"] = t.clone();
+            }
+            items.push(item);
+            if rank(&c) > rank(&classification) {
+                classification = c.clone();
+            }
+            let mut decl = d;
+            decl["schema_version"] = json!(sv + 1);
+            subs.push((
+                n,
+                decl,
+                Step {
+                    classification: c,
+                    lens: lens.clone(),
+                    from_fields: of,
+                    to_fields: nf,
+                },
+            ));
+        }
+        if !items.is_empty() {
+            out["classification"] = json!(classification);
+            out["subclasses"] = json!(items);
+        }
+        let refusal = match classification.as_str() {
             "breaking" => Some(BpaError::with_details(
                 "MODEL.MIGRATION_REQUIRED",
                 out.clone(),
@@ -331,17 +526,37 @@ impl Engine {
             return Err(e);
         }
         let step = Step {
-            classification: classification.to_string(),
-            lens,
+            classification: res["classification"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+            lens: lens.clone(),
             from_fields: old_fields,
             to_fields: new_fields,
         };
-        // the step first: one that is stored above the schema version of its class is
-        // not read, so a change that stops between the two writes left nothing behind
+        // the steps first: one that is stored above the schema version of its class is
+        // not read, so a change that stops between the writes left nothing behind
         self.store
             .put_schema_step(&name, from + 1, &step.to_json())?;
-        self.load_genesis(&json!([new]), None)?;
+        let mut decls = vec![new];
+        for (n, decl, st) in &subs {
+            let to = decl["schema_version"].as_i64().unwrap_or(1);
+            self.store.put_schema_step(n, to, &st.to_json())?;
+            decls.push(decl.clone());
+        }
+        self.load_genesis(&Value::Array(decls), None)?;
         self.registry.set_step(&name, from + 1, step);
+        let mut stepped = vec![name.clone()];
+        for (n, decl, st) in subs {
+            let to = decl["schema_version"].as_i64().unwrap_or(1);
+            self.registry.set_step(&n, to, st);
+            stepped.push(n);
+        }
+        // a field index is an index over the lensed body (STD-CLS-061): a step with a
+        // lens is followed by the re-indexing of the classes that took it
+        if lens.is_some() {
+            self.reindex_classes(&stepped)?;
+        }
         Ok(out)
     }
 

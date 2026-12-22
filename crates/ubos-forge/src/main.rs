@@ -36,7 +36,7 @@ const USAGE: &str = "usage:
 [--publishers <DID documents file>] [--out <record file>] \
 [--key <file with 64 hex chars> --did <did or key id>] [--verifier <DID document file>] \
 [--l2] [--at <instant>] [--json]
-  forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--report <file>] \
+  forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--parts <part1,part2>] [--report <file>] \
 [--key <file with 64 hex chars>] [--standard <version>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
 
@@ -87,8 +87,8 @@ fn conform(args: &[String]) -> Result<bool, String> {
         match a.as_str() {
             "--verbose" => verbose = true,
             "--l2" => l2 = true,
-            "--vectors" | "--tag" | "--profiles" | "--report" | "--key" | "--standard"
-            | "--build" | "--backend" | "--database" => {
+            "--vectors" | "--tag" | "--profiles" | "--parts" | "--report" | "--key"
+            | "--standard" | "--build" | "--backend" | "--database" => {
                 opts.insert(a.as_str(), it.next().ok_or(USAGE)?.clone());
             }
             _ => return Err(USAGE.into()),
@@ -125,6 +125,13 @@ fn conform(args: &[String]) -> Result<bool, String> {
     files(Path::new(dir), &mut paths).map_err(|e| e.to_string())?;
     paths.sort();
     let superseded = ubos_forge::runner::superseded(Path::new(dir));
+    // STD-CONF-006 (BPA 1.0-rc12): the vectors of an optional part are not applicable
+    // unless the part is claimed (`--parts`)
+    let parts = ubos_forge::runner::optional_parts(Path::new(dir));
+    let claimed_parts: Vec<String> = opts
+        .get("--parts")
+        .map(|p| p.split(',').map(str::to_string).collect())
+        .unwrap_or_default();
     let mut results = Vec::new();
     let mut summary: BTreeMap<String, BTreeMap<&str, u64>> = BTreeMap::new();
     let mut failed = 0;
@@ -135,6 +142,10 @@ fn conform(args: &[String]) -> Result<bool, String> {
         let profile = v["profile"].as_str().unwrap_or_default().to_string();
         let outcome = if superseded.contains(v["id"].as_str().unwrap_or_default()) {
             Outcome::NotApplicable("superseded by a later release".into())
+        } else if let Some(part) = ubos_forge::runner::part_of(&parts, &v)
+            .filter(|p| !claimed_parts.iter().any(|c| c == p))
+        {
+            Outcome::NotApplicable(format!("optional part {part} not claimed"))
         } else if profiles.contains(&profile) {
             run_vector(&mut adapter, &v, opts.get("--tag").map(String::as_str))
         } else {
@@ -168,6 +179,10 @@ fn conform(args: &[String]) -> Result<bool, String> {
         "summary": summary,
         "environment": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH},
     });
+    // a claim names the optional parts it covers (STD-CONF-006)
+    if !claimed_parts.is_empty() {
+        report["parts_claimed"] = json!(claimed_parts);
+    }
     let body = canonical(&report).map_err(|e| e.to_string())?;
     let sig = key.sign(body.as_bytes());
     report["signature"] = json!({"alg": "ed25519", "key": hex(key.verifying_key().as_bytes()), "sig": hex(&sig.to_bytes())});

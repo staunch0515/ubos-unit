@@ -395,6 +395,23 @@ pub trait Store {
             "the store cannot rebuild field indexes",
         ))
     }
+    /// Replace the open field-index rows of the objects of `classes` on a branch (the
+    /// re-indexing of a class after a schema step: a field index is an index over the
+    /// lensed body, STD-CLS-061 since 1.0-rc12). The open rows of the classes close at
+    /// `cseq` — one that opened at `cseq` is removed — and `rows` open from `cseq`, so the
+    /// index answers for the branch from that commit on.
+    fn replace_field_rows(
+        &mut self,
+        _branch: &str,
+        _cseq: u64,
+        _classes: &[String],
+        _rows: &[(String, String, Vec<u8>, String)],
+    ) -> Result<(), BpaError> {
+        Err(BpaError::new(
+            "NOD.STORAGE_UNAVAILABLE",
+            "the store cannot rebuild field indexes",
+        ))
+    }
     /// Local ledger entries up to `cseq` in append order, optionally of one ledger key or
     /// with one entry identifier.
     fn entries(
@@ -1546,6 +1563,36 @@ impl Store for MemStore {
                 .push((c.clone(), field.clone(), key.clone()));
         }
         Ok(())
+    }
+    fn replace_field_rows(
+        &mut self,
+        branch: &str,
+        cseq: u64,
+        classes: &[String],
+        rows: &[(String, String, Vec<u8>, String)],
+    ) -> Result<(), BpaError> {
+        let fi = self.field_index.entry(branch.to_string()).or_default();
+        let open = self.open_fields.entry(branch.to_string()).or_default();
+        for (oid, mine) in open.iter_mut() {
+            for (c, field, key) in mine.iter().filter(|r| classes.contains(&r.0)) {
+                let k = (c.clone(), field.clone(), key.clone(), oid.clone());
+                if let Some(ranges) = fi.get_mut(&k) {
+                    match ranges.last_mut() {
+                        Some(last) if last.1.is_none() && last.0 >= cseq => {
+                            ranges.pop();
+                        }
+                        Some(last) if last.1.is_none() => last.1 = Some(cseq),
+                        _ => {}
+                    }
+                    if ranges.is_empty() {
+                        fi.remove(&k);
+                    }
+                }
+            }
+            mine.retain(|r| !classes.contains(&r.0));
+        }
+        open.retain(|_, mine| !mine.is_empty());
+        self.put_field_rows(branch, cseq, rows)
     }
     fn field_scan(
         &mut self,

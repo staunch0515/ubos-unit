@@ -8,6 +8,10 @@
 //! The fixture is neutral: a class `Customer` with one object and a working branch that
 //! holds the lenses.
 //!
+//! Since BPA 1.0-rc12 (PH-3 step 2a, DEC-117): a field index is an index over the lensed
+//! body, so a schema step with a lens is followed by the re-indexing of the class
+//! (STD-CLS-061, findings LN-3 and DM-5) — the vectors declare no index.
+//!
 //! Every test runs on the in-memory store and, when `UBOS_TEST_DATABASE` names a
 //! PostgreSQL connection string, on PostgreSQL as well (each test in its own VAE scope).
 
@@ -197,8 +201,16 @@ fn the_schema_version_of_a_class_is_never_lowered() {
         let a = &mut a;
         start(a);
         change(a, rename(), v2_renamed());
-        // the earlier declaration comes back (a revert of the upgrade that raised it)
-        ok(a, "load_genesis", json!({"classes": [v1()]}));
+        // loading the earlier declaration is refused and changes nothing (STD-CLS-050
+        // since 1.0-rc12, finding LN-9); an earlier version of a Buk installed after a
+        // revert leaves the class at its schema version (STD-PKG-031)
+        let e = fails(a, "load_genesis", json!({"classes": [v1()]}));
+        assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}");
+        assert_eq!(
+            e.details.as_ref().expect("details")["current"],
+            2,
+            "{backend}"
+        );
         let class = ok(
             a,
             "class_at",
@@ -364,5 +376,110 @@ fn a_validation_that_reads_an_absent_field_is_not_violated() {
         // a rule that is false is violated
         let e = fails(a, "commit", create(2, json!({"name": "x", "email": "x"})));
         assert_eq!(e.code, "RULE.VALIDATION_FAILED", "{backend}");
+    }
+}
+
+#[test]
+fn a_field_index_is_an_index_over_the_lensed_body() {
+    for (backend, mut a) in adapters("a_field_index_is_an_index_over_the_lensed_body") {
+        let a = &mut a;
+        ok(a, "reset", json!({}));
+        ok(a, "set_now", json!({"now": NOW}));
+        ok(a, "load_genesis", json!({"classes": [v1()]}));
+        ok(
+            a,
+            "declare_index",
+            json!({"class": "Customer", "field": "tier"}),
+        );
+        for (n, tier) in [(1, "gold"), (2, "silver"), (3, "gold"), (4, "bronze")] {
+            ok(
+                a,
+                "commit",
+                json!({"changes": [{"op": "create", "object_id": uuid(n), "class": "Customer",
+                    "slug": format!("c{n}"), "body": {"name": format!("C{n}"), "tier": tier}}]}),
+            );
+        }
+        ok(a, "create_branch", json!({"name": BRANCH, "from": "main"}));
+        // a scan of the class is over the budget: the queries below answer from the index
+        ok(a, "set_limits", json!({"max_scan": 2}));
+        let by_tier = |a: &mut Adapter, branch: &str, tier: &str| -> Vec<String> {
+            let r = ok(
+                a,
+                "query",
+                json!({"branch": branch, "from": "Customer",
+                       "where": format!("this.tier == \"{tier}\"")}),
+            );
+            r["objects"]
+                .as_array()
+                .expect("objects")
+                .iter()
+                .map(|o| o.as_str().unwrap_or_default().to_string())
+                .collect()
+        };
+        assert_eq!(by_tier(a, "main", "gold"), [uuid(1), uuid(3)], "{backend}");
+        // the step maps gold to premium: the stored versions keep `gold`
+        let lens = json!({"class": "Customer", "from": 1, "to": 2,
+            "ops": [{"op": "map_enum", "field": "tier",
+                     "mapping": {"gold": "premium", "silver": "silver", "bronze": "bronze"}}]});
+        let decl = customer(
+            2,
+            vec![
+                field("name", "text"),
+                field("email", "text"),
+                tier(&["premium", "silver", "bronze"]),
+            ],
+        );
+        let r = change(a, lens, decl);
+        assert_eq!(r["classification"], "lens_required", "{backend}: {r}");
+        // the index is one over the lensed body, on every branch
+        for branch in ["main", BRANCH] {
+            assert_eq!(
+                by_tier(a, branch, "premium"),
+                [uuid(1), uuid(3)],
+                "{backend} {branch}"
+            );
+            assert!(by_tier(a, branch, "gold").is_empty(), "{backend} {branch}");
+            assert_eq!(
+                by_tier(a, branch, "silver"),
+                [uuid(2)],
+                "{backend} {branch}"
+            );
+        }
+        // a version written after the step is indexed as it is stored
+        ok(
+            a,
+            "commit",
+            json!({"changes": [{"op": "create", "object_id": uuid(5), "class": "Customer",
+                "slug": "c5", "body": {"name": "C5", "tier": "premium"}}]}),
+        );
+        let first = ok(a, "read", json!({"branch": "main", "object_id": uuid(1)}));
+        ok(
+            a,
+            "commit",
+            json!({"changes": [{"op": "update", "object_id": uuid(1),
+                "base": first["version_hash"], "body": {"tier": "bronze"}}]}),
+        );
+        assert_eq!(
+            by_tier(a, "main", "premium"),
+            [uuid(3), uuid(5)],
+            "{backend}"
+        );
+        assert_eq!(
+            by_tier(a, "main", "bronze"),
+            [uuid(1), uuid(4)],
+            "{backend}"
+        );
+        // a host reopens the VAE: the rebuilt index still serves
+        let store = std::mem::replace(a, Adapter::new().expect("adapter"))
+            .into_engine()
+            .store;
+        *a = Adapter::from_engine(Engine::open_existing(store).expect("reopen"));
+        ok(a, "set_now", json!({"now": NOW}));
+        ok(a, "set_limits", json!({"max_scan": 2}));
+        assert_eq!(
+            by_tier(a, "main", "premium"),
+            [uuid(3), uuid(5)],
+            "{backend}"
+        );
     }
 }
