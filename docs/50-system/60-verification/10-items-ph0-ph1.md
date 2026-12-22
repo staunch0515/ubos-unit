@@ -413,7 +413,7 @@ Numbers follow UBS-VER-00 §3.
 - **Procedure:**
   1. Run all 13 scenarios through the SDKs over UBTP, including alternate flows.
 - **Pass criterion:** 13 of 13 pass (MET-QUAL-015).
-- **Evidence:** scenario report.
+- **Evidence:** scenario report. PH-2 step 23d (DEC-114, finding AC-2 of step 23): since BPA 1.0-rc10 the maker of a change set does not approve it, so a scenario step names its principal (`as`) and the UBTP runner of `forge test` runs it over a session of that principal; `verify/reports/ph2-23/runs/23d-scenarios-ubtp-ws.json` and `23d-scenarios-ubtp-http.json` — 40 of 40 tests over WebSocket and over HTTP (2 verified in process only), with `23d-scenarios-memory.json` and `23d-scenarios-postgres.json` (40 of 40 in process).
 - **Supports:** EXIT-1-19
 
 ### VER-INSP-9500 — PH-1 traceability

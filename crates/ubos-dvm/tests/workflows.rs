@@ -970,7 +970,11 @@ fn fault_instances_in_flight_continue_once_after_a_crash() {
 
         // the first crash, before anything is due but the resumption of instance 3
         a = crash(backend, a, "2026-03-13T09:59:59.999999Z");
-        assert_eq!(run_due(&mut a, "n2"), [i3.clone()], "{backend}");
+        assert_eq!(
+            run_due(&mut a, "n2"),
+            std::slice::from_ref(&i3),
+            "{backend}"
+        );
         assert_eq!(
             count(&mut a),
             "100",
@@ -1015,7 +1019,11 @@ fn fault_instances_in_flight_continue_once_after_a_crash() {
             "{backend}: the lease holds"
         );
         a.engine_mut().now = "2026-03-13T10:30:31.000000Z".into();
-        assert_eq!(run_due(&mut a, "n3"), [i2.clone()], "{backend}");
+        assert_eq!(
+            run_due(&mut a, "n3"),
+            std::slice::from_ref(&i2),
+            "{backend}"
+        );
         assert_eq!(count(&mut a), "111", "{backend}: each action once");
         // the claim of the killed node is fenced
         let late = ok(&mut a, "timer_fire", stale);

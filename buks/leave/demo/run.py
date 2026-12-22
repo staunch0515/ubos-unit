@@ -345,8 +345,23 @@ class Demo:
         return None
 
     # ---- 6: the year --------------------------------------------------------------------
+    def stored(self):
+        """What the store holds of the requests and of the balances: the versions as they
+        were written (a list is not lensed, DM-5: its items carry the stored body and the
+        hash of the stored version), and the entries of the leave ledger."""
+        canon = lambda v: json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=False)  # noqa: E731
+        listed = lambda cls: {x["object_id"]: (x["version_hash"], canon(x["body"]))  # noqa: E731
+                              for x in self.query({"query": {"from": cls, "limit": 1000}})}
+        entries = {}
+        for t in TYPES:
+            for acc in list(self.emp_oid) + ["leave-type"]:
+                rows = self.query({"ledger": {"class": "LeaveEntry", "ledger_key": {"leave_type": t, "account": acc}}})
+                entries["%s/%s" % (acc, t)] = canon(rows)
+        return {"requests": listed("LeaveRequest"), "balances": listed("LeaveBalance"), "entries": entries}
+
     def upgrade(self):
         v10, v11 = self.archives["1.0.0"], self.archives["1.1.0"]
+        before = self.stored()
         st, r = self.admin_api("POST", "buks/verify", {"archive": v11, "previous": v10})
         rec = r.get("record", {})
         check("the node verifies 1.1.0 as the upgrade of 1.0.0 with its own key",
@@ -361,6 +376,24 @@ class Demo:
               and changed == ["Employee", "LeaveRequest"] and len(lenses) == 1, (st, r))
         self.change_set(r["change_set"], "upgrade")
         self.installed("1.1.0", ["install", "upgrade"], self.records["1.1.0"]["verified_by"])
+        # SCN-608 postconditions 1 and 2 (finding AC-1 of step 23): the upgrade rewrote nothing
+        after = self.stored()
+        written = {s["object_id"]: s["id"] for s in self.requests.values() if s.get("object_id")}
+        same = [i for o, i in written.items() if o in before["requests"] and before["requests"][o] == after["requests"].get(o)]
+        bare = [i for o, i in written.items() if '"reason_code"' not in after["requests"].get(o, ("", '"reason_code"'))[1]]
+        self.counts["stored_unchanged"] = len(same)
+        check("the stored content of the %d requests written under 1.0 (of R001 … R020) is byte-identical after the "
+              "upgrade: the same stored body and version hash, no reason_code stored (SCN-608 postcondition 1)"
+              % len(written),
+              len(written) == len(before["requests"]) == len(after["requests"]) and len(written) >= 14
+              and sorted(same) == sorted(written.values()) == sorted(bare),
+              (sorted(set(written.values()) - set(same)), len(before["requests"]), len(after["requests"])))
+        moved = [k for k in before["entries"] if before["entries"][k] != after["entries"].get(k)]
+        check("all balances are equal before and after the upgrade: the %d balance objects and the entries of the "
+              "%d ledger accounts (SCN-608 postcondition 2)" % (len(before["balances"]), len(before["entries"])),
+              len(before["balances"]) == 24 and before["balances"] == after["balances"]
+              and before["entries"] == after["entries"] and not moved,
+              (moved, [o for o in before["balances"] if before["balances"][o] != after["balances"].get(o)]))
         # SV-1: a request written under 1.0 is read in the current schema version
         first = next(s for s in self.requests.values() if s.get("slug"))
         st, r = self.http("GET", "/api/v1/acme/LeaveRequest/" + first["slug"], token=self.admin)
