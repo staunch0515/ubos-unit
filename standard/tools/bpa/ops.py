@@ -131,7 +131,7 @@ STATEFUL = {
     'create_branch': lambda s, i: s.create_branch(i['name'], i.get('from', 'main'), i.get('time'), i.get('parent_line')),
     'commit': lambda s, i: s.commit(i['branch'], i['changes'], i.get('process'), i.get('tx_time')),
     'read': lambda s, i: s.read(i['branch'], i['object_id'], i.get('asof'), i),
-    'read_ledger': lambda s, i: s.read_ledger(i['branch'], i['class'], i['ledger_key'], i.get('asof'), i),
+    'read_ledger': lambda s, i: s.read_ledger(i['branch'], i['class'], i.get('ledger_key'), i.get('asof'), i),
     'merge': lambda s, i: s.merge(i['source'], i['target'], i.get('resolutions'), i.get('process')),
     'diff': lambda s, i: s.diff(i['from'], i['to']),
     'export_state': lambda s, i: s.export_state(i['branch'], i),
@@ -216,6 +216,7 @@ STATEFUL = {
     'pending_change': lambda s, i: s.pending_change(i),
     'approve': lambda s, i: s.approve(i),
     'withdraw_pending_change': lambda s, i: s.withdraw_pending_change(i),     # 1.0-rc10 (DEC-105)
+    'reassign_pending_change': lambda s, i: s.reassign_pending_change(i),     # 1.0-rc12 (DEC-117, finding LV-5)
     'attachments': lambda s, i: s.attachments(i),
     'rule_scope': lambda s, i: s.rule_scope(i),
     'rule_tests': lambda s, i: s.rule_tests(i),

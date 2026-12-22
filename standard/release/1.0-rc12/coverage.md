@@ -6,13 +6,13 @@
 
 | Profile | MUST clauses with a range | Covered | Coverage | Vectors | Prototype vectors |
 |---|---|---|---|---|---|
-| Core | 151 | 151 | 100% | 1524 | 355 |
+| Core | 153 | 153 | 100% | 1674 | 355 |
 | Bitemporal | 12 | 12 | 100% | 73 | 30 |
-| Ledger | 17 | 17 | 100% | 160 | 52 |
+| Ledger | 17 | 17 | 100% | 171 | 52 |
 | Proof | 9 | 9 | 100% | 73 | 16 |
-| Governance | 18 | 18 | 100% | 374 | 0 |
-| Protocol | 8 | 8 | 100% | 166 | 0 |
-| **All** | **215** | **215** | **100%** | **2370** | **453** |
+| Governance | 18 | 18 | 100% | 389 | 0 |
+| Protocol | 8 | 8 | 100% | 175 | 0 |
+| **All** | **217** | **217** | **100%** | **2555** | **453** |
 
 ## Clauses
 
@@ -24,7 +24,7 @@
 | STD-FND-010 | Core | yes | 10 (VER-CONF-0040…VER-CONF-0049) |
 | STD-FND-011 | Core | yes | 10 (VER-CONF-0050…VER-CONF-0059) |
 | STD-FND-015 | Core | yes | 5 (VER-CONF-0060…VER-CONF-0064) |
-| STD-FND-016 | Core | yes | 15 (VER-CONF-0065…VER-CONF-0079) |
+| STD-FND-016 | Core | yes | 18 (VER-CONF-0065…VER-CONF-6848) |
 | STD-FND-020 | Core | yes | 61 (VER-CONF-0080…VER-CONF-0140) |
 | STD-FND-021 | Core | yes | 4 (VER-CONF-0150…VER-CONF-0153) |
 | STD-FND-022 | Core | yes | 34 (VER-CONF-0160…VER-CONF-0193) |
@@ -41,6 +41,7 @@
 | STD-OBJ-008 | Core | yes | 2 (VER-CONF-0360…VER-CONF-0361) |
 | STD-OBJ-009 | Core | yes | 5 (VER-CONF-0375…VER-CONF-0379) |
 | STD-OBJ-012 | Core | yes | 5 (VER-CONF-0405…VER-CONF-0409) |
+| STD-OBJ-013 | Core | yes | 11 (VER-CONF-0410…VER-CONF-6529) |
 | STD-CLS-001 | Core | yes | 16 (VER-CONF-0500…VER-CONF-0515) |
 | STD-CLS-002 | Core | yes | 25 (VER-CONF-0530…VER-CONF-0554) |
 | STD-CLS-003 | Core | yes | 20 (VER-CONF-0560…VER-CONF-0579) |
@@ -59,22 +60,22 @@
 | STD-CLS-031 | Core | yes | 10 (VER-CONF-0800…VER-CONF-0809) |
 | STD-CLS-040 | Core | yes | 18 (VER-CONF-0810…VER-CONF-0827) |
 | STD-CLS-041 | Core | yes | 15 (VER-CONF-0840…VER-CONF-0854) |
-| STD-CLS-050 | Core | yes | 15 (VER-CONF-0860…VER-CONF-6502) |
+| STD-CLS-050 | Core | yes | 26 (VER-CONF-0860…VER-CONF-6603) |
 | STD-CLS-060 | Core | yes | 21 (VER-CONF-0880…VER-CONF-0900) |
-| STD-CLS-061 | Core | yes | 14 (VER-CONF-0920…VER-CONF-6525) |
-| STD-CLS-062 | Core | yes | 7 (VER-CONF-0940…VER-CONF-6503) |
+| STD-CLS-061 | Core | yes | 26 (VER-CONF-0920…VER-CONF-5487) |
+| STD-CLS-062 | Core | yes | 10 (VER-CONF-0940…VER-CONF-6503) |
 | STD-KIND-001 | Core | yes | 4 (VER-CONF-1000…VER-CONF-1003) |
-| STD-KIND-020 | Ledger | yes | 13 (VER-CONF-1020…VER-CONF-1032) |
+| STD-KIND-020 | Ledger | yes | 17 (VER-CONF-6636…VER-CONF-1035) |
 | STD-KIND-021 | Ledger | yes | 4 (VER-CONF-1040…VER-CONF-1043) |
 | STD-KIND-022 | Ledger | yes | 6 (VER-CONF-1050…VER-CONF-1055) |
 | STD-KIND-023 | Ledger | yes | 5 (VER-CONF-1070…VER-CONF-1074) |
 | STD-KIND-024 | Ledger | yes | 10 (VER-CONF-1085…VER-CONF-1094) |
 | STD-KIND-025 | Ledger | yes | 14 (VER-CONF-1095…VER-CONF-1108) |
-| STD-KIND-026 | Ledger | yes | 10 (VER-CONF-1110…VER-CONF-1119) |
+| STD-KIND-026 | Ledger | yes | 11 (VER-CONF-6862…VER-CONF-1119) |
 | STD-KIND-027 | Ledger | yes | 15 (VER-CONF-1165…VER-CONF-1179) |
 | STD-KIND-028 | Ledger | yes | 11 (VER-CONF-1185…VER-CONF-1195) |
 | STD-KIND-029 | Ledger | yes | 13 (VER-CONF-2700…VER-CONF-2712) |
-| STD-KIND-030 | Ledger | yes | 8 (VER-CONF-2725…VER-CONF-2732) |
+| STD-KIND-030 | Ledger | yes | 9 (VER-CONF-6915…VER-CONF-2732) |
 | STD-KIND-031 | Ledger | yes | 13 (VER-CONF-2745…VER-CONF-2757) |
 | STD-KIND-032 | Ledger | yes | 7 (VER-CONF-2770…VER-CONF-2776) |
 | STD-KIND-033 | Ledger | yes | 14 (VER-CONF-2785…VER-CONF-2798) |
@@ -104,7 +105,7 @@
 | STD-VER-058 | Core | yes | 5 (VER-CONF-1560…VER-CONF-1564) |
 | STD-VER-060 | Core | yes | 6 (VER-CONF-1565…VER-CONF-1570) |
 | STD-VER-061 | Core | yes | 5 (VER-CONF-1575…VER-CONF-1579) |
-| STD-VER-070 | Core | yes | 15 (VER-CONF-1580…VER-CONF-6520) |
+| STD-VER-070 | Core | yes | 25 (VER-CONF-0410…VER-CONF-6527) |
 | STD-VER-071 | Core | yes | 5 (VER-CONF-1605…VER-CONF-1609) |
 | STD-VER-080 | Core | yes | 15 (VER-CONF-1615…VER-CONF-6441) |
 | STD-VER-081 | Core | yes | 4 (VER-CONF-1645…VER-CONF-1648) |
@@ -122,7 +123,7 @@
 | STD-TIME-040 | Bitemporal | yes | 10 (VER-CONF-1875…VER-CONF-5900) |
 | STD-TIME-041 | Bitemporal | yes | 4 (VER-CONF-1885…VER-CONF-1888) |
 | STD-TIME-042 | Bitemporal | yes | 8 (VER-CONF-1910…VER-CONF-1917) |
-| STD-TIME-050 | Bitemporal | yes | 8 (VER-CONF-1900…VER-CONF-5515) |
+| STD-TIME-050 | Bitemporal | yes | 9 (VER-CONF-1900…VER-CONF-5515) |
 | STD-TXN-001 | Core | yes | 2 (VER-CONF-2000…VER-CONF-2001) |
 | STD-TXN-002 | Core | yes | 2 (VER-CONF-2015…VER-CONF-2016) |
 | STD-TXN-003 | Core | yes | 3 (VER-CONF-2030…VER-CONF-2032) |
@@ -137,14 +138,15 @@
 | STD-TXN-040 | Core | yes | 10 (VER-CONF-2150…VER-CONF-2159) |
 | STD-TXN-050 | Core | yes | 8 (VER-CONF-2165…VER-CONF-5914) |
 | STD-TXN-051 | Core | yes | 10 (VER-CONF-2180…VER-CONF-2189) |
-| STD-TXN-060 | Governance | yes | 34 (VER-CONF-2187…VER-CONF-5463) |
+| STD-TXN-060 | Governance | yes | 36 (VER-CONF-2187…VER-CONF-5463) |
 | STD-TXN-070 | Core | yes | 6 (VER-CONF-2215…VER-CONF-2220) |
 | STD-TXN-080 | Core | yes | 18 (VER-CONF-2225…VER-CONF-2836) |
-| STD-TXN-081 | Core | yes | 23 (VER-CONF-2815…VER-CONF-2837) |
-| STD-TXN-090 | Core | yes | 19 (VER-CONF-2245…VER-CONF-2263) |
-| STD-TXN-091 | Core | yes | 21 (VER-CONF-2265…VER-CONF-5643) |
+| STD-TXN-081 | Core | yes | 24 (VER-CONF-2815…VER-CONF-2839) |
+| STD-TXN-090 | Core | yes | 25 (VER-CONF-2245…VER-CONF-6909) |
+| STD-TXN-091 | Core | yes | 24 (VER-CONF-2265…VER-CONF-5643) |
 | STD-TXN-092 | Core | yes | 6 (VER-CONF-2285…VER-CONF-2290) |
-| STD-TXN-093 | Core | yes | 12 (VER-CONF-2850…VER-CONF-2861) |
+| STD-TXN-093 | Core | yes | 14 (VER-CONF-2850…VER-CONF-6917) |
+| STD-TXN-095 | Core | yes | 30 (VER-CONF-6835…VER-CONF-6864) |
 | STD-PROOF-001 | Proof | yes | 11 (VER-CONF-2300…VER-CONF-2310) |
 | STD-PROOF-002 | Proof | yes | 3 (VER-CONF-2340…VER-CONF-2342) |
 | STD-PROOF-003 | Proof | yes | 2 (VER-CONF-2350…VER-CONF-2351) |
@@ -153,21 +155,21 @@
 | STD-PROOF-020 | Proof | yes | 13 (VER-CONF-2390…VER-CONF-2402) |
 | STD-PROOF-021 | Proof | yes | 9 (VER-CONF-2410…VER-CONF-2418) |
 | STD-PROOF-030 | Proof | yes | 4 (VER-CONF-2420…VER-CONF-2423) |
-| STD-PROOF-070 | Proof | yes | 11 (VER-CONF-2510…VER-CONF-2520) |
+| STD-PROOF-070 | Proof | yes | 12 (VER-CONF-0937…VER-CONF-2520) |
 | STD-BPU-001 | Core | yes | 4 (VER-CONF-2600…VER-CONF-2603) |
 | STD-BPU-002 | Core | yes | 4 (VER-CONF-2610…VER-CONF-2613) |
 | STD-BPU-003 | Core | yes | 6 (VER-CONF-2625…VER-CONF-2630) |
 | STD-BPU-004 | Core | yes | 3 (VER-CONF-2635…VER-CONF-2637) |
 | STD-BPU-010 | Core | yes | 3 (VER-CONF-2650…VER-CONF-2652) |
 | STD-BPU-011 | Core | yes | 6 (VER-CONF-2660…VER-CONF-2665) |
-| STD-ISA-001 | Core | yes | 2 (VER-CONF-3001…VER-CONF-3004) |
+| STD-ISA-001 | Core | yes | 2 (VER-CONF-3001…VER-CONF-3005) |
 | STD-ISA-002 | Core | yes | 5 (VER-CONF-3010…VER-CONF-3014) |
 | STD-ISA-003 | Core | no | **none** |
 | STD-ISA-004 | Core | yes | 3 (VER-CONF-3030…VER-CONF-3032) |
 | STD-ISA-005 | Core | yes | 6 (VER-CONF-3040…VER-CONF-3045) |
-| STD-ISA-006 | Core | yes | 5 (VER-CONF-3050…VER-CONF-3054) |
-| STD-ISA-007 | Core | yes | 2 (VER-CONF-3060…VER-CONF-3061) |
-| STD-ISA-010 | Core | yes | 6 (VER-CONF-3100…VER-CONF-3105) |
+| STD-ISA-006 | Core | yes | 7 (VER-CONF-3050…VER-CONF-3056) |
+| STD-ISA-007 | Core | yes | 4 (VER-CONF-3060…VER-CONF-3063) |
+| STD-ISA-010 | Core | yes | 7 (VER-CONF-3100…VER-CONF-3106) |
 | STD-ISA-011 | Core | no | 5 (VER-CONF-3120…VER-CONF-3124) |
 | STD-ISA-012 | Core | no | 1 (VER-CONF-3150…VER-CONF-3150) |
 | STD-ISA-013 | Core | no | 1 (VER-CONF-3165…VER-CONF-3165) |
@@ -175,19 +177,21 @@
 | STD-ISA-015 | Ledger | no | 2 (VER-CONF-3195…VER-CONF-3196) |
 | STD-ISA-016 | Core | no | 2 (VER-CONF-3215…VER-CONF-3216) |
 | STD-ISA-017 | Core | no | 16 (VER-CONF-3230…VER-CONF-2211) |
-| STD-ISA-030 | Core | no | 4 (VER-CONF-3300…VER-CONF-3303) |
+| STD-ISA-030 | Core | no | 9 (VER-CONF-3106…VER-CONF-5220) |
 | STD-ISA-031 | Core | no | 1 (VER-CONF-3330…VER-CONF-3330) |
 | STD-ISA-032 | Core | no | 1 (VER-CONF-3340…VER-CONF-3340) |
 | STD-ISA-033 | Core | no | 1 (VER-CONF-3350…VER-CONF-3350) |
 | STD-ISA-034 | Core | no | 1 (VER-CONF-3360…VER-CONF-3360) |
 | STD-ISA-035 | Core | no | 6 (VER-CONF-3370…VER-CONF-3375) |
 | STD-ISA-036 | Core | no | 10 (VER-CONF-3380…VER-CONF-3389) |
-| STD-ISA-050 | Core | yes | 15 (VER-CONF-3400…VER-CONF-5393) |
+| STD-ISA-037 | Ledger | no | 8 (VER-CONF-6875…VER-CONF-6882) |
+| STD-ISA-050 | Core | yes | 17 (VER-CONF-3400…VER-CONF-5393) |
 | STD-ISA-051 | Core | no | 2 (VER-CONF-3430…VER-CONF-3431) |
 | STD-ISA-052 | Core | no | 2 (VER-CONF-3440…VER-CONF-3441) |
 | STD-ISA-053 | Core | no | 8 (VER-CONF-3450…VER-CONF-5900) |
 | STD-ISA-054 | Core | no | 3 (VER-CONF-3470…VER-CONF-3472) |
 | STD-ISA-055 | Core | no | 1 (VER-CONF-3480…VER-CONF-3480) |
+| STD-ISA-056 | Core | no | 7 (VER-CONF-6885…VER-CONF-6891) |
 | STD-ISA-070 | Core | no | **none** |
 | STD-ISA-080 | Core | no | 6 (VER-CONF-3600…VER-CONF-3605) |
 | STD-ISA-090 | Core | no | 18 (VER-CONF-3700…VER-CONF-3717) |
@@ -203,16 +207,16 @@
 | STD-CTX-020 | Core | yes | 7 (VER-CONF-4200…VER-CONF-4206) |
 | STD-CTX-022 | Core | yes | 7 (VER-CONF-4270…VER-CONF-4276) |
 | STD-CTX-023 | Core | yes | 9 (VER-CONF-4285…VER-CONF-6562) |
-| STD-CTX-024 | Core | yes | 8 (VER-CONF-4305…VER-CONF-4312) |
+| STD-CTX-024 | Core | yes | 12 (VER-CONF-3062…VER-CONF-4315) |
 | STD-CTX-030 | Core | yes | 2 (VER-CONF-4345…VER-CONF-4346) |
-| STD-EXPR-001 | Core | yes | 23 (VER-CONF-4400…VER-CONF-4422) |
-| STD-EXPR-002 | Core | yes | 21 (VER-CONF-4460…VER-CONF-4480) |
-| STD-EXPR-003 | Core | yes | 16 (VER-CONF-4500…VER-CONF-4515) |
+| STD-EXPR-001 | Core | yes | 28 (VER-CONF-4400…VER-CONF-4427) |
+| STD-EXPR-002 | Core | yes | 23 (VER-CONF-4460…VER-CONF-4482) |
+| STD-EXPR-003 | Core | yes | 18 (VER-CONF-4500…VER-CONF-6615) |
 | STD-EXPR-004 | Core | yes | 11 (VER-CONF-4520…VER-CONF-4530) |
-| STD-EXPR-005 | Core | yes | 54 (VER-CONF-4540…VER-CONF-4593) |
+| STD-EXPR-005 | Core | yes | 65 (VER-CONF-4540…VER-CONF-4604) |
 | STD-EXPR-010 | Core | yes | 17 (VER-CONF-4700…VER-CONF-4716) |
-| STD-EXPR-011 | Core | yes | 11 (VER-CONF-4750…VER-CONF-4760) |
-| STD-ADDR-001 | Core | yes | 16 (VER-CONF-5200…VER-CONF-5215) |
+| STD-EXPR-011 | Core | yes | 12 (VER-CONF-4750…VER-CONF-4761) |
+| STD-ADDR-001 | Core | yes | 22 (VER-CONF-5200…VER-CONF-5221) |
 | STD-ADDR-002 | Core | yes | 7 (VER-CONF-5240…VER-CONF-5246) |
 | STD-ADDR-010 | Core | yes | 11 (VER-CONF-5280…VER-CONF-5290) |
 | STD-ERR-001 | Core | yes | 2 (VER-CONF-6000…VER-CONF-6001) |
@@ -230,15 +234,15 @@
 | STD-LGS-002 | Governance | yes | 8 (VER-CONF-4850…VER-CONF-4857) |
 | STD-LGS-010 | Governance | yes | 10 (VER-CONF-4865…VER-CONF-4874) |
 | STD-LGS-011 | Governance | yes | 33 (VER-CONF-4880…VER-CONF-4912) |
-| STD-LGS-020 | Governance | no | 29 (VER-CONF-4940…VER-CONF-5885) |
+| STD-LGS-020 | Governance | no | 32 (VER-CONF-4940…VER-CONF-6895) |
 | STD-LGS-021 | Governance | yes | 12 (VER-CONF-4970…VER-CONF-4981) |
 | STD-LGS-022 | Governance | yes | 34 (VER-CONF-4985…VER-CONF-5913) |
 | STD-LGS-023 | Governance | yes | 7 (VER-CONF-5025…VER-CONF-5031) |
-| STD-LGS-030 | Governance | yes | 29 (VER-CONF-5035…VER-CONF-5063) |
+| STD-LGS-030 | Governance | yes | 31 (VER-CONF-5035…VER-CONF-6615) |
 | STD-LGS-031 | Governance | yes | 20 (VER-CONF-5065…VER-CONF-5084) |
 | STD-LGS-040 | Governance | yes | 39 (VER-CONF-2207…VER-CONF-5899) |
-| STD-LGS-041 | Governance | yes | 20 (VER-CONF-5130…VER-CONF-5386) |
-| STD-LGS-042 | Governance | yes | 12 (VER-CONF-2204…VER-CONF-5159) |
+| STD-LGS-041 | Governance | yes | 31 (VER-CONF-3414…VER-CONF-6906) |
+| STD-LGS-042 | Governance | yes | 13 (VER-CONF-2204…VER-CONF-6903) |
 | STD-LGS-043 | Governance | yes | 12 (VER-CONF-6474…VER-CONF-5176) |
 | STD-LGS-044 | Governance | yes | 15 (VER-CONF-5185…VER-CONF-5199) |
 | STD-LGS-045 | Governance | yes | 9 (VER-CONF-5385…VER-CONF-5393) |
@@ -247,28 +251,28 @@
 | STD-PROTO-001 | Protocol | yes | 15 (VER-CONF-5400…VER-CONF-5414) |
 | STD-PROTO-002 | Protocol | yes | 12 (VER-CONF-5420…VER-CONF-5431) |
 | STD-PROTO-010 | Protocol | yes | 24 (VER-CONF-5440…VER-CONF-5463) |
-| STD-PROTO-011 | Protocol | no | 16 (VER-CONF-5470…VER-CONF-5485) |
+| STD-PROTO-011 | Protocol | no | 18 (VER-CONF-5470…VER-CONF-5487) |
 | STD-PROTO-012 | Protocol | yes | 18 (VER-CONF-5500…VER-CONF-5517) |
 | STD-PROTO-013 | Protocol | yes | 7 (VER-CONF-5530…VER-CONF-5536) |
-| STD-PROTO-014 | Protocol | yes | 46 (VER-CONF-5600…VER-CONF-5649) |
-| STD-PROTO-015 | Protocol | yes | 23 (VER-CONF-5650…VER-CONF-5672) |
+| STD-PROTO-014 | Protocol | yes | 52 (VER-CONF-5600…VER-CONF-6924) |
+| STD-PROTO-015 | Protocol | yes | 24 (VER-CONF-5650…VER-CONF-5673) |
 | STD-PROTO-020 | Protocol | yes | 5 (VER-CONF-5545…VER-CONF-5549) |
 | STD-PKG-001 | Core | yes | 12 (VER-CONF-6300…VER-CONF-6311) |
 | STD-PKG-002 | Core | yes | 13 (VER-CONF-6320…VER-CONF-6332) |
-| STD-PKG-003 | Core | yes | 13 (VER-CONF-6340…VER-CONF-6352) |
+| STD-PKG-003 | Core | yes | 36 (VER-CONF-6340…VER-CONF-6863) |
 | STD-PKG-004 | Core | yes | 6 (VER-CONF-6360…VER-CONF-6365) |
 | STD-PKG-010 | Core | yes | 19 (VER-CONF-6370…VER-CONF-6388) |
 | STD-PKG-011 | Core | yes | 10 (VER-CONF-6390…VER-CONF-6417) |
 | STD-PKG-012 | Core | yes | 13 (VER-CONF-6387…VER-CONF-6534) |
-| STD-PKG-020 | Core | yes | 15 (VER-CONF-6362…VER-CONF-6441) |
-| STD-PKG-021 | Core | yes | 6 (VER-CONF-6430…VER-CONF-6464) |
-| STD-PKG-022 | Core | yes | 5 (VER-CONF-6470…VER-CONF-6474) |
-| STD-PKG-023 | Core | yes | 5 (VER-CONF-6480…VER-CONF-6484) |
-| STD-PKG-030 | Core | yes | 9 (VER-CONF-6462…VER-CONF-6554) |
-| STD-PKG-031 | Core | yes | 7 (VER-CONF-6520…VER-CONF-6526) |
-| STD-PKG-040 | Core | yes | 10 (VER-CONF-6464…VER-CONF-6537) |
-| STD-PKG-050 | Core | yes | 13 (VER-CONF-6550…VER-CONF-6562) |
-| STD-PKG-051 | Core | yes | 9 (VER-CONF-6570…VER-CONF-6578) |
+| STD-PKG-020 | Core | yes | 20 (VER-CONF-6362…VER-CONF-6919) |
+| STD-PKG-021 | Core | yes | 7 (VER-CONF-6430…VER-CONF-6863) |
+| STD-PKG-022 | Core | yes | 7 (VER-CONF-6470…VER-CONF-6921) |
+| STD-PKG-023 | Core | yes | 6 (VER-CONF-6480…VER-CONF-6633) |
+| STD-PKG-030 | Core | yes | 11 (VER-CONF-0939…VER-CONF-6921) |
+| STD-PKG-031 | Core | yes | 11 (VER-CONF-6520…VER-CONF-6911) |
+| STD-PKG-040 | Core | yes | 12 (VER-CONF-6464…VER-CONF-6922) |
+| STD-PKG-050 | Core | yes | 15 (VER-CONF-6550…VER-CONF-6564) |
+| STD-PKG-051 | Core | yes | 13 (VER-CONF-6570…VER-CONF-6808) |
 
 ## Optional parts
 

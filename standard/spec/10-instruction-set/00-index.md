@@ -76,7 +76,7 @@ DAT-InstructionDecl:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3050…3059
 - **Satisfies:** FR-LOGIC-044, FR-LOGIC-062
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, findings LV-11, DM-6): an error raised by logic carries `details` as a map, as an error raised by the kernel does: the map logic gives (its values computed by expressions), with the message of the failure as the member `message`. The error object names its code once. Logic that catches an error reads `code` and `details`. A tier names its form (STD-CONF-005 for host programs; in L2 the argument of `throw` is `#{code, message, details}`).
 
 ### STD-ISA-007 — Tier neutrality
 - **Clause:** Instruction semantics MUST be identical whether invoked from L2 scripts, L3 components or an in-process host adapter. Host bindings map the descriptors one-to-one: Rhai functions under the `sys` object, WIT interface `ubos:isa/v1` functions, and the Rust host API.

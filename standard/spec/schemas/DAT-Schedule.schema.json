@@ -1,0 +1,55 @@
+{
+  "$id": "DAT-Schedule",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "branch": {
+      "description": "line the target runs on; the line of the schedule when absent",
+      "type": "string"
+    },
+    "description": {
+      "description": "description",
+      "type": "string"
+    },
+    "enabled": {
+      "description": "false: the schedule has no firings",
+      "type": "boolean"
+    },
+    "misfire": {
+      "description": "skip | fire_once | fire_all; fire_once when absent",
+      "type": "string"
+    },
+    "name": {
+      "description": "name of the schedule",
+      "type": "string"
+    },
+    "paused": {
+      "description": "true: no firing until resumed; the missed slots follow the misfire policy",
+      "type": "boolean"
+    },
+    "rule": {
+      "description": "{cron} or {calendar, at}"
+    },
+    "run_as": {
+      "description": "DID of the principal a firing runs as",
+      "type": "string"
+    },
+    "target": {
+      "description": "{kind: port | logic | workflow | close_period, \u2026}; values {expr} are L1 expressions over the slot"
+    },
+    "time_zone": {
+      "description": "IANA time zone of the rule; UTC when absent",
+      "type": "string"
+    },
+    "window": {
+      "description": "{from, to}: local dates between which slots exist, to exclusive"
+    }
+  },
+  "required": [
+    "name",
+    "rule",
+    "target",
+    "run_as"
+  ],
+  "title": "DAT-Schedule",
+  "type": "object"
+}

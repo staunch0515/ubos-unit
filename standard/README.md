@@ -6,7 +6,7 @@ The public standard of the UBOS Business Processing Architecture (DEC-028: compo
 
 | Folder | Content (UBS-SYS-BPA-04) |
 |---|---|
-| `spec/` | clauses, JSON Schemas, ABNF grammars |
+| `spec/` | clauses, JSON Schemas, ABNF grammars; from 1.0-rc12 `spec/parts/` holds the clauses and schemas of the optional parts, which are not part of BPA 1.0 (STD-CONF-006, DEC-117) |
 | `vectors/<profile>/` | conformance vectors `VER-CONF-nnnn.json` |
 | `proposals/` | change proposals `NNNN-title.md` with status |
 | `errata/` | errata |

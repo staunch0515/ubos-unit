@@ -14,8 +14,16 @@
       "description": "DAT-PkgCheck items in the order of STD-PKG-050",
       "type": "array"
     },
+    "dependency_roots": {
+      "description": "since 1.0-rc12: roots of the dependencies the archive was verified with, ascending",
+      "type": "array"
+    },
     "name": {
       "description": "name of the Buk",
+      "type": "string"
+    },
+    "previous_root": {
+      "description": "since 1.0-rc12: root of the previous version the archive was verified over, or null",
       "type": "string"
     },
     "record_id": {

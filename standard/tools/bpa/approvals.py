@@ -31,7 +31,7 @@ def requirements(decisions):
                              if e.get('name') == 'approvals' and isinstance(e.get('value'), dict)), None) or {}
                 item['count'] = spec.get('count', 1)
                 item['order'] = spec.get('order', 'any')
-                for k in ('roles', 'principals', 'incompatible', 'expires_in'):
+                for k in ('roles', 'principals', 'incompatible', 'expires_in', 'approvers'):
                     if spec.get(k) is not None:
                         item[k] = spec[k]
             if not any(x['step'] == item['step'] and x['object_id'] == oid for x in out):
@@ -52,6 +52,7 @@ class Approvals:
             self.pending_changes = {}
         changes = copy.deepcopy(run.uow)
         reqs = requirements(decisions)
+        self._approvers(run, reqs)
         pid = p['process_id']
         preview = content_id('ubos.chunk.v1', {'branch': run.branch, 'changes': [
             {k: v for k, v in c.items() if k != 'derivation'} for c in changes]})
@@ -62,6 +63,7 @@ class Approvals:
                # changes — the transitions and guard evaluations of the process, the decision
                # table versions it evaluated and the effects it emitted, which are released
                # with the applying commit and not at the request
+               'origins': copy.deepcopy(getattr(run, 'origins', None) or {}),       # 1.0-rc12 (finding LV-12)
                'flow': {'transitions': copy.deepcopy(run.transitions), 'guards': copy.deepcopy(run.guards),
                         'tables': copy.deepcopy(run.tables), 'attachments': copy.deepcopy(run.attachments)},
                'effects': copy.deepcopy(run.effects),
@@ -97,6 +99,66 @@ class Approvals:
         out['pending'] = self._pc_view(rec)
         return out
 
+    def _approvers(self, run, reqs):
+        """STD-LGS-041 (1.0-rc12, finding LV-5): the approvers a requirement derives from its
+        object — an L1 expression over `this`, the object as the process read it, whose value
+        is a principal or a list of principals. They are fixed when the change is requested."""
+        from . import expr as _expr
+        st = run.state()
+        for r in reqs:
+            if not r.get('approvers'):
+                continue
+            o = st['objects'].get(r['object_id'])
+            body = self._cur(o['head']) if o else None
+            try:
+                if body is None:
+                    raise BpaError('LOGIC.NULL_ACCESS', 'no object')
+                v = _expr.eval_expr({'expr': r['approvers'], 'classes': list(self.decls.values()),
+                                     'class': o['class'], 'this': body}, typed_ref=run.typed_ref,
+                                    custom=self.value_types)['value']
+            except BpaError as e:
+                if e.code not in ('LOGIC.TYPE_ERROR', 'LOGIC.NULL_ACCESS', 'LOGIC.UNKNOWN_FIELD'):
+                    raise
+                v = None
+            vs = v if isinstance(v, list) else [v]
+            if not vs or any(not isinstance(x, str) or not x for x in vs):
+                raise BpaError('RULE.DECISION_REQUIRES', {'approval': 'no_approver', 'object_id': r['object_id'],
+                                                          'port': r['port']})
+            r['principals'] = list(dict.fromkeys((r.get('principals') or []) + vs))
+
+    def reassign_pending_change(self, i):
+        """STD-LGS-041 (1.0-rc12, finding LV-5): a named approver who has not decided passes
+        the place in the requirements to another principal."""
+        rec = self._pc(i.get('pending_change_id'))
+        who, to = i.get('principal'), i.get('to')
+        if not isinstance(to, str) or not to:
+            raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a reassignment names the new approver')
+        if rec['state'] != 'pending':
+            raise BpaError('FLOW.TRANSITION_NOT_ALLOWED', {'pending_change_id': rec['pending_change_id'],
+                                                           'state': rec['state']})
+        decided = {a['approver'] for a in rec['approvals']} | {a['on_behalf_of'] for a in rec['approvals']
+                                                               if a.get('on_behalf_of')}
+        places = [n for n, r in enumerate(rec['requirements'])
+                  if r['step'] == 'approval' and who in (r.get('principals') or [])]
+        if not places or who in decided:
+            raise BpaError('IAM.DENIED', {'approval': 'not_eligible', 'principal': who})
+        if to in (rec.get('makers') or [rec['initiator']]):
+            raise BpaError('IAM.DENIED', {'sod': 'maker_checker', 'principal': to})
+        if to in decided:
+            raise BpaError('IAM.DENIED', {'sod': 'one_decision_per_principal', 'principal': to})
+        for n in places:
+            ps = rec['requirements'][n]['principals']
+            if to in ps:
+                ps.remove(who)
+            else:
+                ps[ps.index(who)] = to
+        item = {'from': who, 'to': to, 'at': self.now, 'requirements': places}
+        if i.get('comment'):
+            item['comment'] = i['comment']
+        rec.setdefault('reassignments', []).append(item)
+        self._pc_event(rec, 'PendingChangeReassigned')
+        return self._pc_view(rec)
+
     def _pc_event(self, rec, kind):
         """STD-TXN-060 (1.0-rc10, finding B-7): every transition of a pending change emits an
         event with the identifiers and the principals concerned, never the changes."""
@@ -106,7 +168,11 @@ class Approvals:
         for k in ('invalid_reason', 'supersedes', 'superseded_by', 'cseq'):
             if rec.get(k) is not None:
                 payload[k] = rec[k]
-        self.outbox.append({'effect_id': 'pending-change/%s/%s' % (rec['pending_change_id'], kind), 'type': kind,
+        eid = 'pending-change/%s/%s' % (rec['pending_change_id'], kind)
+        if kind == 'PendingChangeReassigned':
+            payload['reassigned'] = {k: rec['reassignments'][-1][k] for k in ('from', 'to')}
+            eid += '/%d' % len(rec['reassignments'])
+        self.outbox.append({'effect_id': eid, 'type': kind,
                             'branch': rec['target_branch'], 'payload': payload})
 
     def _pc_view(self, rec):
@@ -114,7 +180,7 @@ class Approvals:
                                                   'approvals', 'state') if k in rec}
         for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'invalid_details', 'cseq',
                   'supersedes', 'superseded_by', 'withdrawn_by', 'withdraw_reason', 'applying_process',
-                  'compensations'):
+                  'compensations', 'reassignments'):
             if rec.get(k) is not None:
                 out[k] = copy.deepcopy(rec[k])
         return out
@@ -394,7 +460,9 @@ class Approvals:
         # binding, carries the approval evidence and releases the effects held since the request
         # 1.0-rc11 (finding SG-5): the timeout of a saga step fences its deferred process
         if rec.get('saga_key') is not None and rec['saga_key'] in self.saga_results:
-            self._pc_void(rec, self.saga_results[rec['saga_key']][1])
+            # 1.0-rc12 (finding K11-12): a key that holds the `ok` of another process cancels this one
+            kind, res = self.saga_results[rec['saga_key']]
+            self._pc_void(rec, 'LOGIC.CANCELLED' if kind == 'ok' else res)
             return
         # 1.0-rc11 (finding AL-8): the applying process has an identifier of its own, kept
         # with the pending change so that a resumed application uses the same one
@@ -403,7 +471,11 @@ class Approvals:
         flow = dict(copy.deepcopy(rec.get('flow') or {}), approvals=self._evidence('pending_change_id', rec))
         try:
             self._check_active(rec['target_branch'])
-            res, cid = self._do_commit(rec['target_branch'], copy.deepcopy(rec['changes']), p, flow=flow)
+            self._origins = rec.get('origins')
+            try:
+                res, cid = self._do_commit(rec['target_branch'], copy.deepcopy(rec['changes']), p, flow=flow)
+            finally:
+                self._origins = None
         except BpaError as e:
             self._record(p, 'failed')
             if e.code == 'TXN.HEAD_MOVED':

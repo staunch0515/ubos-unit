@@ -10,14 +10,19 @@
       "description": "content identifier of the item",
       "type": "string"
     },
+    "entry_id": {
+      "description": "since 1.0-rc12: entry supplied by an opening entry"
+    },
     "kind": {
-      "description": "class | object | seed | migration | scenario",
+      "description": "class | object | seed | migration | scenario | value_type | opening_entry",
       "enum": [
         "class",
         "object",
         "seed",
         "migration",
-        "scenario"
+        "scenario",
+        "value_type",
+        "opening_entry"
       ],
       "type": "string"
     },
@@ -29,8 +34,12 @@
       "type": "string"
     },
     "skipped": {
-      "description": "true for a seed not installed on this branch kind",
+      "description": "true for a seed or opening entry not installed on this branch kind",
       "type": "boolean"
+    },
+    "value_type": {
+      "description": "since 1.0-rc12: value type declared",
+      "type": "string"
     }
   },
   "required": [

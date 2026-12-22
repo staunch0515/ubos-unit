@@ -22,7 +22,7 @@ and keep their numbers and their place in this file.
   1. Compute MUST-clause coverage per profile for the rc12 profiles, excluding the superseded vectors (STD-CONF-030).
   2. Check the disposition table of the release notes against the findings that DEC-109 and DEC-112 targeted to the next release candidate (`verify/reports/ph2-7/README.md` §3, `verify/reports/ph2-22/README.md` §5), DM-1 and CL-1: each is in a clause with vectors, or dispositioned by a decision.
 - **Pass criterion:** 100% coverage; no finding without a clause or a decision.
-- **Evidence:** coverage report, release manifest and release notes of `standard/release/1.0-rc12/`.
+- **Evidence:** coverage report, release manifest and release notes of `standard/release/1.0-rc12/` (PH-3 step 1, DEC-117: 217 of 217 MUST clauses of BPA 1.0, 255 clauses, 80 schemas, 2,555 vectors; 19 clauses with 177 vectors in 12 optional parts outside BPA 1.0, STD-CONF-006; the release notes list every finding with its clause and vectors, or the reason why no clause changes). The kernel implements the candidate in step 2; the owner sets the tag `bpa-v1.0.0-rc12` on the merge of step 1 (DEC-117 item 6).
 - **Supports:** EXIT-3-16
 
 ### VER-CONF-8440 — Claimed vectors of BPA 1.0-rc12 in memory and on PostgreSQL

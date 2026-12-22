@@ -54,7 +54,7 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'delegation', 'fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals',
             'ledger_rollup', 'ledger_hierarchy', 'ingest', 'projections', 'balance',
             'rebuild_projection', 'verify_projections',                                           # 1.0-rc9 (DEC-101)
-            'withdraw_pending_change', 'attach_rule', 'detach_rule', 'attachments', 'rule_scope',
+            'withdraw_pending_change', 'reassign_pending_change', 'attach_rule', 'detach_rule', 'attachments', 'rule_scope',
             'rule_tests',                                                                         # 1.0-rc10 (DEC-105)
             'resume_workflow', 'dialogue',                                                        # 1.0-rc11 (DEC-107)
             'buk_trust', 'buk_install', 'buk_remove', 'buk_bootstrap', 'buks', 'buk_info', 'buk_origin',
@@ -89,6 +89,13 @@ for _d in ('a change set is opened, submitted, approved by the session principal
            'a change set action out of its state is rejected'):
     SUPERSEDED[('STD-PROTO-014', _d)] = _CS_CLASS
 # Released vectors that BPA 1.0-rc12 supersedes (STD-CONF-030, DEC-117).
+SUPERSEDED[('STD-ISA-001', 'the descriptors of ABI 1.0 are normative (since 1.0-rc11)')] = (
+    'superseded in 1.0-rc12 (DEC-117): the catalogue gains read.balance (STD-ISA-037, finding LV-10) and '
+    'run.workflow (STD-ISA-056, finding LV-6)')
+SUPERSEDED[('STD-TXN-081', 'the timeout of a deferred step keeps running: once it is recorded the pending change is '
+            'not applied')] = (
+    'superseded in 1.0-rc12 (DEC-117, finding K11-9): the pending change of the attempt ends when the timeout is '
+    'recorded, not at a later approval')
 SUPERSEDED[('STD-PKG-011', 'a resolution names its requirements')] = (
     'the vector compared the text of an error; an error is compared by its code (BPA 1.0-rc12, DEC-117, finding PK-9)')
 SUPERSEDED[('STD-PKG-051', 'a record of a trusted verifier admits a Buk')] = (

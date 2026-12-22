@@ -2,6 +2,11 @@
   "$id": "DAT-PkgScenario",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "clock": {
+      "description": "since 1.0-rc12: start of the clock of an isolated sandbox; with it the scenario runs isolated",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    },
     "configuration": {
       "description": "configuration values for the run",
       "type": "object"
@@ -11,7 +16,7 @@
       "type": "string"
     },
     "steps": {
-      "description": "steps {do, \u2026, expect?, error?}",
+      "description": "DAT-PkgScenarioStep items",
       "type": "array"
     }
   },

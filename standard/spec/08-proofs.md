@@ -98,4 +98,4 @@ DAT-InclusionProof:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2510…2529
 - **Satisfies:** FR-TEN-061, FR-TEN-062, NR-PORT-003
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, finding LN-6): the manifest of an archive of a VAE whose classes took schema steps (STD-CLS-050) has the member `schema_steps`, a list ordered by class and schema version of `{class, to, classification, lens, from_fields, to_fields}`: the step that raised the class to `to`, the body of its lens (null for an additive step) and the effective fields before and after. The member is covered by the signature of the manifest and is absent when no class took a step. An importer MUST restore the steps, so that a version stored in an earlier schema version is read through the same lenses as in the exporting VAE (STD-CLS-061).

@@ -58,6 +58,7 @@ PATH = re.compile(r'`((?:verify|crates|standard|buks|docs)/[^`\s]*)`')
 TEST = re.compile(r'crates/[\w-]+/tests/\w+\.rs')
 MOVED = re.compile(r'\*\*Phase note:\*\* Moved from (PH-\d) to PH-\d by DEC-(\d{3})')
 ACCEPTED_BY = 115  # the decision that accepted PH-2
+ACCEPTED_RELEASE = '1.0-rc11'  # the release the kernel claimed at the acceptance
 
 
 def items():
@@ -151,13 +152,19 @@ def main():
         return 'later (%s)' % phase if phase > PHASE else 'no result'
 
     # (b) clauses: claimed vectors and their outcomes on both backends
-    _, release, _, claimed, _, _, by_clause = conf_compare.claim()
+    # PH-2 is accepted: the claim and the clauses are those of the release claimed at the acceptance;
+    # vectors a later release supersedes and clauses a later release adds do not change the report.
+    _, release, _, claimed, _, _, by_clause = conf_compare.claim(accepted=ACCEPTED_RELEASE)
+    scope = json.load(open(os.path.join(REPO, 'standard', 'release', ACCEPTED_RELEASE, 'scope.json'), encoding='utf-8'))
+    in_scope = {'STD-%s-%s' % (a, n) for a, ns in scope['clauses'].items() for n in ns}
     outcomes = []
     for backend in ('memory', 'postgres'):
         rep = json.load(open(os.path.join(DIR, 'runs', 'conformance-%s.json' % backend), encoding='utf-8'))
         outcomes.append({x['vector']: x['outcome'] for x in rep['results']})
     by_std = collections.defaultdict(list)
     for c, sat in stds.items():
+        if c not in in_scope:
+            continue
         for r in sat:
             by_std[r].append(c)
 

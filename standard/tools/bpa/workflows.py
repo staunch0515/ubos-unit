@@ -70,8 +70,10 @@ def check_definition(d):
         if t in ('action', 'wait_event', 'timer', 'human_task', 'join', 'sub_workflow'):
             succ(s, 'next')
         if t == 'action':
-            if not isinstance(s.get('target'), str) or not isinstance(s.get('port'), str):
-                raise _incomplete('step %s: an action names target and port' % name)
+            # 1.0-rc12 (finding LV-6): the target is a constant or an expression over the variables
+            if ('target' in s) == ('target_expr' in s) or not isinstance(s.get('target', s.get('target_expr')), str) \
+                    or not isinstance(s.get('port'), str):
+                raise _incomplete('step %s: an action names target or target_expr, and port' % name)
             if not isinstance(s.get('params') or {}, dict):
                 raise _invalid('step %s: params are a map of expressions' % name)
             r = s.get('retries', 0)
@@ -94,6 +96,8 @@ def check_definition(d):
             if s.get('due') is not None:
                 if not isinstance(s['due'], str) or not s['due'].strip():
                     raise _invalid('step %s: due is an L1 expression' % name)
+                if s.get('calendar') is not None and not isinstance(s['calendar'], str):
+                    raise _invalid('step %s: calendar is the URI of a business calendar' % name)
             elif not isinstance(s.get('after'), str):
                 raise _incomplete('step %s: a timer names after or due' % name)
             else:
@@ -314,20 +318,26 @@ class Workflows:
         self._wf_run(branch, iid)
         return self._wf_view(branch, iid)
 
-    def _wf_create(self, branch, ref, iid, variables, initiator, parent):
+    def _wf_new(self, doid, o, variables, initiator, parent=None):
+        """The body of a new instance of the definition version `o['head']`."""
         from . import store as _store
-        st = self._state(branch)[0]
-        doid, o = self._ref_oid(st, ref, WF_DEF)
         d = self.versions[o['head']]['body']
         check_definition(d)
-        if not isinstance(iid, str):
-            raise _incomplete('instance_id')
         body = {'definition': doid, 'definition_version': o['head'], 'status': 'running',
                 'variables': self._wf_vars(d, variables), 'tokens': [], 'forks': {}, 'visits': {}, 'done': {},
                 'log': [], 'next_token': 1, 'initiator': initiator or _store.PRINCIPAL, 'migrations': []}
         if parent:
             body['parent'] = parent
         self._token(body, d['start'])
+        return body
+
+    def _wf_create(self, branch, ref, iid, variables, initiator, parent):
+        from . import store as _store
+        st = self._state(branch)[0]
+        doid, o = self._ref_oid(st, ref, WF_DEF)
+        if not isinstance(iid, str):
+            raise _incomplete('instance_id')
+        body = self._wf_new(doid, o, variables, initiator, parent)
         self._sys_commit(branch, [{'op': 'create', 'object_id': iid, 'class': WF_INST, 'slug': 'wf-' + iid,
                                    'body': body}], (WF_INST,))
         self.wf_instances.append((branch, iid))
@@ -368,7 +378,8 @@ class Workflows:
                         'workflow': {'instance': iid, 'step': tok['step'], 'visit': tok['visit'],
                                      'attempt': tok['attempt']}}
                 try:
-                    out = self.execute({'branch': branch, 'target': s['target'], 'port': s['port'],
+                    target = s['target'] if 'target' in s else self._wx(d, s['target_expr'], body['variables'])
+                    out = self.execute({'branch': branch, 'target': target, 'port': s['port'],
                                         'params': params, 'process': proc})
                     self.wf_results[key] = ('ok', out['result'])
                 except BpaError as e:
@@ -440,6 +451,8 @@ class Workflows:
             if s.get('due') is not None:       # 1.0-rc11 (finding WF-1)
                 rule = {'expr': s['due'], 'at': self.now,
                         'params': {k: v for k, v in body['variables'].items() if v is not None}}
+                if s.get('calendar') is not None:       # 1.0-rc12 (finding K11-5)
+                    rule['calendar'] = s['calendar']
                 tok['wait'] = {'due': self._wf_due(branch, d, rule), 'rule': rule, 'since': since}
             else:
                 tok['wait'] = {'due': _shift(self.now, s['after']), 'since': since}
@@ -449,9 +462,12 @@ class Workflows:
                 tok['wait']['assignee'] = s['assignee']
         elif t == 'sub_workflow':
             child = derived_uuid('ubos.workflow.child', iid, tok['id'], tok['step'], tok['visit'])
+            # 1.0-rc12 (finding K11-7): the child is resolved and its inputs are evaluated before
+            # the token waits, so a step that cannot start its child is a failure of the step
+            inputs = {k: self._wx(d, e, body['variables']) for k, e in sorted((s.get('inputs') or {}).items())}
+            self._wf_new(*self._ref_oid(self._state(branch)[0], s['definition'], WF_DEF), inputs, body['initiator'])
             tok['wait'] = {'child': child, 'since': since}
             self._wf_save(branch, iid, head, body)
-            inputs = {k: self._wx(d, e, body['variables']) for k, e in sorted((s.get('inputs') or {}).items())}
             self._wf_create(branch, s['definition'], child, inputs, body['initiator'],
                             {'instance': iid, 'token': tok['id']})
             self._wf_run(branch, child)
@@ -522,6 +538,15 @@ class Workflows:
             kind = 'date' if len(v) == 10 else 'instant'
         if kind == 'date' and isinstance(v, str):
             day = datetime.datetime.strptime(v, '%Y-%m-%d') + datetime.timedelta(days=1)
+            if rule.get('calendar') is not None:
+                # 1.0-rc12 (finding K11-5): the day ends in the time zone of the calendar the step names
+                from .values import local_to_instant
+                st = self._state(branch)[0]
+                oid = self._resolve(st, rule['calendar'])
+                if oid is None or not st['objects'][oid]['timeline']:
+                    raise BpaError('IAM.NOT_FOUND', 'unknown calendar')
+                tz = self._cur(st['objects'][oid]['head']).get('time_zone') or 'UTC'
+                return local_to_instant(day.strftime('%Y-%m-%d'), '00:00:00', tz)
             return day.strftime(FMT)
         if kind == 'instant' and isinstance(v, str):
             return v
@@ -852,6 +877,10 @@ class Workflows:
         if key not in self.saga_results:
             if timeout is not None and self.now >= _shift(self.saga_started.get(key, self.now), timeout):
                 self.saga_results[key] = ('timed_out', SAGA_TIMED_OUT)
+                # 1.0-rc12 (finding K11-9): the pending change of the attempt ends with the timeout
+                rec = getattr(self, 'pending_changes', {}).get(self.saga_waiting.get(key))
+                if rec is not None and rec['state'] == 'pending':
+                    self._pc_void(rec, SAGA_TIMED_OUT)
                 return self.saga_results[key]
             if key in self.saga_waiting:
                 # 1.0-rc11 (finding SG-5): the attempt waits for its pending change

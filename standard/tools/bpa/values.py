@@ -12,6 +12,17 @@ from .canon import MAX_SAFE, canonical, nfc
 
 SLUG = r'[a-z0-9][a-z0-9_-]{0,62}'
 # Canonical object URI without selectors or version suffix (STD-ADDR-001, STD-FND-020).
+AUTHORITY = None        # set by the store: the authority of the VAE
+
+
+def absolute(uri, tenant):
+    """STD-ADDR-001 (1.0-rc12, finding LV-2): the URI with the authority of the VAE for the
+    authority-relative form `ubos:///Class/slug`; every other value as it is."""
+    if isinstance(uri, str) and uri.startswith('ubos:///'):
+        return 'ubos://%s/%s' % (tenant, uri[len('ubos:///'):])
+    return uri
+
+
 REFERENCE = re.compile(r'\Aubos://' + SLUG + r'(\.' + SLUG + r')?/[A-Z][A-Za-z0-9]{0,63}/' + SLUG + r'\Z')
 
 GRAMMARS = {
@@ -331,6 +342,7 @@ def validate_value(type_, constraints, value):
             raise BpaError('MODEL.CONSTRAINT_VIOLATED', 'not an allowed value')
         return value
     if type_ == 'reference':
+        value = absolute(value, AUTHORITY) if AUTHORITY else value      # 1.0-rc12 (finding LV-2)
         if not isinstance(value, str) or not REFERENCE.match(value):
             raise BpaError('MODEL.INVALID_VALUE', 'a reference is a canonical URI without selectors')
         return value

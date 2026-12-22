@@ -2,9 +2,11 @@
 # (DEC-067): kept as released, excluded from the release in development.
 VER-CONF-1311 the rejection of a change set is recorded as an approval item since BPA 1.0-rc10 (STD-LGS-043, DEC-105, finding G-1)
 VER-CONF-1528 periods are closed by close_period since BPA 1.0-rc8 (STD-KIND-025, DEC-090)
+VER-CONF-2835 superseded in 1.0-rc12 (DEC-117, finding K11-9): the pending change of the attempt ends when the timeout is recorded, not at a later approval
 VER-CONF-3000 the catalogue of ABI 1.0 grows in BPA 1.0-rc3 (STD-ISA-036, DEC-071)
 VER-CONF-3002 the search instructions declare their parameters in BPA 1.0-rc8 (STD-ISA-081…083, DEC-095)
 VER-CONF-3003 the catalogue of ABI 1.0 gains the instruction ask.input in BPA 1.0-rc11 (STD-ISA-101, DEC-107, finding WF-2)
+VER-CONF-3004 superseded in 1.0-rc12 (DEC-117): the catalogue gains read.balance (STD-ISA-037, finding LV-10) and run.workflow (STD-ISA-056, finding LV-6)
 VER-CONF-3361 effective declarations are available since BPA 1.0-rc2 (DEC-067)
 VER-CONF-4036 search.query is available since BPA 1.0-rc2 (STD-ISA-080, DEC-067)
 VER-CONF-5165 an approval on behalf of a principal needs a delegation since BPA 1.0-rc9 (STD-LGS-041, DEC-101, finding A-6)

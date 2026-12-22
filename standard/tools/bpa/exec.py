@@ -21,11 +21,12 @@ from . import BpaError, expr, isa, addr, crypto
 from .flow import guard_ok, eval_value, findings as flow_findings
 from .canon import canonical, content_id
 from .classes import dispatch, effective_class
-from .values import GRAMMARS
+from .values import GRAMMARS, absolute
 
 TIERS = ('l2', 'l3', 'host')
 STATES = ('draft', 'committed', 'verified', 'deprecated', 'retired')
-STATEMENTS = ('let', 'do', 'if', 'each', 'repeat', 'try', 'return', 'fail')
+STATEMENTS = ('let', 'do', 'if', 'each', 'repeat', 'try', 'return', 'fail',
+              'call')        # 1.0-rc12 (finding LV-7): a call of a function of the same asset
 ROOTS = ('this', 'ctx', 'params', 'old')
 IDENTITY = ('tenant', 'vae', 'principal', 'on_behalf_of')          # STD-CTX-002
 RETRY_CODES = ('TXN.HEAD_MOVED', 'TXN.READ_SET_CHANGED')              # STD-TXN-023
@@ -48,6 +49,7 @@ IMPLEMENTED = ('commit.create', 'commit.update', 'commit.end', 'commit.move', 'c
                # BPA 1.0-rc8, PH-2 step 1g (DEC-095)
                'search.aggregate', 'search.traverse', 'search.text')
 IMPLEMENTED += ('ask.input',)       # BPA 1.0-rc11, PH-2 step 7a (DEC-107, finding WF-2)
+IMPLEMENTED += ('read.balance', 'run.workflow')     # BPA 1.0-rc12, PH-3 step 1 (DEC-117, findings LV-10, LV-6)
 DIALOGUE_EXPIRY = 'PT30M'           # STD-ISA-101: the default expiry of a request for input
 
 
@@ -83,6 +85,8 @@ class Frame:
     def __init__(self, asset, vh, fname, this=None, cls=None, port=None, impl_class=None, params=None, oid=None):
         self.asset, self.vh, self.fname, self.oid = asset, vh, fname, oid
         self.this, self.cls, self.port, self.impl_class, self.params = this, cls, port, impl_class, params
+        # STD-CTX-001 (1.0-rc12, finding LV-12): the port whose logic runs in the frame
+        self.origin_port = '%s.%s' % (impl_class or cls, port) if port else None
 
 
 class Run:
@@ -110,6 +114,8 @@ class Run:
         self.families = {}
         self.uow, self.pending, self.reads, self.triples = [], {}, {}, []
         self.effects, self.records, self.pins, self.pinned, self.logic = [], [], {}, {}, []
+        self.starts = []        # workflows started in the commit of the process (STD-ISA-056, 1.0-rc12)
+        self.origins = {}       # object -> the origin of its write (STD-CTX-001, 1.0-rc12)
         if replay is not None:
             # STD-CTX-012: a replay reads the snapshots the journal recorded (since 1.0-rc4)
             self.pins = dict(replay['journal'].get('snapshots') or {})
@@ -156,7 +162,8 @@ class Run:
         """The context the decisions of STD-LGS-031 see (DEC-067)."""
         c = self.context
         out = {'principal_kind': c['principal_kind'], 'channel': c['channel'], 'vae': c['vae'],
-               'branch_kind': self.s.branches[self.branch]['kind']}
+               'branch_kind': self.s.branches[self.branch]['kind'],
+               'principal': c['principal']}        # 1.0-rc12 (finding LV-5)
         if c.get('role') is not None:
             out['role'] = c['role']
         return out
@@ -227,6 +234,15 @@ class Run:
             self.charge(ev.units)
         return v
 
+    @staticmethod
+    def _typed(t, v):
+        """The run-time value of a canonical value of a declared type; a value that does not have
+        the form of the type stays as it is (it is refused where the instruction checks it)."""
+        try:
+            return expr.from_json(t, v)
+        except (BpaError, ValueError, TypeError, KeyError, AttributeError):
+            return expr.from_json('any', v)
+
     def template(self, t, scope):
         if isinstance(t, dict):
             return {k: self.template(v, scope) for k, v in t.items()}
@@ -247,7 +263,7 @@ class Run:
             seg = self.segment(oid)
             if seg is None:
                 return None
-            body, cls = self.s._cur(seg[2]), self.state()['objects'][oid]['class']
+            body, cls = self.body_of(seg[2]), self.state()['objects'][oid]['class']
         return expr.from_json(expr._class_type(list(self.s.decls.values()), cls, self.s.value_types), body)
 
     # ---- targets ----
@@ -261,7 +277,7 @@ class Run:
             raise BpaError('IAM.NOT_FOUND', 'unknown object')
         if not isinstance(t, str) or not t.startswith('ubos://'):
             raise BpaError('MODEL.INVALID_VALUE', 'a target is a URI or an object id')
-        p = addr.parse_uri(t)
+        p = addr.parse_uri(absolute(t, self.s.TENANT))
         if p['tenant'] != self.s.TENANT or 'vae' in p:
             raise BpaError('IAM.NOT_FOUND', 'objects of other VAEs are reached only as published objects')
         for oid, o in self.pending.items():
@@ -299,12 +315,44 @@ class Run:
             raise BpaError('IAM.NOT_FOUND', 'not visible')
         raise BpaError('IAM.DENIED', '%s on %s' % (action, cls))
 
+    # ---- the schema version logic sees (STD-CLS-061, 1.0-rc12) ----
+
+    def logic_schema(self, cls):
+        """The schema version in which logic reads and writes a class on the branch: the one the
+        installation record of its Buk states (after the revert of an upgrade an earlier one),
+        else the current one."""
+        cur = self.s._schema(cls)
+        if not getattr(self.s, 'buk_classes', None):
+            return cur
+        hit = self.s._buk_of(cls)
+        if hit is None:
+            return cur
+        rec = self.s._buk_records(self.state()).get(hit[1])
+        v = ((rec[2].get('classes') or {}).get(cls) if rec else None)
+        return v if isinstance(v, int) and not isinstance(v, bool) and 1 <= v < cur else cur
+
+    def body_of(self, vh):
+        v = self.s.versions[vh]
+        t = self.logic_schema(v['class'])
+        if t == self.s._schema(v['class']):
+            return self.s._cur(vh)
+        return self.s._lens_body(v['class'], v['body'], v['envelope']['schema_version'], t)
+
     # ---- unit of work ----
 
     def add(self, change):
         if len(self.uow) + 1 > self.limits['changes']:
             raise BpaError('LOGIC.LIMIT_EXCEEDED', 'changes per commit')
         f = self.frames[-1]
+        if change['op'] in ('create', 'update') and 'schema_version' not in change:
+            cls = change.get('class') or self.state()['objects'].get(change.get('object_id'), {}).get('class')
+            if cls in self.s.classes and self.logic_schema(cls) != self.s._schema(cls):
+                change['schema_version'] = self.logic_schema(cls)
+        if change.get('object_id'):
+            o = {'origin': 'port' if f.origin_port else 'logic', 'origin_asset': f.asset.get('name')}
+            if f.origin_port:
+                o['origin_port'] = f.origin_port
+            self.origins[change['object_id']] = o
         if change['op'] in ('create', 'update', 'append'):
             lm = getattr(self.s, '_logic_mode', None)
             change['derivation'] = {'logic': [f.vh], 'inputs': [dict(t) for t in self.triples],
@@ -313,13 +361,13 @@ class Run:
 
     # ---- program execution ----
 
-    def run_function(self, frame, args):
+    def run_function(self, frame, args, internal=False):
         if len(self.frames) + 1 > self.limits['depth']:
             raise BpaError('LOGIC.LIMIT_EXCEEDED', 'nesting depth')
         src = frame.asset.get('source') or {}
         fn = (src.get('functions') or {}).get(frame.fname)
         exported = [e.get('name') if isinstance(e, dict) else e for e in frame.asset.get('exports') or []]
-        if fn is None or frame.fname not in exported:
+        if fn is None or (frame.fname not in exported and not internal):
             raise BpaError('LOGIC.FORBIDDEN_CAPABILITY', 'function %s is not exported' % frame.fname)
         names = fn.get('params') or []
         if isinstance(args, list):
@@ -331,7 +379,12 @@ class Run:
             for k, v in (args or {}).items():
                 frame.params.setdefault(k, v)
         frame.args = dict(frame.params)
-        frame.params = {k: expr.from_json('any', v) for k, v in frame.params.items()}
+        # STD-CTX-022 (1.0-rc12, finding LV-8): the parameters of a port have the types the port declares
+        types = {}
+        if frame.port is not None and frame.cls:
+            decl = (self.s._cls(frame.cls).get('ports') or {}).get(frame.port) or {}
+            types = {q['name']: expr.field_type(q, self.s.value_types) for q in decl.get('params') or []}
+        frame.params = {k: self._typed(types.get(k, 'any'), v) for k, v in frame.params.items()}
         self.frames.append(frame)
         try:
             out = self.block(fn.get('body') or [], {'self_id': frame.oid} if frame.oid else {})
@@ -356,7 +409,12 @@ class Run:
                 if st.get('as'):
                     if st['as'] in ROOTS:
                         raise BpaError('LOGIC.CONTEXT_IMMUTABLE', '%s cannot be assigned' % st['as'])
-                    scope[st['as']] = expr.from_json('any', res)
+                    val = expr.from_json('any', res)
+                    if st['do'] == 'read.get' and isinstance(res, dict) and res.get('class') in self.s.classes:
+                        # 1.0-rc12 (finding LV-8): the fields of a read have the types of the class
+                        ct = expr._class_type(list(self.s.decls.values()), res['class'], self.s.value_types)
+                        val['fields'] = self._typed(ct, res.get('fields') or {})
+                    scope[st['as']] = val
             elif k == 'if':
                 c = self.eval(st['if'], scope)
                 out = self.block(st.get('then') or [] if c is True else st.get('else') or [], scope)
@@ -384,16 +442,37 @@ class Run:
                     if not isa.catchable().get(e.code, False):
                         raise
                     if st.get('as'):
-                        scope[st['as']] = {'code': e.code}
+                        scope[st['as']] = {'code': e.code,
+                                           'details': e.detail if isinstance(e.detail, dict) else {}}
                     out = self.block(st.get('catch') or [], scope)
                 if out:
                     return out
             elif k == 'return':
                 return ('return', expr.to_json(self.eval(st['return'], scope)))
+            elif k == 'call':
+                f = self.frames[-1]
+                if st['call'] not in ((f.asset.get('source') or {}).get('functions') or {}):
+                    raise BpaError('MODEL.REFERENCE_INVALID', {'reason': 'the asset has no such function',
+                                                               'function': st['call']})
+                args = self.template(st.get('args') or [], scope)
+                inner = Frame(f.asset, f.vh, st['call'], this=f.this, cls=f.cls, oid=f.oid)
+                inner.origin_port = f.origin_port
+                res = self.run_function(inner, args, internal=True)
+                if st.get('as'):
+                    if st['as'] in ROOTS:
+                        raise BpaError('LOGIC.CONTEXT_IMMUTABLE', '%s cannot be assigned' % st['as'])
+                    scope[st['as']] = expr.from_json('any', res)
             elif k == 'fail':
                 if st['fail'] not in isa.catchable():
                     raise BpaError('MODEL.INVALID_VALUE', 'unregistered error code')
-                raise BpaError(st['fail'], st.get('message'))
+                # 1.0-rc12 (finding LV-11, DM-6): the details of a failure are a map
+                det = st.get('details')
+                if det is not None and not isinstance(det, dict):
+                    raise BpaError('MODEL.INVALID_VALUE', 'the details of a failure are a map of expressions')
+                detail = dict(self.template(det, scope)) if det else {}
+                if st.get('message') is not None:
+                    detail.setdefault('message', st['message'])
+                raise BpaError(st['fail'], detail or None)
         return None
 
     # ---- the gateway (STD-CTX-003) and instructions ----
@@ -478,7 +557,8 @@ class Run:
             ch['valid'] = {'from': a['valid'].get('from')}
         self.add(ch)
         self.pending[oid] = {'class': cls, 'slug': slug, 'body': dict(fields), 'change': ch}
-        return {'object_id': oid, 'version': None}
+        # 1.0-rc12 (finding LV-4, DM-8): the URI of the object, for a reference to it
+        return {'object_id': oid, 'version': None, 'uri': 'ubos://%s/%s/%s' % (self.s.TENANT, cls, slug)}
 
     def base_of(self, oid, given):
         if given is not None:
@@ -517,7 +597,7 @@ class Run:
                 ch['valid']['to'] = tl['to']
         self.add(ch)
         o = self.state()['objects'][oid]
-        body = dict(self.s._cur(o['head']))
+        body = dict(self.body_of(o['head']))
         body.update(sets)
         self.pending[oid] = {'class': o['class'], 'slug': slug or o['slug'], 'body': body, 'update': ch}
         return {'version': None}
@@ -583,7 +663,7 @@ class Run:
         tid = self.target_id(to)
         uri = 'ubos://%s/%s/%s' % (self.s.TENANT, self.class_of(tid),
                                     self.pending[tid]['slug'] if tid in self.pending else self.state()['objects'][tid]['slug'])
-        body = self.pending[oid]['body'] if oid in self.pending else self.s._cur(self.state()['objects'][oid]['head'])
+        body = self.pending[oid]['body'] if oid in self.pending else self.body_of(self.state()['objects'][oid]['head'])
         cur = body.get(a['relationship'])
         if f['type'] == 'list':
             vals = list(cur or [])
@@ -619,7 +699,8 @@ class Run:
             self.authorize(d['authorization'], cls)
             if oid in self.pending:
                 out = {'object_id': oid, 'class': cls, 'version': None, 'fields': dict(self.pending[oid]['body']),
-                       'valid': None, 'resolved_from': {'branch': self.branch, 'commit': None}}
+                       'valid': None, 'resolved_from': {'branch': self.branch, 'commit': None},
+                       'slug': self.pending[oid]['slug'], 'pending': True}
             else:
                 seg = self.segment(oid)
                 if seg is None:
@@ -630,13 +711,18 @@ class Run:
                 if trip not in self.triples:
                     self.triples.append(trip)
                 out = {'object_id': oid, 'class': cls, 'version': seg[2],
-                       'fields': dict(self.s._cur(seg[2])), 'valid': {'from': seg[0], 'to': seg[1]},
-                       'resolved_from': {'branch': self.branch, 'commit': self.pins[self.branch]}}
+                       'fields': dict(self.body_of(seg[2])), 'valid': {'from': seg[0], 'to': seg[1]},
+                       'resolved_from': {'branch': self.branch, 'commit': self.pins[self.branch]},
+                       'slug': self.s.versions[seg[2]]['slug']}
                 if self.s.versions[seg[2]].get('state') is not None:
                     out['state'] = self.s.versions[seg[2]]['state']
         if a.get('fields') is not None:
             out['fields'] = {k: v for k, v in out['fields'].items() if k in a['fields']}
         self.per_item(d, -(-len(canonical(out['fields']).encode('utf-8')) // 1024))
+        # 1.0-rc12 (finding LV-4, DM-8): the canonical URI of the object read
+        slug = out.get('slug') or self.s.versions[out['version']]['slug']
+        out['slug'] = slug
+        out['uri'] = 'ubos://%s/%s/%s' % (self.s.TENANT, out['class'], slug)
         return out
 
     def i_read_history(self, a, d):
@@ -706,7 +792,7 @@ class Run:
             self.s._check_decision(self.state(), self.branch, oid, a['port'], a.get('params') or {},
                                    self.decision_ctx())
         found = dispatch(list(self.s.decls.values()), cls, a['port'], None, self.s._extensions(self.state()))
-        body = self.pending[oid]['body'] if oid in self.pending else self.s._cur(self.state()['objects'][oid]['head'])
+        body = self.pending[oid]['body'] if oid in self.pending else self.body_of(self.state()['objects'][oid]['head'])
         # STD-ISA-050 (1.0-rc3): the port's guards, L1 booleans over this, params and ctx
         ptypes = {q['name']: q for q in port.get('params') or []}
         with self.s._deciding(self.state(), self.context['asof'], self.tables, self.branch):
@@ -747,7 +833,7 @@ class Run:
         effects = lc[0].get('effects') or {}
         self.per_item(d, len(tr.get('guards') or []) + sum(len(v) for st_ in (current, tr['to'])
                                                            for v in (effects.get(st_) or {}).values()))
-        body = dict(self.pending[oid]['body']) if oid in self.pending else dict(self.s._cur(self.state()['objects'][oid]['head']))
+        body = dict(self.pending[oid]['body']) if oid in self.pending else dict(self.body_of(self.state()['objects'][oid]['head']))
         classes = list(self.s.decls.values())
         ptypes = {q['name']: q for q in decl.get('params') or []}
         params, ctx = frame.args or {}, self.decision_ctx()
@@ -936,6 +1022,37 @@ class Run:
         if vh not in self.logic:
             self.logic.append(vh)
         return self.run_function(Frame(v['body'], vh, a['function']), a.get('args') or [])
+
+    def i_read_balance(self, a, d):
+        """STD-ISA-037 (1.0-rc12, finding LV-10): the totals of a ledger key at the snapshot."""
+        from .ledger import _sum_value
+        cls = a['class'].split('/')[-1] if isinstance(a['class'], str) else a['class']
+        if cls not in self.s.classes or self.s._cls(cls)['kind'] != 'ledger':
+            raise BpaError('MODEL.REFERENCE_INVALID', 'class is a Ledger class')
+        self.authorize(d['authorization'], cls)
+        spec = self.s._decl(cls)['ledger']
+        lk = a['ledger_key']
+        if not isinstance(lk, dict) or sorted(lk) != sorted(spec['key']):
+            raise BpaError('MODEL.INVALID_VALUE', 'ledger key fields')
+        asof = a.get('asof') or self.context['asof']
+        n, sums = self.s._key_sums(self.state(), cls, lk, asof, spec.get('amounts', []))
+        self.per_item(d, n)
+        fields = self.s._cls(cls)['fields']
+        totals = {k: _sum_value(v) if v or fields[k]['type'] == 'money' else '0' for k, v in sums.items()}
+        return {'totals': totals, 'entries': n, 'asof': asof}
+
+    def i_run_workflow(self, a, d):
+        """STD-ISA-056 (1.0-rc12, finding LV-6): start a workflow instance in the commit of the process."""
+        from .workflows import WF_DEF, WF_INST
+        ref = a['definition']
+        st = self.state()
+        doid, o = self.s._ref_oid(st, ref if not GRAMMARS['uuid'].match(str(ref)) else ref, WF_DEF)
+        self.authorize(d['authorization'], WF_DEF)
+        iid = a.get('instance_id') or self.uuid()
+        body = self.s._wf_new(doid, o, a.get('variables') or {}, self.context['principal'])
+        self.add({'op': 'create', 'object_id': iid, 'class': WF_INST, 'slug': 'wf-' + iid, 'body': body})
+        self.starts.append(iid)
+        return {'instance_id': iid, 'definition_version': o['head']}
 
     def i_run_async(self, a, d):
         job = self.uuid()
@@ -1214,9 +1331,20 @@ class Exec:
                 if run.uow:
                     p['serializable'] = i.get('serializable', False)
                     p['reads'] = dict(run.reads)
-                    _, cid = self._do_commit(branch, run.uow, p, flow={'transitions': run.transitions, 'guards': run.guards,
-                                                                       'tables': run.tables,
-                                                                       'attachments': run.attachments})
+                    ok_before = self._sys_ok
+                    self._origins = run.origins
+                    if run.starts:      # STD-ISA-056 (1.0-rc12): the instances are created in this commit
+                        self._sys_ok = tuple(ok_before) + ('WorkflowInstance',)
+                    try:
+                        _, cid = self._do_commit(branch, run.uow, p, flow={'transitions': run.transitions,
+                                                                           'guards': run.guards, 'tables': run.tables,
+                                                                           'attachments': run.attachments})
+                    finally:
+                        self._sys_ok = ok_before
+                        self._origins = None
+                    for iid in run.starts:
+                        self.wf_instances.append((branch, iid))
+                        self._wf_run(branch, iid)
             except NeedsInput as ni:
                 # STD-ISA-101 (1.0-rc11): the unit of work is discarded, the calls made before
                 # the request are compensated, and the process ends `aborted` with the request
@@ -1466,6 +1594,10 @@ class Exec:
                         if name == 'run.logic' and (st.get('args') or {}).get('asset') == '"%s"' % body.get('name') \
                                 and not (funcs.get(fname) or {}).get('max_depth'):
                             f.append({'rule': 'unbounded_recursion', 'function': fname})
+                    if k == 'call':
+                        calls.setdefault(fname, set()).add(st['call'])
+                        if st['call'] not in funcs:
+                            f.append({'rule': 'unknown_function', 'function': fname, 'calls': st['call']})
                     for key in ('then', 'else', 'body', 'try', 'catch'):
                         if key in st:
                             walk(st[key], depth + 1, fname)
@@ -1478,8 +1610,19 @@ class Exec:
                             except BpaError as e:
                                 if e.code == 'LOGIC.TYPE_ERROR':
                                     f.append({'rule': 'type_error', 'function': fname})
+            calls = {}
             for fname, fn in sorted(funcs.items()):
                 walk(fn.get('body'), 1, fname)
+            # 1.0-rc12 (finding LV-7): a function that reaches itself through call statements declares max_depth
+            for fname in sorted(funcs):
+                seen, todo = set(), list(calls.get(fname, ()))
+                while todo:
+                    g = todo.pop()
+                    if g not in seen:
+                        seen.add(g)
+                        todo += list(calls.get(g, ()))
+                if fname in seen and not (funcs.get(fname) or {}).get('max_depth'):
+                    f.append({'rule': 'unbounded_recursion', 'function': fname})
         elif tier == 'l2':
             text = src or ''
             for word in L2_FORBIDDEN:

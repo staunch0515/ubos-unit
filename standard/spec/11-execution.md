@@ -9,7 +9,7 @@
 - **Grammar / Schema:** `DAT-ExecutionContext`
 - **Conformance vectors:** VER-CONF-4000…4019
 - **Satisfies:** FR-LOGIC-021, FR-LOGIC-022
-- **Notes:** Since 1.0-rc2 (DEC-067) the context MAY carry `role`, the role the caller acts in, which the decisions of STD-LGS-031 condition on.
+- **Notes:** Since 1.0-rc2 (DEC-067) the context MAY carry `role`, the role the caller acts in, which the decisions of STD-LGS-031 condition on. Since 1.0-rc12 (DEC-117, finding LV-12): the implementation records, for each change a process stages, the port and the logic asset it comes from; the cascade reads them as the context keys `origin`, `origin_port` and `origin_asset` (STD-LGS-020). They are not members of `ctx` in logic: logic cannot read or set them.
 
   Since 1.0-rc11 (DEC-107, findings RP-1 and RP-3 of PH-2 step 6): `trigger` is the whole trigger of the process, `{type, ref}` with `replay`, `replay_id` and `allow_effects` for a replayed delivery (STD-TXN-052); logic reads `ctx.trigger.replay` to learn that it handles a replayed delivery. `ctx.replay` remains the mark of a journal replay (STD-CTX-012).
 
@@ -138,7 +138,7 @@ DAT-MeteringRecord:
 - **Grammar / Schema:** `DAT-Journal`
 - **Conformance vectors:** VER-CONF-4150…4164
 - **Satisfies:** FR-LOGIC-072, FR-AI-014
-- **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 4; finding RP-3 of PH-2 step 6): the journaled context holds the whole trigger of the process — its type, its reference and the members of a replayed delivery (STD-TXN-052) — and the implementation keeps the parent of the process with it. A process that ended with a request for input (STD-ISA-101) has `outputs.needs_input`, the name of the request.
+- **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 4; finding RP-3 of PH-2 step 6): the journaled context holds the whole trigger of the process — its type, its reference and the members of a replayed delivery (STD-TXN-052) — and the implementation keeps the parent of the process with it. A process that ended with a request for input (STD-ISA-101) has `outputs.needs_input`, the name of the request. Since 1.0-rc12 (DEC-117, finding K11-1): a journal MAY hold records of kinds beyond those this clause names (a `decision` record of the rules consulted, for example); replay ignores a kind it does not consume, and numbers derived from the calls of a process (STD-TXN-051) count calls, not journal records.
 
 ```yaml
 DAT-Journal:
@@ -180,7 +180,7 @@ DAT-Journal:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4200…4239
 - **Satisfies:** FR-LOGIC-041, FR-LOGIC-042, FR-LOGIC-045
-- **Notes:** The Rhai language is part of profile `Core` for scripts. Third-party engines may certify without L2 if they execute only L1 and L3 logic.
+- **Notes:** The Rhai language is part of profile `Core` for scripts. Third-party engines may certify without L2 if they execute only L1 and L3 logic. Since 1.0-rc12 (DEC-117, finding LV-15): the L2 profile MUST provide the functions of the L1 library (STD-EXPR-005) under their L1 names with the same semantics — the date and calendar functions among them (`today`, `add_days`, `days_between`, `is_business_day`, `add_business_days`, …), with `today()` and the calendars read at the coordinates of the process. A script does not compute dates with its own arithmetic. The reference model does not execute L2 (it answers `LOGIC.NOT_AVAILABLE`), so this statement has no vector in 1.0-rc12; it is verified by the tests of the kernel that executes L2.
 
 ### STD-CTX-022 — Logic asset declaration
 - **Clause:** Every L2 or L3 asset MUST be an object of class `LogicAsset` (`DAT-LogicAsset`).
@@ -241,7 +241,7 @@ DAT-VerificationRecord:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4305…4344
 - **Satisfies:** FR-LOGIC-091, FR-LOGIC-092, FR-LOGIC-094
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, finding LV-7): a call of a function of the same asset is not a `run.logic` on the own asset. A tier names its form of the call (for host programs the `call` statement of STD-CONF-005; in L2 an ordinary function call). The static analysis follows these calls: a function that can reach itself through them without a declared `max_depth` is `unbounded_recursion`, and a call of a function the asset does not have is the finding `unknown_function`. The calls share the nesting depth limit of the profile with `run.port` and `run.logic`.
 
 ### STD-CTX-030 — Version pinning per process
 - **Clause:** A process MUST resolve every logic asset once, at first use, from its snapshot, and MUST use that version for its whole duration. New versions affect only processes that start after the commit making them effective.

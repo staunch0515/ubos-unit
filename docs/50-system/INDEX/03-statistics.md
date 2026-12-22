@@ -20,8 +20,8 @@ depends_on: [UBS-IDX-00]
 | CR | 54 |
 | CST | 18 |
 | CTR | 36 |
-| DAT | 104 |
-| DEC | 116 |
+| DAT | 107 |
+| DEC | 117 |
 | DSN | 700 |
 | ENV | 7 |
 | EXIT | 94 |
@@ -36,7 +36,7 @@ depends_on: [UBS-IDX-00]
 | PER | 33 |
 | RSK | 46 |
 | SCN | 75 |
-| STD | 289 |
+| STD | 294 |
 | SUITE | 80 |
 | VER | 137 |
 

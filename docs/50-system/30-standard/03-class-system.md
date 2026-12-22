@@ -367,7 +367,7 @@ DAT-Lens:
 ### STD-CLS-061 — Lens application
 - **Clause:** Reading a version stored at schema version `s` in schema version `t` MUST apply the lenses `s→s+1→…→t` forward (or backward for `t < s`). The result MUST NOT be stored. Lens application MUST be deterministic. Every read of a body MUST give it in the current schema version of its class unless the read names another one: single and range reads, the resolution of a URI, lists and queries with their filters, their order and the indexes that serve them, view payloads, the reads of a process, and `this` and `old` of a rule.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-0920…0939
+- **Conformance vectors:** VER-CONF-0920…0939, VER-CONF-6911…6914
 - **Satisfies:** FR-MODEL-083, FR-MODEL-084, FR-MODEL-085
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Reads.** A read returns the body in the class's current schema version unless `schema_version` names another. A step of the chain made by an additive change has no lens: forward it keeps the body, backward it drops the fields the older version does not declare. Backward through a one-way lens fails with `MODEL.LENS_REQUIRED`.

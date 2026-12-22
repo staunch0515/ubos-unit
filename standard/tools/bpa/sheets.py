@@ -14,7 +14,8 @@ from .values import GRAMMARS, LEVELS, validate_value
 from . import expr as _expr
 
 LAYERS = ('platform', 'industry', 'vendor', 'tenant', 'vae', 'unit', 'object')
-CTX_KEYS = ('branch_kind', 'channel', 'role', 'principal_kind', 'vae')
+CTX_KEYS = ('branch_kind', 'channel', 'role', 'principal_kind', 'vae',
+            'origin', 'origin_port', 'origin_asset')      # 1.0-rc12 (STD-CTX-001, finding LV-12)
 ENFORCEMENTS = ('commit', 'action', 'read', 'view', 'retention', 'notify')
 COMBINES = ('override', 'max', 'min', 'union', 'all_true', 'any_true')
 REASONS = ('won', 'combined', 'same_value', 'locked_elsewhere', 'lower_layer', 'less_specific', 'lower_priority',
@@ -40,7 +41,9 @@ KERNEL_PROPERTIES = {
         # since 1.0-rc8 (STD-LGS-041, -042, DEC-091)
         'principals': {'type': 'list', 'constraints': {'item_type': {'type': 'text'}}},
         'incompatible': {'type': 'list', 'constraints': {'item_type': {'type': 'text'}}},
-        'expires_in': {'type': 'duration'}}}}),
+        'expires_in': {'type': 'duration'},
+        # since 1.0-rc12 (STD-LGS-041, DEC-117, finding LV-5): the approvers as an expression over the object
+        'approvers': {'type': 'text'}}}}),
     'maker_checker': ('action', 'override', {'type': 'boolean'}),
     'read_only': ('commit', 'override', {'type': 'boolean'}),
     'field_required': ('commit', 'union', {'type': 'list', 'constraints': {'item_type': {'type': 'text'}}}),

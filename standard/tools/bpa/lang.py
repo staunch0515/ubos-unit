@@ -6,7 +6,7 @@ import json
 
 from . import BpaError, addr, expr
 from .canon import canonical, content_id
-from .values import GRAMMARS, validate_value, TYPES
+from .values import GRAMMARS, validate_value, TYPES, absolute
 
 MAX_LIMIT = 1000
 DEFAULT_LIMIT = 100
@@ -126,7 +126,7 @@ class Lang:
         if isinstance(uri, str) and not uri.startswith('ubos://'):
             q = dict(x.partition('=')[::2] for x in uri.partition('?')[2].split('&') if x)
             uri = self._canonical_ref(self._state(q.get('branch', 'main'))[0], uri)
-        p = addr.parse_uri(uri)
+        p = addr.parse_uri(absolute(uri, self.TENANT))
         if p['tenant'] != self.TENANT or 'vae' in p:
             raise BpaError('IAM.NOT_FOUND', 'unknown authority')
         sel = p['selectors']
@@ -233,6 +233,10 @@ class Lang:
         cls = spec['from']
         if not isinstance(cls, str) or (cls not in self.classes):
             raise BpaError('QRY.INVALID_QUERY', 'unknown class %s' % cls)
+        if self._cls(cls)['kind'] == 'ledger':
+            # 1.0-rc12 (finding DM-4): entries are not objects; a query over a ledger class says so
+            raise BpaError('QRY.INVALID_QUERY', {'reason': 'a query reads objects; the entries of a Ledger class are '
+                                                           'read with the ledger read', 'class': cls})
         limit = spec['limit'] if spec['limit'] is not None else DEFAULT_LIMIT
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= MAX_LIMIT:
             raise BpaError('QRY.INVALID_QUERY', 'limit is 1 to %d' % MAX_LIMIT)

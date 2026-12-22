@@ -1,0 +1,60 @@
+{
+  "$id": "DAT-PkgScenarioStep",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "as": {
+      "description": "since 1.0-rc12: DID of the principal the step runs as",
+      "type": "string"
+    },
+    "asof": {
+      "description": "read: valid time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+    },
+    "changes": {
+      "description": "commit: the changes",
+      "type": "array"
+    },
+    "do": {
+      "description": "commit | call | read | advance (advance: since 1.0-rc12, with a clock)",
+      "type": "string"
+    },
+    "error": {
+      "description": "error code the step ends with",
+      "type": "string"
+    },
+    "expect": {
+      "description": "compared as a subset of the result"
+    },
+    "label": {
+      "description": "since 1.0-rc12: name under which later steps refer to the result",
+      "type": "string"
+    },
+    "object": {
+      "description": "read: object identifier or URI",
+      "type": "string"
+    },
+    "params": {
+      "description": "call: the parameters",
+      "type": "object"
+    },
+    "port": {
+      "description": "call: the port",
+      "type": "string"
+    },
+    "target": {
+      "description": "call: the object",
+      "type": "string"
+    },
+    "to": {
+      "description": "advance: the instant the clock is set to",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "do"
+  ],
+  "title": "DAT-PkgScenarioStep",
+  "type": "object"
+}

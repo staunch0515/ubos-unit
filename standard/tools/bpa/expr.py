@@ -183,7 +183,7 @@ TOKEN = re.compile(r'''
 | (?P<num>(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?![A-Za-z0-9_]))
 | (?P<str>"(?:[^"\\]|\\.)*")
 | (?P<ident>[A-Za-z_][A-Za-z0-9_]*)
-| (?P<op>\?\.|==|!=|<=|>=|->|[-+*/%<>()\[\],.?:])
+| (?P<op>\?\.|==|!=|<=|>=|->|[-+*/%<>()\[\],.?:{}])
 ''', re.X)
 ESCAPES = {'"': '"', '\\': '\\', 'n': '\n', 't': '\t', 'r': '\r', '/': '/'}
 
@@ -384,6 +384,19 @@ class Parser:
                     items.append(self.expr())
             self.expect('op', ']')
             return ('list', pos, items)
+        if k == 'op' and v == '{':
+            # 1.0-rc12 (finding LV-14): a map literal {"key": expr, …}
+            members = []
+            while not self.at('op', '}'):
+                if members:
+                    self.expect('op', ',')
+                kk, kv, kpos = self.next()
+                if kk != 'str' or any(kv == m[0] for m in members):
+                    terr(kpos, 'the key of a map literal is a string used once')
+                self.expect('op', ':')
+                members.append((kv, self.expr()))
+            self.expect('op', '}')
+            return ('map', pos, members)
         if k == 'ident':
             if self.at('op', '('):
                 self.next()
@@ -530,6 +543,24 @@ def _contains(ts, pos, name):
     return 'boolean'
 
 
+def _concat_lists(ts, pos):
+    """1.0-rc12 (finding LV-14): concat of lists is one list."""
+    t = 'null'
+    for x in ts:
+        if not (is_list(x) or x in ('any', 'null')):
+            terr(pos, 'concat takes texts or lists')
+        t = compat(t, x[1] if is_list(x) else 'any') or 'any'
+    return ('list', t)
+
+
+def _conv(src, result):
+    def check(ts, pos, name):
+        if len(ts) != 1 or ts[0] not in src + ('any', 'null'):
+            terr(pos, '%s takes one value of type %s' % (name, ' or '.join(src)))
+        return result
+    return check
+
+
 def _list_of(ts, pos, name):
     if len(ts) != 1 or not (is_list(ts[0]) or ts[0] in ('any', 'null')):
         terr(pos, '%s takes a list' % name)
@@ -577,7 +608,8 @@ FUNCTIONS = {
     'trim': _sig(TEXT, result=TEXT),
     'substr': lambda ts, pos, n: (_sig(TEXT, INT, result=TEXT) if len(ts) == 2 else
                                  _sig(TEXT, INT, INT, result=TEXT))(ts, pos, n),
-    'concat': _var(1, 'text', TEXT), 'contains': _contains, 'starts_with': _sig(TEXT, TEXT, result='boolean'),
+    'concat': lambda ts, pos, n: (_concat_lists(ts, pos) if any(is_list(t) for t in ts)
+                                  else _var(1, 'text', TEXT)(ts, pos, n)), 'contains': _contains, 'starts_with': _sig(TEXT, TEXT, result='boolean'),
     'ends_with': _sig(TEXT, TEXT, result='boolean'), 'replace': _sig(TEXT, TEXT, TEXT, result=TEXT),
     'pad_left': _sig(TEXT, INT, TEXT, result=TEXT),
     'format': lambda ts, pos, n: (terr(pos, 'format takes a template') if not ts or ts[0] not in (TEXT, 'any')
@@ -595,7 +627,13 @@ FUNCTIONS = {
     'amount': _sig(MON, result=DEC), 'currency': _sig(MON, result=TEXT), 'money': _sig(NUMS, TEXT, result=MON),
     'convert': _sig(MON, TEXT, TEXT, result=MON),
     'allocate': _sig(MON, ('list',) and ('any',), result=('list', 'money')),
-    'today': _sig(result=DATE_T), 'now': _sig(result='instant'), 'date': _sig(INT, INT, INT, result=DATE_T),
+    'today': _sig(result=DATE_T), 'now': _sig(result='instant'),
+    # 1.0-rc12 (finding LV-8): date(text) reads a date
+    'date': lambda ts, pos, n: (_conv(('text',), 'date') if len(ts) == 1 else _sig(INT, INT, INT, result=DATE_T))(
+        ts, pos, n),
+    # 1.0-rc12 (finding LV-14): conversions
+    'decimal': _conv(('integer', 'decimal', 'text'), 'decimal'),
+    'text': _conv(('text', 'integer', 'decimal', 'boolean', 'date', 'instant', 'money', 'duration'), 'text'),
     'year': _sig(DATE_T, result=INT), 'month': _sig(DATE_T, result=INT), 'day': _sig(DATE_T, result=INT),
     'weekday': _sig(DATE_T, result=INT), 'add_days': _sig(DATE_T, INT, result=DATE_T),
     'add_months': _sig(DATE_T, INT, result=DATE_T), 'days_between': _sig(DATE_T, DATE_T, result=INT),
@@ -646,6 +684,8 @@ def check(node, env):
         for it in node[2]:
             t = compat(t, check(it, env)) or 'any'      # items of different types give list<any>
         return ('list', t)
+    if k == 'map':
+        return ('obj', {key: check(x, env) for key, x in node[2]})
     if k == 'path':
         name = node[2]
         if name in env.vars:
@@ -767,6 +807,8 @@ def arith_type(op, a, b, pos, env):
     if a == 'null' or b == 'null':
         return b if a == 'null' else a
     if op in ('+', '-'):
+        if op == '+' and is_list(a) and is_list(b):        # 1.0-rc12 (finding LV-14): list concatenation
+            return ('list', compat(a[1], b[1]) or 'any')
         if a in NUM and b in NUM:
             return 'integer' if a == b == 'integer' else 'decimal'
         if a == b == 'money':
@@ -833,6 +875,8 @@ class Evaluator:
             return node[2]
         if k == 'list':
             return self.items([self.ev(x) for x in node[2]])
+        if k == 'map':
+            return {key: self.ev(x) for key, x in self.items(node[2])}
         if k == 'path':
             name = node[2]
             return self.vars[name] if name in self.vars else self.roots.get(name)
@@ -924,6 +968,8 @@ class Evaluator:
     def arith(self, op, a, b, pos):
         if a is None or b is None:
             return None
+        if op == '+' and isinstance(a, list) and isinstance(b, list):
+            return self.items(a + b)
         with localcontext() as c:
             c.prec = 200
             if _num(a) and _num(b):
@@ -1115,7 +1161,26 @@ class Evaluator:
         return s[start:] if length is None else s[start:start + max(0, length)]
 
     def f_concat(self, pos, *xs):
-        return None if any(x is None for x in xs) else ''.join(xs)
+        if any(x is None for x in xs):
+            return None
+        if any(isinstance(x, list) for x in xs):
+            if not all(isinstance(x, list) for x in xs):
+                self.rt(pos, 'concat takes texts or lists')
+            return self.items([y for x in xs for y in x])
+        return ''.join(xs)
+
+    def f_decimal(self, pos, x):
+        if isinstance(x, str):
+            from .values import validate_value
+            return parse_decimal(validate_value('decimal', None, x))
+        if isinstance(x, bool) or not _num(x):
+            self.rt(pos, 'decimal takes a number or the text of a decimal')
+        return Decimal(x)
+
+    def f_text(self, pos, x):
+        if isinstance(x, (list, dict, Period)):
+            self.rt(pos, 'text takes a scalar value')
+        return x if isinstance(x, str) else _canon_text(x)
 
     def f_contains(self, pos, a, b):
         if isinstance(a, Period):
@@ -1234,7 +1299,12 @@ class Evaluator:
     def f_now(self, pos):
         return self.ctx.get('now')
 
-    def f_date(self, pos, y, m, d):
+    def f_date(self, pos, y, m=None, d=None):
+        if m is None:
+            if not isinstance(y, str):
+                self.rt(pos, 'date takes a text or year, month and day')
+            from .values import parse_date
+            return parse_date(y)
         try:
             return datetime.date(y, m, d)
         except ValueError:
@@ -1341,6 +1411,9 @@ class Evaluator:
     # references
     def lookup(self, uri, pos):
         self.charge(REF_COST)
+        from . import values as _values
+        if _values.AUTHORITY:       # STD-ADDR-001 (1.0-rc12, finding LV-2)
+            uri = _values.absolute(uri, _values.AUTHORITY)
         if not isinstance(uri, str) or not REFERENCE.match(uri):
             raise BpaError('MODEL.INVALID_VALUE', 'a reference is a canonical URI')
         return self.typed_ref(uri) if self.typed_ref else self.objects.get(uri)

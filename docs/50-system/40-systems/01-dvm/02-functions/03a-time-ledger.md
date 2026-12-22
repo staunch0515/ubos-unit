@@ -320,6 +320,7 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 - **Verification:** BENCH, PROP
 - **Origin:** FR-LEDG-031, FR-LEDG-032, FR-LEDG-033, AR-016
 - **Phase note:** PH-2 step 3 (DEC-087): moved from PH-1 with FR-LEDG-031. PH-2 step 4 (DEC-101, findings P-1, P-3, P-6, P-7): the declaration is a member of the ledger class (STD-KIND-033) and the rows are those of `DAT-BalanceDelta`; acceptance 1 is measured after an append reads the last sequence number of its ledger key instead of all its entries; delta rows keep the valid time of the entries, without valid-date buckets.
+- **Phase note:** PH-3 step 1 (DEC-117): BPA 1.0-rc12 adds the instruction `read.balance` (STD-ISA-037, finding LV-10): logic reads the totals of a ledger key at the coordinates of its process, answered from a balance projection that is at the snapshot or by summing the entries; a ledger read without a key gives the entries in posting order and a query over a Ledger class is refused (STD-KIND-020, STD-EXPR-011, finding DM-4).
 
 ### DSN-DVM-421 — Backdated entries and checkpoints
 - **Statement:** A backdated delta (valid_at before a checkpoint's valid_at) MUST NOT modify existing checkpoints. Reads MUST include such deltas by their `(valid_at, cseq)` coordinates. The checkpoint task MUST create new checkpoints at later `cseq` that include them.
@@ -470,3 +471,4 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
   1. Given a calendar that is the union of two calendars, when a holiday is added to one of them from a valid date, then business-day arithmetic read before that date ignores it and arithmetic read after it skips it.
 - **Verification:** CONF, PROP
 - **Origin:** FR-LOC-041, FR-LOC-042, STD-EXPR-005, STD-KIND-030, DEC-098
+- **Phase note:** PH-3 step 1 (DEC-117): BPA 1.0-rc12 gives a business calendar the optional member `time_zone` (STD-KIND-030, finding K11-5): a timer step names its calendar, and a due date ends at the first instant of the following day in that zone (STD-TXN-091), `UTC` otherwise.

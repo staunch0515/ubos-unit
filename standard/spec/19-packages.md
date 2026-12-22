@@ -69,9 +69,9 @@ DAT-PkgIndexEntry:
 ```
 
 ### STD-PKG-003 — Content items
-- **Clause:** The content of a Buk MUST be items of these kinds: `class` (a class declaration), `object` (an asset: an object of a class below `LogicAsset`, `ViewAsset` or `ConfigAsset`), `seed` (a data object), `migration` (the step of one class from one schema version to the next, with its lens) and `scenario` (a test the Buk passes where it is installed). A seed MUST declare its valid time and the branch kinds it is installed on. A class of a Buk MUST be declared in one of the namespaces of its manifest (`PKG.NAMESPACE_VIOLATION`). An item that does not have the form of its kind MUST be refused with `PKG.ARCHIVE_INVALID`, the details naming the `path`.
-- **Grammar / Schema:** `DAT-PkgObjectItem`, `DAT-PkgMigration`, `DAT-PkgScenario`
-- **Conformance vectors:** VER-CONF-6340…6359
+- **Clause:** The content of a Buk MUST be items of these kinds: `class` (a class declaration), `object` (an asset: an object of a class below `LogicAsset`, `ViewAsset` or `ConfigAsset`), `seed` (a data object), `migration` (the step of one class from one schema version to the next, with its lens) and `scenario` (a test the Buk passes where it is installed). Since 1.0-rc12 (DEC-117) an item is also a `value_type` (the declaration of a custom value type) or an `opening_entry` (one entry of a ledger, appended once). A seed MUST declare its valid time and the branch kinds it is installed on. A class of a Buk MUST be declared in one of the namespaces of its manifest (`PKG.NAMESPACE_VIOLATION`). An item that does not have the form of its kind MUST be refused with `PKG.ARCHIVE_INVALID`, the details naming the `path`.
+- **Grammar / Schema:** `DAT-PkgObjectItem`, `DAT-PkgMigration`, `DAT-PkgScenario`, `DAT-PkgScenarioStep`, `DAT-PkgOpeningEntry`
+- **Conformance vectors:** VER-CONF-6340…6359, VER-CONF-6625…6654
 - **Satisfies:** FR-PKG-011, FR-PKG-013, FR-PKG-042
 - **Notes:** Since 1.0-rc11 (DEC-107).
   - **Classes.** The content of a `class` item is a class declaration (STD-CLS-001) with its ports, lifecycle and events. Extensions of classes of other Buks are `object` items of the class `ClassExtension`.
@@ -80,6 +80,9 @@ DAT-PkgIndexEntry:
   - **Migrations.** `{class, from, to, lens?}` with `to = from + 1`; `lens` is the path of an `object` item of the class `Lens` (STD-CLS-060) in the same archive. A version of a Buk raises the schema version of a class by at most one step; a change that STD-CLS-050 classifies `additive` needs no lens.
   - **Scenarios.** `{name, configuration?, steps}`; a step is `{do: commit, changes}`, `{do: call, target, port, params}` or `{do: read, object}` with an optional `expect` (compared as a subset of the result: the commit result, the result of the port, the body read) or `error` (the code the step must fail with). A scenario runs on its own sandbox branch of the staged installation (STD-PKG-020) and leaves nothing behind; `configuration` gives the values of configuration entries for the run. A scenario is written in the schema versions its Buk declares: where a class stands at a later schema version on the target (an earlier version installed after a revert), the commits and reads of the scenario are made in the declared schema version (STD-CLS-061).
   - Object identifiers are unique in an archive. Ledger opening entries as seed are not part of BPA 1.0-rc11.
+  - **Scenarios since 1.0-rc12 (DEC-117, finding LV-1).** A scenario MAY have the member `clock`, an instant. A scenario with a clock runs in an *isolated sandbox*: a VAE that holds the genesis classes, the Buks the installation leaves installed (the Buk and every Buk of its lock, installed as at bootstrap, with the seeds of the branch kind `main`) and nothing else — no data, no configuration values and no date of the target; its clock stands at `clock` and its steps run on the line `main` of that VAE, which is discarded after the run. A scenario without a clock runs as in 1.0-rc11, on a sandbox branch of the target with its data and at its date. Further members of a step: `label` (a name `[a-z][a-z0-9_]*` used once in the scenario) keeps the result of the step — the commit result, the full result of the call `{result, …}` or of the read `{version_hash, body, slug, valid, …}`; a value `{"$step": "<label>/<pointer>"}` anywhere in `changes`, `target`, `params`, `object` or `expect` of a later step is replaced by the member of that result the pointer names (an unknown label or member fails the step with `MODEL.INVALID_VALUE`), so that a step can update what an earlier step created (`base: {"$step": "made/versions/<object_id>"}`); `as` (a DID) names the principal the step runs as, otherwise the default principal of the sandbox; a read step MAY name `asof`. The step `{do: advance, to}` sets the clock of an isolated sandbox to a later instant (timers of workflows that fall due fire, STD-TXN-091); it is allowed with `clock` only and has no `label`, `as`, `expect` or `error`. An unknown member of a scenario with a clock, or of a step that has a `label` or `as`, makes the archive invalid.
+  - **Value types since 1.0-rc12 (DEC-117, finding FG-4).** An item of the kind `value_type` holds a declaration of a custom value type (`DAT-ValueTypeDecl`, STD-FND-026). The types an archive ships are known to the class declarations of the same archive; a class that names a type that is neither a base type nor shipped in the archive makes the archive invalid (a type of a dependency cannot be named in 1.0-rc12). A value type is declared for the VAE like a class: installing a type that another Buk declared is refused with `PKG.NAMESPACE_VIOLATION` (details `value_type`, `held_by`), and a later version MUST ship a declaration unchanged — a changed declaration is refused with `PKG.VALIDATION_FAILED` (finding `{path, value_type, reason}`); a changed type is a new type under a new name. The plan counts a value type in the category `classes` (item `{path, op, value_type}`), and the item of the installation record names it (`value_type`). Removal and revert do not withdraw a value type, as they do not withdraw a class.
+  - **Opening entries since 1.0-rc12 (DEC-117; FR-PKG-013, open point of 1.0-rc11).** An item of the kind `opening_entry` is `{entry_id, class, ledger_key, body, valid_at, branch_kinds}`: one entry of a Ledger class. On a target whose branch kind is listed the installation appends the entry in the installation commit (STD-KIND-020: the rules of the ledger hold, so the opening entries of a double-entry ledger balance within the archive); on another branch kind the item is recorded as `skipped`. An entry is appended once: an upgrade appends the entries it adds, leaves an entry that exists alone, and is refused with `PKG.VALIDATION_FAILED` when it ships another content under the `entry_id` of an entry that exists. Opening entries stay when the Buk is removed; the revert of the installation reverses them like any entry (STD-VER-070, with `reversal_ids`). Entry identifiers share the uniqueness rule of object identifiers in an archive. The plan counts an opening entry in the category `seeds` (item `{path, op, entry_id}`).
 
 ```yaml
 DAT-PkgObjectItem:
@@ -99,7 +102,30 @@ DAT-PkgMigration:
 DAT-PkgScenario:
   name: { type: text, required: true, description: "name of the scenario" }
   configuration: { type: map, required: false, description: "configuration values for the run" }
-  steps: { type: list, required: true, description: "steps {do, …, expect?, error?}" }
+  clock: { type: instant, required: false, description: "since 1.0-rc12: start of the clock of an isolated sandbox; with it the scenario runs isolated" }
+  steps: { type: list, required: true, description: "DAT-PkgScenarioStep items" }
+
+DAT-PkgScenarioStep:
+  do: { type: enum, required: true, description: "commit | call | read | advance (advance: since 1.0-rc12, with a clock)" }
+  label: { type: text, required: false, description: "since 1.0-rc12: name under which later steps refer to the result" }
+  as: { type: text, required: false, description: "since 1.0-rc12: DID of the principal the step runs as" }
+  changes: { type: list, required: false, description: "commit: the changes" }
+  target: { type: text, required: false, description: "call: the object" }
+  port: { type: text, required: false, description: "call: the port" }
+  params: { type: map, required: false, description: "call: the parameters" }
+  object: { type: text, required: false, description: "read: object identifier or URI" }
+  asof: { type: date, required: false, description: "read: valid time" }
+  to: { type: instant, required: false, description: "advance: the instant the clock is set to" }
+  expect: { type: json, required: false, description: "compared as a subset of the result" }
+  error: { type: text, required: false, description: "error code the step ends with" }
+
+DAT-PkgOpeningEntry:
+  entry_id: { type: uuid, required: true, description: "identifier of the entry in every VAE" }
+  class: { type: text, required: true, description: "Ledger class of the entry" }
+  ledger_key: { type: map, required: true, description: "ledger key of the entry" }
+  body: { type: map, required: true, description: "body of the entry" }
+  valid_at: { type: date, required: true, description: "valid date of the entry" }
+  branch_kinds: { type: list, required: true, description: "branch kinds the entry is appended on" }
 ```
 
 ### STD-PKG-004 — Provenance and addressing
@@ -112,11 +138,13 @@ DAT-PkgScenario:
 ```yaml
 DAT-PkgItem:
   path: { type: text, required: true, description: "path of the item in the archive" }
-  kind: { type: enum, required: true, description: "class | object | seed | migration | scenario" }
+  kind: { type: enum, required: true, description: "class | object | seed | migration | scenario | value_type | opening_entry" }
   content_id: { type: text, required: true, description: "content identifier of the item" }
   class: { type: text, required: false, description: "class declared, or class of the object supplied" }
   object_id: { type: uuid, required: false, description: "object supplied by an object or seed item" }
-  skipped: { type: boolean, required: false, description: "true for a seed not installed on this branch kind" }
+  skipped: { type: boolean, required: false, description: "true for a seed or opening entry not installed on this branch kind" }
+  value_type: { type: text, required: false, description: "since 1.0-rc12: value type declared" }
+  entry_id: { type: uuid, required: false, description: "since 1.0-rc12: entry supplied by an opening entry" }
 ```
 
 ### STD-PKG-010 — Version ranges and ABI compatibility
@@ -140,6 +168,7 @@ DAT-PkgItem:
   - **The lock.** `packages` is ordered by name. `lock_id` is the content identifier of `{"buk_lock": {abi, packages}}` in the domain `ubos.chunk.v1`.
   - **Installation.** The installed Buks stay selected at their versions when a Buk is installed or upgraded: each is a requirement `=version` of the resolution, except the Buk being upgraded. A version that is lower than the installed one is refused (kind `downgrade`, STD-PKG-012).
   - Adapter operation `buk_resolve {requirements, available, installed, abi}` (`requirements` `{name, range}`, `available` `{manifest, root}`, `installed` `{name, version}`) returns the lock.
+  - Since 1.0-rc12 (DEC-117, finding PK-9): no change of the clause; VER-CONF-6396 compared the text of an error and is superseded by a vector that compares the code (STD-CONF-005: the details of an error are compared only where the clause defines them).
 
 ```yaml
 DAT-PkgLock:
@@ -194,6 +223,7 @@ DAT-PkgConflict:
   - **Validation.** The sandbox makes the installation exactly as the merge would and reports the first error of a rule of this standard as a finding `{buk, code, details}`; the findings of scenarios are `{buk, scenario, step, expected, got}` or `{…, reason}`. An item whose object exists on the target without having come from the Buk is a finding `{path, object_id, reason}`: a Buk does not take over an object. The merge makes the same checks again, so a target that changed after the staging fails the merge with `PKG.VALIDATION_FAILED` and stays as it was; the change set stays approved.
   - **Ended objects.** An item whose object exists but has ended — after a removal or a revert — is made valid again from the date of the merge with the body of the item.
   - **Adapter operation.** `buk_install {archive, with, target, change_set, loader, principal, grants, verifications}` stages and returns `{buk, version, action, loader, change_set, plan, lock}`; `change_set` is the identifier of the change set to open. The change set is then submitted, approved and merged with `change_set`. Installing the version that is installed fails with `TXN.ALREADY_EXISTS`.
+  - **Since 1.0-rc12 (DEC-117, finding PK-2).** The trial of a staging — the installation on a sandbox and the run of the scenarios — MUST leave no change: when a staging is refused, the target, the other branches, the change sets, the class and value type declarations, the schema versions, the stored archives and the trusted publishers are as before the call, and no loader or sandbox branch of the trial exists. Only an accepted staging leaves the loader branch with the record of what is staged, the change set and the archives. How an implementation achieves this (a copy, an overlay that is discarded, compensation) is its own; a trial branch that an implementation creates is removed before the call returns. With findings LN-1 and PK-7 (STD-CLS-050): the declarations of a trial are not visible to any other caller. An item whose object has an empty timeline (STD-OBJ-013, finding CL-1) is written as a `create`.
 
 ```yaml
 DAT-PkgInstallation:
@@ -264,7 +294,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** `DAT-PkgHistoryEntry`
 - **Conformance vectors:** VER-CONF-6470…6479
 - **Satisfies:** FR-PKG-032
-- **Notes:** Since 1.0-rc11 (DEC-107). How permissions are granted is the access model of the implementation. In vectors the input member `grants` lists the permissions of the principal, as it does for `execute` (STD-CONF-005, STD-ISA-005); when it is absent the adapter does not check. The details of the refusal name the `permission`. The merge itself is authorised as a change-set merge (STD-VER-021, STD-LGS-041).
+- **Notes:** Since 1.0-rc11 (DEC-107). How permissions are granted is the access model of the implementation. In vectors the input member `grants` lists the permissions of the principal, as it does for `execute` (STD-CONF-005, STD-ISA-005); when it is absent the adapter does not check. The details of the refusal name the `permission`. The merge itself is authorised as a change-set merge (STD-VER-021, STD-LGS-041). Since 1.0-rc12 (DEC-117, findings SV-6, PK-12): over the protocol the permissions are checked against the grants of the session (STD-PROTO-014).
 
 ### STD-PKG-023 — Namespace ownership
 - **Clause:** A Buk MUST declare classes only in its own namespaces, and a class MUST be declared by one Buk: an archive that declares a class which exists in the VAE outside the Buk, or outside the namespaces of its manifest, MUST be refused with `PKG.NAMESPACE_VIOLATION`. The namespaces of the Buks installed on a branch MUST NOT overlap (STD-PKG-012).
@@ -290,14 +320,14 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-6520…6529
 - **Satisfies:** FR-PKG-044
-- **Notes:** Since 1.0-rc11 (DEC-107). After the revert of an upgrade the record names the earlier version again and `classes` its schema versions; the classes stay at their current schema versions, and clients of the earlier version read and write in its schema version through the lenses (STD-CLS-061). A version of the Buk that declares a class at a schema version below the current one can be installed; it does not change the class. Whether the logic assets of an earlier version run unchanged against the later schema is not defined by BPA 1.0-rc11; they run on the current schema version. After the revert of an installation the record is gone from the branch, so the classes of the Buk are not usable there (`PKG.NOT_INSTALLED`) and the data written meanwhile stays readable. The same version can be installed again; the class declarations then need no change.
+- **Notes:** Since 1.0-rc11 (DEC-107). After the revert of an upgrade the record names the earlier version again and `classes` its schema versions; the classes stay at their current schema versions, and clients of the earlier version read and write in its schema version through the lenses (STD-CLS-061). A version of the Buk that declares a class at a schema version below the current one can be installed; it does not change the class. Whether the logic assets of an earlier version run unchanged against the later schema is not defined by BPA 1.0-rc11; they run on the current schema version. After the revert of an installation the record is gone from the branch, so the classes of the Buk are not usable there (`PKG.NOT_INSTALLED`) and the data written meanwhile stays readable. The same version can be installed again; the class declarations then need no change. Since 1.0-rc12 (DEC-117, finding CL-1): after the revert of an installation or of an upgrade, the same or a later version MUST be installable again; the objects the reverted change set had created have an empty timeline and are created again under their identifiers (STD-OBJ-013). A version staged again names another loader branch (`loader`) while the loader branch of the reverted staging exists. The revert of an installation reverses its opening entries (STD-PKG-003) and needs their `reversal_ids`. Logic of an earlier version after a revert: STD-CLS-061.
 
 ### STD-PKG-040 — Removal
 - **Clause:** Removing a Buk MUST follow the steps of STD-PKG-020 with a plan and a change set. The merge MUST end the assets the Buk installed — its sheets, logic, views, connectors and other `object` items — and set the record to `removed`. The classes of the Buk and their data MUST be kept and stay readable; writing an object of these classes or calling one of their ports MUST fail with `PKG.NOT_INSTALLED`. A Buk that an installed Buk depends on MUST NOT be removed: the operation fails with `PKG.DEPENDENTS_EXIST`, naming the dependents, until they are removed or upgraded to versions that do not depend on it.
 - **Grammar / Schema:** `DAT-PkgPlan`
 - **Conformance vectors:** VER-CONF-6530…6539
 - **Satisfies:** FR-PKG-051, FR-PKG-053
-- **Notes:** Since 1.0-rc11 (DEC-107). Seed data is data and stays. The plan lists the ended objects and, as `read_only`, the classes. Disposal of the retained data follows the retention rules of the VAE and is not part of this chapter. Installing the Buk again makes its classes usable again and its ended assets valid again from the date of that merge (STD-PKG-020); an asset that was ended on the day it began has no valid time left to continue, so a removal merged on the day of the installation is undone by a revert (STD-PKG-031) and not by a new installation. Adapter operation `buk_remove {buk, target, change_set, loader, principal, grants}`.
+- **Notes:** Since 1.0-rc11 (DEC-107). Seed data is data and stays. The plan lists the ended objects and, as `read_only`, the classes. Disposal of the retained data follows the retention rules of the VAE and is not part of this chapter. Installing the Buk again makes its classes usable again and its ended assets valid again from the date of that merge (STD-PKG-020); an asset that was ended on the day it began has no valid time left to continue, so a removal merged on the day of the installation is undone by a revert (STD-PKG-031) and not by a new installation. Adapter operation `buk_remove {buk, target, change_set, loader, principal, grants}`. Since 1.0-rc12 (DEC-117): opening entries (STD-PKG-003) are ledger entries and stay; value types stay declared.
 
 ### STD-PKG-050 — Verification record
 - **Clause:** Verification of an archive MUST run these checks and record the result of each: `archive` (integrity, STD-PKG-002, -003), `signature`, `abi` (STD-PKG-010), `capabilities` (the manifest requests every capability its logic assets declare), `documentation` (every class and field has a label and a description), `namespaces` (STD-PKG-023), `dependencies` (the resolution with the given dependencies), `lenses` (the installation in a clean VAE, over the previous version when one is given: class changes, lenses and their totality), `logic` (the verification of each logic asset, STD-CTX-023) and `scenarios` (every scenario, in the clean VAE). The status is `verified` when all checks pass, otherwise `not_verified`, with the findings of each failed check. The record MUST be signed by the verifier, and verifying the same archive with the same inputs MUST give the same record body.
@@ -310,6 +340,7 @@ DAT-PkgPlanCategory:
   - **The record.** `record_id` is the content identifier of `{"buk_verification": body}` in the domain `ubos.chunk.v1`, the body being the record without `record_id` and `signature`; the signature (role `notary`) is over `record_id`. The body carries no time, so that it is reproducible (FR-PKG-063 asks the same of anyone who verifies again).
   - Tests of coverage and an ontology lint beyond the documentation check are checks of the publishing tools and not of BPA 1.0-rc11.
   - Adapter operation `buk_verify {archive, previous, dependencies, publishers}` returns the record, signed by the node; `publishers` gives the DID documents to check the signature with, otherwise those the VAE trusts.
+  - **Since 1.0-rc12 (DEC-117).** Finding DM-1: the record states what the archive was verified over — `previous_root`, the root of the `previous` archive or null, and `dependency_roots`, the roots of the given `dependencies` in ascending order; both are part of the signed body, so the record of a first installation and the record of an upgrade differ. Finding PK-11, the content of the clean VAE: the genesis classes of the BPA release of the verifier (STD-CLS-010 and the classes the clauses declare), no Buk but the given `dependencies` and `previous`, no object, entry, policy, sheet or configuration value besides theirs, the trusted publishers given by `publishers` (or those of the verifying VAE), and the clock of the verifying VAE; a scenario with a clock (STD-PKG-003) runs in its own isolated sandbox at that clock, so its result does not depend on the date of the verification. The clean VAE need not be durable. The record is signed by the node that verifies (role `notary`); what an implementation adds to its own model beyond the genesis classes is not part of the clean VAE.
 
 ```yaml
 DAT-PkgVerification:
@@ -319,6 +350,8 @@ DAT-PkgVerification:
   verifier_version: { type: text, required: true, description: "version of the verifier" }
   abi: { type: text, required: true, description: "ABI the archive was verified against" }
   checks: { type: list, required: true, description: "DAT-PkgCheck items in the order of STD-PKG-050" }
+  previous_root: { type: text, required: false, description: "since 1.0-rc12: root of the previous version the archive was verified over, or null" }
+  dependency_roots: { type: list, required: false, description: "since 1.0-rc12: roots of the dependencies the archive was verified with, ascending" }
   status: { type: enum, required: true, description: "verified | not_verified" }
   verified_by: { type: text, required: true, description: "DID of the verifier" }
   record_id: { type: text, required: true, description: "content identifier of the record body" }
@@ -333,6 +366,6 @@ DAT-PkgCheck:
 ### STD-PKG-051 — Verified Buks on protected lines
 - **Clause:** Installing or upgrading a Buk on a `main` or `release` branch MUST require, for the Buk and for every dependency installed with it, a verification record with the status `verified` for the root of the archive, signed by the node or by a verifier the VAE trusts; otherwise the operation MUST fail with `PKG.NOT_VERIFIED`. On other branch kinds a signed Buk MAY be installed without a record. An installation MUST reach `main` or `release` only by its own change set or by bootstrap: a merge that would add an installed Buk or change the version, the status, the items, the classes or the lock of an installation MUST be refused with `PKG.NOT_VERIFIED`.
 - **Grammar / Schema:** `DAT-PkgVerification`
-- **Conformance vectors:** VER-CONF-6570…6579
+- **Conformance vectors:** VER-CONF-6570…6579, VER-CONF-6805…6834
 - **Satisfies:** FR-PKG-062
-- **Notes:** Since 1.0-rc11 (DEC-107). The details give the `reason`: `no verification record`, `the record is not signed by a trusted verifier`, `not verified` (with the `failed` checks) or `an installation reaches a protected line by its own change set`. The records are given with the operation (`verifications`); the record of the installation keeps `{status, verified_by}`. The merge preview of a change set reports the refusal of the last sentence as a validation finding, so such a change set cannot be submitted. Configuration values are not part of the comparison (STD-PKG-024). A VAE whose purpose is `sandbox` may admit unverified Buks on every branch; VAE purposes are outside the conformance vectors.
+- **Notes:** Since 1.0-rc11 (DEC-107). The details give the `reason`: `no verification record`, `the record is not signed by a trusted verifier`, `not verified` (with the `failed` checks) or `an installation reaches a protected line by its own change set`. The records are given with the operation (`verifications`); the record of the installation keeps `{status, verified_by}`. The merge preview of a change set reports the refusal of the last sentence as a validation finding, so such a change set cannot be submitted. Configuration values are not part of the comparison (STD-PKG-024). A VAE whose purpose is `sandbox` may admit unverified Buks on every branch; VAE purposes are outside the conformance vectors. Since 1.0-rc12 (DEC-117, finding DM-1): on a protected line the record of each archive MUST have been made over what the installation finds: `previous_root` equals the archive root of the installed version of the Buk (null for a first installation), and `dependency_roots` equals the archive roots of the Buks the Buk depends on, directly or not, in the lock of the installation. Otherwise the installation is refused with `PKG.NOT_VERIFIED` and the reason `the record was made over another installed version` (details `previous_root`, `installed`) or `the record was made over another set of dependencies` (details `dependency_roots`, `locked`); a record without the two members (a record of 1.0-rc11) is refused with the reason `the record does not state previous_root`. VER-CONF-6574 carried such a record and is superseded.

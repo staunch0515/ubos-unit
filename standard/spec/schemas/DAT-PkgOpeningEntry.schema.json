@@ -1,0 +1,40 @@
+{
+  "$id": "DAT-PkgOpeningEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "body": {
+      "description": "body of the entry",
+      "type": "object"
+    },
+    "branch_kinds": {
+      "description": "branch kinds the entry is appended on",
+      "type": "array"
+    },
+    "class": {
+      "description": "Ledger class of the entry",
+      "type": "string"
+    },
+    "entry_id": {
+      "description": "identifier of the entry in every VAE"
+    },
+    "ledger_key": {
+      "description": "ledger key of the entry",
+      "type": "object"
+    },
+    "valid_at": {
+      "description": "valid date of the entry",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "entry_id",
+    "class",
+    "ledger_key",
+    "body",
+    "valid_at",
+    "branch_kinds"
+  ],
+  "title": "DAT-PkgOpeningEntry",
+  "type": "object"
+}

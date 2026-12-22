@@ -37,8 +37,7 @@ inside a registered range of their method and owner.
 | VER-CONF-6000…6199 | ERR errors |
 | VER-CONF-6200…6299 | CONF conformance |
 | VER-CONF-6300…6599 | PKG packages (BPA 1.0-rc11, DEC-107) |
-| VER-CONF-6600…6899 | further ranges of BPA clauses whose first range is full (BPA 1.0-rc12, DEC-117) |
-| VER-CONF-6900…6999 | reserved |
+| VER-CONF-6600…6999 | further ranges of BPA clauses whose first range is full, and the first ranges of STD-TXN-095, STD-ISA-037 and STD-ISA-056 (BPA 1.0-rc12, DEC-117) |
 
 ## CONF — system-level conformance tests
 

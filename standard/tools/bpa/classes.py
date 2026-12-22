@@ -115,7 +115,8 @@ GENESIS = {
                                     _f('holidays', 'list', constraints={'item_type': {'type': 'date'}}),
                                     _f('union', 'list', constraints={'item_type': {
                                         'type': 'reference', 'constraints': {'target_class': 'BusinessCalendar'}}}),
-                                    _f('cutoff_time', 'time'), _f('cutoff_tz', 'text'), _f('description', 'text')]},
+                                    _f('cutoff_time', 'time'), _f('cutoff_tz', 'text'), _f('description', 'text'),
+                                    _f('time_zone', 'text')]},     # 1.0-rc12 (finding K11-5)
     'LedgerNode': {'name': 'LedgerNode', 'kind': 'definition', 'parent': 'DataObject', 'abstract': False,
                    'fields': [_f('parent', 'reference', constraints={'target_class': 'LedgerNode'}),
                               _f('posting', 'boolean'),

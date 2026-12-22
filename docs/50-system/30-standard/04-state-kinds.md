@@ -31,7 +31,7 @@ depends_on: [UBS-STD-03]
 - **Grammar / Schema:** `DAT-LedgerEntry`
 - **Conformance vectors:** VER-CONF-1020…1039
 - **Satisfies:** FR-MODEL-053, FR-LEDG-011, FR-LEDG-012
-- **Notes:** Excluding the sequence from the hash lets the same entry be appended on another branch after a merge without changing its identity.
+- **Notes:** Excluding the sequence from the hash lets the same entry be appended on another branch after a merge without changing its identity. Since 1.0-rc12 (DEC-117, finding DM-4): the ledger read (`read_ledger` of the adapter, `ledger` of UBTP) without `ledger_key` gives every entry of the class at the coordinates in posting order — by the ordinal of the commit that appended it, then by the canonical ledger key, then by `seq` — each with its `ledger_key` and `cseq`; `asof` filters as for one key. A class that is not a Ledger class is `MODEL.REFERENCE_INVALID`.
 
 ```yaml
 DAT-LedgerEntry:
@@ -239,6 +239,7 @@ DAT-RateReference:
   - Adapter operations `calendar` and `business_day` (STD-CONF-005). A cut-off given with the request replaces the declared one; without either, `cutoff` and `effective_date` fail with `MODEL.INVALID_VALUE`.
   - A union resolves at most eight levels deep.
   - Since 1.0-rc9 (DEC-101, findings L-2, L-5).
+  - Since 1.0-rc12 (DEC-117, finding K11-5): a calendar MAY state `time_zone`, the IANA zone in which its days begin and end (`UTC` when absent); a union does not take the zone of its members. It is used where a date has to become an instant: the due date of a workflow timer (STD-TXN-091).
 
 ```yaml
 DAT-BusinessCalendar:
@@ -249,6 +250,7 @@ DAT-BusinessCalendar:
   cutoff_time: { type: time, required: false, description: "cut-off time of a business day" }
   cutoff_tz: { type: text, required: false, description: "IANA time zone of the cut-off" }
   description: { type: text, required: false, description: "free text" }
+  time_zone: { type: text, required: false, description: "IANA time zone in which the days of the calendar begin and end; default UTC (since 1.0-rc12)" }
 ```
 
 ### STD-KIND-031 — Hierarchies of ledger keys, totals and roll-ups

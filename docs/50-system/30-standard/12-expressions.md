@@ -30,16 +30,17 @@ depends_on: [UBS-STD-01, UBS-STD-03]
   lambda-call = coll-fn "(" expr "," ident "->" expr ")"
   coll-fn     = "any" / "all" / "count" / "sum" / "min" / "max" / "filter" / "map" / "first" / "sort_by"
   path        = ( "this" / "ctx" / "params" / "old" / ident ) *( "." member )
-  literal     = number / string / "true" / "false" / "null" / date-lit / money-lit / list-lit
+  literal     = number / string / "true" / "false" / "null" / date-lit / money-lit / list-lit / map-lit
   date-lit    = "d'" date "'" / "t'" instant "'"
   money-lit   = decimal-lit currency-code        ; e.g. 1000.00USD
   list-lit    = "[" [ expr *( "," expr ) ] "]"
+  map-lit     = "{" [ string ":" expr *( "," string ":" expr ) ] "}"      ; since 1.0-rc12
   ```
 
   Lexical rules (DEC-043): a number without a fraction is an `integer`, one with a fraction a `decimal` (exact); a money literal has no space before its ISO 4217 code; strings are double-quoted with the escapes `\"`, `\\`, `\/`, `\n`, `\r`, `\t` and `\uXXXX`, and are normalised to NFC; `and`, `or`, `not`, `in`, `is`, `null`, `true`, `false` and `matches` are keywords. `not` applies once. `matches` tests the whole text against a pattern in the common subset of RE2 and ECMAScript syntax. A lambda variable must not hide a root (`this`, `ctx`, `params`, `old`) or another variable. Syntax errors are reported as `LOGIC.TYPE_ERROR` with their position.
 - **Conformance vectors:** VER-CONF-4400…4459
 - **Satisfies:** FR-LOGIC-031, FR-LOGIC-034
-- **Notes:** `this` is the object, `old` is its base version in commit-time rules, `params` are port parameters, and `ctx` is the execution context (read-only members only).
+- **Notes:** `this` is the object, `old` is its base version in commit-time rules, `params` are port parameters, and `ctx` is the execution context (read-only members only). Since 1.0-rc12 (DEC-117, finding LV-14): a map literal `{"key": expr, …}` gives a map (static type `object`) whose members have the types of their expressions; a key is a string literal used once in the literal (`LOGIC.TYPE_ERROR` otherwise); the members are read with `.` like those of a composite. `+` on two lists gives the list of the items of the first followed by those of the second (STD-EXPR-002).
 
 ### STD-EXPR-002 — Typing
 - **Clause:** Expressions MUST be statically typed against the effective model:
@@ -56,7 +57,7 @@ depends_on: [UBS-STD-01, UBS-STD-03]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4460…4499
 - **Satisfies:** FR-LOGIC-033
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, finding LV-14): `list + list` is a list; its item type is the common type of the two item types, or `any`. A list and a value that is not a list do not add (`LOGIC.TYPE_ERROR`).
 
 ### STD-EXPR-003 — Null semantics
 - **Clause:** Evaluation MUST use three-valued logic for comparisons involving `null` (the result is `null`), and `and`/`or` with SQL truth tables. A guard or validation whose result is `null` MUST be treated as `false` for guards and as "not violated" for validations. `?.` returns `null` when the receiver is `null`. Arithmetic with `null` gives `null`. In detail (DEC-043): `.` on a `null` receiver fails with `LOGIC.TYPE_ERROR`; a conditional whose condition is `null` takes the else branch; `in` with a `null` value is `null`; a function with a `null` argument returns `null`, except `today`, `now` and `period`; aggregates skip `null` items and give `null` for no items; `any` and `all` follow the SQL truth tables.
@@ -100,7 +101,13 @@ depends_on: [UBS-STD-01, UBS-STD-03]
   - Identifiers: `isin_valid` converts letters to numbers (A = 10) and checks the Luhn digit; `lei_valid` and `iban_valid` check ISO 7064 MOD 97-10 (the IBAN without spaces and without country-specific lengths).
 - **Conformance vectors:** VER-CONF-4540…4699
 - **Satisfies:** FR-LOGIC-035, FR-LOC-041, FR-LOC-042, FR-MODEL-046
-- **Notes:** Buk-registered pure functions extend the library under namespaced names (FR-LOGIC-035). Since 1.0-rc9 (DEC-101, finding L-1): the `cal` and `rate_ref` arguments name a calendar or a rate object. Where the evaluation is given no calendar or rate under the name, the name MUST be the canonical URI of a stored calendar (STD-KIND-030) or rate object (STD-KIND-029), which is read at the coordinates of the evaluation (its branch, commit and valid date) in queries (STD-EXPR-010) and in the expressions of programs (STD-CTX-022); each name is read once per evaluation and charged like `ref`. A name that resolves to neither fails with `MODEL.REFERENCE_INVALID`. The version read is evidence of the evaluation, as for `ref`. Expressions evaluated at commit (validations, guards, sheets) are given their calendars and rates and do not read stored ones in 1.0-rc9.
+- **Notes:** Buk-registered pure functions extend the library under namespaced names (FR-LOGIC-035). Since 1.0-rc9 (DEC-101, finding L-1): the `cal` and `rate_ref` arguments name a calendar or a rate object. Where the evaluation is given no calendar or rate under the name, the name MUST be the canonical URI of a stored calendar (STD-KIND-030) or rate object (STD-KIND-029), which is read at the coordinates of the evaluation (its branch, commit and valid date) in queries (STD-EXPR-010) and in the expressions of programs (STD-CTX-022); each name is read once per evaluation and charged like `ref`. A name that resolves to neither fails with `MODEL.REFERENCE_INVALID`. The version read is evidence of the evaluation, as for `ref`. Expressions evaluated at commit (validations, guards, sheets) are given their calendars and rates and do not read stored ones in 1.0-rc9. Since 1.0-rc12 (DEC-117, findings LV-8, LV-14), the library has four more forms:
+  - `date(text)` gives the date a text in the form of STD-FND-024 names, and fails with `MODEL.INVALID_VALUE` for any other text; `date(y, m, d)` is unchanged.
+  - `decimal(x)` gives the decimal of an integer, of a decimal or of a text in the canonical decimal form (`MODEL.INVALID_VALUE` for any other text). It is the explicit conversion where an integer is to be divided or stored as a decimal.
+  - `text(x)` gives the canonical text of a scalar value, as `format("{0}", x)` does.
+  - `concat` of lists gives one list, as `+` does; with a list among its arguments every argument is a list.
+
+  As every function, they give null for a null argument.
 
   Since 1.0-rc10 (DEC-105; findings T-11 of PH-2 step 5, E-3 of step 4): `decide` evaluates a decision table where the state of an object is available (STD-LGS-045). The amount of `money(amount, cur)` is an integer or a decimal; text is a type error (`LOGIC.TYPE_ERROR`), also when it reads as a decimal — a decimal field of an object is a decimal, not text.
 
@@ -140,4 +147,4 @@ DAT-Query:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4750…4779
 - **Satisfies:** FR-QRY-012, FR-QRY-071, FR-TIME-032
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, finding DM-4): a query whose `from` is a Ledger class is refused with `QRY.INVALID_QUERY`, details `{reason, class}`: entries are not objects and are read with the ledger read (STD-KIND-020). It no longer answers an empty list.

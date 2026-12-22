@@ -6,7 +6,7 @@
 - **Clause:** Objects MUST be addressable by URIs of the form below. Stored references MUST use the canonical form: authority present, no selectors, the class name as it appears in the object's class, and the current slug. Readers MUST follow slug redirects (STD-OBJ-004).
 - **Grammar / Schema:**
   ```
-  ubos-uri    = "ubos://" authority "/" class-name "/" slug [ "?" selectors ] [ "@v" 1*DIGIT ]
+  ubos-uri    = "ubos://" [ authority ] "/" class-name "/" slug [ "?" selectors ] [ "@v" 1*DIGIT ]
   authority   = tenant [ "." vae ]
   tenant      = slug
   vae         = slug
@@ -19,7 +19,12 @@
   In detail (DEC-043): a malformed URI is rejected with `MODEL.INVALID_VALUE`. `@vN` counts the distinct versions of the object along the first-parent history of the resolved snapshot. Slug redirects follow the slugs of the object's earlier versions; the object that holds a slug now takes precedence. The `view` selector does not change a read; `key` is not supported in BPA 1.0-rc1 (`QRY.INVALID_QUERY`). An authority other than the reader's tenant is not found (`IAM.NOT_FOUND`).
 - **Conformance vectors:** VER-CONF-5200…5239
 - **Satisfies:** FR-VER-104, FR-TEN-013, FR-MODEL-064
-- **Notes:** `@vN` addresses the N-th version on the resolved branch line (1-based). It is a convenience for humans and is never stored.
+- **Notes:** `@vN` addresses the N-th version on the resolved branch line (1-based). It is a convenience for humans and is never stored. Since 1.0-rc12 (DEC-117, finding LV-2), the **authority-relative form** `ubos:///Class/slug` (an empty authority) names the object of that class and slug in the VAE that reads it.
+  - An implementation MUST accept it wherever it accepts a URI of its own authority: as the target of a read, a query or a port call, in `ref()` and the other functions that take a URI, and in the URIs that declarations carry (the lifecycle of a class, a calendar or a rate named in an expression, the target of a workflow action or of a schedule, the items of a Buk).
+  - A `reference` value written in this form — in a field, in a list of references or in a ledger key — is stored in the canonical form, with the authority of the VAE that takes the write; a stored reference never has an empty authority, and two writes that name one object by the two forms store the same value.
+  - A declaration keeps the form it was written in and is resolved when it is used. A Buk whose declarations and seeds use the relative form is installable in every VAE without a change of its archive.
+  - `parse_uri` of the relative form gives `tenant: null`, `relative: true` and the form itself as `canonical`; the canonical URI with the authority is given by the reads (`resolve`, `read.get`).
+  - The short forms of STD-ADDR-003 are an optional part; this form is part of the core.
 
 ### STD-ADDR-002 — Selector precedence
 - **Clause:** At most one of `commit`, `tag` and `time` MAY be given (`ADDR.CONFLICTING_SELECTORS` otherwise). `branch` defaults to `main`. `asof` combines with any of them. `commit` and `tag` imply their branch. A `branch` selector that disagrees with them MUST be rejected. A selector given twice also conflicts. The branch of a commit is the branch named in its commit record (DEC-043).

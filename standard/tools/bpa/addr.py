@@ -6,7 +6,7 @@ from . import BpaError
 from .crypto import b64u, unb64u
 from .values import GRAMMARS, SLUG, check_name, validate_value
 
-URI = re.compile(r'\Aubos://(?P<authority>[^/?@]+)/(?P<cls>[^/?@]+)/(?P<slug>[^/?@]+)'
+URI = re.compile(r'\Aubos://(?P<authority>[^/?@]*)/(?P<cls>[^/?@]+)/(?P<slug>[^/?@]+)'
                  r'(?:\?(?P<sel>[^@]*))?(?:@v(?P<v>[0-9]+))?\Z')
 SELECTORS = ('branch', 'commit', 'tag', 'time', 'asof', 'key', 'view')
 EXCLUSIVE = ('commit', 'tag', 'time')
@@ -24,7 +24,10 @@ def parse_uri(uri):
     if not m:
         _bad('not a ubos URI')
     auth = m.group('authority').split('.')
-    if len(auth) > 2 or not all(GRAMMARS['slug'].match(a) for a in auth):
+    relative = m.group('authority') == ''       # 1.0-rc12 (finding LV-2): the authority-relative form
+    if relative:
+        auth = [None]
+    elif len(auth) > 2 or not all(GRAMMARS['slug'].match(a) for a in auth):
         _bad('the authority is tenant[.vae]')
     if not GRAMMARS['class-name'].match(m.group('cls')):
         _bad('the class is a class name')
@@ -57,6 +60,8 @@ def parse_uri(uri):
         raise BpaError('ADDR.CONFLICTING_SELECTORS', 'at most one of commit, tag and time')
     out = {'tenant': auth[0], 'class': m.group('cls'), 'slug': m.group('slug'), 'selectors': sel,
            'canonical': 'ubos://%s/%s/%s' % (m.group('authority'), m.group('cls'), m.group('slug'))}
+    if relative:
+        out['relative'] = True
     if len(auth) == 2:
         out['vae'] = auth[1]
     if m.group('v') is not None:

@@ -35,6 +35,9 @@ WORK_MUTATIONS = ('approve', 'withdraw', 'delegation', 'start_workflow', 'delive
 WORK_PERMISSIONS = {'approve': 'change.approve', 'delegation': 'delegation.give', 'start_workflow': 'workflow.start',
                     'deliver_event': 'event.deliver', 'complete_task': 'task.complete', 'rule_tests': 'rule.test'}
 WORK_QUERIES = ('pending_change',)
+# STD-PROTO-014, -015 (1.0-rc12, DEC-117, finding SV-6): the package operations as request kinds
+PACKAGE_MUTATIONS = ('buk_install', 'buk_remove')
+PACKAGE_QUERIES = ('buks', 'buk_info')
 LEDGER_QUERIES = ('fx_rate', 'convert', 'calendar', 'business_day', 'ledger_totals', 'ledger_hierarchy',
                   'ledger_rollup', 'balance', 'projections')
 
@@ -219,8 +222,9 @@ class Ubtp:
 
     def _mutate(self, s, b):
         branch = b.get('branch', 'main')
-        kinds = [k for k in ('port', 'commit') + VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS if k in b]
-        if any(k in b for k in VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS):
+        kinds = [k for k in ('port', 'commit') + VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS + PACKAGE_MUTATIONS
+                 if k in b]
+        if any(k in b for k in VERSIONING + LEDGER_MUTATIONS + WORK_MUTATIONS + PACKAGE_MUTATIONS):
             if len(kinds) != 1:
                 # the details text is that of the released vectors (1.0-rc4); since 1.0-rc9 the
                 # request kinds of the ledger mechanisms are further alternatives
@@ -253,6 +257,8 @@ class Ubtp:
             body = self._ledger_mutation(s, b, kinds[0], branch, extra)
         elif kinds[0] in WORK_MUTATIONS:
             body = self._work_mutation(s, b, kinds[0], branch, extra)
+        elif kinds[0] in PACKAGE_MUTATIONS:
+            body = self._package_mutation(s, b, kinds[0], branch)
         elif 'commit' in b:
             c = b['commit']
             if not isinstance(c, dict) or not isinstance(c.get('changes'), list):
@@ -410,6 +416,24 @@ class Ubtp:
                     versions[oid] = c['state']['objects'][oid]['head']
         return {'commits': commits, 'versions': versions, 'warnings': [], 'result': r}
 
+    # -- package requests (STD-PROTO-014, since 1.0-rc12) --
+
+    def _package_mutation(self, s, b, kind, branch):
+        """The staging of an installation, an upgrade or a removal on the body's branch as the
+        session's principal, with the grants of the session (STD-PKG-022)."""
+        v = b[kind]
+        if not isinstance(v, dict):
+            _err('MODEL.INVALID_VALUE', '%s is a map' % kind)
+        if b.get('validate_only'):
+            _err('MODEL.INVALID_VALUE', 'validate_only applies to port and commit')
+        if any(k in v for k in ('process', 'principal', 'target', 'branch', 'grants')):
+            _err('MODEL.INVALID_VALUE', 'the principal, the grants and the target come from the session and the message')
+        i = dict(v, target=branch, principal=s.principal)
+        if s.grants is not None:
+            i['grants'] = list(s.grants)
+        r = getattr(self, kind)(i)
+        return {'commits': [], 'versions': {}, 'warnings': [], 'result': r}
+
     # -- ledger requests (STD-PROTO-014, since 1.0-rc9) --
 
     def _ledger_mutation(self, s, b, kind, branch, extra):
@@ -464,8 +488,8 @@ class Ubtp:
 
     def _query(self, s, b):
         kinds = [k for k in ('read', 'query', 'view', 'explain', 'history', 'timeline', 'diff') + INTROSPECTION
-                 + LEDGER_QUERIES + WORK_QUERIES if k in b]
-        if any(k in b for k in INTROSPECTION + LEDGER_QUERIES + WORK_QUERIES):
+                 + LEDGER_QUERIES + WORK_QUERIES + PACKAGE_QUERIES if k in b]
+        if any(k in b for k in INTROSPECTION + LEDGER_QUERIES + WORK_QUERIES + PACKAGE_QUERIES):
             if len(kinds) != 1:
                 _err('MODEL.INVALID_VALUE', 'query carries exactly one request kind')
             if kinds[0] == 'pending_change':
@@ -475,6 +499,14 @@ class Ubtp:
                 if not isinstance(v, dict):
                     _err('MODEL.INVALID_VALUE', 'pending_change is a map')
                 return {'items': [self._ubtp_pending(v.get('pending_change_id'))], 'evaluated_at': {}}
+            if kinds[0] in PACKAGE_QUERIES:
+                # STD-PROTO-015 (1.0-rc12, finding SV-6): the Buks of the branch and one of them
+                v = b[kinds[0]]
+                if not isinstance(v, dict) or any(k in v for k in ('branch', 'principal', 'grants')):
+                    _err('MODEL.INVALID_VALUE', '%s is a map without branch and principal' % kinds[0])
+                branch, sel = self._coords(b)
+                r = getattr(self, kinds[0])(dict(v, branch=branch, **{k: x for k, x in sel.items() if k != 'asof'}))
+                return {'items': r['buks'] if kinds[0] == 'buks' else [r], 'evaluated_at': {}}
             if kinds[0] in LEDGER_QUERIES:
                 # STD-PROTO-015 (1.0-rc9): the reads of the ledger mechanisms, one item each
                 v = b[kinds[0]]
@@ -496,6 +528,12 @@ class Ubtp:
                     uri += ('&' if '?' in uri else '?') + '%s=%s' % (name, value)
             r = self.resolve(uri)
             item = dict(r, **{'class': self.versions[r['version_hash']]['class']})
+            if b.get('schema_version') is not None:
+                # STD-PROTO-011 (1.0-rc12, finding DM-9): the body in the schema version asked for
+                v = self.versions[r['version_hash']]
+                item['body'] = self._lens_body(v['class'], v['body'], v['envelope']['schema_version'],
+                                               b['schema_version'])
+                item['schema_version'] = b['schema_version']
             ev = item.pop('evaluated_at')
             return {'items': [item], 'evaluated_at': ev}
         if k == 'query':

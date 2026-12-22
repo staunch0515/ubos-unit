@@ -1,0 +1,1 @@
+{"clauses":["STD-ADDR-001"],"description":"an authority-relative URI still names a class and a slug","id":"VER-CONF-5217","polarity":"negative","profile":"Core","setup":[],"steps":[{"expect":{"error_code":"MODEL.INVALID_VALUE"},"input":{"uri":"ubos:///a-1"},"op":"parse_uri"}]}

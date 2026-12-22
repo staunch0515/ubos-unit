@@ -178,7 +178,7 @@ DAT-PkgItem:
 ### STD-PKG-011 — Deterministic resolution and lock
 - **Clause:** The versions installed together MUST be chosen by a deterministic resolution: the same requirements, the same available versions and the same installed versions MUST give the same selection in every implementation. The result MUST be recorded as a lock (`DAT-PkgLock`) that names each selected Buk with its exact version, the root of its archive and the versions selected for its dependencies, and the lock MUST be stored with the installation.
 - **Grammar / Schema:** `DAT-PkgLock`, `DAT-PkgLockEntry`
-- **Conformance vectors:** VER-CONF-6390…6409, VER-CONF-6685…6714
+- **Conformance vectors:** VER-CONF-6390…6409
 - **Satisfies:** FR-PKG-022
 - **Notes:** Since 1.0-rc11 (DEC-107).
   - **The selection.** The requirements are those of the operation and the dependencies of every selected version. Names are decided in ascending order of name. For a name the candidates are the available versions that satisfy every requirement on it and whose ABI range contains the ABI; the installed version, when it is a candidate, is tried first, then the others in descending precedence. The first candidate with which the rest can be selected is taken (backtracking in that order). The selection is therefore the first, in this order, that satisfies every requirement; a solver of another construction conforms when it returns it.
@@ -231,7 +231,7 @@ DAT-PkgConflict:
 ### STD-PKG-020 — Installation through a loader branch
 - **Clause:** A Buk MUST be installed on a branch in these steps: (1) the archive, its signature and the resolution are checked; (2) the installation is made on a copy of the target in a sandbox, where it is validated and every scenario of the Buk runs; (3) an install plan is produced (STD-PKG-021); (4) the Buk is staged on a `loader` branch and a change set from that branch to the target is opened; (5) the merge of the approved change set installs the Buk. Until the merge nothing of the target changes: no class of the Buk is declared, no object exists and no behaviour runs. The merge MUST be one atomic step that declares and changes the classes, writes the content and records the installation; when any part of it fails, the target is as before. A failure of the validation or of a scenario MUST refuse the staging with `PKG.VALIDATION_FAILED` and its findings.
 - **Grammar / Schema:** `DAT-PkgInstallation`, `DAT-PkgHistoryEntry`
-- **Conformance vectors:** VER-CONF-6430…6459, VER-CONF-6655…6684
+- **Conformance vectors:** VER-CONF-6430…6459
 - **Satisfies:** FR-PKG-031, FR-PKG-022, FR-PKG-013
 - **Notes:** Since 1.0-rc11 (DEC-107).
   - **The record.** An installation is an object of the genesis class `BukInstallation` (a Definition class below `ConfigAsset`), one per Buk and branch, with the status `staged`, `installed` or `removed`. It is written only by the operations of this chapter; another commit that writes one fails with `IAM.DENIED`. Branches made from the target see it as any other object, and an inheriting branch (STD-VER-080) inherits it.
@@ -313,7 +313,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** `DAT-PkgHistoryEntry`
 - **Conformance vectors:** VER-CONF-6470…6479
 - **Satisfies:** FR-PKG-032
-- **Notes:** Since 1.0-rc11 (DEC-107). How permissions are granted is the access model of the implementation. In vectors the input member `grants` lists the permissions of the principal, as it does for `execute` (STD-CONF-005, STD-ISA-005); when it is absent the adapter does not check. The details of the refusal name the `permission`. The merge itself is authorised as a change-set merge (STD-VER-021, STD-LGS-041).
+- **Notes:** Since 1.0-rc11 (DEC-107). How permissions are granted is the access model of the implementation. In vectors the input member `grants` lists the permissions of the principal, as it does for `execute` (STD-CONF-005, STD-ISA-005); when it is absent the adapter does not check. The details of the refusal name the `permission`. The merge itself is authorised as a change-set merge (STD-VER-021, STD-LGS-041). Since 1.0-rc12 (DEC-117, findings SV-6, PK-12): over the protocol the permissions are checked against the grants of the session (STD-PROTO-014).
 
 ### STD-PKG-023 — Namespace ownership
 - **Clause:** A Buk MUST declare classes only in its own namespaces, and a class MUST be declared by one Buk: an archive that declares a class which exists in the VAE outside the Buk, or outside the namespaces of its manifest, MUST be refused with `PKG.NAMESPACE_VIOLATION`. The namespaces of the Buks installed on a branch MUST NOT overlap (STD-PKG-012).
@@ -347,7 +347,7 @@ DAT-PkgPlanCategory:
 ### STD-PKG-031 — Rollback
 - **Clause:** An installation, upgrade or removal MUST be revertible by reverting its change set (STD-VER-070): one revert commit undoes the objects, the seeds and the record of all commits of the merge. The schema versions of classes MUST NOT be lowered by a revert: data written under the new schema is retained and is read in the earlier schema version through the lenses (STD-CLS-061). An upgrade that ships a one-way lens MUST state `reversible: false` in its plan, and its revert MUST be refused with `MODEL.LENS_REQUIRED`.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-6520…6529, VER-CONF-6715…6744
+- **Conformance vectors:** VER-CONF-6520…6529
 - **Satisfies:** FR-PKG-044
 - **Notes:** Since 1.0-rc11 (DEC-107). After the revert of an upgrade the record names the earlier version again and `classes` its schema versions; the classes stay at their current schema versions, and clients of the earlier version read and write in its schema version through the lenses (STD-CLS-061). A version of the Buk that declares a class at a schema version below the current one can be installed; it does not change the class. Whether the logic assets of an earlier version run unchanged against the later schema is not defined by BPA 1.0-rc11; they run on the current schema version. After the revert of an installation the record is gone from the branch, so the classes of the Buk are not usable there (`PKG.NOT_INSTALLED`) and the data written meanwhile stays readable. The same version can be installed again; the class declarations then need no change. Since 1.0-rc12 (DEC-117, finding CL-1): after the revert of an installation or of an upgrade, the same or a later version MUST be installable again; the objects the reverted change set had created have an empty timeline and are created again under their identifiers (STD-OBJ-013). A version staged again names another loader branch (`loader`) while the loader branch of the reverted staging exists. The revert of an installation reverses its opening entries (STD-PKG-003) and needs their `reversal_ids`. Logic of an earlier version after a revert: STD-CLS-061.
 
@@ -364,7 +364,7 @@ DAT-PkgPlanCategory:
 ### STD-PKG-040 — Removal
 - **Clause:** Removing a Buk MUST follow the steps of STD-PKG-020 with a plan and a change set. The merge MUST end the assets the Buk installed — its sheets, logic, views, connectors and other `object` items — and set the record to `removed`. The classes of the Buk and their data MUST be kept and stay readable; writing an object of these classes or calling one of their ports MUST fail with `PKG.NOT_INSTALLED`. A Buk that an installed Buk depends on MUST NOT be removed: the operation fails with `PKG.DEPENDENTS_EXIST`, naming the dependents, until they are removed or upgraded to versions that do not depend on it.
 - **Grammar / Schema:** `DAT-PkgPlan`
-- **Conformance vectors:** VER-CONF-6530…6539, VER-CONF-6745…6774
+- **Conformance vectors:** VER-CONF-6530…6539
 - **Satisfies:** FR-PKG-051, FR-PKG-053
 - **Notes:** Since 1.0-rc11 (DEC-107). Seed data is data and stays. The plan lists the ended objects and, as `read_only`, the classes. Disposal of the retained data follows the retention rules of the VAE and is not part of this chapter. Installing the Buk again makes its classes usable again and its ended assets valid again from the date of that merge (STD-PKG-020); an asset that was ended on the day it began has no valid time left to continue, so a removal merged on the day of the installation is undone by a revert (STD-PKG-031) and not by a new installation. Adapter operation `buk_remove {buk, target, change_set, loader, principal, grants}`. Since 1.0-rc12 (DEC-117): opening entries (STD-PKG-003) are ledger entries and stay; value types stay declared.
 
@@ -391,7 +391,7 @@ DAT-PkgNotice:
 ### STD-PKG-050 — Verification record
 - **Clause:** Verification of an archive MUST run these checks and record the result of each: `archive` (integrity, STD-PKG-002, -003), `signature`, `abi` (STD-PKG-010), `capabilities` (the manifest requests every capability its logic assets declare), `documentation` (every class and field has a label and a description), `namespaces` (STD-PKG-023), `dependencies` (the resolution with the given dependencies), `lenses` (the installation in a clean VAE, over the previous version when one is given: class changes, lenses and their totality), `logic` (the verification of each logic asset, STD-CTX-023) and `scenarios` (every scenario, in the clean VAE). The status is `verified` when all checks pass, otherwise `not_verified`, with the findings of each failed check. The record MUST be signed by the verifier, and verifying the same archive with the same inputs MUST give the same record body.
 - **Grammar / Schema:** `DAT-PkgVerification`, `DAT-PkgCheck`
-- **Conformance vectors:** VER-CONF-6550…6569, VER-CONF-6775…6804
+- **Conformance vectors:** VER-CONF-6550…6569
 - **Satisfies:** FR-PKG-061, FR-PKG-042
 - **Notes:** Since 1.0-rc11 (DEC-107).
   - **Clean VAE.** A VAE with the genesis classes only, in which the given `dependencies` and the `previous` version are installed as at bootstrap, and a sandbox branch on which the archive is installed. Nothing of the verifying VAE is read, so the record does not depend on where it is made.

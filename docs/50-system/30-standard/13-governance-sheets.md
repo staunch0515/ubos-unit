@@ -22,10 +22,11 @@ depends_on: [UBS-STD-12]
   qualifier    = "[" expr "]"                         ; L1 boolean over `this`
                / ":" state-name                        ; lifecycle state
                / ":tag(" slug ")"
-               / ":ctx(" ctx-cond ")"                  ; branch_kind, channel, role, principal_kind, vae
+               / ":ctx(" ctx-cond ")"                  ; branch_kind, channel, role, principal_kind, vae, origin…
                / ":rel(" member-name ")" "[" expr "]"  ; one reference hop
   ctx-cond     = ctx-key ( "=" / "!=" ) string / ctx-key "in" "[" string *( "," string ) "]"
   ctx-key      = "branch_kind" / "channel" / "role" / "principal_kind" / "vae"
+               / "origin" / "origin_port" / "origin_asset"        ; since 1.0-rc12
   declaration  = property ":" value [ "!locked" ] ";"
   property     = property-name [ "." member-name ]    ; the member names one key of a map property
   property-name= member-name *( "." member-name )     ; kernel properties are plain, Buk properties namespaced
@@ -119,9 +120,14 @@ DAT-PropertyDecl:
   - the sheet's scope includes c;
   - the sheet is effective at `(asof, time)` (FR-RULE-061).
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-4940…4969
+- **Conformance vectors:** VER-CONF-4940…4969, VER-CONF-6895…6898
 - **Satisfies:** FR-RULE-012
-- **Notes:** Since 1.0-rc2 (DEC-066). The context is `{vae, branch_kind, channel, role, principal_kind}`; an absent key matches no `=` or `in` condition; `branch_kind` defaults to the kind of the branch evaluated. A sheet's `scope` lists are each optional and mean any when absent; `classes` applies when it intersects the object's linearization. A sheet is effective at a coordinate when the sheet object is live there, as a read of it would be (STD-TIME-013): its valid time covers `asof` and it exists at `time`. `:state` matches the object's `state` member (a field named `state`, or the lifecycle state once the class has a lifecycle); `:tag(x)` matches when the object's `tags` member (a list of texts) contains `x`; `:rel(m)[e]` resolves the reference member `m` at the same coordinate and evaluates `e` on the referenced object, any of them for a list, and does not match an empty or dangling reference. A qualifier whose evaluation fails (a null member, a type error at run time) does not match. At authoring, a qualifier is type-checked against the class of its type selector (`LOGIC.TYPE_ERROR`), `:rel` needs a reference member (`MODEL.INVALID_VALUE`), and an attribute or relation qualifier on a `RawDocument` class is `RULE.UNTYPED_ACCESS`.
+- **Notes:** Since 1.0-rc2 (DEC-066). The context is `{vae, branch_kind, channel, role, principal_kind}`; an absent key matches no `=` or `in` condition; `branch_kind` defaults to the kind of the branch evaluated. A sheet's `scope` lists are each optional and mean any when absent; `classes` applies when it intersects the object's linearization. A sheet is effective at a coordinate when the sheet object is live there, as a read of it would be (STD-TIME-013): its valid time covers `asof` and it exists at `time`. `:state` matches the object's `state` member (a field named `state`, or the lifecycle state once the class has a lifecycle); `:tag(x)` matches when the object's `tags` member (a list of texts) contains `x`; `:rel(m)[e]` resolves the reference member `m` at the same coordinate and evaluates `e` on the referenced object, any of them for a list, and does not match an empty or dangling reference. A qualifier whose evaluation fails (a null member, a type error at run time) does not match. At authoring, a qualifier is type-checked against the class of its type selector (`LOGIC.TYPE_ERROR`), `:rel` needs a reference member (`MODEL.INVALID_VALUE`), and an attribute or relation qualifier on a `RawDocument` class is `RULE.UNTYPED_ACCESS`. Since 1.0-rc12 (DEC-117, finding LV-12; DM-7): **the origin of a write.** When the commit properties of an object are evaluated (STD-LGS-011), the context carries three more keys that say where the write of that object comes from:
+  - `origin`: `port` when the change was staged by logic that runs as the implementation of a port, `logic` when it was staged by logic run otherwise (`run.logic`, a function executed directly), `commit` for a change given in a commit without logic;
+  - `origin_port`: `Class.port`, the class that declares the implementation and the port, for the innermost port whose logic staged the change (absent otherwise); a function called within the asset (STD-CTX-024) has the port of its caller;
+  - `origin_asset`: the name of the logic asset whose function staged the change (absent for `commit`).
+
+  The origin is that of the last change of the object in the unit of work, and it is kept with a pending change and used when the change is applied. A block such as `Leave:ctx(origin != "port") { read_only: true; }` lets the objects of a class be changed through its ports only, whatever the grants of the caller. The keys are evaluated at the commit; for an action, read or view property they are absent.
 
   Since 1.0-rc10 (DEC-105, findings M-1 and T-11 of PH-2 step 5): a sheet that an attachment object names applies only where, besides its own scope and validity, an attachment in force includes the context (STD-LGS-046); a declaration MAY be computed by a decision table (STD-LGS-045).
 
@@ -189,7 +195,7 @@ DAT-CascadeExplanation:
 - **Grammar / Schema:** `DAT-DecisionResult`
 - **Conformance vectors:** VER-CONF-5065…5089
 - **Satisfies:** FR-RULE-051, FR-RULE-052, FR-RULE-053
-- **Notes:** Since 1.0-rc2 (DEC-067). The context of a decision is `{principal_kind, channel, vae, branch_kind, role?}` (`role` is an optional member of the execution context since 1.0-rc2, STD-CTX-001); `explanations` lists the decisions that fired as `{name, outcome, message, steps}`, with `value` for an action property; `steps` is present for `require` in the order collected. The adapter operation `decide` evaluates the decisions of a port call without running it; `execute` evaluates them before a command port and before `run.port` (DSN-DVM-720). The deferred commit that a `require` outcome leads to, and the approval objects, belong to PH-2 (DSN-DVM-740); decision tables (STD-LGS-040) too.
+- **Notes:** Since 1.0-rc2 (DEC-067). The context of a decision is `{principal_kind, channel, vae, branch_kind, role?}` (`role` is an optional member of the execution context since 1.0-rc2, STD-CTX-001); `explanations` lists the decisions that fired as `{name, outcome, message, steps}`, with `value` for an action property; `steps` is present for `require` in the order collected. The adapter operation `decide` evaluates the decisions of a port call without running it; `execute` evaluates them before a command port and before `run.port` (DSN-DVM-720). The deferred commit that a `require` outcome leads to, and the approval objects, belong to PH-2 (DSN-DVM-740); decision tables (STD-LGS-040) too. Since 1.0-rc12 (DEC-117, finding LV-5): the context of a decision and of a port guard also carries `principal`, the principal of the process.
 
 ```yaml
 DAT-DecisionResult:
@@ -287,9 +293,13 @@ DAT-TableWarning:
 
   With `on_behalf_of`, the principal acted for MUST be eligible, and the approver MUST hold a valid delegation from it; the approval counts once, for the principal acted for. An approval counts for every `approval` requirement for which its principal is eligible, and the change is applied when every requirement has its `count`.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-5130…5149
+- **Conformance vectors:** VER-CONF-5130…5149, VER-CONF-6899…6906
 - **Satisfies:** FR-FLOW-041, DSN-DVM-740
-- **Notes:** Each requirement is `{step, object_id, port}` with `count`, `order`, `roles`, `principals`, `incompatible` and `expires_in` for `approval`. Since 1.0-rc8 (DEC-091).
+- **Notes:** Each requirement is `{step, object_id, port}` with `count`, `order`, `roles`, `principals`, `incompatible` and `expires_in` for `approval`. Since 1.0-rc8 (DEC-091). Since 1.0-rc12 (DEC-117, finding LV-5):
+  - **Approvers from the object.** The property `approvals` takes `approvers`, an L1 expression over `this` — the object of the port call as the decision reads it, before the port runs — whose value is a principal or a list of principals. When the change is requested the expression is evaluated and its principals are added to `principals` of the requirement, where they stay fixed: a later change of the object does not change who approves (it invalidates the pending change as every change of the subject does, STD-TXN-060). A value that is null, empty or not a principal refuses the request with `RULE.DECISION_REQUIRES`, details `{approval: no_approver}`. A line-manager rule is `approvals: {count: 1, approvers: "this.manager"}`.
+  - **Reassignment.** A principal named in `principals` of a requirement who has not decided may pass its place to another principal (adapter operation `reassign_pending_change`). The new principal takes the place in the list (and so in a `sequence`), MUST NOT be a maker of the change (`IAM.DENIED`, `sod: maker_checker`) and MUST NOT have decided (`one_decision_per_principal`); a caller who is not named, or has decided, is denied (`approval: not_eligible`). The pending change records `reassignments` as `{from, to, at, requirements, comment}` and emits `PendingChangeReassigned`. Approvals already given stay, and a pending change that has ended is not reassigned (`FLOW.TRANSITION_NOT_ALLOWED`). A requirement by `roles` alone has no place to pass on; delegation (above) serves there.
+  - **The principal in guards.** The context a guard and a decision read (STD-ISA-050, STD-LGS-031) carries `ctx.principal`, the principal of the process, so a guard can compare it with a field of the object (`ctx.principal == this.manager`).
+  - `approvers` is evaluated for the pending changes of port calls. The requirements of a change set (STD-VER-021) do not use it.
 
   Since 1.0-rc9 (DEC-101, findings A-4, A-6, A-7):
   - **Delegation.** The principal an approval counts for is the one named in `on_behalf_of`, else the approver.

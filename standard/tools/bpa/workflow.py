@@ -241,6 +241,9 @@ class Workflow:
             if _lt(f, b) if b is not None else True:
                 if _lt(a, t):
                     seg = self._segment([f if _lt(a, f) else a, _min(t, b), vh])
+                    if (sel or {}).get('schema_version') is not None:
+                        # STD-CLS-061 (1.0-rc12, finding DM-9): the segments in the schema version asked for
+                        seg = self._lens_read(seg, self.versions[vh], sel)
                     out.append(seg)
         return {'segments': out, 'evaluated_at': ev}
 

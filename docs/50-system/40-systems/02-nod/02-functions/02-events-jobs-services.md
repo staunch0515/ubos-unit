@@ -176,6 +176,7 @@ Reading order:
   1. Given two nodes both believing they are leader during a lease handover, when a slot is due, then exactly one job is created.
 - **Verification:** SIM, FORM
 - **Origin:** FR-EVT-041, FR-EVT-043, CTR-008
+- **Phase note:** PH-3 step 1 (DEC-117): BPA 1.0-rc12 adds STD-TXN-095 (findings LV-13, DM-2, DM-3 of PH-2 step 22): a schedule is a Definition object of the genesis class `Schedule` (`DAT-Schedule`), so a Buk ships it; the clause fixes the slots of `{cron}` and `{calendar, at}` rules, exactly-once firing per schedule, line and slot, the misfire policies, values `{expr}` over the slot in a target, and the target kinds `port`, `logic`, `workflow` and `close_period`. When a node evaluates its schedules stays the implementation's.
 
 ### DSN-NOD-225 — Hot schedule changes, pause and resume
 - **Statement:** Changes to schedules MUST take effect at the next evaluation without restart (FR-EVT-042). Paused schedules MUST record skipped slots and, on resume, apply the declared catch-up policy (none, last, all) (FR-EVT-044).

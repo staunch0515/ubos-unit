@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-22 (PH-2 accepted, DEC-115; PH-3 re-baselined (DEC-116); next: the plan of PH-3 step 1 (BPA 1.0-rc12) to the owner). This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-22 (PH-3 step 1 done: BPA 1.0-rc12, DEC-117; the owner signs `bpa-v1.0.0-rc12` on the merge; next: the plan of PH-3 step 2 (kernel expressiveness) to the owner). This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -27,6 +27,7 @@ the work without the earlier conversations. Read `CLAUDE.md` first for the worki
 
 | Decision | Content |
 |---|---|
+| DEC-117 | **BPA 1.0-rc12 and the scope of BPA 1.0 (PH-3 step 1, 2026-12-22).** 1.0-rc12 is opened on 1.0-rc11 and carries every clause finding DEC-109 and DEC-112 targeted to the next release candidate, DM-1 and the open points of 1.0-rc11 (release notes `standard/release/1.0-rc12/notes.md`). CL-1: an object whose timeline a revert emptied is created again under the same identifier (STD-OBJ-013). Scope of BPA 1.0: clauses whose requirements are all in PH-4 are optional parts outside 1.0 (STD-CONF-006; 19 clauses in 12 parts); 1.0 has 255 clauses, 80 schemas, 2,555 vectors, 217 of 217 MUST clauses covered. New: STD-TXN-095 (schedules), STD-ISA-037 (`read.balance`), STD-ISA-056 (`run.workflow`). The kernel conformance test stays on 1.0-rc11 until step 2. The owner signs `bpa-v1.0.0-rc12` on the merge. |
 | DEC-116 | **PH-3 re-baselined around usable small packages (owner decision, 2026-12-22).** The owner wants a short path to something usable; finance stays deferred. PH-3 goal: small business packages such as the `leave` Buk can really be put into use — people use them in a browser on a production deployment secured by policies. Eight steps (UBS-PH-3 §11): 1 BPA 1.0-rc12 (every "next release candidate" finding of DEC-109 and DEC-112, DM-1, the design decision on CL-1); 2 kernel expressiveness (approvers from object data, ledger reads from logic, workflow and schedule expressiveness, lenses on every read, CL-1, CL-2); 3 security by policy (grants from the policy set, the protected-line check, FR-PKG-032 returns); 4 the `leave` Buk 2.0 without the LV-5 and LV-10 workarounds; 5 a minimal generated Web UI (sign-in, forms, lists, details, the inbox FR-FLOW-054, object history); 6 the single-node production deployment (the `production` preset FR-OPS-014, backup and restore drill, in-place upgrade FR-OPS-034, installation guide, basic monitoring); 7 BPA 1.0 final; 8 acceptance by people in the browser. Exits: EXIT-3-13 and the new EXIT-3-16…22; EXIT-3-02, -03, -04, -05, -07, -10, -11, -12, -14, -15 and EXIT-2-05…-11, -14 are deferred to PH-4; EXIT-2-01 is covered by EXIT-3-17. 279 FR, 58 NR, 32 CR, 234 DSN, 26 scenarios and 23 verification items moved from PH-3 to PH-4 with phase notes; PH-3 holds 18 FR (16 Must), 4 NR, 10 DSN and no scenario of its own (it re-runs SCN-601…608 through the browser). PH-4 has a phase note only and is re-baselined before it starts. Status table: `docs/reports/ph3-plan-zh.md`. |
 | DEC-108 | **PH-2 re-planned (2026-12-22).** PH-2 no longer builds the Basic Finance Buk, the HA Server, the production edge or the clients. A very small **leave-request Buk** (`leave`: Employee, LeaveType, a leave ledger in days, LeaveRequest; approvers by a decision table with no self-approval, escalation after 2 business days, deduction on approval and reversal on cancellation, annual grant with carry-over, a version upgrade read through a lens) validates the kernel through the API and Forge. Step 7 is trimmed; steps 8–20 are deferred to PH-3 with 169 FR, 54 NR, 16 CR, 167 DSN, 17 scenarios and 14 verification items; new steps 21 (leave requirements), 22 (the Buk and a demonstration script), 23 (acceptance). Exit criteria of PH-2: EXIT-2-02, -15, -20, -21. The finance requirements stay frozen at 1.0. |
 | DEC-111 | **The leave Buk and its demonstration (PH-2 step 22, 2026-12-22), done.** Parts 22a (the `leave` Buk 1.0 and 1.1 as Forge projects in `buks/leave/`), 22b (generic kernel and Server items: the explicit signer of `buk_verify`, the whole process record on PostgreSQL, Server routes for the package operations, due work on request on the test clock), 22c (`buks/leave/demo/run.py`: the sample year 2027 through the API, compared with the expected results, in memory and on PostgreSQL), 22d (report and records). The kernel holds no leave-specific code; no page was built. Report `verify/reports/ph2-22/README.md`. |
@@ -86,10 +87,10 @@ Values confirmed by the owner (2026-09-29): Form 1099-NEC/MISC threshold for tax
 ## 3. What exists
 
 **System specification (`docs/50-system/`)** — about 250 documents, fully cross-checked:
-33 personas, 225 capabilities, 75 scenarios (19 deferred), 818 FR, 106 NR, 54 CR, 289
+33 personas, 225 capabilities, 75 scenarios (19 deferred), 818 FR, 106 NR, 54 CR, 294
 standard clauses, 700 design items, 150 interfaces, 94 exit criteria (12 withdrawn; 18
 deferred to PH-4 by DEC-116: 8 of PH-2 and 10 of PH-3), 80 suites, 137 verification items,
-116 decisions (counts from `INDEX/03-statistics.md`). After DEC-108, DEC-110 and DEC-114 PH-2 holds 108 FR (92 kernel, 16
+117 decisions (counts from `INDEX/03-statistics.md`). After DEC-108, DEC-110 and DEC-114 PH-2 holds 108 FR (92 kernel, 16
 FR-LEAVE), 0 NR, 0 CR and the 8 leave scenarios SCN-601…608; after DEC-116 PH-3 holds 18 FR (16 Must, 2 Should), 4 NR, 0 CR and no scenario of its own, and PH-4 holds 348 FR, 71 NR, 42 CR and 32 scenarios. Traceability has 0 Must gaps in every phase.
 Annex `10-requirements/10-finance-mapping.md` maps the finance requirements to the platform.
 
@@ -121,11 +122,14 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-22, DEC-116).** **PH-3 is re-baselined** around usable small
-packages (DEC-116; plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`). **Next: the
-plan of PH-3 step 1 (BPA 1.0-rc12) to the owner.** That plan must also propose the scope rule
-of BPA 1.0 final for the clauses whose only requirements are now in PH-4 (RSK-037) and the
-design decision on objects whose timeline is empty (CL-1). Open for later step plans: the
+**Current status (2026-12-22, DEC-117).** **PH-3 step 1 is done: BPA 1.0-rc12** (DEC-117;
+`standard/release/1.0-rc12/`, 255 clauses, 80 schemas, 2,555 vectors, 217 of 217 MUST clauses
+covered; 12 optional parts with 19 clauses and 177 vectors outside BPA 1.0). The kernel still
+implements 1.0-rc11 (`NEXT_RELEASE` in `crates/ubos-forge/tests/conformance.rs`); the kernel
+work of step 2 is the list of changes in the release notes of the candidate. **Next: the owner
+signs `bpa-v1.0.0-rc12` on the merge of step 1; then the plan of PH-3 step 2 (kernel
+expressiveness) to the owner.** PH-3 was re-baselined around usable small packages by DEC-116
+(plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`). Open for later step plans: the
 role and policy requirements of the `leave` Buk 2.0 (step 4), and how the sample year runs on
 a production preset without a test clock (step 8, RSK-039). The findings of PH-2 steps 7 and
 22 with the target PH-3 are dispositioned in the plan of step 2 (built where the scope needs
@@ -371,6 +375,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    provides a host for the production deployment (step 6) and at least two more persons for
    the acceptance (step 8). The tags `bpa-v1.0.0-rc9`, `-rc10` and
    `-rc11` remain to be signed (item 10).
+16. **Owner, after PH-3 step 1**: sign the tag `bpa-v1.0.0-rc12` on the merge commit of
+   step 1 (DEC-117 item 6); the candidate is frozen once tagged. Then confirm the plan of
+   step 2, which also dispositions the findings of PH-2 steps 7 and 22 with the target PH-3.
 
 ## 5. Open items
 

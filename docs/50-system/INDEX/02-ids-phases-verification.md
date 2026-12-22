@@ -222,7 +222,7 @@ depends_on: [UBS-IDX-00]
 | RSK-034 | **Withdrawn** (DEC-024): offline conflicts move to PH-4 | `50-phases/PH-3/00-plan.md` |
 | RSK-035 | **Deferred to PH-4** (DEC-116), with anchoring: TSA acceptance by auditors uncertain (ASM-005) | `50-phases/PH-3/00-plan.md` |
 | RSK-036 | The clause changes of 1.0-rc12 (approvers from data, ledger reads, workflow and schedule expressiven | `50-phases/PH-3/00-plan.md` |
-| RSK-037 | The scope of BPA 1.0 final is unclear: 1.0-rc11 holds clauses whose only requirements are now in PH- | `50-phases/PH-3/00-plan.md` |
+| RSK-037 | **Closed (DEC-117):** BPA 1.0-rc12 makes the clauses whose requirements are all in PH-4 optional par | `50-phases/PH-3/00-plan.md` |
 | RSK-038 | The generated Web UI grows into the full Workspace (theming, Smart Grid, review screens) | `50-phases/PH-3/00-plan.md` |
 | RSK-039 | Scenarios with dates (grant, escalation, year-end close) cannot be shown on a production preset with | `50-phases/PH-3/00-plan.md` |
 | RSK-040 | Noisy neighbours degrade small tenants | `50-phases/PH-4/00-plan.md` |

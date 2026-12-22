@@ -22,6 +22,9 @@ is one implementation among possible others (FR-STD-061).
    that profile and passes every conformance vector of the profile (FR-STD-014).
 4. A clause marked `[Profile: X]` belongs to profile X. A clause without a marker belongs
    to profile `Core`.
+5. A clause that carries a **Part** line belongs to the optional part the line names and is
+   not part of BPA 1.0 (STD-CONF-006, since 1.0-rc12, DEC-117): a profile is conformed to
+   without it, and an implementation may claim the part in addition.
 
 ## 2. Areas
 

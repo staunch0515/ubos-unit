@@ -28,7 +28,7 @@ depends_on: [UBS-STD-10]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3400…3429
 - **Satisfies:** FR-MODEL-031, FR-FLOW-022, FR-RULE-051
-- **Notes:** Nesting depth is limited by the profile (default 32). Since 1.0-rc3 (DEC-071): before the implementation runs, in this order, the port must be available in the object's lifecycle state (`states` of the declaration, and the transition it names must leave the state; `FLOW.PORT_UNAVAILABLE` with `{port, state}`), the permission is checked, the decisions of a command port are evaluated (STD-LGS-031), and the port's `guards` — L1 booleans over `this`, `params` and `ctx` given as text — are evaluated, every failing one reported in `FLOW.GUARD_FAILED` `{port, failed: [{guard}]}`; the guards evaluated are recorded in the rule binding of the commit (STD-TIME-040). Since 1.0-rc9 (DEC-101, finding L-6): the context of a guard is `this`, `params` and `ctx` only. It has no `now`, so that a guard gives the same result when the process is replayed or simulated; a guard on a cut-off compares an instant that the invocation carries in `params` (or a field of `this`) with `cutoff(…)` of a calendar (STD-EXPR-005, STD-KIND-030).
+- **Notes:** Nesting depth is limited by the profile (default 32). Since 1.0-rc3 (DEC-071): before the implementation runs, in this order, the port must be available in the object's lifecycle state (`states` of the declaration, and the transition it names must leave the state; `FLOW.PORT_UNAVAILABLE` with `{port, state}`), the permission is checked, the decisions of a command port are evaluated (STD-LGS-031), and the port's `guards` — L1 booleans over `this`, `params` and `ctx` given as text — are evaluated, every failing one reported in `FLOW.GUARD_FAILED` `{port, failed: [{guard}]}`; the guards evaluated are recorded in the rule binding of the commit (STD-TIME-040). Since 1.0-rc9 (DEC-101, finding L-6): the context of a guard is `this`, `params` and `ctx` only. It has no `now`, so that a guard gives the same result when the process is replayed or simulated; a guard on a cut-off compares an instant that the invocation carries in `params` (or a field of `this`) with `cutoff(…)` of a calendar (STD-EXPR-005, STD-KIND-030). Since 1.0-rc12 (DEC-117, findings LV-5, LV-8): a guard reads `ctx.principal` (STD-LGS-041); the parameters the implementation receives have the types the port declares, so a `date` parameter is a date and not its text (STD-CONF-005 for host programs).
 
 ### STD-ISA-051 — `run.super`
 - **Clause:** Invokes the next implementation of the current port in the linearization (STD-CLS-020), with the same or refined parameters.
@@ -108,6 +108,24 @@ depends_on: [UBS-STD-10]
 - **Conformance vectors:** VER-CONF-3480…3489
 - **Satisfies:** FR-TXN-014, FR-EVT-031
 - **Notes:** —
+
+### STD-ISA-056 — `run.workflow`
+- **Clause:** Starts an instance of a workflow definition in the commit of the process.
+
+  | Aspect | Value |
+  |---|---|
+  | Params | `definition: uri`, `variables: map?`, `instance_id: uuid?` |
+  | Result | `{instance_id, definition_version}` |
+  | Errors | `IAM.NOT_FOUND`, `MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE` |
+  | Determinism | `snapshot` |
+  | Cost | 20 |
+  | Authorization | `execute` on the definition |
+
+  The instance is created by the commit of the process, pinned to the version of the definition at the snapshot, with the principal of the process as its initiator (STD-TXN-090). It does not exist when the process does not commit — on an error, on a discarded unit of work or while its changes wait as a pending change. Its first steps run after the commit, as those of an instance started by the workflow operation. Without `instance_id` the identifier is drawn from the entropy of the process (STD-CTX-010). The variables are checked as at a start (STD-TXN-090).
+- **Grammar / Schema:** —
+- **Conformance vectors:** VER-CONF-6885…6894
+- **Satisfies:** FR-FLOW-061, FR-LOGIC-015
+- **Notes:** Since 1.0-rc12 (DEC-117, finding LV-6). Submitting a request and starting its escalation are one commit: either both exist or neither.
 
 ## 2. `emit.*`
 

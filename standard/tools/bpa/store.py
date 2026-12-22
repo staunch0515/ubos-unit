@@ -40,10 +40,12 @@ from .ledger import Ledger
 from .packages import Packages
 from .schedules import Schedules
 from . import classes as _classes
-from .values import GRAMMARS, check_name, validate_value, parse_decimal, fmt_decimal, MINOR_UNITS, REFERENCE
+from . import values as _values
+from .values import GRAMMARS, check_name, validate_value, parse_decimal, fmt_decimal, MINOR_UNITS, REFERENCE, absolute
 
 DEFAULT_NOW = '2026-01-01T00:00:00.000000Z'
 TENANT = 'acme'                  # authority of object URIs in adapter inputs (STD-CONF-005)
+_values.AUTHORITY = TENANT       # STD-ADDR-001 (1.0-rc12): the authority a relative reference is stored with
 MAX_BODY = 16 * 1024 * 1024      # STD-OBJ-009: bodies up to 16 MiB
 PRINCIPAL = 'did:ubos:acme:01900000-0000-7000-8000-000000000002'   # initiator when a process names none (DEC-041)
 PROTECTED = ('main', 'release', 'overlay')   # STD-VER-012
@@ -1130,7 +1132,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
 
     def _resolve(self, st, uri):
         """Object ID of the object a canonical URI names on this state, or None."""
-        if not REFERENCE.match(uri):
+        uri = absolute(uri, TENANT)
+        if not isinstance(uri, str) or not REFERENCE.match(uri):
             return None
         authority, cls, slug = uri[len('ubos://'):].split('/')
         if authority != TENANT:
@@ -1401,7 +1404,14 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
 
     def read_ledger(self, branch, cls, ledger_key, asof=None, sel=None):
         st, _, ev, _ = self._state(branch, sel)
-        q = st['ledger'].get((cls, canonical(ledger_key)), [])
+        if ledger_key is None:
+            # 1.0-rc12 (finding DM-4): every entry of the class, in posting order
+            if cls not in self.classes or self._cls(cls)['kind'] != 'ledger':
+                raise BpaError('MODEL.REFERENCE_INVALID', 'class is a Ledger class')
+            q = sorted((e for (c, _), es in st['ledger'].items() if c == cls for e in es),
+                       key=lambda e: (e['cseq'], canonical(e['ledger_key']), e['seq']))
+        else:
+            q = st['ledger'].get((cls, canonical(ledger_key)), [])
         out = []
         for e in q:
             if asof is not None and e['valid_at'] > asof:
@@ -1410,6 +1420,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             rec['entry_hash'] = e['entry_hash']
             if e.get('provenance_ref'):
                 rec['provenance_ref'] = e['provenance_ref']
+            if ledger_key is None:
+                rec['ledger_key'], rec['cseq'] = e['ledger_key'], e['cseq']
             out.append(rec)
         return {'entries': out, 'evaluated_at': ev}
 

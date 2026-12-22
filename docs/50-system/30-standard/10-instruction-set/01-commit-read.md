@@ -32,7 +32,7 @@ branch is the process branch unless a `branch` parameter is allowed and authoris
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3100…3119
 - **Satisfies:** FR-MODEL-011, FR-MODEL-043, FR-TIME-021
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117, findings LV-4, DM-8): the result is `{object_id, version, uri}`; `uri` is the canonical URI the object has once the process commits.
 
 ### STD-ISA-011 — `commit.update`
 - **Clause:** Updates fields of an existing Definition or RawDocument object.
@@ -170,7 +170,7 @@ branch is the process branch unless a `branch` parameter is allowed and authoris
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3300…3329
 - **Satisfies:** FR-VER-101, FR-TIME-031, FR-VER-085
-- **Notes:** Reads at explicit past coordinates do not extend the process's serializable read set.
+- **Notes:** Reads at explicit past coordinates do not extend the process's serializable read set. Since 1.0-rc12 (DEC-117, findings LV-4, DM-8): the result also carries `slug` and `uri`, the canonical URI of the object (STD-ADDR-001), so that a program can write a `reference` to an object it read. A read of an object the process has created or changed in its unit of work gives the pending body with `version: null` and `pending: true`; `slug` and `uri` are those the commit will give it. The result of `commit.create` (STD-ISA-010) carries the same `uri`.
 
 ### STD-ISA-031 — `read.history`
 - **Clause:** Returns the versions of an object (or entries of a ledger key) in a transaction-time range, with commit metadata, paged.
@@ -260,3 +260,21 @@ branch is the process branch unless a `branch` parameter is allowed and authoris
 - **Conformance vectors:** VER-CONF-3380…3389
 - **Satisfies:** FR-FLOW-024
 - **Notes:** Since 1.0-rc3 (DEC-071). The adapter operation `actions` gives the same list without a principal (every port permitted), with the context given (STD-CONF-005). The actions are listed in port-name order.
+
+### STD-ISA-037 — `read.balance` `[Profile: Ledger]`
+- **Clause:** Reads the totals of one ledger key at the process snapshot.
+
+  | Aspect | Value |
+  |---|---|
+  | Params | `class: uri`, `ledger_key: map`, `asof: date?` |
+  | Result | `{totals, entries, asof}` |
+  | Errors | `MODEL.REFERENCE_INVALID`, `MODEL.INVALID_VALUE`, `IAM.NOT_FOUND` |
+  | Determinism | `snapshot` |
+  | Cost | 10 + 1 per entry |
+  | Authorization | `read` on the class |
+
+  `totals` gives, for every amount field the class declares (STD-KIND-020), the sum over the entries of the key whose `valid_at` is not after `asof` (default: the `asof` of the process): a number for a decimal field, and for a money field the list of one amount per currency. `entries` is the number of entries summed. The entries are those of the snapshot of the process; entries the process itself appends in its unit of work are not part of it. A class that is not a Ledger class fails with `MODEL.REFERENCE_INVALID`, a key that does not give exactly the key fields of the class with `MODEL.INVALID_VALUE`. A key without entries gives `entries: 0` and the totals zero for a decimal field and the empty list for a money field.
+- **Grammar / Schema:** —
+- **Conformance vectors:** VER-CONF-6875…6884
+- **Satisfies:** FR-LEDG-031, FR-LOGIC-015
+- **Notes:** Since 1.0-rc12 (DEC-117, finding LV-10). The totals are those of the adapter operation `ledger_totals`; an implementation may answer from a balance projection (STD-KIND-033) when the projection is at the snapshot, and otherwise sums the entries. With this instruction a business package does not keep a second copy of a balance beside its ledger.

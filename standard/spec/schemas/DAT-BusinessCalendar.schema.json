@@ -21,6 +21,10 @@
       "description": "display name",
       "type": "string"
     },
+    "time_zone": {
+      "description": "IANA time zone in which the days of the calendar begin and end; default UTC (since 1.0-rc12)",
+      "type": "string"
+    },
     "union": {
       "description": "references of the calendars whose days are included",
       "type": "array"

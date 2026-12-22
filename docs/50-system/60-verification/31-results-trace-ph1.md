@@ -57,9 +57,9 @@ run pending). A suite counts when it runs one of the verification methods the re
 | Leases and heartbeats | FR-EVT-033 | verified | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS |
 | Fairness and limits | FR-EVT-034 | gap | pending (requirement result) |
 | Schedule objects | FR-EVT-041 | verified | met (requirement result) |
-| Hot schedule changes | FR-EVT-042 | verified | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO |
+| Hot schedule changes | FR-EVT-042 | verified | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … |
 | Exactly one firing per slot | FR-EVT-043 | verified | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS |
-| Pause and resume | FR-EVT-044 | verified | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO |
+| Pause and resume | FR-EVT-044 | verified | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … |
 | Retry policies | FR-EVT-051 | verified | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO |
 | Dead letters and operator actions | FR-EVT-052 | verified | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO |
 | Size limits and streaming | FR-FILE-012 | verified | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … |

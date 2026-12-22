@@ -280,7 +280,7 @@ DAT-ClassExtension:
   - `lens_required`: renames, type conversions, splits, joins, moves, or state renames and removals;
   - `breaking`: any change for which no total lens exists.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-0860…0879
+- **Conformance vectors:** VER-CONF-0860…0879, VER-CONF-6600…6614
 - **Satisfies:** FR-MODEL-081
 - **Notes:** Narrowing a constraint that current data violates is `breaking` until the data is migrated.
 
@@ -296,6 +296,12 @@ DAT-ClassExtension:
   - **Pure form.** `classify_change {from, to, stored, lens}` computes the classification over the classes' own fields.
 
   Since 1.0-rc11 (DEC-107): when a class changes with the upgrade of a Buk, the change is classified against the installed declaration when the upgrade is staged, on the data of the target, and again when the change set is merged; it takes effect with that merge and not before (STD-PKG-030). The plan of the upgrade carries the classification of each change. A declaration that is the current one of the class is not a class change, and neither is a declaration at a schema version below the current one (an earlier version of the Buk installed after a revert, STD-PKG-031): the class stays at its schema version. A changed declaration states the current schema version plus one.
+
+  Since 1.0-rc12 (DEC-117):
+  - **Declarations belong to the VAE** (findings LN-1, PK-7, FG-8; DEC-109 item 1). A class name is unique in a VAE, and the declaration of a class, its schema version and its schema steps are those of the VAE, not of a branch: a class change takes effect on every branch at once, whatever branch the operation names. A class change MUST therefore be classified on the stored current versions of the branch it names and of every `main` and `release` branch, and its totality check (STD-CLS-062) samples the same versions. Which classes are usable on a branch is decided by the installation records of that branch (STD-PKG-020), not by the declarations.
+  - **Subclasses** (finding LN-2). A change of the effective fields of a class is a change of every subclass that inherits them. Each such subclass MUST take one schema step in the same class change, with the lens of the change, and its stored current versions MUST take part in the classification and in the totality check; the change is classified by the highest item over the class and these subclasses. The declaration of the subclass is not given: the implementation raises its schema version by one. The result lists the steps as `subclasses` (`{class, from, to, classification, totality?}`). A subclass whose effective fields do not change keeps its schema version.
+  - **Loading declarations** (finding LN-9). Loading a declaration with a higher schema version than the current one (`load_genesis` of the adapter, the bootstrap of an implementation) is not a class change: it records no schema step, so versions stored before it are read as they are stored. A load MUST NOT lower the schema version of a class (`MODEL.INVALID_VALUE`).
+  - **Ports** (finding LV-9). A port that gains parameters which a call may leave out — optional ones, or required ones with a default — is changed additively (`port_params_added`, with the names); a removed or changed parameter, a new required parameter without a default and any other change of a port stay `breaking`. Every change of a declaration, additive ones included, states the next schema version.
 
 ### STD-CLS-060 — Lens language
 - **Clause:** A lens MUST be an object of class `Lens` with a `from` and `to` schema version and an ordered list of operations from the table below, plus an optional L2 residual function for each direction. Each operation defines a forward and a backward mapping. Operations marked one-way make the lens one-way.
@@ -341,9 +347,9 @@ DAT-Lens:
 ```
 
 ### STD-CLS-061 — Lens application
-- **Clause:** Reading a version stored at schema version `s` in schema version `t` MUST apply the lenses `s→s+1→…→t` forward (or backward for `t < s`). The result MUST NOT be stored. Lens application MUST be deterministic.
+- **Clause:** Reading a version stored at schema version `s` in schema version `t` MUST apply the lenses `s→s+1→…→t` forward (or backward for `t < s`). The result MUST NOT be stored. Lens application MUST be deterministic. Every read of a body MUST give it in the current schema version of its class unless the read names another one: single and range reads, the resolution of a URI, lists and queries with their filters, their order and the indexes that serve them, view payloads, the reads of a process, and `this` and `old` of a rule.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-0920…0939
+- **Conformance vectors:** VER-CONF-0920…0939, VER-CONF-6911…6914
 - **Satisfies:** FR-MODEL-083, FR-MODEL-084, FR-MODEL-085
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Reads.** A read returns the body in the class's current schema version unless `schema_version` names another. A step of the chain made by an additive change has no lens: forward it keeps the body, backward it drops the fields the older version does not declare. Backward through a one-way lens fails with `MODEL.LENS_REQUIRED`.
@@ -351,6 +357,14 @@ DAT-Lens:
   - **Updates and merges.** An update applies to its base in the current version. A merge aligns base, source and target to the current version before it compares them.
 
   Since 1.0-rc11 (DEC-107): the schema version of a class is never lowered, also not by the revert of the upgrade that raised it (STD-PKG-031): versions written after the step stay stored in the later schema version and are read in the earlier one through the lens, backward. Backward across a step without a lens (an `additive` step) the fields the step added are left out of the result. A lens stays in force for reading after the `Lens` object that declared it has ended on the branch: the step of a class keeps the lens it was made with.
+
+  Since 1.0-rc12 (DEC-117):
+  - **Every read** (findings LN-3, DM-5; DEC-109 item 2). The reads the clause names are, in the adapter and the protocol: `read`, `read_range`, `resolve`, the targets of `follow`, `query` and `search.query` (the criteria, `order_by` and the returned bodies are those of the lensed body, so a query on a field that a step added finds the versions stored before the step with the value the lens gives them), `get`, `list` and `query` of UBTP (STD-PROTO-011), `read.get`, `read.timeline` and `ref()` in a process, the base that `commit.update` and a port guard see, `this` of a cascade (STD-LGS-020), of a decision (STD-LGS-031) and of a query criterion, and `old` of a validation. A field index is an index over the lensed body: a schema step is followed by the re-indexing of the class, and until it is complete a query MUST NOT answer from the index. `history` and `diff` report operations and stored versions and are not lensed.
+  - **A version of the schema asked for.** `schema_version` is a selector of `read`, of `read_range` and of the `get` of UBTP (finding DM-9): the body is given in that schema version, the stored one included, and the result names it. A value that is not a schema version the class has had is refused with `MODEL.INVALID_VALUE`.
+  - **Changes** (finding LN-5). A change MUST NOT name a `schema_version` above the current one of its class, or below 1: it is refused with `MODEL.INVALID_VALUE`, the details giving `schema_version` and `current`.
+  - **Ends** (finding LN-4). An `end` writes a tombstone under the current schema version; the body it keeps is the body of its base in the current schema version, not the stored body of the base.
+  - **Logic of an earlier version** (open point of 1.0-rc11, STD-PKG-031). A process that runs a port of a class reads and writes the classes of the Buk that supplied the class in the schema versions the installation record of that Buk states on the branch (`classes`, STD-PKG-020). For an installed version these are the current ones. After the revert of an upgrade the record states the earlier versions, so the logic of the earlier version runs unchanged: its reads are lensed backward and its writes forward, as those of a client of the earlier version.
+  - **Archives** (finding LN-6). An exported archive (STD-PROOF-030) carries the schema steps of every class with their lenses beside the declarations, so that an imported archive reads its versions as the exporting VAE does.
 
 ### STD-CLS-062 — Lens totality check
 - **Clause:** Before a class change with a lens becomes effective on a protected branch, the implementation MUST verify round trips `backward(forward(x)) = x` for generated values of every affected field type, and for a sample of stored current versions (at least the lesser of 10,000 and all). It MUST report failures with sample values.
@@ -364,3 +378,5 @@ DAT-Lens:
   - **Pure form.** `check_lens {lens, from, to, stored}` runs the check.
 
   Since 1.0-rc11 (DEC-107): for a class change shipped with a Buk the totality check runs when the upgrade is staged, in the sandbox copy of the target, and a lens that is not total refuses the staging (`PKG.VALIDATION_FAILED` with the finding `MODEL.MIGRATION_REQUIRED`). Verification of the Buk runs the same check in a clean VAE over the previous version (STD-PKG-050), where only the seed data of that version is stored; the check at staging is the one that sees the data of the installation.
+
+  Since 1.0-rc12 (DEC-117, finding LN-10): a check that checked nothing does not pass. When no value could be generated and no stored version was sampled, the report has `total: false` and `unchecked: true`, and the change is `breaking` like any other change whose lens is not shown total. Values are generated for the types `text`, `integer`, `decimal`, `boolean`, `date`, `time`, `instant`, `duration`, `period`, `money`, `enum`, `json`, `reference`, `list` and `map`; a required field of another type (a quantity, a composite, a document, a blob or a custom value type) is listed in `ungenerated` and leaves the check to the stored versions. The stored versions are those of the branch named and of the protected lines (STD-CLS-050), and for a class with subclasses that take the step, each subclass is checked with its own fields.

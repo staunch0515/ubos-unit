@@ -45,10 +45,13 @@ def verified(report):
         return False
 
 
-def claim():
+def claim(accepted=None):
+    """The claim of the kernel. With `accepted`, the claim as it was when that release was the next
+    release: its vectors count although a later release supersedes them, and vectors of later
+    releases do not count (the report of an accepted phase stays as accepted)."""
     src = open(os.path.join(REPO, 'crates', 'ubos-forge', 'tests', 'conformance.rs'), encoding='utf-8').read()
     claimed = re.search(r'const CLAIMED_RELEASE: &str = "([^"]+)"', src).group(1)
-    nxt = re.search(r'const NEXT_RELEASE: &str = "([^"]+)"', src).group(1)
+    nxt = accepted or re.search(r'const NEXT_RELEASE: &str = "([^"]+)"', src).group(1)
     clauses = set(re.findall(r'"(STD-[A-Z]+-\d{3})"', re.search(r'const RC2_CLAUSES: &\[&str\] = &\[(.*?)\];', src, re.S).group(1)))
 
     def released(version):
@@ -61,6 +64,8 @@ def claim():
     for line in open(os.path.join(REPO, 'standard', 'vectors', 'superseded.txt'), encoding='utf-8'):
         if line.strip() and not line.startswith('#'):
             superseded.add(line.split()[0])
+    if accepted:
+        superseded -= new
     out, by_clause = set(), collections.defaultdict(set)
     total = 0
     for d, _, fs in os.walk(os.path.join(REPO, 'standard', 'vectors')):

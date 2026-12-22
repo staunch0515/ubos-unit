@@ -73,7 +73,12 @@ class Rules:
         """Commit-enforced declarations and the validations and invariants of the objects
         written; raises `RULE.DECLARATION_UNSATISFIED`, `VER.CHANGE_SET_REQUIRED` or
         `RULE.VALIDATION_FAILED`; returns the warnings and infos."""
-        ctx = self._rule_ctx(branch, p)
+        ctx0 = self._rule_ctx(branch, p)
+        # STD-CTX-001 (1.0-rc12, finding LV-12): the origin of the write of each object
+        origins = getattr(self, '_origins', None) or {}
+
+        def octx(oid):
+            return dict(ctx0, **(origins.get(oid) or {'origin': 'commit'}))
         classes = list(self.decls.values())
         violations, warnings = [], []
         invariants = {}
@@ -87,7 +92,8 @@ class Rules:
         for oid in ended:
             if oid in dict(written):
                 continue
-            eff, bound = self._effective(st, branch, oid, ctx, self._default_valid(st['objects'][oid]['class']))
+            eff, bound = self._effective(st, branch, oid, octx(oid),
+                                         self._default_valid(st['objects'][oid]['class']))
             self._sheets_bound |= set(bound)
             if eff.get('read_only') is True:
                 raise BpaError('RULE.DECLARATION_UNSATISFIED', {'property': 'read_only', 'object_id': oid})
@@ -97,7 +103,7 @@ class Rules:
             body = self.versions[vh]['body']
             existed = oid in view['objects']
             old = self._cur(view['objects'][oid]['head']) if existed else None
-            eff, bound = self._effective(st, branch, oid, ctx, self._default_valid(cls), body=body)
+            eff, bound = self._effective(st, branch, oid, octx(oid), self._default_valid(cls), body=body)
             self._sheets_bound |= set(bound)
             if eff.get('read_only') is True and existed:
                 raise BpaError('RULE.DECLARATION_UNSATISFIED', {'property': 'read_only', 'object_id': oid})

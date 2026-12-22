@@ -873,6 +873,48 @@
    "since": "1.0"
   },
   {
+   "authorization": "read",
+   "clause": "STD-ISA-037",
+   "cost": {
+    "base": 10,
+    "item": "entry",
+    "per_item": 1
+   },
+   "determinism": "snapshot",
+   "errors": [
+    "MODEL.REFERENCE_INVALID",
+    "MODEL.INVALID_VALUE",
+    "IAM.NOT_FOUND"
+   ],
+   "name": "read.balance",
+   "params": [
+    {
+     "name": "class",
+     "optional": false,
+     "type": "uri"
+    },
+    {
+     "name": "ledger_key",
+     "optional": false,
+     "type": "map"
+    },
+    {
+     "name": "asof",
+     "optional": true,
+     "type": "date"
+    }
+   ],
+   "profiles": [
+    "agent",
+    "batch",
+    "simulation",
+    "standard",
+    "strict"
+   ],
+   "result": "{totals, entries, asof}",
+   "since": "1.0"
+  },
+  {
    "authorization": "permission",
    "clause": "STD-ISA-050",
    "cost": {
@@ -1102,6 +1144,47 @@
     "strict"
    ],
    "result": "{job_id}",
+   "since": "1.0"
+  },
+  {
+   "authorization": "execute",
+   "clause": "STD-ISA-056",
+   "cost": {
+    "base": 20,
+    "per_item": 0
+   },
+   "determinism": "snapshot",
+   "errors": [
+    "IAM.NOT_FOUND",
+    "MODEL.INVALID_VALUE",
+    "MODEL.DECLARATION_INCOMPLETE"
+   ],
+   "name": "run.workflow",
+   "params": [
+    {
+     "name": "definition",
+     "optional": false,
+     "type": "uri"
+    },
+    {
+     "name": "variables",
+     "optional": true,
+     "type": "map"
+    },
+    {
+     "name": "instance_id",
+     "optional": true,
+     "type": "uuid"
+    }
+   ],
+   "profiles": [
+    "agent",
+    "batch",
+    "simulation",
+    "standard",
+    "strict"
+   ],
+   "result": "{instance_id, definition_version}",
    "since": "1.0"
   },
   {

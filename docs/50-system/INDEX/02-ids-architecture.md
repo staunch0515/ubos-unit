@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (116)
+## DEC (117)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -210,4 +210,5 @@ depends_on: [UBS-IDX-00]
 | DEC-114 | PH-2 closing round 23d | `90-decisions/000-index.md` |
 | DEC-115 | PH-2 accepted | `90-decisions/000-index.md` |
 | DEC-116 | PH-3 re-baselined around usable small packages | `90-decisions/000-index.md` |
+| DEC-117 | BPA 1.0-rc12 and the scope of BPA 1.0 | `90-decisions/000-index.md` |
 

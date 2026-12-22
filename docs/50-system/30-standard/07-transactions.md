@@ -167,6 +167,7 @@ DAT-Derivation:
   - **Records.** Each compensation is made under the idempotency key `comp:<process>:<seq>` and recorded in the process record (`compensations`, with `outcome`) and in the exchanges.
   - **At least once.** A compensation that cannot be made now is released as an effect `connector.compensation` for retry.
   - **Exceptions.** An operation declared `compensation: none` is recorded as such. Compensations are not rate-limited.
+  - Since 1.0-rc12 (DEC-117, finding K11-1): `<seq>` of the compensation key is the number of the call among the connector calls of the process attempt, from 1 in the order the calls were made. It is not a position in the journal: an implementation MAY journal further records (a decision record, for example) between the calls, and they do not change the keys.
 
   Since 1.0-rc11 (DEC-107, findings F-2 and F-6 of PH-2 step 6):
   - **Attempts** (F-2). The calls of a process are numbered again in every attempt (STD-TXN-023). The compensations of the first attempt keep the key `comp:<process>:<seq>` and the effect identifier `<process>/c<seq>`; those of attempt `n` from the second on are made under `comp:<process>:<seq>:<n>` and queued as `<process>/c<seq>r<n>`, so that no key repeats across attempts.
@@ -204,6 +205,8 @@ DAT-Derivation:
   - **States.** At each read or approval, an expired pending change becomes `expired`, and one whose bases are no longer the heads becomes `invalidated`, listing the changed objects with their approved and current bodies (`changed_since`) and keeping the voided approvals.
   - **Application.** The final approval commits the stored changes in a new process with the requester as initiator. A failure of that commit invalidates the pending change with the error code (`invalid_reason`).
   - **Ending.** A rejection ends it as `rejected`; a decision on a pending change that is no longer `pending` returns its state.
+  - Since 1.0-rc12 (DEC-117, finding LV-5): a pending change can be reassigned (STD-LGS-041); the transition emits `PendingChangeReassigned` with `reassigned: {from, to}` and leaves the state `pending`.
+  - Since 1.0-rc12 (DEC-117, finding K11-9): the pending change of a saga step ends `invalidated` when its attempt times out (STD-TXN-081).
 
   Since 1.0-rc9 (DEC-101, findings A-1, A-2, A-4, A-5, A-8):
   - **Invalidation is final.** An invalidated pending change is never applied and never returns to `pending`.
@@ -318,6 +321,9 @@ DAT-Saga:
   - **Compare-and-set** (S-5). Two executions of the same saga (a restarted node and a slow one) are kept apart by the base of each transition; a lease on the saga is an optimisation, not a safety condition.
   - **Compensations** (S-6). The timeout of a step also applies to each attempt of its compensation, with the same fence. A compensation that fails or times out is retried under the next attempt; after `max_attempts` attempts the saga ends `failed`, with `error.compensation: {step, code, attempts}`. A compensation that times out on a step with `on_timeout: escalate` ends the saga `escalated`. Under backward recovery the commit of a saga in which a step without a compensation is followed by another step returns a warning (`MODEL.DECLARATION_INCOMPLETE`, severity `warning`, `name` the step; STD-LGS-030).
   - **Adapter.** `run_saga` returns `outcomes`, the recorded outcomes of the saga in the order recorded. `commits` counts the commits of the saga's transitions and of the step processes that committed; the record of a failed or timed-out outcome is not counted. `execute` with `process: {saga, saga_step: {step, attempt, phase}}` invokes a step process as a late or repeated invocation would: under a key that has an outcome it runs nothing and returns `{result, attempts: 0, saga_outcome: {outcome, code?}}`; under a free key the process runs and its outcome is recorded.
+  - Since 1.0-rc12 (DEC-117, findings K11-9, K11-12):
+  - **Timeout of a deferred step** (K11-9). When `timed_out` is recorded under the key of an attempt whose process stored a pending change, the pending change ends in the same step: `invalidated` with `invalid_reason` `FLOW.STEP_TIMED_OUT`, its approvals void and the calls its process held compensated (STD-TXN-060, STD-TXN-051). It does not stay `pending` until an approval or its expiry.
+  - **A key taken by another process** (K11-12). When the application of a pending change finds an `ok` under its saga key that another process recorded, the pending change ends `invalidated` with `invalid_reason` `LOGIC.CANCELLED`; with an `error` or `timed_out` outcome under the key the reason is the code of that outcome.
 
   Since 1.0-rc11 (DEC-107, findings SG-1, SG-2, SG-3, SG-5, SG-9 and SG-10 of PH-2 step 6):
   - **Key** (SG-1). The key includes the branch: the state of a saga is that of its object on one branch, and the same saga object on two branches has two executions with separate outcomes.
@@ -345,7 +351,7 @@ DAT-SagaOutcome:
 ### STD-TXN-090 — Workflow definitions and instances
 - **Clause:** A workflow definition MUST be a versioned Definition object (`DAT-WorkflowDefinition`) with typed variables, a start step and steps of the types `action`, `wait_event`, `timer`, `human_task`, `decision`, `parallel` with `join`, `sub_workflow` and `end`. A workflow instance MUST be a System-kind object, pinned to the definition version current when it started, whose state advances only through the workflow operations. Every step MUST be one committed state change, and an action's port call MUST be idempotent by `(instance, step, visit, attempt)`. A `join` MUST fire once, when all branches of its `parallel` step have arrived.
 - **Grammar / Schema:** `DAT-WorkflowDefinition`
-- **Conformance vectors:** VER-CONF-2245…2264
+- **Conformance vectors:** VER-CONF-2245…2264, VER-CONF-6907…6910
 - **Satisfies:** FR-FLOW-061, FR-FLOW-062
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Expressions.** Conditions, parameters, correlation keys and sub-workflow inputs are L1 expressions over the variables as `params`.
@@ -357,6 +363,7 @@ DAT-SagaOutcome:
     - `end` ends the instance `completed` or `failed`.
   - **Steps of an instance.** A visit counts how often an instance entered a step, so steps in loops keep distinct identities.
   - **Instances.** The adapter operation `start_workflow` creates an instance and advances it until every token waits or it ends. A change that writes a `WorkflowInstance` fails with `LOGIC.FORBIDDEN_TARGET`.
+  - Since 1.0-rc12 (DEC-117, finding LV-6): an `action` step names its target either as the constant `target` or as `target_expr`, an L1 expression over the variables whose value is the URI or identifier of the object, evaluated when the step runs; exactly one of the two is given (`MODEL.DECLARATION_INCOMPLETE` otherwise). An instance can so act on the object it was started for, passed as a variable. An instance is also started by the instruction `run.workflow` (STD-ISA-056), in the commit of the process that calls it.
 
   Since 1.0-rc11 (DEC-107, DEC-106 items 1 and 3; findings WF-1 and WF-5 of PH-2 step 6):
   - **Timer steps** (WF-1). A timer step names either `after`, a delay from the entry into the step, or `due`, an L1 expression that gives the due time; a step with both or neither is refused (`MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`). STD-TXN-091 defines the evaluation.
@@ -382,6 +389,8 @@ DAT-WorkflowStep:
   buffer: { type: duration, required: false, description: "wait_event: how long an earlier event stays deliverable" }
   after: { type: duration, required: false, description: "timer: the delay from entering the step (after or due)" }
   due: { type: text, required: false, description: "timer: L1 expression of the due time, an instant or a date (since 1.0-rc11, STD-TXN-091)" }
+  target_expr: { type: text, required: false, description: "action: L1 expression of the target over the variables, in place of target (since 1.0-rc12)" }
+  calendar: { type: text, required: false, description: "timer with due: URI of the business calendar whose time_zone ends a due date (since 1.0-rc12)" }
   assignee: { type: text, required: false, description: "human_task: the principal who completes it" }
   cases: { type: list, required: false, description: "decision: {when, next} items" }
   default: { type: text, required: false, description: "decision: the step when no case applies" }
@@ -398,7 +407,7 @@ DAT-WorkflowStep:
 ### STD-TXN-091 — Workflow events, timers and tasks
 - **Clause:** An event MUST be matched to waiting steps by `(event type, correlation key)` and MUST wake at most one of them: the one that has waited longest. An event that matches no waiting step MUST be buffered and delivered to a step that starts waiting within that step's declared `buffer` window. A timer MUST fire when the clock reaches its due time. The due time of a timer step that names a `due` expression MUST be computed when the step is entered and MUST be computed again when a business calendar changes on the branch of the instance. A human task MUST be completed only by its assignee, and completing the same `(instance, step, visit)` again MUST return the first result. An event delivered again under its event ID MUST return the first result.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-2265…2284
+- **Conformance vectors:** VER-CONF-2265…2284, VER-CONF-6915…6918
 - **Satisfies:** FR-FLOW-064
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Operations.**
@@ -406,6 +415,7 @@ DAT-WorkflowStep:
     - `complete_task {instance, step, principal, data}` continues a human task. A step that does not wait fails with `FLOW.TRANSITION_NOT_ALLOWED`, another principal with `IAM.DENIED`, and other data under the same identity with `TXN.IDEMPOTENCY_MISMATCH`.
     - Timers fire when `set_now` advances the clock, in the order of their due times.
   - **Order of waiting.** Steps that wait for the same type and key are ordered by the sequence number of the commit that made them wait, then by instance and token.
+  - Since 1.0-rc12 (DEC-117, finding K11-5): **the business time zone.** A due rule that gives a date is due at the first instant of the following day in the time zone of the business calendar the timer step names with `calendar` (`time_zone` of STD-KIND-030), read on the branch of the instance; without `calendar`, or for a calendar without `time_zone`, the zone is `UTC`. An unknown calendar is a failure of the step (`IAM.NOT_FOUND`, STD-TXN-093). The zone is read again when the due time is computed again.
 
   Since 1.0-rc11 (DEC-107, DEC-106 item 1; findings WF-1 and WF-9 of PH-2 step 6):
   - **Due rules** (WF-1). The `due` expression of a timer step is evaluated in the commit in which the token enters the step, over the variables as `params`. `now()` and `today()` give the clock of that entry. Names of calendars and rates are canonical URIs of stored objects (STD-EXPR-005), read on the branch of the instance at its head, at the valid date of the entry. An instant is the due time; a date is due when it ends, at the first instant of the following day in the business time zone. Another result fails the step with `LOGIC.TYPE_ERROR` (a failure of the step, STD-TXN-090). The waiting step keeps the rule as `rule: {expr, params, at}` with its `due`.
@@ -431,6 +441,9 @@ DAT-WorkflowStep:
   - **Suspension.** With the third failure the same commit sets `status: suspended` and `error: {step, visit, code, failures}` and releases the event `WorkflowInstanceSuspended` with the payload `{instance_id, step, visit, code, failures}`. The instance keeps its tokens and its waiting steps. An event leaves a suspended instance waiting (it is buffered or dropped as for an instance that does not wait for it), its timers stay due, and completing one of its tasks fails with `FLOW.TRANSITION_NOT_ALLOWED`. The threshold of three is fixed in this release.
   - **Operators.** An implementation presents suspended instances to its operators; the reference implementation creates a task in its operations queue from the event. Tasks outside workflows are not part of BPA 1.0.
   - **Resuming.** The adapter operation `resume_workflow {branch, instance, principal, reason}` returns a suspended instance to `running` in one commit that clears `failure` and `error` and logs the outcome `resumed` with the principal and the reason; the instance then advances, so the step is attempted again with a count from 1, and timers that came due meanwhile fire. For a running instance the operation only advances it; for an ended one it fails with `FLOW.TRANSITION_NOT_ALLOWED`.
+  - Since 1.0-rc12 (DEC-117, findings K11-7, K11-8):
+  - **Sub-workflows** (K11-7). A `sub_workflow` step resolves the definition of its child and evaluates the inputs before its token waits. A child that cannot be started — an unknown definition, an input that does not fit — is a failure of the step as above: the token stays at the step, the failure is counted, the step is attempted again when the instance is advanced, and the third failure suspends the instance.
+  - **Operators** (K11-8). An implementation that presents suspended instances as tasks names the task `workflow_suspended` and gives it to the role `operations`. A job that is dead after its attempts (the poison rule) is presented the same way, as a task `job_dead` for the same role. These tasks are outside workflows and outside the conformance of BPA 1.0.
 
 ```yaml
 DAT-WorkflowFailure:
