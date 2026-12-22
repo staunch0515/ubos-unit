@@ -29,43 +29,41 @@
 
 | Priority | Requirements | Passing evidence | Evidence incomplete |
 |---|---|---|---|
-| Must | 106 | 91 | 15 |
+| Must | 106 | 93 | 13 |
 | Should | 11 | 5 | 6 |
-| all | 117 | 96 | 21 |
+| all | 117 | 98 | 19 |
 
 Passing evidence by source (a requirement can have several): (a) verification items 74, (b) claimed
-clauses of BPA 1.0-rc11 62, (c) tests and suite programs naming the requirement 43.
+clauses of BPA 1.0-rc11 64, (c) tests and suite programs naming the requirement 43.
 
-## 3. Must requirements with incomplete evidence (15 of 106)
+## 3. Must requirements with incomplete evidence (13 of 106)
 
-| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Passed by another method |
+| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Assessment |
 |---|---|---|---|---|---|---|---|
-| FR-ANL-023 | Online rebuild | BENCH, FAULT | none | — | — | — | — |
-| FR-FILE-011 | Content-addressed files | CONF | other method | — | — | `ubos-node/src/bin/ubos-events-suite.rs` (passed) | `ubos-node/src/bin/ubos-events-suite.rs` |
-| FR-FLOW-046 | One approval mechanism | INSP | other method | VER-CONF-8416 (passed) | STD-LGS-043 12 of 12 | `ubos-dvm/tests/change_set_approvals.rs` (passed) | VER-CONF-8416, STD-LGS-043 (12 of 12 vectors), `ubos-dvm/tests/change_set_approvals.rs` |
-| FR-FLOW-054 | Inbox | SCN, USE | other method | VER-CONF-8411 (passed) | — | `ubos-dvm/tests/tasks.rs` (passed) | VER-CONF-8411, `ubos-dvm/tests/tasks.rs` |
-| FR-FLOW-062 | Durable instances | FAULT, SIM | other method | VER-CONF-8419 (passed) | STD-TXN-090 19 of 19, STD-TXN-092 6 of 6, STD-TXN-093 12 of 12 | `ubos-dvm/tests/workflows.rs` (passed) | VER-CONF-8419, STD-TXN-090 (19 of 19 vectors), STD-TXN-092 (6 of 6 vectors), STD-TXN-093 (12 of 12 vectors), `ubos-dvm/tests/workflows.rs` |
-| FR-LEDG-062 | Close artefacts | SCN | other method | VER-SCN-2000 (later (PH-3)) | STD-KIND-026 10 of 10 | — | STD-KIND-026 (10 of 10 vectors) |
-| FR-LEDG-072 | Break management | SCN | none | VER-SCN-2000 (later (PH-3)) | — | — | — |
-| FR-LOGIC-103 | Recorded exchanges | CONF | none | — | — | — | — |
-| FR-LOGIC-104 | Egress allow-list | CONF, SEC | none | — | — | — | — |
-| FR-PKG-032 | Install permissions | SEC | other method | VER-CONF-8423 (passed), VER-CONF-8427 (passed) | STD-PKG-022 5 of 5 | — | VER-CONF-8423, VER-CONF-8427, STD-PKG-022 (5 of 5 vectors) |
-| FR-PKG-044 | Upgrade rollback | SCN | other method | VER-CONF-8423 (passed) | STD-PKG-031 7 of 7 | — | VER-CONF-8423, STD-PKG-031 (7 of 7 vectors) |
-| FR-TIME-042 | Impact identification through lineage | PROP, SCN | other method | VER-SCN-2000 (later (PH-3)) | STD-TIME-031 5 of 5 | — | STD-TIME-031 (5 of 5 vectors) |
-| FR-TIME-043 | Restatement on a correction branch | SCN | other method | — | STD-TIME-042 8 of 8 | — | STD-TIME-042 (8 of 8 vectors) |
-| FR-TIME-044 | Restated results keep their valid time | CONF, SCN | none | — | — | — | — |
-| FR-TXN-061 | Sagas | FAULT, SIM | other method | VER-CONF-8418 (passed), VER-CONF-8430 (passed), VER-FORM-0101 (passed) | STD-TXN-080 18 of 18, STD-TXN-081 23 of 23 | `ubos-dvm/tests/sagas.rs` (passed) | VER-CONF-8418, VER-CONF-8430, VER-FORM-0101, STD-TXN-080 (18 of 18 vectors), STD-TXN-081 (23 of 23 vectors), `ubos-dvm/tests/sagas.rs` |
+| FR-ANL-023 | Online rebuild | BENCH, FAULT | none | — | — | — | Projection rebuild is built and tested (`ubos-dvm/tests/projections.rs`, FR-ANL-021). The acceptance — no read fails while a rebuild switches — has no fault test and no benchmark; DSN-DVM-423 states FAULT. **Open.** |
+| FR-FILE-011 | Content-addressed files | CONF | other method | — | — | `ubos-node/src/bin/ubos-events-suite.rs` (passed) | The case `file_versions` of `ubos-events-suite` (PH-2 step 0b-2) passes on PostgreSQL. It counts as another method only because the suite is registered with SIM, FAULT and SEC and the requirement states CONF. **Evidence exists; a record gap.** |
+| FR-FLOW-046 | One approval mechanism | INSP | other method | VER-CONF-8416 (passed) | STD-LGS-043 12 of 12 | `ubos-dvm/tests/change_set_approvals.rs` (passed) | The tests of the one approval path pass (VER-CONF-8416, STD-LGS-043). The requirement states an inspection; no inspection record was written. **A short inspection record is missing.** |
+| FR-FLOW-054 | Inbox | SCN, USE | other method | VER-CONF-8411 (passed) | — | `ubos-dvm/tests/tasks.rs` (passed) | The inbox query of the kernel passes (`tests/tasks.rs`). The scenario and usability parts need the Workspace, which moved to PH-3 (DEC-108); VER-CONF-8411 says so. **Kernel part verified; the rest is PH-3 content.** |
+| FR-FLOW-062 | Durable instances | FAULT, SIM | other method | VER-CONF-8419 (passed) | STD-TXN-090 19 of 19, STD-TXN-092 6 of 6, STD-TXN-093 12 of 12 | `ubos-dvm/tests/workflows.rs` (passed) | Workflow instances survive a restart in the conformance tests and vectors (VER-CONF-8419, STD-TXN-090, -092, -093). The fault test with a killed node and the simulation, which the requirement states, were not built; VER-CONF-8419 records it as open. **Open: FAULT, SIM.** |
+| FR-LEDG-062 | Close artefacts | SCN | other method | VER-SCN-2000 (later (PH-3)) | STD-KIND-026 10 of 10 | — | The clause STD-KIND-026 passes 10 of 10 and the demonstration closes the period of the leave ledger. The scenario the requirement names (SCN-107, the report "as closed") is a fund scenario, deferred by DEC-022; the finance scenarios are in PH-3 (VER-SCN-2000). **Kernel part verified by CONF; SCN open.** |
+| FR-LEDG-072 | Break management | SCN | none | VER-SCN-2000 (later (PH-3)) | — | — | Breaks are part of matching: the 24 claimed vectors that return `breaks` (STD-KIND-027, -028) pass on both backends, and the case `matching` of `ubos-ledger-suite` passes on both. No clause, test or PH-2 item names the requirement, and breaks as tasks with age, owner and resolution code are shown by no test found. **Open; scenario in PH-3 (VER-SCN-2000).** |
+| FR-PKG-032 | Install permissions | SEC | other method | VER-CONF-8423 (passed), VER-CONF-8427 (passed) | STD-PKG-022 5 of 5 | — | The permission check of the package operations passes its vectors (STD-PKG-022) and the route tests (VER-CONF-8427). No security test: the `dev` preset is unrestricted and the Server computes no grants yet (PK-12, DM-7; PH-3 by DEC-109 and DEC-112). **Open: SEC — one of the four limits.** |
+| FR-PKG-044 | Upgrade rollback | SCN | other method | VER-CONF-8423 (passed) | STD-PKG-031 7 of 7 | — | Rollback passes its vectors (STD-PKG-031, 7 of 7) and `tests/packages.rs`. No scenario exercises it: the demonstration upgrades and does not roll back. **Open: SCN.** |
+| FR-TIME-042 | Impact identification through lineage | PROP, SCN | other method | VER-SCN-2000 (later (PH-3)) | STD-TIME-031 5 of 5 | — | The clause STD-TIME-031 passes 5 of 5. The scenario SCN-104 is a fund scenario, deferred by DEC-022, and no property test exists. **Kernel part verified by CONF; SCN and PROP open.** |
+| FR-TIME-043 | Restatement on a correction branch | SCN | other method | — | STD-TIME-042 8 of 8 | — | The clause STD-TIME-042 passes 8 of 8 and the case `restatement` of `ubos-ledger-suite` passes on both backends. No scenario: SCN-104 is deferred (DEC-022). **Kernel part verified by CONF; SCN open.** |
+| FR-TIME-044 | Restated results keep their valid time | CONF, SCN | none | — | — | — | Restatement is built (`ubos-ledger/src/periods.rs`, `ubos-dvm/src/periods.rs`) and the vectors of STD-TIME-042 pass, but that clause does not name the requirement in **Satisfies**, and no test or item names it. **A record gap; whether a vector reads the original version with `time=` after a restatement was not examined.** |
+| FR-TXN-061 | Sagas | FAULT, SIM | other method | VER-CONF-8418 (passed), VER-CONF-8430 (passed), VER-FORM-0101 (passed) | STD-TXN-080 18 of 18, STD-TXN-081 23 of 23 | `ubos-dvm/tests/sagas.rs` (passed) | Sagas pass the conformance tests, the vectors (STD-TXN-080, -081) and the formal model (VER-FORM-0101). The fault test with a killed coordinator and the simulation were not built; VER-CONF-8418 records it as open. **Open: FAULT, SIM.** |
 
 ### Should requirements with incomplete evidence (6)
 
-| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Passed by another method |
+| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Assessment |
 |---|---|---|---|---|---|---|---|
-| FR-EVT-053 | Poison detection | FAULT | other method | — | STD-TXN-093 12 of 12 | — | STD-TXN-093 (12 of 12 vectors) |
-| FR-FLOW-083 | SLA reporting | SCN | other method | VER-CONF-8411 (passed) | — | `ubos-dvm/tests/tasks.rs` (passed) | VER-CONF-8411, `ubos-dvm/tests/tasks.rs` |
-| FR-LEDG-063 | Governed reopen | CONF | none | VER-SCN-2000 (later (PH-3)) | — | — | — |
-| FR-MODEL-087 | Breaking changes need a migration process | CONF, SCN | none | — | — | — | — |
-| FR-TIME-045 | Compensation proposals for ledger impacts | SCN | none | — | — | — | — |
-| FR-TXN-064 | Saga monitoring | SCN | other method | VER-CONF-8418 (passed) | — | `ubos-dvm/tests/sagas.rs` (passed) | VER-CONF-8418, `ubos-dvm/tests/sagas.rs` |
+| FR-EVT-053 | Poison detection | FAULT | other method | — | STD-TXN-093 12 of 12 | — | The poison policy of workflows passes STD-TXN-093 (12 of 12). The fault test of handlers on the node was not built. |
+| FR-FLOW-083 | SLA reporting | SCN | other method | VER-CONF-8411 (passed) | — | `ubos-dvm/tests/tasks.rs` (passed) | Due and overdue data pass in `tests/tasks.rs`; the SLA report is Workspace content (PH-3). |
+| FR-LEDG-063 | Governed reopen | CONF | none | VER-SCN-2000 (later (PH-3)) | — | — | The 64 claimed vectors that reopen a period pass (STD-KIND-025, -026 among their clauses), but no clause names the requirement in **Satisfies**; the scenario is in PH-3. |
+| FR-MODEL-087 | Breaking changes need a migration process | CONF, SCN | none | — | — | — | Not built in PH-2: the kernel refuses a breaking change with `MODEL.MIGRATION_REQUIRED`; the migration process is open from step 7b for PH-3 (`verify/reports/ph2-7/README.md` §3.1). |
+| FR-TIME-045 | Compensation proposals for ledger impacts | SCN | none | — | — | — | A unit property in `ubos-ledger/src/periods.rs` names it; no scenario. |
+| FR-TXN-064 | Saga monitoring | SCN | other method | VER-CONF-8418 (passed) | — | `ubos-dvm/tests/sagas.rs` (passed) | Saga state is read in `tests/sagas.rs`; no monitoring scenario (Workspace, PH-3). |
 
 ## 4. Every PH-2 requirement
 
@@ -134,8 +132,8 @@ clauses of BPA 1.0-rc11 62, (c) tests and suite programs naming the requirement 
 | FR-LOC-042 | Cut-offs | Must | CONF | — | STD-EXPR-005 54 of 54, STD-KIND-030 8 of 8 | `ubos-dvm/tests/money.rs` (passed) | by STD-EXPR-005 (54 of 54 vectors), STD-KIND-030 (8 of 8 vectors), `ubos-dvm/tests/money.rs`: `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json`, `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt` |
 | FR-LOGIC-035 | Versioned function library | Should | CONF | — | STD-EXPR-005 54 of 54 | — | by STD-EXPR-005 (54 of 54 vectors): `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
 | FR-LOGIC-101 | Connector objects | Must | CONF, SEC | — | STD-ISA-090 18 of 18 | — | by STD-ISA-090 (18 of 18 vectors): `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
-| FR-LOGIC-103 | Recorded exchanges | Must | CONF | — | — | — | **evidence incomplete** |
-| FR-LOGIC-104 | Egress allow-list | Must | CONF, SEC | — | — | — | **evidence incomplete** |
+| FR-LOGIC-103 | Recorded exchanges | Must | CONF | — | STD-ISA-090 18 of 18 | — | by STD-ISA-090 (18 of 18 vectors): `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
+| FR-LOGIC-104 | Egress allow-list | Must | CONF, SEC | — | STD-ISA-090 18 of 18 | — | by STD-ISA-090 (18 of 18 vectors): `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
 | FR-LOGIC-105 | Connector resilience | Must | CONF, FAULT | — | STD-ISA-090 18 of 18 | — | by STD-ISA-090 (18 of 18 vectors): `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
 | FR-MODEL-081 | Schema versions and change classification | Must | CONF | VER-CONF-8422 (SUITE-DVM-CONF; passed) | STD-CLS-050 15 of 15 | — | by VER-CONF-8422, STD-CLS-050 (15 of 15 vectors): `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
 | FR-MODEL-082 | Declarative lenses | Must | CONF, PROP | VER-CONF-8422 (SUITE-DVM-CONF; passed), VER-SCN-2300 (SUITE-PH2-LEAVE; passed) | STD-CLS-060 21 of 21 | — | by VER-CONF-8422, STD-CLS-060 (21 of 21 vectors): `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` |
@@ -205,7 +203,7 @@ clauses of BPA 1.0-rc11 62, (c) tests and suite programs naming the requirement 
 | VER-CONF-8418 | Sagas in the kernel | SUITE-DVM-CONF | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` | `tests/sagas.rs` 14 of 14; STD-TXN-080, -081 | the fault test with a killed coordinator node (FAULT of DSN-DVM-564, -565, DSN-NOD-230); the surfaces of the saga list (FR-TXN-064 is verified through the kernel operations only); findings SG-1…SG-10 |
 | VER-CONF-8419 | Workflows and work timers in the kernel | SUITE-DVM-CONF | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` | `tests/workflows.rs` 9 of 9; STD-TXN-090, -091, -092 | the fault test of DSN-DVM-750 with a killed node (FAULT); the benchmarks of DSN-DVM-752 (10,000 waiting instances) and DSN-NOD-227 (10,000 timers); FR-FLOW-071 (dialogues, DSN-DVM-735) is not built and not verified (finding WF-2); findings WF-1…WF-12 |
 | VER-CONF-8420 | Replay to a subscription, replay safety and projection backfill | SUITE-DVM-CONF | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt` | `tests/replay.rs` 8 of 8 | a case of SUITE-NOD-EVENTS over the operator routes (IF-NOD-065); the acceptance of DSN-NOD-207 at 10 M objects and for search indexes; `emit.notify` and `ask.model` in a replayed delivery (findings RP-5, RP-9 and the owner decision of `verify/reports/ph2-6/` §4) |
-| VER-CONF-8421 | Claimed vectors of the latest release candidate in memory and on PostgreSQL | SUITE-DVM-CONF | passed | `ph2-23/conformance.md`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json`, `ph2-23/runs/conformance-test-memory.txt`, `ph2-23/runs/conformance-test-postgres.txt` | 2,349 claimed vectors, 0 not passing on each backend; 2,564 files with identical outcomes; signatures verify | the outcomes of all files are identical on the two backends except one unclaimed vector, VER-CONF-2841 (STD-TXN-052), which passes in memory and fails on PostgreSQL because the stored process record does not keep the whole trigger (finding K11-13; proposed for step 22) |
+| VER-CONF-8421 | Claimed vectors of the latest release candidate in memory and on PostgreSQL | SUITE-DVM-CONF | passed | `ph2-23/conformance.md`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json`, `ph2-23/runs/conformance-test-memory.txt`, `ph2-23/runs/conformance-test-postgres.txt` | 2,349 claimed vectors, 0 not passing on each backend; 2,564 files with identical outcomes; signatures verify | — |
 | VER-CONF-8422 | Schema evolution and lenses in the kernel | SUITE-DVM-CONF | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` | `tests/lenses.rs` 6 of 6; STD-CLS-050, -060, -061, -062 | the six vectors of BPA 1.0-rc11 that reach the clauses through a Buk upgrade (VER-CONF-6500…6503, -6521, -6525) waited for the Buk lifecycle of step 7c and pass on both backends since it (VER-CONF-8423); DSN-DVM-108 (the impact report beyond the classification) and DSN-DVM-123 with FR-MODEL-087 (the migration process of a breaking change) are not built; findings LN-1…LN-10. PH-2 step 7f: in the runs of every vector file (`runs/7f-memory.json`, `7f-postgres.json`) all vectors that name the clauses pass on both backends — STD-CLS-050 15 of 15, -060 21 of 21, -061 14 of 14, -062 7 of 7 |
 | VER-CONF-8423 | Buk packages in the kernel | SUITE-DVM-CONF | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/conformance-memory.json`, `ph2-23/runs/conformance-postgres.json` | `tests/packages.rs` 5 of 5; the claimed clauses of the area PKG | — |
 | VER-CONF-8424 | A Forge project as a Buk: new, pack, sign, verify, install, upgrade | SUITE-FRG-CLI | passed | `ph2-23/runs/workspace-tests-memory.txt`, `ph2-23/runs/workspace-tests-postgres.txt`, `ph2-23/runs/leave-build.txt` | `tests/buk.rs` 2 of 2 (fixture renamed to `acme.stock`); the `leave` Buk built by the same commands | — |
@@ -248,6 +246,45 @@ Test targets (`crates/*/tests/*.rs`) in the two workspace runs: 23 targets, 23 p
 
 | Suite or scenario | What ran | Memory | PostgreSQL 16 | Report |
 |---|---|---|---|---|
+| SUITE-DVM-CONF (EXIT-1-02, EXIT-1-14) | `cargo test -p ubos-forge --test conformance`: the claim of the kernel, which includes every vector of the PH-1 releases 1.0-rc1 … rc7 that is not superseded | 2,349 of 2,349 | 2,349 of 2,349 (`forge conform`, `conformance.md`) | `verify/reports/ph2-23/conformance.md`, `verify/reports/ph2-23/runs/conformance-test-memory.txt` |
+| BPA 0.1 prototype vectors (EXIT-0-03) | `forge conform --tag prototype` | 0 failures | 0 failures | `verify/reports/ph2-23/runs/ph1/prototype-memory.txt`, `verify/reports/ph2-23/runs/ph1/prototype-postgres.txt` |
+| Workspace tests (kernel, Server, Forge, SDK, verifier) | `cargo test --workspace --locked --release`, 83 test targets | 293 pass, 0 fail | 293 pass, 0 fail | `verify/reports/ph2-23/runs/workspace-tests-memory.txt`, `verify/reports/ph2-23/runs/workspace-tests-postgres.txt` |
+| SUITE-DVM-STORE (EXIT-1-03) | `ubos-store-suite --appends 1000` | — | 20 of 20 cases | `verify/reports/ph2-23/runs/ph1/store-suite.json` |
+| SUITE-DVM-PROP (EXIT-1-04) | `ubos-props --cases 10000` (CI size; the criterion is 1,000,000 cases) | 12 properties, 0 failures | — | `verify/reports/ph2-23/runs/ph1/props.json` |
+| SUITE-DVM-SIM (EXIT-1-05) | `ubos-sim --seeds 2000` (CI size; the criterion is 1,000,000 seeds) | 0 violations | — | `verify/reports/ph2-23/runs/ph1/sim.json` |
+| SUITE-DVM-FAULT (EXIT-1-06) | `ubos-fault --events 40` (CI size; the criterion is 10,000 crashes) | — | 40 crashes, 141 acknowledged commits, 0 lost | `verify/reports/ph2-23/runs/ph1/fault.json` |
+| SUITE-DVM-FORM (EXIT-1-07, EXIT-2-02) | `verify/models/check.sh ci`: commit_cas, merge, timeline, group_commit, approval, approval_live, saga, saga_live at the CI bounds | 8 of 8 models, no error | — | `verify/reports/ph2-23/runs/models-ci.txt` |
+| SUITE-DVM-REPLAY (EXIT-1-08) | `ubos-replay check` on linux x86-64 | 10,000 of 10,000 outcomes and 1,000 of 1,000 replays identical | — | `verify/reports/ph2-23/runs/ph1/replay.json` |
+| SUITE-DVM-SEC, L2 escape (EXIT-1-10) | `ubos-l2-suite` | 382 of 382 cases blocked | — | `verify/reports/ph2-23/runs/ph1/l2-suite.json` |
+| Dependency graph (EXIT-1-11, part) | `check_deps.py` | 0 errors | — | `verify/reports/ph2-23/runs/gates.txt` |
+| Export/import round trip (EXIT-1-12) | `ubos-roundtrip` with the independent verifier `ubos-verify` | — | pass, 2 VAEs | `verify/reports/ph2-23/runs/ph1/roundtrip.json` |
+| Gate-1a scenarios and privacy tests in process (EXIT-1-13) | `forge test verify/scenarios` | 40 of 40 | 40 of 40 | `verify/reports/ph2-23/runs/ph1/scenarios-memory.json`, `verify/reports/ph2-23/runs/ph1/scenarios-postgres.json` |
+| Forge on the skeleton project | `forge init`, `check`, `types`, `test`; `forge check` of the scenario and SDK fixtures | 4 of 4 tests; 0 errors | — | `verify/reports/ph2-23/runs/ph1/forge-skeleton.txt`, `verify/reports/ph2-23/runs/ph1/forge-check.txt` |
+| SUITE-NOD-PROTO (EXIT-1-15) | `ubos-proto-suite`: 137 vectors over HTTP, in process and WebSocket; version skew; REST equivalence | 137 of 137 on each binding; skew 8 of 8; REST 4 of 4 | — | `verify/reports/ph2-23/runs/ph1/proto-suite.json` |
+| SUITE-SDK-PROTO, -NET, -TYPES (EXIT-1-15) | `verify/sdk/sdk_suite.py`: Rust and TypeScript SDKs over HTTP and WebSocket | — | 19 of 19 and 8 of 8 for each SDK and binding; 0 failed | `verify/reports/ph2-23/runs/ph1/sdk-suite.json` |
+| SUITE-NOD-AUTH | `ubos-auth-suite` | 13 of 13 | 13 of 13 | `verify/reports/ph2-23/runs/ph1/auth-suite-memory.json`, `verify/reports/ph2-23/runs/ph1/auth-suite-postgres.json` |
+| SUITE-NOD-ISO (EXIT-1-16) | `ubos-iso-suite` | — | 544 of 544 cases | `verify/reports/ph2-23/runs/ph1/iso-suite.json` |
+| Secret hygiene and security events (EXIT-1-16) | `hygiene_suite.py` on an installed Server | — | 15 of 15 checks | `verify/reports/ph2-23/runs/ph1/hygiene-suite.json` |
+| SUITE-NOD-HOST | `ubos-node-suite` | — | 12 of 12 cases | `verify/reports/ph2-23/runs/ph1/node-suite.json` |
+| Genesis Buks | `ubos-server genesis-verify` | ok | — | `verify/reports/ph2-23/runs/ph1/genesis-verify.txt` |
+| SUITE-NOD-EVENTS | `ubos-events-suite --suite events` | — | 15 of 15 cases (AC-4: storage errors logged meanwhile) | `verify/reports/ph2-23/runs/ph1/events-suite-events.json` |
+| SUITE-NOD-JOBS | `ubos-events-suite --suite jobs` | — | 13 of 13 cases (AC-4) | `verify/reports/ph2-23/runs/ph1/events-suite-jobs.json` |
+| SUITE-NOD-OPS (EXIT-1-18) | `ops_suite.py --binary`: install, 200 invalid configurations, bootstrap, backups, 10 PITR points, bundle, upgrade | — | 33 of 33 checks | `verify/reports/ph2-23/runs/ph1/ops-suite.json` |
+| Operator scenarios SCN-001, SCN-017 (EXIT-1-19) | `scn_server.py` on an installed Server | — | 19 of 19 checks | `verify/reports/ph2-23/runs/ph1/scn-server.json` |
+| PH-1 scenarios over UBTP (EXIT-1-19) | `forge test verify/scenarios --backend ubtp`, WebSocket and HTTP | — | **39 of 40 on each binding: SCN-004 main fails (AC-2)**; 2 tests in process only | `verify/reports/ph2-23/runs/ph1/scenarios-ubtp-ws.json`, `verify/reports/ph2-23/runs/ph1/scenarios-ubtp-http.json` |
+| Package routes and test clock (PH-2 step 22b) | `scn_packages.py` | 46 of 46 checks | 46 of 46 checks | `verify/reports/ph2-23/runs/ph1/scn-packages-memory.json`, `verify/reports/ph2-23/runs/ph1/scn-packages-postgres.json` |
+| Ledger routes of the Server (PH-2 step 3e) | `ubos-ledger-suite` | 7 of 7 cases | 7 of 7 cases | `verify/reports/ph2-23/runs/ledger-suite-memory.json`, `verify/reports/ph2-23/runs/ledger-suite-postgres.json` |
+| Engineering UI (PH-1b acceptance UI) | `npm run check`; `test/e2e.mjs` in Chrome over WebSocket and HTTP | — | 12 of 12 steps on each binding | `verify/reports/ph2-23/runs/ph1/eng-ui-e2e.txt` |
+| `forge dev` loop (DSN-FRG-501) | `dev_loop.py --edits 2` | — | met (bound 60 s) | `verify/reports/ph2-23/runs/ph1/dev-loop.txt` |
+| Benchmark drivers (smoke only) | `ubos-bench check` and `run` on 300 objects; no target is measured | — | ran | `verify/reports/ph2-23/runs/ph1/bench-drivers.txt` |
+| Gates | `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `check_deps.py`, `gen_registry.py --check` | clean; 0 errors | — | `verify/reports/ph2-23/runs/gates.txt` |
 
 Not run at step 23:
 
+- **Reference-environment benchmarks (EXIT-1-09, EXIT-1-17; SUITE-DVM-BENCH, SUITE-NOD-BENCH)** — they need ENV-REF-SERVER, which is not rented (DEC-035, DEC-087); the 13 PH-1 gaps of `verify/reports/exit-1-20/` are these runs and stay open. `ubos-edge-bench --quick` was not run either.
+- **The full sizes of the property, simulation and fault suites (EXIT-1-04, -05, -06: 1,000,000 cases, 1,000,000 seeds, 10,000 crashes)** — hours of machine time; the CI sizes were run. The full sizes are in the PH-1 reports (`verify/reports/exit-1-04/` … `exit-1-06/`) and in the nightly workflow.
+- **Coverage and mutation score (EXIT-1-11; `verify/tools/coverage.sh`, `mutants.sh`)** — hours of machine time and tools (`cargo-llvm-cov`, `cargo-mutants`) that are not installed in this container.
+- **Replay on the two other platforms (EXIT-1-08)** — the container is linux x86-64 only.
+- **The formal models at the bounds of the verification items (`check.sh full`)** — hours of machine time; the CI bounds were run, and the outputs of the full bounds are in `verify/models/reports/` (steps PH-0, PH-1 and PH-2 step 2).
+- **SUITE-NOD-OPS from the packaged archive and the container image (workflow `package.yml`)** — the musl target and the image build are not set up here; the suite ran with `--binary` on the release build, which runs the same checks without the checksum of the archive.
+- **The CI workflow itself** — `ci.yml` runs on pushes to `main` and on pull requests; the branch has neither, so GitHub shows no check run for these commits (AC-3). Every job of `ci.yml` except the benchmarks above was run by hand here.

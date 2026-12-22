@@ -405,6 +405,354 @@
    ]
   }
  },
- "regression": [],
- "not_run": []
+ "regression": [
+  {
+   "suite": "SUITE-DVM-CONF (EXIT-1-02, EXIT-1-14)",
+   "what": "`cargo test -p ubos-forge --test conformance`: the claim of the kernel, which includes every vector of the PH-1 releases 1.0-rc1 … rc7 that is not superseded",
+   "memory": "2,349 of 2,349",
+   "postgres": "2,349 of 2,349 (`forge conform`, `conformance.md`)",
+   "evidence": [
+    "verify/reports/ph2-23/conformance.md",
+    "verify/reports/ph2-23/runs/conformance-test-memory.txt"
+   ]
+  },
+  {
+   "suite": "BPA 0.1 prototype vectors (EXIT-0-03)",
+   "what": "`forge conform --tag prototype`",
+   "memory": "0 failures",
+   "postgres": "0 failures",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/prototype-memory.txt",
+    "verify/reports/ph2-23/runs/ph1/prototype-postgres.txt"
+   ]
+  },
+  {
+   "suite": "Workspace tests (kernel, Server, Forge, SDK, verifier)",
+   "what": "`cargo test --workspace --locked --release`, 83 test targets",
+   "memory": "293 pass, 0 fail",
+   "postgres": "293 pass, 0 fail",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-STORE (EXIT-1-03)",
+   "what": "`ubos-store-suite --appends 1000`",
+   "memory": "—",
+   "postgres": "20 of 20 cases",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/store-suite.json"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-PROP (EXIT-1-04)",
+   "what": "`ubos-props --cases 10000` (CI size; the criterion is 1,000,000 cases)",
+   "memory": "12 properties, 0 failures",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/props.json"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-SIM (EXIT-1-05)",
+   "what": "`ubos-sim --seeds 2000` (CI size; the criterion is 1,000,000 seeds)",
+   "memory": "0 violations",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/sim.json"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-FAULT (EXIT-1-06)",
+   "what": "`ubos-fault --events 40` (CI size; the criterion is 10,000 crashes)",
+   "memory": "—",
+   "postgres": "40 crashes, 141 acknowledged commits, 0 lost",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/fault.json"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-FORM (EXIT-1-07, EXIT-2-02)",
+   "what": "`verify/models/check.sh ci`: commit_cas, merge, timeline, group_commit, approval, approval_live, saga, saga_live at the CI bounds",
+   "memory": "8 of 8 models, no error",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/models-ci.txt"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-REPLAY (EXIT-1-08)",
+   "what": "`ubos-replay check` on linux x86-64",
+   "memory": "10,000 of 10,000 outcomes and 1,000 of 1,000 replays identical",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/replay.json"
+   ]
+  },
+  {
+   "suite": "SUITE-DVM-SEC, L2 escape (EXIT-1-10)",
+   "what": "`ubos-l2-suite`",
+   "memory": "382 of 382 cases blocked",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/l2-suite.json"
+   ]
+  },
+  {
+   "suite": "Dependency graph (EXIT-1-11, part)",
+   "what": "`check_deps.py`",
+   "memory": "0 errors",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/gates.txt"
+   ]
+  },
+  {
+   "suite": "Export/import round trip (EXIT-1-12)",
+   "what": "`ubos-roundtrip` with the independent verifier `ubos-verify`",
+   "memory": "—",
+   "postgres": "pass, 2 VAEs",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/roundtrip.json"
+   ]
+  },
+  {
+   "suite": "Gate-1a scenarios and privacy tests in process (EXIT-1-13)",
+   "what": "`forge test verify/scenarios`",
+   "memory": "40 of 40",
+   "postgres": "40 of 40",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scenarios-memory.json",
+    "verify/reports/ph2-23/runs/ph1/scenarios-postgres.json"
+   ]
+  },
+  {
+   "suite": "Forge on the skeleton project",
+   "what": "`forge init`, `check`, `types`, `test`; `forge check` of the scenario and SDK fixtures",
+   "memory": "4 of 4 tests; 0 errors",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/forge-skeleton.txt",
+    "verify/reports/ph2-23/runs/ph1/forge-check.txt"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-PROTO (EXIT-1-15)",
+   "what": "`ubos-proto-suite`: 137 vectors over HTTP, in process and WebSocket; version skew; REST equivalence",
+   "memory": "137 of 137 on each binding; skew 8 of 8; REST 4 of 4",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/proto-suite.json"
+   ]
+  },
+  {
+   "suite": "SUITE-SDK-PROTO, -NET, -TYPES (EXIT-1-15)",
+   "what": "`verify/sdk/sdk_suite.py`: Rust and TypeScript SDKs over HTTP and WebSocket",
+   "memory": "—",
+   "postgres": "19 of 19 and 8 of 8 for each SDK and binding; 0 failed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/sdk-suite.json"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-AUTH",
+   "what": "`ubos-auth-suite`",
+   "memory": "13 of 13",
+   "postgres": "13 of 13",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/auth-suite-memory.json",
+    "verify/reports/ph2-23/runs/ph1/auth-suite-postgres.json"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-ISO (EXIT-1-16)",
+   "what": "`ubos-iso-suite`",
+   "memory": "—",
+   "postgres": "544 of 544 cases",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/iso-suite.json"
+   ]
+  },
+  {
+   "suite": "Secret hygiene and security events (EXIT-1-16)",
+   "what": "`hygiene_suite.py` on an installed Server",
+   "memory": "—",
+   "postgres": "15 of 15 checks",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/hygiene-suite.json"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-HOST",
+   "what": "`ubos-node-suite`",
+   "memory": "—",
+   "postgres": "12 of 12 cases",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/node-suite.json"
+   ]
+  },
+  {
+   "suite": "Genesis Buks",
+   "what": "`ubos-server genesis-verify`",
+   "memory": "ok",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/genesis-verify.txt"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-EVENTS",
+   "what": "`ubos-events-suite --suite events`",
+   "memory": "—",
+   "postgres": "15 of 15 cases (AC-4: storage errors logged meanwhile)",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/events-suite-events.json"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-JOBS",
+   "what": "`ubos-events-suite --suite jobs`",
+   "memory": "—",
+   "postgres": "13 of 13 cases (AC-4)",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/events-suite-jobs.json"
+   ]
+  },
+  {
+   "suite": "SUITE-NOD-OPS (EXIT-1-18)",
+   "what": "`ops_suite.py --binary`: install, 200 invalid configurations, bootstrap, backups, 10 PITR points, bundle, upgrade",
+   "memory": "—",
+   "postgres": "33 of 33 checks",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/ops-suite.json"
+   ]
+  },
+  {
+   "suite": "Operator scenarios SCN-001, SCN-017 (EXIT-1-19)",
+   "what": "`scn_server.py` on an installed Server",
+   "memory": "—",
+   "postgres": "19 of 19 checks",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scn-server.json"
+   ]
+  },
+  {
+   "suite": "PH-1 scenarios over UBTP (EXIT-1-19)",
+   "what": "`forge test verify/scenarios --backend ubtp`, WebSocket and HTTP",
+   "memory": "—",
+   "postgres": "**39 of 40 on each binding: SCN-004 main fails (AC-2)**; 2 tests in process only",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scenarios-ubtp-ws.json",
+    "verify/reports/ph2-23/runs/ph1/scenarios-ubtp-http.json"
+   ]
+  },
+  {
+   "suite": "Package routes and test clock (PH-2 step 22b)",
+   "what": "`scn_packages.py`",
+   "memory": "46 of 46 checks",
+   "postgres": "46 of 46 checks",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scn-packages-memory.json",
+    "verify/reports/ph2-23/runs/ph1/scn-packages-postgres.json"
+   ]
+  },
+  {
+   "suite": "Ledger routes of the Server (PH-2 step 3e)",
+   "what": "`ubos-ledger-suite`",
+   "memory": "7 of 7 cases",
+   "postgres": "7 of 7 cases",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ledger-suite-memory.json",
+    "verify/reports/ph2-23/runs/ledger-suite-postgres.json"
+   ]
+  },
+  {
+   "suite": "Engineering UI (PH-1b acceptance UI)",
+   "what": "`npm run check`; `test/e2e.mjs` in Chrome over WebSocket and HTTP",
+   "memory": "—",
+   "postgres": "12 of 12 steps on each binding",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/eng-ui-e2e.txt"
+   ]
+  },
+  {
+   "suite": "`forge dev` loop (DSN-FRG-501)",
+   "what": "`dev_loop.py --edits 2`",
+   "memory": "—",
+   "postgres": "met (bound 60 s)",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/dev-loop.txt"
+   ]
+  },
+  {
+   "suite": "Benchmark drivers (smoke only)",
+   "what": "`ubos-bench check` and `run` on 300 objects; no target is measured",
+   "memory": "—",
+   "postgres": "ran",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/bench-drivers.txt"
+   ]
+  },
+  {
+   "suite": "Gates",
+   "what": "`cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `check_deps.py`, `gen_registry.py --check`",
+   "memory": "clean; 0 errors",
+   "postgres": "—",
+   "evidence": [
+    "verify/reports/ph2-23/runs/gates.txt"
+   ]
+  }
+ ],
+ "not_run": [
+  {
+   "what": "Reference-environment benchmarks (EXIT-1-09, EXIT-1-17; SUITE-DVM-BENCH, SUITE-NOD-BENCH)",
+   "reason": "they need ENV-REF-SERVER, which is not rented (DEC-035, DEC-087); the 13 PH-1 gaps of `verify/reports/exit-1-20/` are these runs and stay open. `ubos-edge-bench --quick` was not run either."
+  },
+  {
+   "what": "The full sizes of the property, simulation and fault suites (EXIT-1-04, -05, -06: 1,000,000 cases, 1,000,000 seeds, 10,000 crashes)",
+   "reason": "hours of machine time; the CI sizes were run. The full sizes are in the PH-1 reports (`verify/reports/exit-1-04/` … `exit-1-06/`) and in the nightly workflow."
+  },
+  {
+   "what": "Coverage and mutation score (EXIT-1-11; `verify/tools/coverage.sh`, `mutants.sh`)",
+   "reason": "hours of machine time and tools (`cargo-llvm-cov`, `cargo-mutants`) that are not installed in this container."
+  },
+  {
+   "what": "Replay on the two other platforms (EXIT-1-08)",
+   "reason": "the container is linux x86-64 only."
+  },
+  {
+   "what": "The formal models at the bounds of the verification items (`check.sh full`)",
+   "reason": "hours of machine time; the CI bounds were run, and the outputs of the full bounds are in `verify/models/reports/` (steps PH-0, PH-1 and PH-2 step 2)."
+  },
+  {
+   "what": "SUITE-NOD-OPS from the packaged archive and the container image (workflow `package.yml`)",
+   "reason": "the musl target and the image build are not set up here; the suite ran with `--binary` on the release build, which runs the same checks without the checksum of the archive."
+  },
+  {
+   "what": "The CI workflow itself",
+   "reason": "`ci.yml` runs on pushes to `main` and on pull requests; the branch has neither, so GitHub shows no check run for these commits (AC-3). Every job of `ci.yml` except the benchmarks above was run by hand here."
+  }
+ ],
+ "assessments": {
+  "FR-ANL-023": "Projection rebuild is built and tested (`ubos-dvm/tests/projections.rs`, FR-ANL-021). The acceptance — no read fails while a rebuild switches — has no fault test and no benchmark; DSN-DVM-423 states FAULT. **Open.**",
+  "FR-FILE-011": "The case `file_versions` of `ubos-events-suite` (PH-2 step 0b-2) passes on PostgreSQL. It counts as another method only because the suite is registered with SIM, FAULT and SEC and the requirement states CONF. **Evidence exists; a record gap.**",
+  "FR-FLOW-046": "The tests of the one approval path pass (VER-CONF-8416, STD-LGS-043). The requirement states an inspection; no inspection record was written. **A short inspection record is missing.**",
+  "FR-FLOW-054": "The inbox query of the kernel passes (`tests/tasks.rs`). The scenario and usability parts need the Workspace, which moved to PH-3 (DEC-108); VER-CONF-8411 says so. **Kernel part verified; the rest is PH-3 content.**",
+  "FR-FLOW-062": "Workflow instances survive a restart in the conformance tests and vectors (VER-CONF-8419, STD-TXN-090, -092, -093). The fault test with a killed node and the simulation, which the requirement states, were not built; VER-CONF-8419 records it as open. **Open: FAULT, SIM.**",
+  "FR-LEDG-062": "The clause STD-KIND-026 passes 10 of 10 and the demonstration closes the period of the leave ledger. The scenario the requirement names (SCN-107, the report \"as closed\") is a fund scenario, deferred by DEC-022; the finance scenarios are in PH-3 (VER-SCN-2000). **Kernel part verified by CONF; SCN open.**",
+  "FR-LEDG-072": "Breaks are part of matching: the 24 claimed vectors that return `breaks` (STD-KIND-027, -028) pass on both backends, and the case `matching` of `ubos-ledger-suite` passes on both. No clause, test or PH-2 item names the requirement, and breaks as tasks with age, owner and resolution code are shown by no test found. **Open; scenario in PH-3 (VER-SCN-2000).**",
+  "FR-PKG-032": "The permission check of the package operations passes its vectors (STD-PKG-022) and the route tests (VER-CONF-8427). No security test: the `dev` preset is unrestricted and the Server computes no grants yet (PK-12, DM-7; PH-3 by DEC-109 and DEC-112). **Open: SEC — one of the four limits.**",
+  "FR-PKG-044": "Rollback passes its vectors (STD-PKG-031, 7 of 7) and `tests/packages.rs`. No scenario exercises it: the demonstration upgrades and does not roll back. **Open: SCN.**",
+  "FR-TIME-042": "The clause STD-TIME-031 passes 5 of 5. The scenario SCN-104 is a fund scenario, deferred by DEC-022, and no property test exists. **Kernel part verified by CONF; SCN and PROP open.**",
+  "FR-TIME-043": "The clause STD-TIME-042 passes 8 of 8 and the case `restatement` of `ubos-ledger-suite` passes on both backends. No scenario: SCN-104 is deferred (DEC-022). **Kernel part verified by CONF; SCN open.**",
+  "FR-TIME-044": "Restatement is built (`ubos-ledger/src/periods.rs`, `ubos-dvm/src/periods.rs`) and the vectors of STD-TIME-042 pass, but that clause does not name the requirement in **Satisfies**, and no test or item names it. **A record gap; whether a vector reads the original version with `time=` after a restatement was not examined.**",
+  "FR-TXN-061": "Sagas pass the conformance tests, the vectors (STD-TXN-080, -081) and the formal model (VER-FORM-0101). The fault test with a killed coordinator and the simulation were not built; VER-CONF-8418 records it as open. **Open: FAULT, SIM.**",
+  "FR-EVT-053": "The poison policy of workflows passes STD-TXN-093 (12 of 12). The fault test of handlers on the node was not built.",
+  "FR-FLOW-083": "Due and overdue data pass in `tests/tasks.rs`; the SLA report is Workspace content (PH-3).",
+  "FR-LEDG-063": "The 64 claimed vectors that reopen a period pass (STD-KIND-025, -026 among their clauses), but no clause names the requirement in **Satisfies**; the scenario is in PH-3.",
+  "FR-MODEL-087": "Not built in PH-2: the kernel refuses a breaking change with `MODEL.MIGRATION_REQUIRED`; the migration process is open from step 7b for PH-3 (`verify/reports/ph2-7/README.md` §3.1).",
+  "FR-TIME-045": "A unit property in `ubos-ledger/src/periods.rs` names it; no scenario.",
+  "FR-TXN-064": "Saga state is read in `tests/sagas.rs`; no monitoring scenario (Workspace, PH-3)."
+ }
 }

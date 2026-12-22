@@ -268,13 +268,15 @@ def main():
           '## 3. Must requirements with incomplete evidence (%d of %d)' % (len(inc_must), len(must)), '']
 
     def inc_table(xs):
-        out = ['| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Passed by another method |',
+        out = ['| Requirement | Title | Stated methods | Class | Items (result) | Clauses (claimed vectors passing) | Tests and programs | Assessment |',
                '|---|---|---|---|---|---|---|---|']
         for (r, title, _, methods, cls, vs, cl, prog, other) in xs:
             out.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (
                 r, title, ', '.join(methods) or '—', cls.split(': ')[1],
                 ', '.join('%s (%s)' % (v, item_result(v)) for v in vs) or '—', ', '.join(cl) or '—',
-                ', '.join(prog) or '—', ', '.join(o[0] for o in other) or '—'))
+                ', '.join(prog) or '—', res.get('assessments', {}).get(r, '—')))
+            if r not in res.get('assessments', {}):
+                errors.append('%s: incomplete evidence without an assessment in results.json' % r)
         return out + ['']
 
     L += inc_table(inc_must) if inc_must else ['None.', '']
