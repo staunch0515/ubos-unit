@@ -287,7 +287,10 @@ fn run_job(
                 let r = (|| {
                     let size = canonical(&args).map(|c| c.len()).unwrap_or(0) as u64;
                     core.charge(size / 1024)?;
-                    let r = program::instruction(core, host, &name, args)?;
+                    let r = match name.strip_prefix(L1_CALL) {
+                        Some(f) => library(core, host, f, &args)?,
+                        None => program::instruction(core, host, &name, args)?,
+                    };
                     let size = canonical(&r).map(|c| c.len()).unwrap_or(0) as u64;
                     core.charge(size / 1024)?;
                     Ok(r)
@@ -378,6 +381,11 @@ fn gateway(name: &str, args: Dynamic) -> Result<Dynamic, Box<EvalAltResult>> {
     } else {
         dynamic_to_json(&args, 0).map_err(bpa_error)?
     };
+    Ok(json_to_dynamic(&gateway_json(name, args)?))
+}
+
+/// A call of the caller with JSON arguments; the reply renews the budget.
+fn gateway_json(name: &str, args: Value) -> Result<Value, Box<EvalAltResult>> {
     let (tx, rx) = channel::<Reply>();
     let sent = RUN.with(|r| {
         r.borrow()
@@ -405,8 +413,212 @@ fn gateway(name: &str, args: Dynamic) -> Result<Dynamic, Box<EvalAltResult>> {
             run.cancel_after = reply.cancel_after.map(|c| c.saturating_add(run.ops));
         }
     });
-    let v = reply.result.map_err(bpa_error)?;
-    Ok(json_to_dynamic(&v))
+    reply.result.map_err(bpa_error)
+}
+
+// ---- the L1 library (STD-CTX-020 since BPA 1.0-rc12, finding LV-15) ----
+
+/// The prefix of the gateway calls that evaluate a function of the L1 library.
+const L1_CALL: &str = "l1:";
+/// The marks of a decimal and of a money value between the script and the caller.
+const DEC_MARK: &str = "$dec";
+const MONEY_MARK: &str = "$money";
+
+/// The functions of the L1 library (STD-EXPR-005) a script calls under their L1 names,
+/// with the types of the parameters a script holds as text or as a map (`d` date, `i`
+/// instant, `x` date or instant, `m` money, `p` period; `-` as given). They are evaluated
+/// by the L1 evaluator of the caller, at the coordinates of the process: `today()`, the
+/// calendars and the rates are those an L1 expression of the same process reads.
+///
+/// Not listed: the functions the L2 profile has as values of its own (`amount`,
+/// `currency`, `money`, `round`, `abs`), the collection functions that take a predicate
+/// (a script has closures) and `decide` (the instruction `run.decision`). Where the
+/// script language defines a name for a type of its own (`len`, `contains`, `trim`, `min`,
+/// `max` on its strings, arrays and integers), that definition stands.
+const L1_LIBRARY: &[(&str, &str)] = &[
+    ("today", ""),
+    ("now", ""),
+    ("date", "---"),
+    ("decimal", "-"),
+    ("text", "-"),
+    ("year", "d"),
+    ("month", "d"),
+    ("day", "d"),
+    ("weekday", "d"),
+    ("add_days", "d-"),
+    ("add_months", "d-"),
+    ("days_between", "dd"),
+    ("start_of_month", "d"),
+    ("end_of_month", "d"),
+    ("to_zone", "i-"),
+    ("is_business_day", "d-"),
+    ("add_business_days", "d--"),
+    ("next_business_day", "d-"),
+    ("previous_business_day", "d-"),
+    ("cutoff", "d---"),
+    ("overlaps", "pp"),
+    ("period", "xx"),
+    ("convert", "m--"),
+    ("allocate", "m-"),
+    ("lower", "-"),
+    ("upper", "-"),
+    ("trim", "-"),
+    ("substr", "---"),
+    ("concat", "----"),
+    ("contains", "--"),
+    ("starts_with", "--"),
+    ("ends_with", "--"),
+    ("replace", "---"),
+    ("pad_left", "---"),
+    ("format", "----"),
+    ("len", "-"),
+    ("floor", "-"),
+    ("ceil", "-"),
+    ("div", "--"),
+    ("min", "----"),
+    ("max", "----"),
+    ("clamp", "---"),
+    ("exists", "-"),
+    ("ref", "-"),
+    ("luhn_valid", "-"),
+    ("iso7064_mod97_10", "-"),
+    ("isin_valid", "-"),
+    ("lei_valid", "-"),
+    ("iban_valid", "-"),
+];
+
+/// An argument of a library call as JSON; decimals and money keep their type.
+fn l1_arg(v: &Dynamic, depth: usize) -> Result<Value, BpaError> {
+    if let Some(d) = v.clone().try_cast::<Decimal>() {
+        return Ok(json!({ DEC_MARK: d.format(None) }));
+    }
+    if let Some(m) = v.clone().try_cast::<Money>() {
+        return Ok(
+            json!({ MONEY_MARK: {"amount": m.amount.format(None), "currency": m.currency} }),
+        );
+    }
+    if v.is_array() && depth < 64 {
+        return v
+            .clone()
+            .into_array()
+            .unwrap_or_default()
+            .iter()
+            .map(|x| l1_arg(x, depth + 1))
+            .collect::<Result<Vec<_>, _>>()
+            .map(Value::Array);
+    }
+    dynamic_to_json(v, depth)
+}
+
+/// The result of a library call as a script value.
+fn l1_result(v: &Value) -> Result<Dynamic, Box<EvalAltResult>> {
+    Ok(match v {
+        Value::Object(m) if m.len() == 1 && m.contains_key(DEC_MARK) => Dynamic::from(
+            Decimal::parse(m[DEC_MARK].as_str().unwrap_or_default()).map_err(bpa_error)?,
+        ),
+        Value::Object(m) if m.len() == 1 && m.contains_key(MONEY_MARK) => {
+            let x = &m[MONEY_MARK];
+            Dynamic::from(Money {
+                amount: Decimal::parse(x["amount"].as_str().unwrap_or_default())
+                    .map_err(bpa_error)?,
+                currency: x["currency"].as_str().unwrap_or_default().to_string(),
+            })
+        }
+        Value::Array(a) => {
+            let mut out = rhai::Array::with_capacity(a.len());
+            for x in a {
+                out.push(l1_result(x)?);
+            }
+            Dynamic::from(out)
+        }
+        Value::Object(m) => {
+            let mut out = rhai::Map::new();
+            for (k, x) in m {
+                out.insert(k.as_str().into(), l1_result(x)?);
+            }
+            Dynamic::from(out)
+        }
+        other => json_to_dynamic(other),
+    })
+}
+
+/// The worker side of a library call.
+fn l1_call(name: &str, args: &[Dynamic]) -> Result<Dynamic, Box<EvalAltResult>> {
+    let args = args
+        .iter()
+        .map(|a| l1_arg(a, 0))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(bpa_error)?;
+    l1_result(&gateway_json(
+        &format!("{L1_CALL}{name}"),
+        Value::Array(args),
+    )?)
+}
+
+/// An argument of a library call as an L1 value of the type the function reads.
+fn l1_val(v: &Value, kind: char) -> Val {
+    match v {
+        Value::Object(m) if m.len() == 1 && m.contains_key(DEC_MARK) => {
+            from_json(&Ty::Decimal, &m[DEC_MARK])
+        }
+        Value::Object(m) if m.len() == 1 && m.contains_key(MONEY_MARK) => {
+            from_json(&Ty::Money, &m[MONEY_MARK])
+        }
+        Value::Array(a) => Val::List(a.iter().map(|x| l1_val(x, '-')).collect()),
+        Value::String(t) => match kind {
+            'd' => from_json(&Ty::Date, v),
+            'i' => from_json(&Ty::Instant, v),
+            'x' if t.len() == 10 => from_json(&Ty::Date, v),
+            'x' => from_json(&Ty::Instant, v),
+            _ => from_json(&Ty::Any, v),
+        },
+        Value::Object(_) if kind == 'm' => from_json(&Ty::Money, v),
+        Value::Object(_) if kind == 'p' => from_json(&Ty::Period, v),
+        _ => from_json(&Ty::Any, v),
+    }
+}
+
+/// The result of a library call as JSON; decimals and money keep their type.
+fn l1_json(v: &Val) -> Result<Value, BpaError> {
+    Ok(match v {
+        Val::Dec(_) => json!({ DEC_MARK: ubos_expr::to_json(v)? }),
+        Val::Money(a, c) => json!({ MONEY_MARK: {"amount": a.format(None), "currency": c} }),
+        Val::List(items) => Value::Array(items.iter().map(l1_json).collect::<Result<_, _>>()?),
+        Val::Map(m) => {
+            let mut out = Map::new();
+            for (k, x) in m {
+                out.insert(k.clone(), l1_json(x)?);
+            }
+            Value::Object(out)
+        }
+        other => ubos_expr::to_json(other)?,
+    })
+}
+
+/// The caller side of a library call: the function over its arguments, evaluated as an
+/// L1 expression in the frame of the script and metered as one.
+fn library(
+    core: &mut Core,
+    host: &mut dyn Host,
+    name: &str,
+    args: &Value,
+) -> Result<Value, BpaError> {
+    let Some((_, kinds)) = L1_LIBRARY.iter().find(|(n, _)| *n == name) else {
+        return Err(BpaError::new(
+            "LOGIC.NOT_AVAILABLE",
+            format!("{name} is not a function of the L1 library"),
+        ));
+    };
+    let mut scope = BTreeMap::new();
+    let mut names = Vec::new();
+    for (n, a) in args.as_array().into_iter().flatten().enumerate() {
+        let kind = kinds.chars().nth(n).unwrap_or('-');
+        let var = format!("l1_arg_{n}");
+        scope.insert(var.clone(), l1_val(a, kind));
+        names.push(var);
+    }
+    let text = format!("{name}({})", names.join(", "));
+    l1_json(&program::eval(core, host, &json!(text), &scope)?)
 }
 
 fn worker_loop(jobs: Receiver<Job>) {
@@ -835,6 +1047,22 @@ fn build_engine(profile: &str, sizes: Sizes) -> Engine {
             Ok(())
         },
     );
+
+    // STD-CTX-020 since 1.0-rc12 (finding LV-15): the L1 library under its L1 names. The
+    // parameters are untyped, so a definition of the script language or of this profile
+    // for the types of the arguments comes first.
+    for (name, _) in L1_LIBRARY {
+        engine.register_fn(*name, move || l1_call(name, &[]));
+        engine.register_fn(*name, move |a: Dynamic| l1_call(name, &[a]));
+        engine.register_fn(*name, move |a: Dynamic, b: Dynamic| l1_call(name, &[a, b]));
+        engine.register_fn(*name, move |a: Dynamic, b: Dynamic, c: Dynamic| {
+            l1_call(name, &[a, b, c])
+        });
+        engine.register_fn(
+            *name,
+            move |a: Dynamic, b: Dynamic, c: Dynamic, d: Dynamic| l1_call(name, &[a, b, c, d]),
+        );
+    }
 
     for name in FLOAT_FUNCTIONS {
         let f0 = move || -> Result<Dynamic, Box<EvalAltResult>> {

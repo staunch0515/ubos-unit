@@ -495,7 +495,9 @@ impl Engine {
         // kinds; a replay ignores a kind it does not consume
         records.retain(|r| {
             s(r, "instruction").is_none_or(|k| {
-                k == "decision" || ubos_runtime::isa::instruction_names().any(|n| n == k)
+                k == "decision"
+                    || ubos_runtime::program::SYSTEM.iter().any(|(n, _)| *n == k)
+                    || ubos_runtime::isa::instruction_names().any(|n| n == k)
             })
         });
         let mut inv = j["invocation"].clone();
