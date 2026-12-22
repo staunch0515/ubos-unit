@@ -1,0 +1,3 @@
+vae 1: 11 commits, 75 versions, 60 entries, 310 KB; import 109 ms; roots identical; second export identical
+vae 2: 11 commits, 74 versions, 60 entries, 310 KB; import 102 ms; roots identical; second export identical
+roundtrip: pass (2 VAEs, 6.0 s)

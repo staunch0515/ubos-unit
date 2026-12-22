@@ -1,0 +1,190 @@
+{
+  "suite": "SUITE-NOD-JOBS",
+  "step": "PH-1 15e",
+  "decision": "DEC-076",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "cases": 13,
+  "passed": 13,
+  "skipped": 0,
+  "results": [
+    {
+      "case": "jobs_are_objects",
+      "clause": "DSN-NOD-220",
+      "result": "pass",
+      "ms": 275,
+      "evidence": {
+        "job_id": "59a2eb19-5447-454f-996b-f018af8f67af",
+        "object_state": "succeeded",
+        "refused": "LOGIC.FORBIDDEN_TARGET"
+      }
+    },
+    {
+      "case": "lease_fencing",
+      "clause": "DSN-NOD-221",
+      "result": "pass",
+      "ms": 465,
+      "evidence": {
+        "tokens": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "case": "retries_and_poison",
+      "clause": "DSN-NOD-223",
+      "result": "pass",
+      "ms": 25,
+      "evidence": {
+        "delays_ms": [
+          1000,
+          2000,
+          4000,
+          8000
+        ],
+        "poison_after": 3
+      }
+    },
+    {
+      "case": "priorities_and_limits",
+      "clause": "DSN-NOD-229",
+      "result": "pass",
+      "ms": 19,
+      "evidence": {
+        "queue": "q-8b2b847a"
+      }
+    },
+    {
+      "case": "sweeper_restores",
+      "clause": "FR-EVT-032",
+      "result": "pass",
+      "ms": 177,
+      "evidence": {
+        "job_id": "a99befa0-b66c-48d9-8653-e2e521a8519c"
+      }
+    },
+    {
+      "case": "bulk_cancel",
+      "clause": "DSN-NOD-230",
+      "result": "pass",
+      "ms": 2756,
+      "evidence": {
+        "batches_before_cancel": 11,
+        "of": 200
+      }
+    },
+    {
+      "case": "idempotent_execution",
+      "clause": "DSN-NOD-221",
+      "result": "pass",
+      "ms": 284,
+      "evidence": {
+        "cseq": 19,
+        "replayed": true
+      }
+    },
+    {
+      "case": "schedule_rules",
+      "clause": "FR-EVT-041",
+      "result": "pass",
+      "ms": 0,
+      "evidence": {
+        "dst": [
+          "2026-10-30T22:00:00.000000Z",
+          "2026-11-02T23:00:00.000000Z",
+          "2026-11-03T23:00:00.000000Z"
+        ]
+      }
+    },
+    {
+      "case": "schedule_exactly_once",
+      "clause": "DSN-NOD-224",
+      "result": "pass",
+      "ms": 113,
+      "evidence": {
+        "evaluators": 2,
+        "slots": 20,
+        "jobs": 20,
+        "enqueues": 20
+      }
+    },
+    {
+      "case": "schedule_missed_slots",
+      "clause": "DSN-NOD-226",
+      "result": "pass",
+      "ms": 38,
+      "evidence": {
+        "fire_all": [
+          "2026-10-16T11:00:00.000000Z",
+          "2026-10-16T12:00:00.000000Z",
+          "2026-10-16T13:00:00.000000Z"
+        ],
+        "fire_once": [
+          "2026-10-16T13:00:00.000000Z"
+        ],
+        "skip": []
+      }
+    },
+    {
+      "case": "schedule_pause_resume",
+      "clause": "DSN-NOD-225",
+      "result": "pass",
+      "ms": 42,
+      "evidence": {
+        "fire_once": [
+          "skipped",
+          "skipped",
+          "fired"
+        ],
+        "fire_all": [
+          "fired",
+          "fired",
+          "fired"
+        ]
+      }
+    },
+    {
+      "case": "schedule_hot_change",
+      "clause": "FR-EVT-042",
+      "result": "pass",
+      "ms": 119,
+      "evidence": {
+        "before": [
+          "2026-12-23T06:00:00.000000Z",
+          "2026-12-24T06:00:00.000000Z",
+          "2026-12-25T06:00:00.000000Z"
+        ],
+        "after": [
+          "2026-12-22T17:00:00.000000Z",
+          "2026-12-22T18:00:00.000000Z",
+          "2026-12-22T19:00:00.000000Z"
+        ]
+      }
+    },
+    {
+      "case": "schedule_through_server",
+      "clause": "DSN-NOD-224",
+      "result": "pass",
+      "ms": 48614,
+      "evidence": {
+        "slot": "2026-12-22T16:08:00.000000Z",
+        "observed_ms_after_slot": 940
+      }
+    }
+  ],
+  "seconds": 53.4,
+  "signature": {
+    "alg": "ed25519",
+    "key": "7f6cada032471d127521f61a39afa722b7e88343a2e63853836ac5d2795f52d9",
+    "sig": "f83bd47ec056380f8ee3e13dbd27bcc4f3eab160ba91368210097207276535d8d7746b4643ea98e26c1e1c99586c73afde027e5b68f941666f135da557475c0e"
+  }
+}

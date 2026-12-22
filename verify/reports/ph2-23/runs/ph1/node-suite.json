@@ -1,0 +1,130 @@
+{
+  "suite": "SUITE-NOD-HOST",
+  "step": "PH-1 7a",
+  "decision": "DEC-060",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "cases": 12,
+  "passed": 12,
+  "results": [
+    {
+      "case": "tenant_registry",
+      "result": "pass",
+      "detail": {
+        "tenants": [
+          "alpha-b1435da5",
+          "beta-429084db"
+        ],
+        "vae": "0e5c9cbc-c306-4ed4-8009-951586572552"
+      },
+      "ms": 14
+    },
+    {
+      "case": "key_hierarchy",
+      "result": "pass",
+      "detail": {
+        "generations": 2
+      },
+      "ms": 14
+    },
+    {
+      "case": "open_vae_signed_commits",
+      "result": "pass",
+      "detail": {
+        "did": "did:ubos:signco:69f1bced-10fc-4772-8dc8-7efa8e5c44d2",
+        "commit_id": "sha256:85bedde898bc4d94dbe4ee7ff75f6961a93af2c5b8ecf83422ab67c88d6b798a"
+      },
+      "ms": 138
+    },
+    {
+      "case": "reopen_vae",
+      "result": "pass",
+      "detail": {
+        "cseq": 2
+      },
+      "ms": 185
+    },
+    {
+      "case": "node_key_rotation",
+      "result": "pass",
+      "detail": {
+        "keys": 2
+      },
+      "ms": 166
+    },
+    {
+      "case": "blob_service_isolated",
+      "result": "pass",
+      "detail": {
+        "blobs": 1
+      },
+      "ms": 125
+    },
+    {
+      "case": "secrets",
+      "result": "pass",
+      "detail": {
+        "handles": 1
+      },
+      "ms": 24
+    },
+    {
+      "case": "connector_journaled_and_replayed",
+      "result": "pass",
+      "detail": {
+        "journal_records": 1,
+        "model": "LOGIC.TYPE_ERROR"
+      },
+      "ms": 289
+    },
+    {
+      "case": "event_log_release",
+      "result": "pass",
+      "detail": {
+        "events": 1
+      },
+      "ms": 75
+    },
+    {
+      "case": "jobs_lease_retry_poison",
+      "result": "pass",
+      "detail": {
+        "poison": "4863c442-0419-4919-8aec-e4bb7142691c",
+        "done": "e9c8a28c-9903-4c34-8afe-cee018ffa3f6"
+      },
+      "ms": 33
+    },
+    {
+      "case": "telemetry_redaction",
+      "result": "pass",
+      "detail": {
+        "name": "suite.event",
+        "op": "commit",
+        "duration_us": 12
+      },
+      "ms": 0
+    },
+    {
+      "case": "entropy_from_host",
+      "result": "pass",
+      "detail": {
+        "a": "ea2cc7e0-07ca-4825-8cce-2a3b612ac7e1",
+        "b": "0fa93660-362c-48ce-bc45-993b3e38d5d9"
+      },
+      "ms": 161
+    }
+  ],
+  "seconds": 1.3,
+  "signature": {
+    "alg": "ed25519",
+    "key": "a24b50cfe5ca42dd6963fe286adf5529a506e8207ebe67620978f322a3a7bc99",
+    "sig": "8fd130117d20e95b4531ca96d10ea3ec85905be1ff885aae60dddfcfa7c5e9df2ce882609a77127ae13b5cda2b7941033f1e133124578149365648d3bf3f7902"
+  }
+}

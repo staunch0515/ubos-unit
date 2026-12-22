@@ -1,0 +1,31 @@
+{
+  "suite": "SUITE-DVM-REPLAY",
+  "item": "VER-CONF-8500",
+  "criterion": "EXIT-1-08",
+  "expected": {
+    "seed": 20261005,
+    "count": 10000,
+    "recorded_on": {
+      "arch": "x86_64",
+      "os": "linux"
+    }
+  },
+  "platform": {
+    "os": "linux",
+    "arch": "x86_64",
+    "family": "unix"
+  },
+  "identical": 10000,
+  "mismatches": [],
+  "replays": {
+    "sampled": 1000,
+    "identical": 1000
+  },
+  "passed": true,
+  "ms": 51845,
+  "signature": {
+    "alg": "ed25519",
+    "key": "ba44ce189b913ecbe015a65b220aabf0e29a8342766a80f188ade2f00505ac0f",
+    "sig": "e7dd83922a9f6acc11d22c935db3186dbadf0701360df203bec9981f67ecf3685f20801716ccc2c275d28aff433418efc735f1ac2b96cf17a4eb6d798751f60d"
+  }
+}

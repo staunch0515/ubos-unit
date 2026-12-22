@@ -1,0 +1,410 @@
+{
+ "items": {
+  "VER-INSP-9006": {
+   "result": "passed",
+   "evidence": [
+    "standard/release/1.0-rc8/coverage.md"
+   ],
+   "note": "unchanged release; `regen_all.sh` rebuilds the releases with 0 errors"
+  },
+  "VER-INSP-9007": {
+   "result": "passed",
+   "evidence": [
+    "standard/release/1.0-rc9/coverage.md"
+   ],
+   "note": "as VER-INSP-9006"
+  },
+  "VER-INSP-9008": {
+   "result": "passed",
+   "evidence": [
+    "standard/release/1.0-rc10/coverage.md"
+   ],
+   "note": "as VER-INSP-9006"
+  },
+  "VER-INSP-9009": {
+   "result": "passed",
+   "evidence": [
+    "standard/release/1.0-rc11/coverage.md"
+   ],
+   "note": "231 of 231 MUST clauses; as VER-INSP-9006"
+  },
+  "VER-FORM-0100": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/models-ci.txt",
+    "verify/models/reports/approval.exhaustive.txt"
+   ],
+   "note": "CI bounds rerun at step 23 (`approval`, `approval_live`: no error); the stated bound was checked in step 2 and is not rerun"
+  },
+  "VER-FORM-0101": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/models-ci.txt",
+    "verify/models/reports/saga.exhaustive.txt"
+   ],
+   "note": "CI bounds rerun at step 23 (`saga`, `saga_live`: no error); the stated bound was checked in step 2 and is not rerun"
+  },
+  "VER-CONF-8409": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/pending.rs` 11 of 11; STD-TXN-060"
+  },
+  "VER-CONF-8410": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/approvals.rs` 7 of 7; STD-LGS-041, -042, -043"
+  },
+  "VER-CONF-8411": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ],
+   "note": "`tests/tasks.rs` 8 of 8"
+  },
+  "VER-CONF-8412": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ],
+   "note": "`tests/delegation.rs`, `tests/tasks.rs`, `tests/approvals.rs`"
+  },
+  "VER-CONF-8413": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/decision_tables.rs` 6 of 6; STD-LGS-040, STD-ISA-053"
+  },
+  "VER-CONF-8414": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ],
+   "note": "`tests/attachments.rs` 9 of 9"
+  },
+  "VER-CONF-8415": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/simulation.rs` 7 of 7, `tests/simulate.rs` 4 of 4; STD-LGS-044"
+  },
+  "VER-CONF-8416": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ],
+   "note": "`tests/rule_tests.rs` 5 of 5, `tests/change_set_approvals.rs` 5 of 5"
+  },
+  "VER-CONF-8417": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/effects.rs` 9 of 9; STD-TXN-050, -051, -070, STD-ISA-090"
+  },
+  "VER-CONF-8418": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/sagas.rs` 14 of 14; STD-TXN-080, -081"
+  },
+  "VER-CONF-8419": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/workflows.rs` 9 of 9; STD-TXN-090, -091, -092"
+  },
+  "VER-CONF-8420": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt"
+   ],
+   "note": "`tests/replay.rs` 8 of 8"
+  },
+  "VER-CONF-8421": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/conformance.md",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json",
+    "verify/reports/ph2-23/runs/conformance-test-memory.txt",
+    "verify/reports/ph2-23/runs/conformance-test-postgres.txt"
+   ],
+   "note": "2,349 claimed vectors, 0 not passing on each backend; 2,564 files with identical outcomes; signatures verify"
+  },
+  "VER-CONF-8422": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/lenses.rs` 6 of 6; STD-CLS-050, -060, -061, -062"
+  },
+  "VER-CONF-8423": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/packages.rs` 5 of 5; the claimed clauses of the area PKG"
+  },
+  "VER-CONF-8424": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/leave-build.txt"
+   ],
+   "note": "`tests/buk.rs` 2 of 2 (fixture renamed to `acme.stock`); the `leave` Buk built by the same commands"
+  },
+  "VER-CONF-8425": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/leave-build.txt"
+   ],
+   "note": "`tests/packages.rs`; the records of `build.sh` signed by the verifier DID"
+  },
+  "VER-CONF-8426": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/conformance.md",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "2,564 files, identical outcome per file on the two backends"
+  },
+  "VER-CONF-8427": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scn-packages-memory.json",
+    "verify/reports/ph2-23/runs/ph1/scn-packages-postgres.json"
+   ],
+   "note": "46 of 46 checks on each backend"
+  },
+  "VER-CONF-8428": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/scn-packages-memory.json",
+    "verify/reports/ph2-23/runs/ph1/scn-packages-postgres.json",
+    "verify/reports/ph2-23/runs/leave-demo-postgres.json"
+   ],
+   "note": "the checks of VER-CONF-8427; 368 clock steps of the demonstration"
+  },
+  "VER-CONF-8430": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/conformance-memory.json",
+    "verify/reports/ph2-23/runs/conformance-postgres.json"
+   ],
+   "note": "`tests/workflows.rs`, `tests/sagas.rs`, `tests/effects.rs`; STD-TXN-093"
+  },
+  "VER-SCN-2300": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/scenarios.md",
+    "verify/reports/ph2-23/runs/leave-demo-memory.json",
+    "verify/reports/ph2-23/runs/leave-demo-postgres.json",
+    "verify/reports/ph2-23/runs/leave-build.txt"
+   ],
+   "note": "8 of 8 scenarios on both backends; 45 requests, 90 ledger entries, 24 balance rows equal"
+  },
+  "VER-INSP-0002": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/purity.md",
+    "verify/reports/ph2-23/purity-scan.md"
+   ],
+   "note": "0 findings in 176 hits; the 12 files of step 22b generic"
+  },
+  "VER-INSP-9501": {
+   "result": "not passed",
+   "evidence": [
+    "verify/reports/ph2-23/traceability.md",
+    "verify/reports/ph2-23/README.md"
+   ],
+   "note": "the list of §3 is not empty and one PH-1 scenario fails over UBTP (AC-2); see the step report"
+  }
+ },
+ "programs": {
+  "crates/ubos-node/src/bin/ubos-events-suite.rs": {
+   "suite": "SUITE-NOD-EVENTS, SUITE-NOD-JOBS",
+   "methods": [
+    "SIM",
+    "FAULT",
+    "SEC"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/events-suite-events.json",
+    "verify/reports/ph2-23/runs/ph1/events-suite-jobs.json"
+   ]
+  },
+  "crates/ubos-node/src/bin/ubos-node-suite.rs": {
+   "suite": "SUITE-NOD-HOST",
+   "methods": [
+    "CONF",
+    "SEC"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/node-suite.json"
+   ]
+  },
+  "crates/ubos-node/src/bin/ubos-auth-suite.rs": {
+   "suite": "SUITE-NOD-AUTH",
+   "methods": [
+    "SEC",
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/auth-suite-memory.json",
+    "verify/reports/ph2-23/runs/ph1/auth-suite-postgres.json"
+   ]
+  },
+  "crates/ubos-node/src/bin/ubos-proto-suite.rs": {
+   "suite": "SUITE-NOD-PROTO",
+   "methods": [
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/proto-suite.json"
+   ]
+  },
+  "crates/ubos-node/src/bin/ubos-iso-suite.rs": {
+   "suite": "SUITE-NOD-ISO",
+   "methods": [
+    "SEC"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/iso-suite.json"
+   ]
+  },
+  "crates/ubos-node/src/bin/ubos-ledger-suite.rs": {
+   "suite": "ledger routes of the Server (PH-2 step 3e)",
+   "methods": [
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ledger-suite-memory.json",
+    "verify/reports/ph2-23/runs/ledger-suite-postgres.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-store-suite.rs": {
+   "suite": "SUITE-DVM-STORE",
+   "methods": [
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/store-suite.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-props.rs": {
+   "suite": "SUITE-DVM-PROP",
+   "methods": [
+    "PROP"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/props.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-sim.rs": {
+   "suite": "SUITE-DVM-SIM",
+   "methods": [
+    "SIM"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/sim.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-fault.rs": {
+   "suite": "SUITE-DVM-FAULT",
+   "methods": [
+    "FAULT"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/fault.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-replay.rs": {
+   "suite": "SUITE-DVM-REPLAY",
+   "methods": [
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/replay.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-l2-suite.rs": {
+   "suite": "SUITE-DVM-SEC",
+   "methods": [
+    "SEC"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/l2-suite.json"
+   ]
+  },
+  "crates/ubos-dvm/src/bin/ubos-roundtrip.rs": {
+   "suite": "SUITE-DVM-XIMPL (round trip)",
+   "methods": [
+    "CONF"
+   ],
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/ph1/roundtrip.json"
+   ]
+  }
+ },
+ "regression": [],
+ "not_run": []
+}

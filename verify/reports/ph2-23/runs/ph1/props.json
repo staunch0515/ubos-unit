@@ -1,0 +1,96 @@
+{
+  "suite": "SUITE-DVM-PROP",
+  "generator": "SplitMix64",
+  "threads": 4,
+  "results": [
+    {
+      "item": "VER-PROP-0001",
+      "property": "root_history_independence",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 1.2
+    },
+    {
+      "item": "VER-PROP-0002",
+      "property": "timeline_non_overlap",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 0.0
+    },
+    {
+      "item": "VER-PROP-0003",
+      "property": "merge_determinism",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 46.8,
+      "outcomes": {
+        "conflict": 5608,
+        "merged_with_changes": 4392,
+        "merged_unchanged": 0
+      }
+    },
+    {
+      "item": "VER-PROP-0004",
+      "property": "tree_incremental",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 39.1
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "index_rebuild_equality",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 45.5
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "diff_cost_bound",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 35.8,
+      "cost": {
+        "max_node_reads": 102,
+        "max_reads_per_bound_permille": 375
+      }
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "merge_ledger_completeness",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 42.0
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "balance_bitemporal",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 43.3
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "cursor_completeness",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 97.5
+    },
+    {
+      "item": "VER-PROP-0100",
+      "property": "process_state_machine",
+      "cases": 10000,
+      "seed": 20260930,
+      "failures": [],
+      "seconds": 20.7
+    }
+  ]
+}

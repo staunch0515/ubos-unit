@@ -23,6 +23,8 @@ STD = re.compile(r'^### (STD-[A-Z]+-\d{3}) — (.+?)\n(.*?)(?=^#{1,3} |\Z)', re.
 VER = re.compile(r'^### (VER-[A-Z]+-\d{4}) — (.+?)\n(.*?)(?=^#{1,3} |\Z)', re.M | re.S)
 IDS = re.compile(r'\b((?:FR|NR|CR)-[A-Z0-9]+-\d{3})\b')
 RANGE = re.compile(r'\b((?:FR|NR|CR)-[A-Z0-9]+)-(\d{3})…(\d{3})\b')
+# the long form of a range, "FR-LOGIC-101 … FR-LOGIC-105" (both ends with the same prefix)
+RANGE_LONG = re.compile(r'\b((?:FR|NR|CR)-[A-Z0-9]+)-(\d{3}) … \1-(\d{3})\b')
 
 
 def field(block, name):
@@ -31,9 +33,10 @@ def field(block, name):
 
 
 def expand(text):
-    """IDs named in a field, including ranges like FR-SYNC-071…075."""
+    """IDs named in a field, including ranges like FR-SYNC-071…075 and
+    FR-LOGIC-101 … FR-LOGIC-105."""
     out = set(IDS.findall(text))
-    for pre, a, b in RANGE.findall(text):
+    for pre, a, b in RANGE.findall(text) + RANGE_LONG.findall(text):
         out.update('%s-%03d' % (pre, n) for n in range(int(a), int(b) + 1))
     return out
 

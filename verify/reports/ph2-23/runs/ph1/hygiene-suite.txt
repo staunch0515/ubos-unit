@@ -1,0 +1,17 @@
+  ok   install: the binary runs
+  ok   install: the configuration from the example is valid
+  ok   postgres: initdb
+  ok   postgres: started with WAL archiving
+  ok   postgres: the ubos role and database (not a superuser)
+  ok   setup: bootstrap
+  ok   scenario: the administrator signs in
+  ok   scenario: a sign-in with the second factor
+  ok   scenario: the first session revoked
+  ok   scenario: the policy refuses the read and the commit of a Person
+  ok   scenario: a diagnostic bundle
+  ok   scenario: a sign-in without the second factor is refused
+  ok   NR-SEC-009: 0 canary matches over 6 sources (129068 bytes)
+  ok   NR-SEC-010: 28 of 28 PH-1 security event types of FR-AUD-012 present
+  ok   FR-AUD-012: the security log's hash chain verifies
+
+VER-SEC-2001: 15 of 15 checks passed (10.0 s)

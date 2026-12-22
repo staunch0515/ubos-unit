@@ -1,0 +1,51 @@
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: mode effects_paused entered
+ubos-server: mode effects_paused left
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: tick t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: work tick t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: schedules t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: tick t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: work tick t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: schedules t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: tick t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: work tick t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: schedules t1a29e7fdc8e-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: tick t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: work tick t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: schedules t1a29e7eff73-27/acme: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+ubos-server: release: NOD.STORAGE_UNAVAILABLE: error returned from database: duplicate key value violates unique constraint "outbox_effect"
+  facade: 44 of 44
+  files: 10 of 10
+  forged: 44 of 44
+  identity: 26 of 26
+  operator: 14 of 14
+  session: 79 of 79
+  store: 1 of 1
+  ubtp-http: 246 of 246
+  ubtp-ws: 80 of 80
+SUITE-NOD-ISO: 544 of 544 cases pass, 0 cross-tenant accesses required (3.8 s)

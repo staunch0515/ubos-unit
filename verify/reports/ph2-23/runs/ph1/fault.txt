@@ -1,0 +1,2 @@
+40/40: 141 acknowledged commits, 4 without acknowledgement, 0 findings, 8 s
+fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 141 acknowledged commits, 4 without acknowledgement, 0 findings: pass

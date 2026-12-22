@@ -1,0 +1,26 @@
+{
+  "suite": "SUITE-DVM-SIM",
+  "item": "VER-SIM-0001",
+  "criterion": "EXIT-1-05",
+  "seeds": {
+    "from": 1,
+    "to": 2000,
+    "count": 2000
+  },
+  "threads": 2,
+  "inject": null,
+  "violations": [],
+  "totals": {
+    "steps": 148599,
+    "commits": 102653,
+    "head_moved": 79293,
+    "read_set_changed": 63234,
+    "retries": 124544,
+    "aborted_flushes": 11756,
+    "crashes_after_apply": 5915,
+    "restarts": 17671,
+    "clock_jumps": 14952,
+    "key_conflicts": 12292
+  },
+  "seconds": 176.1
+}

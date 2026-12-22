@@ -1,0 +1,6 @@
+forge init: 9 files written to /tmp/claude-0/s/355766556441/scratchpad/forge-skeleton
+ok   a seeded customer reads back (scenario, 0 ms)
+ok   describe returns the name (port, 9 ms)
+ok   greet builds a greeting (unit, 5 ms)
+ok   double stays in range (property, 45 ms)
+forge test: 4 of 4 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:0c960a3f0be13b53f7852e281343f7f918311d790eb3ca6a0bdb06a15fdb41c9"

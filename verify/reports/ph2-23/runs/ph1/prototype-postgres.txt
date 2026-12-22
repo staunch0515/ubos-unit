@@ -1,0 +1,2 @@
+conformance: 2564 vectors, {"Bitemporal":{"not_applicable":43,"pass":30},"Core":{"not_applicable":1314,"pass":355},"Governance":{"not_applicable":409},"Ledger":{"not_applicable":108,"pass":52},"Proof":{"not_applicable":57,"pass":16},"Protocol":{"not_applicable":180}}
+failures: 0

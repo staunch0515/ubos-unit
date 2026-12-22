@@ -1,0 +1,4 @@
+classification: 39 fields; 4 declared, 1 by class default, 34 default internal; public 0, internal 35, confidential 1, personal 2, sensitive_personal 1
+forge check: 17 classes, 4 assets, 97 seed changes, 40 tests; 0 findings, 0 errors
+classification: 12 fields; 1 declared, 0 by class default, 11 default internal; public 0, internal 11, confidential 0, personal 1, sensitive_personal 0
+forge check: 5 classes, 1 assets, 0 seed changes, 0 tests; 0 findings, 0 errors

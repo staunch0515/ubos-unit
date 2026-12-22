@@ -1,0 +1,27 @@
+ready in 6.25 s (6156 ms inside forge dev, tests {'tests': 50, 'failed': [], 'test_ms': 2322}); describe -> 'v1 object 0'
+edit 2: the running VAE uses it after 263 ms (check 70 ms, tests 2183 ms, install 49 ms; 50 tests, 0 failed)
+edit 3: the running VAE uses it after 337 ms (check 68 ms, tests 2972 ms, install 64 ms; 50 tests, 0 failed)
+model change: rebuilt and serving after 3.55 s; describe -> 'v3 object 0'
+{
+ "reference": {
+  "classes": 100,
+  "rules": 200,
+  "tests": 50,
+  "assets": 1
+ },
+ "backend": "postgres",
+ "start_s": 6.25,
+ "save_to_use_ms": {
+  "p50": 300.0,
+  "p95": 399.9,
+  "max": 337
+ },
+ "edit_check_test_ms": {
+  "p50": 2719.0,
+  "max": 3120
+ },
+ "model_change_rebuild_s": 3.55,
+ "target_ms": 60000,
+ "check_500_classes_ms": 354,
+ "met": true
+}

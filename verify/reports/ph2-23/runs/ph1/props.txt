@@ -1,0 +1,12 @@
+VER-PROP-0001 root_history_independence: 10000 cases, 0 failures, 1.2 s
+VER-PROP-0002 timeline_non_overlap: 10000 cases, 0 failures, 0.0 s
+VER-PROP-0003 merge_determinism: 10000 cases, 0 failures, 46.8 s
+  outcomes: conflict 5608, merged with changes 4392, merged unchanged 0
+VER-PROP-0004 tree_incremental: 10000 cases, 0 failures, 39.1 s
+VER-PROP-0100 index_rebuild_equality: 10000 cases, 0 failures, 45.5 s
+VER-PROP-0100 diff_cost_bound: 10000 cases, 0 failures, 35.8 s
+  cost: at most 102 node reads; at most 375‰ of the bound 2·(h+1)·(3·c+1)
+VER-PROP-0100 merge_ledger_completeness: 10000 cases, 0 failures, 42.0 s
+VER-PROP-0100 balance_bitemporal: 10000 cases, 0 failures, 43.3 s
+VER-PROP-0100 cursor_completeness: 10000 cases, 0 failures, 97.5 s
+VER-PROP-0100 process_state_machine: 10000 cases, 0 failures, 20.7 s

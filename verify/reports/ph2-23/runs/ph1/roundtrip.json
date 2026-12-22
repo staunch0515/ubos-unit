@@ -1,0 +1,149 @@
+{
+  "criterion": "EXIT-1-12",
+  "item": "VER-CONF-8403",
+  "clause": "STD-PROOF-070",
+  "implementation": {
+    "name": "ubos-roundtrip",
+    "crate": "ubos-dvm",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "specification": {
+    "vaes": 2,
+    "objects": 60,
+    "entries": 60,
+    "months": 2
+  },
+  "vaes": [
+    {
+      "vae": 1,
+      "dataset": {
+        "objects": 64,
+        "entries": 60,
+        "months": 2,
+        "now": "2026-02-12T10:11:00.000000Z"
+      },
+      "scopes": {
+        "source": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "ccbf70c3-2e2c-4140-80f6-b87ba87dd863"
+        },
+        "imported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "c4268232-efb0-48fc-8cfe-e54b3a6843d3"
+        },
+        "reimported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "cb9f9add-f68d-4949-8d2e-395fbbd708a3"
+        }
+      },
+      "counts": {
+        "version_records": 75,
+        "entries": 60,
+        "commits": 11,
+        "refs": 4,
+        "tags": 2
+      },
+      "archive_bytes": 318436,
+      "imported": {
+        "branches": {
+          "feature/m0": 5,
+          "feature/m1": 8,
+          "main": 8,
+          "release/v1": 2
+        }
+      },
+      "milliseconds": {
+        "build": 595,
+        "export": 78,
+        "import": 109
+      },
+      "verifier": {
+        "binary": "target/release/ubos-verify",
+        "exit": 0,
+        "output": "ubos-verify: archive verified (7 checks)"
+      },
+      "compared": {
+        "branches": 4,
+        "objects": 250,
+        "ledgers": 15,
+        "tags": 2
+      },
+      "differences_after_import": [],
+      "differences_after_reimport": [],
+      "second_export_identical": true,
+      "result": "pass"
+    },
+    {
+      "vae": 2,
+      "dataset": {
+        "objects": 64,
+        "entries": 60,
+        "months": 2,
+        "now": "2026-02-12T10:11:00.000000Z"
+      },
+      "scopes": {
+        "source": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "e067fb29-f5ac-40bf-8f1e-42944c3a2384"
+        },
+        "imported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "e9b379e9-2dc6-461b-85b8-a0f8ab349cfc"
+        },
+        "reimported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "d9214b92-41dd-4b3f-8859-f492018b795d"
+        }
+      },
+      "counts": {
+        "version_records": 74,
+        "entries": 60,
+        "commits": 11,
+        "refs": 4,
+        "tags": 2
+      },
+      "archive_bytes": 317683,
+      "imported": {
+        "branches": {
+          "feature/m0": 5,
+          "feature/m1": 8,
+          "main": 8,
+          "release/v1": 2
+        }
+      },
+      "milliseconds": {
+        "build": 534,
+        "export": 77,
+        "import": 102
+      },
+      "verifier": {
+        "binary": "target/release/ubos-verify",
+        "exit": 0,
+        "output": "ubos-verify: archive verified (7 checks)"
+      },
+      "compared": {
+        "branches": 4,
+        "objects": 250,
+        "ledgers": 15,
+        "tags": 2
+      },
+      "differences_after_import": [],
+      "differences_after_reimport": [],
+      "second_export_identical": true,
+      "result": "pass"
+    }
+  ],
+  "result": "pass",
+  "seconds": 6.0,
+  "signature": {
+    "alg": "ed25519",
+    "key": "68a04e41075233cff7ba66eaef528b345b3a03ec83cedaba6d1ca7b50cb25094",
+    "sig": "81124b34dc233ca761385845332e0ff41644fa0ef367f685679280069ba05b93e5d27a0a7d539b632cacd852603071f204d693bc42784c3570114bd2c666e904"
+  }
+}

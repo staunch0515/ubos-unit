@@ -1,0 +1,28 @@
+ok   forge dev serves the project
+ok   connected over ws with the SDK
+ok   the model loaded: the class tree
+ok   a rule violation is shown with its code and details
+ok   created through the generated form; money and inherited fields shown
+ok   edited with its base version
+ok   the history: two commits, each showing the object at that commit
+ok   the Counterparty list shows the Customer
+ok   a port invoked with its parameters; its effect shown
+ok   a file uploaded through the form and offered for download
+ok   the file downloaded
+ok   another client's change appears without a reload (subscription)
+
+12 ok, 0 failed
+ok   forge dev serves the project
+ok   connected over http with the SDK
+ok   the model loaded: the class tree
+ok   a rule violation is shown with its code and details
+ok   created through the generated form; money and inherited fields shown
+ok   edited with its base version
+ok   the history: two commits, each showing the object at that commit
+ok   the Counterparty list shows the Customer
+ok   a port invoked with its parameters; its effect shown
+ok   a file uploaded through the form and offered for download
+ok   the file downloaded
+ok   another client's change appears without a reload (subscription)
+
+12 ok, 0 failed

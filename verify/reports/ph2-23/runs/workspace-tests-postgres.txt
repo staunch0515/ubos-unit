@@ -1,0 +1,793 @@
+    Finished `release` profile [optimized] target(s) in 0.27s
+     Running unittests src/lib.rs (target/release/deps/ubos_authz-a1d030945ca773c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_crypto-17149e4df880fbdf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_dvm-8ce9c5611bef5fad)
+
+running 35 tests
+test buk::tests::ranges_follow_semantic_versioning ... ok
+test buk::tests::the_record_id_is_derived_from_the_name ... ok
+test approvals::tests::the_evidence_names_the_pending_change_its_preview_and_the_approvers ... ok
+test approvals::tests::the_directory_entry_follows_the_reference_model ... ok
+test delegation::tests::a_delegation_is_checked_at_the_clock ... ok
+test integration::tests::a_complete_connector_passes ... ok
+test integration::tests::a_credential_is_a_handle ... ok
+test integration::tests::an_operation_before_commit_declares_its_compensation ... ok
+test integration::tests::keys_of_later_attempts_name_the_attempt ... ok
+test integration::tests::requests_follow_the_schema_and_the_allowed_classifications ... ok
+test delegation::tests::the_directory_entry_follows_the_reference_model ... ok
+test delegation::tests::scope_revocation_chain_and_review ... ok
+test matching::tests::malformed_inputs_are_rejected_before_anything_is_read ... ok
+test matching::tests::a_statement_delivered_three_times_holds_each_line_once ... ok
+test matching::tests::a_run_is_repeatable_and_a_committed_run_writes_immutable_records ... ok
+test matching::tests::an_unmatch_appends_a_superseding_record ... ok
+test pending::tests::final_states_absorb_every_event ... ok
+test periods::tests::a_close_extends_the_commit_its_balances_were_read_at ... ok
+test pending::tests::applying_process_is_a_uuid_derived_from_the_pending_change ... ok
+test pending::tests::default_expiry_is_thirty_days ... ok
+test matching::tests::the_derived_entry_guards_a_line_without_an_idempotency_record ... ok
+test periods::tests::a_result_written_by_direct_input_is_not_rerun ... ok
+test periods::tests::a_close_reads_the_same_balances_from_a_projection ... ok
+test periods::tests::a_close_seals_the_balances_and_a_reopen_names_what_it_supersedes ... ok
+test periods::tests::only_the_period_operations_make_their_transitions ... ok
+test periods::tests::a_governed_period_is_reopened_through_an_approved_change_set ... ok
+test periods::tests::the_balances_count_what_was_posted_before_the_end ... ok
+test replay::tests::progress_is_counted_in_commits ... ok
+test replay::tests::the_trigger_decides_what_a_replayed_delivery_suppresses ... ok
+test sagas::tests::an_invocation_under_a_taken_key_answers_with_the_outcome ... ok
+test sagas::tests::the_declaration_of_a_saga_is_checked ... ok
+test sagas::tests::the_key_of_a_step_process_is_complete ... ok
+test periods::tests::processes_are_rerun_in_the_order_of_their_first_commits ... ok
+test periods::tests::restated_postings_propose_their_compensation ... ok
+test periods::tests::each_mode_runs_its_logic_version_and_records_itself ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src/bin/ubos-bench/main.rs (target/release/deps/ubos_bench-c93cd565448491ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-fault.rs (target/release/deps/ubos_fault-0d6e4857efc1684e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-l2-suite.rs (target/release/deps/ubos_l2_suite-8ff8fcb87691ba89)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-props.rs (target/release/deps/ubos_props-9046c9928f63b967)
+
+running 1 test
+test tests::properties_hold_on_a_sample ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+     Running unittests src/bin/ubos-replay.rs (target/release/deps/ubos_replay-90d545e62cddcea2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-roundtrip.rs (target/release/deps/ubos_roundtrip-d150a69e66bd0ea6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-sim.rs (target/release/deps/ubos_sim-6808d6de53f17667)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-store-suite.rs (target/release/deps/ubos_store_suite-98a50dd46fd8c3bf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/approvals.rs (target/release/deps/approvals-4ec6d39b6e82db18)
+
+running 7 tests
+test named_principals_approve_in_their_sequence ... ok
+test roles_come_from_the_request_or_the_directory ... ok
+test an_approval_on_behalf_needs_a_delegation_in_force_that_covers_it ... ok
+test separation_of_duties_covers_the_approver_and_the_principal_acted_for ... ok
+test the_applying_commit_carries_the_approval_evidence ... ok
+test the_principal_a_requester_acted_for_is_a_maker ... ok
+test a_pending_change_has_one_task_per_requirement ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+
+     Running tests/attachments.rs (target/release/deps/attachments-06cce7516c42d897)
+
+running 9 tests
+test a_sheet_without_attachment_applies_as_the_standard_says ... ok
+test an_attached_sheet_is_effective_in_its_period_only ... ok
+test a_commit_binds_the_attachments_in_force ... ok
+test a_time_boxed_attachment_ends_by_itself_and_emits_an_event ... ok
+test an_attachment_is_scoped_to_vaes_branch_kinds_and_classes ... ok
+test an_attached_table_is_evaluated_through_its_attachment ... ok
+test attachments_reach_a_protected_branch_through_a_change_set ... ok
+test attachments_are_checked_at_the_commit ... ok
+test detaching_ends_the_period_and_keeps_the_history ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running tests/change_set_approvals.rs (target/release/deps/change_set_approvals-f15e29d7bdfe794d)
+
+running 5 tests
+test a_change_set_has_approval_tasks ... ok
+test a_changed_declaration_voids_earlier_approvals ... ok
+test declared_requirements_use_the_approval_path ... ok
+test without_a_declaration_one_approval_is_final ... ok
+test approvals_follow_the_preview_the_sequence_and_rejections ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/decision_tables.rs (target/release/deps/decision_tables-170e1d947c41a0c4)
+
+running 6 tests
+test a_failed_decision_commits_nothing ... ok
+test a_commit_checks_the_declaration_and_reports_gaps_and_overlaps ... ok
+test a_deferred_process_binds_its_tables_at_the_application ... ok
+test a_table_decides_under_its_hit_policy ... ok
+test a_process_binds_the_table_versions_it_evaluated ... ok
+test a_table_is_evaluated_in_its_version_valid_at_asof ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/effects.rs (target/release/deps/effects-e518ea90195b2d16)
+
+running 9 tests
+test a_compensation_that_cannot_be_made_is_queued_and_delivered ... ok
+test a_call_after_commit_is_an_effect_delivered_under_its_identifier ... ok
+test a_failed_process_compensates_its_calls_last_first ... ok
+test a_bulk_process_commits_in_children_and_resumes_after_the_last ... ok
+test a_process_that_commits_settles_its_calls ... ok
+test effects_are_released_by_the_commit_under_stable_identifiers ... ok
+test an_all_or_nothing_bulk_process_changes_the_target_once ... ok
+test the_sweep_decides_the_calls_of_processes_that_did_not_end ... ok
+test an_attempt_that_is_retried_compensates_its_calls_under_its_own_keys ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/lenses.rs (target/release/deps/lenses-2e9912d86ee14f03)
+
+running 6 tests
+test a_validation_that_reads_an_absent_field_is_not_violated ... ok
+test a_change_is_classified_without_effect ... ok
+test a_one_way_lens_makes_its_step_irreversible ... ok
+test a_lens_stays_in_force_after_its_object_ends ... ok
+test the_steps_persist_with_the_vae ... ok
+test the_schema_version_of_a_class_is_never_lowered ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/money.rs (target/release/deps/money-04fd206ddd7b70f9)
+
+running 10 tests
+test currencies_are_reference_data ... ok
+test a_union_calendar_is_resolved_at_the_coordinates_of_the_read ... ok
+test aggregates_group_money_by_currency_unless_converted ... ok
+test a_corrected_rate_keeps_the_original_conversion_reproducible ... ok
+test entries_of_several_currencies_total_per_currency ... ok
+test cut_offs_are_declared_on_the_calendar ... ok
+test rate_series_are_keyed_and_checked ... ok
+test stored_calendars_serve_l1_functions_guards_and_programs ... ok
+test property_stored_rates_follow_the_bitemporal_model ... ok
+test property_stored_calendars_agree_with_the_l1_functions ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+     Running tests/packages.rs (target/release/deps/packages-08bbd3c80d60ce5a)
+
+running 5 tests
+test the_node_records_its_genesis_buks_as_installation_records ... ok
+test a_verification_record_is_signed_by_the_signer_the_caller_names ... ok
+test a_staging_that_fails_takes_back_what_its_trial_declared ... ok
+test what_the_kernel_keeps_of_a_buk_survives_a_reopen ... ok
+test a_buk_is_removed_after_its_dependents ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/pending.rs (target/release/deps/pending-263461b29d8a47ba)
+
+running 11 tests
+test a_repeated_deferred_request_answers_with_its_pending_change ... ok
+test a_deferred_call_stores_a_pending_change_and_commits_nothing ... ok
+test a_rejection_and_a_withdrawal_are_final ... ok
+test a_moved_base_invalidates_for_good_and_a_rerun_is_a_new_pending_change ... ok
+test a_write_of_a_pending_change_is_a_compare_and_set ... ok
+test an_incompatible_duty_since_a_decision_invalidates_at_the_commit ... ok
+test an_interrupted_application_is_resumed_once ... ok
+test pending_changes_survive_a_reopened_vae ... ok
+test every_pending_change_expires ... ok
+test the_final_approval_applies_the_change_with_its_effects ... ok
+test the_change_is_validated_at_the_request_and_again_at_the_application ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/posting.rs (target/release/deps/posting-6f682df4fff1705a)
+
+running 8 tests
+test a_top_level_roll_up_is_the_sum_of_its_leaves ... ok
+test a_hierarchy_has_no_cycles_and_known_parents ... ok
+test a_group_balances_per_currency ... ok
+test a_roll_up_is_read_at_the_coordinates_of_the_read ... ok
+test an_unbalanced_group_rejects_the_whole_commit ... ok
+test groups_of_other_classes_reversals_and_merges ... ok
+test entries_are_posted_to_valid_leaves ... ok
+test property_roll_ups_equal_the_sums_of_the_subtrees ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/projections.rs (target/release/deps/projections-4ce5cfc9b6a40ee9)
+
+running 9 tests
+test a_sync_projection_reflects_every_commit_at_both_times ... ok
+test a_group_of_commits_writes_its_deltas ... ok
+test a_projection_declared_over_existing_entries_is_built_or_pending ... ok
+test an_async_projection_names_the_commit_it_reflects ... ok
+test declarations_survive_a_reopened_vae ... ok
+test declarations_are_checked ... ok
+test branches_merges_and_reverts_keep_the_projection_equal_to_the_entries ... ok
+test a_corrupted_projection_is_found_and_rebuilt ... ok
+test totals_and_rollups_are_the_same_with_and_without_a_projection ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
+
+     Running tests/replay.rs (target/release/deps/replay-22d1fa44ef8d18a8)
+
+running 8 tests
+test an_async_projection_is_brought_forward_and_read_at_its_watermark ... ok
+test an_interrupted_chunk_is_repeated_without_a_trace ... ok
+test a_backfill_beside_live_writes_equals_a_rebuild_at_the_switch ... ok
+test class_projections_of_a_deferred_vae_wait_for_their_backfill ... ok
+test the_events_of_a_range_are_read_in_release_order ... ok
+test every_branch_is_backfilled_from_its_fork_point ... ok
+test a_replay_delivers_each_event_once_with_the_flag_and_without_external_effects ... ok
+test any_interleaving_of_chunks_and_commits_gives_the_rows_of_a_rebuild ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+
+     Running tests/rule_tests.rs (target/release/deps/rule_tests-646c76e826d8fabe)
+
+running 5 tests
+test a_test_fails_when_the_rule_changes_the_expected_declaration ... ok
+test a_merge_handles_the_attachments_it_brings ... ok
+test coverage_lists_what_no_test_exercises ... ok
+test every_kind_of_rule_is_tested ... ok
+test failing_tests_block_the_merge_of_rule_changes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running tests/sagas.rs (target/release/deps/sagas-50dd83029094111e)
+
+running 14 tests
+test a_process_without_a_change_records_its_outcome_alone ... ok
+test a_failed_step_compensates_the_completed_steps_in_reverse_order ... ok
+test a_saga_runs_each_step_as_its_own_commit_and_resumes_after_a_crash ... ok
+test a_compensation_is_retried_and_its_last_failure_ends_the_saga_failed ... ok
+test a_step_without_a_compensation_followed_by_another_step_is_a_warning ... ok
+test a_saga_survives_the_node_that_ran_it ... ok
+test a_failed_saga_is_skipped_or_cancelled_by_a_resolution ... ok
+test a_step_that_declares_escalation_ends_the_saga_escalated_and_is_resolved ... ok
+test the_state_of_a_saga_is_written_by_its_execution_only ... ok
+test a_timeout_after_the_step_committed_is_void ... ok
+test a_timeout_is_recorded_first_and_fences_the_late_step_process ... ok
+test the_timer_job_resumes_a_saga_whose_execution_stopped ... ok
+test two_coordinators_of_one_saga_make_every_transition_once ... ok
+test a_timeout_races_the_commit_of_the_late_step_process ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.95s
+
+     Running tests/simulation.rs (target/release/deps/simulation-fa797dffbb038265)
+
+running 7 tests
+test a_budget_gives_partial_results_with_coverage ... ok
+test a_simulation_calls_no_connector ... ok
+test a_run_is_evidence_linked_to_its_change_set ... ok
+test a_rule_change_is_simulated_over_history ... ok
+test a_simulation_releases_nothing_and_observes_nothing ... ok
+test the_impact_of_a_rule_change_is_counted_by_class ... ok
+test candidates_keep_their_valid_time_on_the_sandbox ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.55s
+
+     Running tests/tasks.rs (target/release/deps/tasks-d8355c33179c18ca)
+
+running 8 tests
+test a_task_is_an_object_with_subject_and_due_time ... ok
+test due_dates_follow_the_business_calendar ... ok
+test a_delegate_acts_on_behalf_of_the_delegator ... ok
+test claim_release_and_reassign_are_recorded ... ok
+test escalation_steps_apply_in_order_and_once ... ok
+test the_sla_report_gives_attainment_per_queue ... ok
+test the_inbox_combines_own_and_queue_tasks ... ok
+test queues_assign_by_their_rule ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/workflows.rs (target/release/deps/workflows-b8ebd28edf14408f)
+
+running 9 tests
+test a_buffered_event_completes_a_later_wait ... ok
+test a_poisoned_step_suspends_and_is_resumed ... ok
+test a_human_task_step_has_a_task ... ok
+test a_join_fires_once_and_every_step_is_committed ... ok
+test a_timer_follows_the_business_calendar ... ok
+test a_timer_is_claimed_under_a_lease_and_fires_once ... ok
+test a_timer_survives_a_reopen ... ok
+test an_interrupted_instance_resumes_and_its_action_runs_once ... ok
+test generated_process_ids_do_not_repeat_after_a_reopen ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_expr-45e9eb3863e8fd49)
+
+running 1 test
+test reference::tests::names_resolve_in_the_scope_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_flow-7dcc8be420bde1bb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_forge-6ecc8323b53117fb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/forge-3866903ac96f534e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/buk.rs (target/release/deps/buk-a802f9a797a8b7e8)
+
+running 2 tests
+test a_project_without_a_buk_table_is_not_packed ... ok
+test a_scaffolded_buk_is_packed_signed_verified_installed_and_upgraded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/conformance.rs (target/release/deps/conformance-8a3fb7b1df6bade5)
+
+running 1 test
+test every_vector_passes_in_memory ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.36s
+
+     Running tests/delegation.rs (target/release/deps/delegation-ccec74f48f9094a2)
+
+running 1 test
+test delegation_steps_of_the_released_vectors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/scenarios.rs (target/release/deps/scenarios-f5a9f2e50e363894)
+
+running 1 test
+test every_scenario_test_passes_in_memory ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+
+     Running tests/scenarios_postgres.rs (target/release/deps/scenarios_postgres-e22abcc69b2ec330)
+
+running 1 test
+test every_scenario_test_passes_on_postgres ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.62s
+
+     Running tests/simulate.rs (target/release/deps/simulate-c42d3ad82be3f1ad)
+
+running 4 tests
+test generated_run_identifiers_are_uuids ... ok
+test the_command_states_its_usage ... ok
+test a_changed_fee_logic_is_replayed_and_every_changed_fee_listed ... ok
+test the_command_simulates_a_vae_of_a_database ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_ledger-185d155443585849)
+
+running 73 tests
+test calendar::tests::an_instant_after_the_cut_off_moves_to_the_next_business_day ... ok
+test calendar::tests::calendar_values_are_checked ... ok
+test calendar::tests::declarations_of_stored_calendars ... ok
+test calendar::tests::calendars_compose_by_union ... ok
+test calendar::tests::property_business_day_arithmetic ... ok
+test calendar::tests::property_cut_off ... ok
+test currency::tests::money_values_parse ... ok
+test calendar::tests::settlement_skips_a_holiday ... ok
+test currency::tests::currencies_are_effective_dated ... ok
+test currency::tests::the_default_scale_is_the_minor_unit ... ok
+test fx::tests::a_corrected_rate_is_seen_from_its_transaction_time ... ok
+test fx::tests::conversion_rounds_to_the_minor_unit_of_the_target ... ok
+test fx::tests::rate_bodies_are_checked ... ok
+test fx::tests::several_series_need_a_source ... ok
+test matching::tests::a_tolerance_bounds_the_difference ... ok
+test matching::tests::a_window_bounds_the_distance_of_the_dates ... ok
+test matching::tests::an_unmatch_supersedes_a_record_once ... ok
+test matching::tests::currencies_never_mix_and_negate_compares_the_opposite_sign ... ok
+test matching::tests::groups_match_on_their_sum_without_a_subset_search ... ok
+test matching::tests::ingestion_keys_follow_every_part ... ok
+test matching::tests::malformed_rules_are_rejected ... ok
+test fx::tests::property_conversion_is_within_half_a_minor_unit ... ok
+test matching::tests::one_to_one_takes_the_first_fit_in_candidate_order ... ok
+test matching::tests::record_identifiers_are_those_of_the_vectors ... ok
+test matching::tests::rules_apply_in_priority_order_and_used_entries_are_no_candidates ... ok
+test money::tests::arithmetic_across_currencies_fails ... ok
+test calendar::tests::property_union ... ok
+test money::tests::totals_are_kept_per_currency ... ok
+test periods::tests::a_change_reports_old_and_new ... ok
+test periods::tests::a_change_that_keeps_the_state_is_no_transition ... ok
+test periods::tests::a_closed_period_locks_its_half_open_interval ... ok
+test periods::tests::a_posting_date_in_a_closed_period_fails ... ok
+test periods::tests::a_reopening_states_its_reason ... ok
+test periods::tests::a_restated_posting_proposes_the_difference_on_its_key ... ok
+test periods::tests::a_restatement_names_a_correction_branch ... ok
+test periods::tests::an_update_moves_between_open_and_closing_only ... ok
+test periods::tests::as_effective_is_the_default_mode ... ok
+test periods::tests::balances_keep_currencies_apart_and_plain_decimals_plain ... ok
+test periods::tests::balances_reject_what_is_no_amount ... ok
+test periods::tests::balances_sum_the_entries_posted_before_the_end ... ok
+test periods::tests::closed_is_entered_by_close_and_left_by_reopen ... ok
+test periods::tests::each_mode_takes_its_logic_version ... ok
+test periods::tests::processes_rerun_once_in_the_order_of_their_first_commits ... ok
+test periods::tests::property_a_plan_orders_every_process_once ... ok
+test money::tests::property_totals_do_not_depend_on_the_order ... ok
+test periods::tests::property_closed_is_reached_through_close_only ... ok
+test fx::tests::property_lookups_are_bitemporal ... ok
+test periods::tests::tags_and_slugs_count_the_closes ... ok
+test periods::tests::the_artefact_holds_the_period_the_sequence_and_the_commit_it_extends ... ok
+test periods::tests::the_operations_check_the_state_they_start_from ... ok
+test periods::tests::the_recomputed_date_is_the_asof_of_the_original_process ... ok
+test periods::tests::unchanged_keys_propose_nothing_and_new_or_dropped_keys_their_whole_amount ... ok
+test posting::tests::a_balanced_group_passes ... ok
+test posting::tests::a_hierarchy_has_known_parents_and_no_cycles ... ok
+test posting::tests::a_hierarchy_numbers_its_nodes_in_pre_order ... ok
+test posting::tests::a_top_level_roll_up_is_the_sum_of_its_leaves ... ok
+test posting::tests::an_unbalanced_group_reports_the_difference ... ok
+test posting::tests::entries_are_posted_to_leaves_that_take_them ... ok
+test posting::tests::groups_balance_per_currency_and_per_scope ... ok
+test posting::tests::property_a_group_balances_exactly_when_every_unit_nets_to_zero ... ok
+test periods::tests::property_proposals_close_the_gap_between_original_and_restated ... ok
+test posting::tests::sums_are_values_per_unit ... ok
+test projection::tests::a_declaration_defaults_to_the_ledger_key_and_the_amounts_of_the_class ... ok
+test projection::tests::a_declaration_is_checked ... ok
+test projection::tests::an_entry_gives_its_count_and_one_delta_per_amount ... ok
+test projection::tests::balances_keep_units_apart_and_count_entries ... ok
+test projection::tests::differences_name_missing_surplus_and_changed_rows ... ok
+test periods::tests::property_balances_account_for_every_entry_before_the_end ... ok
+test projection::tests::the_covering_projection_groups_by_exactly_the_ledger_key ... ok
+test projection::tests::the_deltas_of_a_commit_are_one_row_per_key_field_unit_and_valid_time ... ok
+test posting::tests::property_roll_ups_are_the_sums_over_the_subtrees ... ok
+test projection::tests::property_balances_from_deltas_equal_the_sums_of_the_entries ... ok
+test matching::tests::matching_is_deterministic_and_partitions_the_candidates ... ok
+
+test result: ok. 73 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_model-33ac3c57dc393cf4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_node-080feaa2d58f1026)
+
+running 10 tests
+test pending::tests::identity_never_comes_from_the_request ... ok
+test pending::tests::routes_are_found_by_method_and_path ... ok
+test pending::tests::an_approval_applies_the_change_as_the_sessions_principal ... ok
+test replay::tests::a_subscription_may_allow_the_effects_of_its_replays ... ok
+test pending::tests::a_rejection_and_a_withdrawal_end_the_pending_change ... ok
+test work::tests::a_principal_manages_its_own_delegations ... ok
+test work::tests::routes_map_to_operations_and_refuse_context_members ... ok
+test work::tests::a_task_goes_through_the_routes_as_the_session_principal ... ok
+test replay::tests::the_range_and_the_request_are_checked ... ok
+test replay::tests::a_replay_delivers_each_event_once_and_mails_nothing ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/bin/ubos-auth-suite.rs (target/release/deps/ubos_auth_suite-18b15106d1fed604)
+
+running 1 test
+test tests::auth_suite_passes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.84s
+
+     Running unittests src/bin/ubos-edge-bench.rs (target/release/deps/ubos_edge_bench-f900d26cc5f17791)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-events-suite.rs (target/release/deps/ubos_events_suite-a1f242e669ea889a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-iso-suite.rs (target/release/deps/ubos_iso_suite-470f40a8a65dbbab)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/ubos-ledger-suite.rs (target/release/deps/ubos_ledger_suite-9c52d137021222d0)
+
+running 2 tests
+test tests::every_operation_has_a_case ... ok
+test tests::ledger_suite_passes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.74s
+
+     Running unittests src/bin/ubos-node-suite.rs (target/release/deps/ubos_node_suite-2bec08b2348e2486)
+
+running 1 test
+test tests::host_suite_passes_on_postgres ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running unittests src/bin/ubos-proto-suite.rs (target/release/deps/ubos_proto_suite-742744aa3544084a)
+
+running 1 test
+test tests::protocol_suite_passes_over_every_binding ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.80s
+
+     Running unittests src/bin/ubos-server.rs (target/release/deps/ubos_server-20a07f6b47feaf68)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_proof-1f1153556b038e2f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_proto-40d3aaa2d0a21a9e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_query-6609889e4ffd95d4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_rules-abe13486de9eee0e)
+
+running 16 tests
+test table::tests::aggregators_keep_decimal_and_money_canonical ... ok
+test table::tests::cells_are_compiled_when_reached ... ok
+test table::tests::date_inputs_are_checked_around_their_literals ... ok
+test table::tests::collect_lists_or_aggregates_the_matching_rows ... ok
+test table::tests::declarations_are_checked ... ok
+test table::tests::enumerable_inputs_are_checked_over_their_domain ... ok
+test table::tests::first_and_priority_fail_without_a_match ... ok
+test table::tests::integer_points_include_negative_literals_and_midpoints ... ok
+test table::tests::first_chooses_the_tier_at_each_boundary ... ok
+test table::tests::inputs_are_validated_against_their_types ... ok
+test table::tests::other_inputs_and_large_products_are_unchecked ... ok
+test table::tests::priority_takes_the_highest_and_the_first_of_equals ... ok
+test table::tests::the_cache_compiles_a_version_once ... ok
+test table::tests::the_check_reports_a_missing_range_as_a_gap ... ok
+test table::tests::the_check_reports_overlaps_by_hit_policy ... ok
+test table::tests::unique_fails_without_a_match_and_with_several ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_runtime-1a3802e82148c667)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_sdk-f13a055172c6b9f6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_store-31297974a4344fc3)
+
+running 3 tests
+test sagas::tests::the_first_outcome_under_a_key_stands ... ok
+test work::tests::timers_and_delegations_in_memory ... ok
+test projection::tests::a_read_sums_the_deltas_at_its_coordinates_with_and_without_checkpoints ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_time-6062670aa951fa5b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_tree-02e54b59394b8976)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_types-7301d4434df82c15)
+
+running 2 tests
+test currency::tests::lookups ... ok
+test currency::tests::the_table_is_ordered_and_unique ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_verify-8e21cb1b95a7fe3f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/ubos_verify-015b919da3585a86)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/ubos_version-831b79b4902c03c4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_authz
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_crypto
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_dvm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_expr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_flow
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_forge
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_ledger
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_node
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_proof
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_proto
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_query
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_rules
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_sdk
+
+running 1 test
+test crates/ubos-sdk/src/lib.rs - (line 25) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.21s; merged doctests compilation took 0.20s
+   Doc-tests ubos_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_time
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_tree
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_types
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ubos_version
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

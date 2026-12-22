@@ -1,0 +1,167 @@
+{
+  "suite": "SUITE-NOD-AUTH",
+  "step": "PH-1 14d",
+  "decision": "DEC-075",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "memory",
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "cases": 13,
+  "passed": 13,
+  "results": [
+    {
+      "case": "credentials_argon2id_totp",
+      "clause": "DSN-NOD-101",
+      "result": "pass",
+      "ms": 643,
+      "evidence": {
+        "phc_prefix": "$argon2id$v=19$m=65536,t=3,p=1"
+      }
+    },
+    {
+      "case": "brute_force_delay_and_lock",
+      "clause": "DSN-NOD-101",
+      "result": "pass",
+      "ms": 2821,
+      "evidence": {
+        "attempts": [
+          "invalid_credentials",
+          "invalid_credentials",
+          "invalid_credentials",
+          "invalid_credentials",
+          "invalid_credentials",
+          "invalid_credentials",
+          "invalid_credentials",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled",
+          "throttled"
+        ],
+        "attempt_21": "locked"
+      }
+    },
+    {
+      "case": "sessions_and_timeouts",
+      "clause": "DSN-NOD-105",
+      "result": "pass",
+      "ms": 960,
+      "evidence": {
+        "live_sessions": 2
+      }
+    },
+    {
+      "case": "revocation",
+      "clause": "DSN-NOD-106",
+      "result": "pass",
+      "ms": 478,
+      "evidence": {}
+    },
+    {
+      "case": "principal_keys_and_history",
+      "clause": "DSN-NOD-108",
+      "result": "pass",
+      "ms": 0,
+      "evidence": {
+        "keys": 3
+      }
+    },
+    {
+      "case": "principal_lifecycle",
+      "clause": "DSN-NOD-109",
+      "result": "pass",
+      "ms": 639,
+      "evidence": {}
+    },
+    {
+      "case": "service_principals_per_tenant",
+      "clause": "DSN-NOD-110",
+      "result": "pass",
+      "ms": 0,
+      "evidence": {}
+    },
+    {
+      "case": "security_log_chain",
+      "clause": "DSN-NOD-111",
+      "result": "pass",
+      "ms": 470,
+      "evidence": {
+        "entries": 9,
+        "gaps": [
+          3
+        ]
+      }
+    },
+    {
+      "case": "api_keys",
+      "clause": "DSN-NOD-150",
+      "result": "pass",
+      "ms": 0,
+      "evidence": {}
+    },
+    {
+      "case": "scope_intersection",
+      "clause": "DSN-NOD-153",
+      "result": "pass",
+      "ms": 0,
+      "evidence": {
+        "read": [
+          "read",
+          "read_history",
+          "explain",
+          "reflect",
+          "evaluate",
+          "ask"
+        ],
+        "write_on_update_customer": [
+          "read",
+          "update:Customer"
+        ]
+      }
+    },
+    {
+      "case": "server.server_preset_credentials",
+      "clause": "DSN-NOD-004",
+      "result": "pass",
+      "ms": 4,
+      "evidence": {}
+    },
+    {
+      "case": "server.read_only_scope_denies_mutate",
+      "clause": "DSN-NOD-153",
+      "result": "pass",
+      "ms": 126,
+      "evidence": {}
+    },
+    {
+      "case": "server.revocation_closes_connections",
+      "clause": "DSN-NOD-106",
+      "result": "pass",
+      "ms": 401,
+      "evidence": {
+        "connections": 3,
+        "closed_within_ms": 1,
+        "bound_ms": 60000
+      }
+    }
+  ],
+  "seconds": 6.7,
+  "signature": {
+    "alg": "ed25519",
+    "key": "6d9405eb00b83717bb3ac8fa5a131d8802b829e8388cd2bdf2acaaead1bc736c",
+    "sig": "19241a9690b2f99c13569408ab208e297d7b4532b1b37fb9733263857e8c30f4e75b071e6cba3684ca5f8c06beb7418ce3cccce691eb558b13906c8298b4730b"
+  }
+}
