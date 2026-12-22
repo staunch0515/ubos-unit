@@ -599,7 +599,9 @@ fn genesis() -> BTreeMap<String, Value> {
             vec![
                 field("definition", "text", true),
                 field("definition_version", "text", true),
-                enum_field("status", &["running", "completed", "failed"]),
+                // `suspended` and `failure` since 1.0-rc11 (STD-TXN-093, finding WF-5)
+                enum_field("status", &["running", "completed", "failed", "suspended"]),
+                ext_json("failure"),
                 field("variables", "json", true),
                 field("tokens", "json", true),
                 ext_json("forks"),

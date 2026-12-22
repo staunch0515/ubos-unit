@@ -26,11 +26,22 @@
 //!   that waits longest for the type and the correlation key. An event nobody waits for
 //!   is buffered; a later wait whose `buffer` window covers its arrival consumes it. A
 //!   repeated event identifier returns the first result.
-//! - **Timers (FR-FLOW-063).** A timer step waits for a duration (`after`). Beyond the
-//!   standard, a step may name `due` instead: an L1 expression over the variables that
-//!   gives an instant or a date and may read stored business calendars
-//!   (`add_business_days(…)`); the wait keeps the rule and its evidence, and
-//!   `recompute_due` evaluates it again after a calendar changed (finding W-4).
+//! - **Timers (FR-FLOW-063; STD-TXN-090, -091 since 1.0-rc11, finding WF-1).** A timer
+//!   step names either a duration (`after`) or a due rule (`due`): an L1 expression over
+//!   the variables that gives an instant or a date and may read the business calendars
+//!   stored on the branch of the instance (`add_business_days(…)`). It is evaluated when
+//!   the token enters the step; a date is due at the first instant of the following day.
+//!   The wait keeps the rule `{expr, params, at}` (with the value and the calendar
+//!   versions read, as evidence), and a commit that writes a business calendar on the
+//!   branch evaluates the waiting rules again ([`Engine::recompute_workflow_due`]): a
+//!   changed due time is one commit of the instance, logged as `due_changed`.
+//! - **Failures (STD-TXN-093, 1.0-rc11, finding WF-5).** A step that cannot be executed
+//!   is recorded with the instance (`failure`, one commit) and the operation that
+//!   advanced the instance succeeds; the third failure in succession of the same token,
+//!   step, visit and code suspends the instance and releases the event
+//!   `WorkflowInstanceSuspended`. With [`Engine::workflow_tasks`] set, a suspended
+//!   instance has a task for the role `operations`. `resume_workflow` returns it to
+//!   `running`.
 //! - **Human tasks.** A `human_task` step waits for `complete_task`; with
 //!   [`Engine::workflow_tasks`] set, every waiting step has a task of the platform class
 //!   `Task` whose subject is `{kind: "workflow_step", id: <instance>, branch}`
@@ -53,6 +64,15 @@ pub const DEFINITION_CLASS: &str = "WorkflowDefinition";
 pub const INSTANCE_CLASS: &str = "WorkflowInstance";
 /// The task type and subject kind of the tasks of human-task steps.
 pub const TASK_KIND: &str = "workflow_step";
+/// The task type and subject kind of the task of a suspended instance (STD-TXN-093).
+pub const SUSPENDED_TASK_KIND: &str = "workflow_suspended";
+/// The role the task of a suspended instance is assigned to.
+pub const OPERATIONS_ROLE: &str = "operations";
+/// The event a suspended instance releases (STD-TXN-093).
+pub const SUSPENDED_EVENT: &str = "WorkflowInstanceSuspended";
+/// The failures in succession with the same error that suspend an instance (STD-TXN-093:
+/// fixed in BPA 1.0-rc11).
+pub const POISON_FAILURES: u64 = 3;
 
 const STEP_TYPES: [&str; 9] = [
     "action",
@@ -137,7 +157,7 @@ pub(crate) fn token_number(id: &str) -> Option<u32> {
 }
 
 /// `DAT-WorkflowDefinition` (STD-TXN-090): typed variables, a start step and steps whose
-/// successors exist. Beyond the standard a timer step may name `due` instead of `after`.
+/// successors exist. A timer step names `after` or `due`, never both (1.0-rc11, WF-1).
 pub fn check_definition(d: &Value) -> Result<(), BpaError> {
     let none = Vec::new();
     let vs = match d.get("variables") {
@@ -225,12 +245,23 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
                     ubos_expr::value::parse_duration(b)?;
                 }
             }
-            "timer" => match (s(st, "after"), s(st, "due")) {
-                (Some(a), _) => {
+            "timer" => match (present(st, "after"), present(st, "due")) {
+                (true, true) => {
+                    return Err(invalid(format!(
+                        "step {name}: a timer names after or due, not both"
+                    )));
+                }
+                (_, true) => {
+                    if !s(st, "due").is_some_and(|e| !e.trim().is_empty()) {
+                        return Err(invalid(format!("step {name}: due is an L1 expression")));
+                    }
+                }
+                _ => {
+                    let a = s(st, "after").ok_or_else(|| {
+                        incomplete(format!("step {name}: a timer names after or due"))
+                    })?;
                     ubos_expr::value::parse_duration(a)?;
                 }
-                (None, Some(_)) if !present(st, "after") => {}
-                _ => return Err(incomplete(format!("step {name}: a timer names after"))),
             },
             "human_task" => {
                 if present(st, "assignee") && !st["assignee"].is_string() {
@@ -471,7 +502,6 @@ fn view(iid: &str, body: &Value, d: &Value) -> Value {
                 .unwrap_or(json!({}));
             if let Some(m) = w.as_object_mut() {
                 m.remove("task");
-                m.remove("rule");
             }
             let step = s(t, "step").unwrap_or_default();
             w["step"] = json!(step);
@@ -485,6 +515,9 @@ fn view(iid: &str, body: &Value, d: &Value) -> Value {
         "waiting": waiting});
     if !empty(body.get("error")) {
         out["error"] = body["error"].clone();
+    }
+    if !empty(body.get("failure")) {
+        out["failure"] = body["failure"].clone();
     }
     out
 }
@@ -581,6 +614,21 @@ impl Engine {
     ) -> Result<(), BpaError> {
         let mut p = process.unwrap_or_else(|| json!({}));
         p["kind"] = json!("kernel");
+        // STD-TXN-093: a step that advanced ends the count of failures
+        let cleared;
+        let mut body = body;
+        if !empty(body.get("failure"))
+            && body["status"] != "suspended"
+            && !body["log"]
+                .as_array()
+                .and_then(|l| l.last())
+                .is_some_and(|e| !empty(e.get("failures")))
+        {
+            let mut b = body.clone();
+            b["failure"] = Value::Null;
+            cleared = b;
+            body = &cleared;
+        }
         let mut input = json!({"branch": branch, "process": p, "changes": [
             {"op": "update", "object_id": iid, "base": head, "body": body}]});
         if !events.is_empty() {
@@ -664,13 +712,25 @@ impl Engine {
             else {
                 return self.workflow_tasks_sync(branch, iid, &body);
             };
-            self.wf_step(branch, iid, &head, body, &tid)?;
+            match self.wf_step(branch, iid, &head, body, &tid) {
+                Ok(()) => {}
+                // a failure of the node is not a failure of the step
+                Err(e) if e.code.starts_with("NOD.") => return Err(e),
+                // STD-TXN-093 (1.0-rc11, finding WF-5): a step that cannot be executed is
+                // counted with the instance; the operation that advanced it succeeds
+                Err(e) => {
+                    self.wf_failed(branch, iid, &tid, e.code)?;
+                    let (_, body) = self.wf_body(branch, iid)?;
+                    return self.workflow_tasks_sync(branch, iid, &body);
+                }
+            }
         }
         let Some(body) = ended else {
             return Err(BpaError::new("LOGIC.LIMIT_EXCEEDED", "workflow steps"));
         };
         self.workflow_tasks_sync(branch, iid, &body)?;
-        if !empty(body.get("parent")) {
+        // a suspended sub-workflow has not ended: its parent keeps waiting
+        if !empty(body.get("parent")) && body["status"] != "suspended" {
             self.wf_child_done(branch, iid, &body)?;
         }
         Ok(())
@@ -869,13 +929,26 @@ impl Engine {
             }
             "timer" => {
                 let mut wait = json!({"since": since});
-                match s(&st, "after") {
-                    Some(a) => wait["due"] = json!(shift(&self.now, a, 1)?),
-                    None => {
-                        let (due, rule) = self.wf_due(&d, &st, &body["variables"], None)?;
-                        wait["due"] = json!(due);
-                        wait["rule"] = rule;
-                    }
+                if present(&st, "due") {
+                    // 1.0-rc11 (finding WF-1): the rule is evaluated at the entry into
+                    // the step, over the variables that have a value
+                    let params: Map<String, Value> = body["variables"]
+                        .as_object()
+                        .into_iter()
+                        .flatten()
+                        .filter(|(_, v)| !v.is_null())
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect();
+                    let rule = json!({"expr": st["due"], "at": self.now, "params": params});
+                    let (due, rule) = self.wf_due(branch, &d, &rule)?;
+                    wait["due"] = json!(due);
+                    wait["rule"] = rule;
+                } else {
+                    wait["due"] = json!(shift(
+                        &self.now,
+                        s(&st, "after").unwrap_or_default(),
+                        1
+                    )?);
                 }
                 body["tokens"][at]["wait"] = wait;
             }
@@ -894,9 +967,16 @@ impl Engine {
                     step,
                     tok["visit"]
                 ]))?;
+                // the definition and the inputs are resolved before the token waits, so a
+                // sub-workflow that cannot be started is a failure of the step that is
+                // attempted again (STD-TXN-093)
+                let (_, dref) = self.wf_ref(branch, st.get("definition"), DEFINITION_CLASS)?;
+                let child_def = self.version_body(&dref.head)?;
+                check_definition(&child_def)?;
+                let inputs = wx_map(&d, st.get("inputs"), &body["variables"])?;
+                start_vars(&child_def, &inputs)?;
                 body["tokens"][at]["wait"] = json!({"child": child, "since": since});
                 self.wf_save(branch, iid, head, &body, None, Vec::new())?;
-                let inputs = wx_map(&d, st.get("inputs"), &body["variables"])?;
                 self.wf_create(
                     branch,
                     st.get("definition"),
@@ -912,32 +992,178 @@ impl Engine {
         self.wf_save(branch, iid, head, &body, None, events)
     }
 
-    /// The due time of a timer step that names a `due` expression (FR-FLOW-063), with the
-    /// rule and its evidence. `rule` is the rule of an earlier evaluation, whose creation
-    /// coordinates stay.
-    fn wf_due(
-        &mut self,
-        d: &Value,
-        st: &Value,
-        vars: &Value,
-        rule: Option<&Value>,
-    ) -> Result<(String, Value), BpaError> {
-        let rule = match rule {
-            Some(r) => r.clone(),
-            None => {
-                let mut params = Map::new();
-                let mut types = Map::new();
-                for v in d["variables"].as_array().into_iter().flatten() {
-                    let name = s(v, "name").unwrap_or_default();
-                    types.insert(name.into(), v["type"].clone());
-                    if let Some(x) = vars.get(name).filter(|x| !x.is_null()) {
-                        params.insert(name.into(), x.clone());
-                    }
-                }
-                json!({"expr": st["due"], "params": params, "params_types": types})
+    /// The due time of a due rule `{expr, params, at}` of a timer step (STD-TXN-091 since
+    /// 1.0-rc11, finding WF-1): the expression over the variables as `params`, with the
+    /// clock of the entry into the step (`at`) and the calendars and rates stored on the
+    /// branch of the instance as they are now, at the valid date of the entry. An instant
+    /// is the due time; a date is due at the first instant of the following day. Returns
+    /// the due time and the rule with its evidence (`value`, `versions`).
+    fn wf_due(&mut self, branch: &str, d: &Value, rule: &Value) -> Result<(String, Value), BpaError> {
+        let expr = s(rule, "expr").unwrap_or_default();
+        let at = s(rule, "at").unwrap_or(&self.now).to_string();
+        let mut types = Map::new();
+        let mut params = Map::new();
+        for v in d["variables"].as_array().into_iter().flatten() {
+            let name = s(v, "name").unwrap_or_default();
+            types.insert(name.into(), v.clone());
+            if let Some(x) = rule["params"].get(name).filter(|x| !x.is_null()) {
+                params.insert(name.into(), x.clone());
             }
+        }
+        let input = json!({"expr": expr, "params_types": types, "params": params,
+            "ctx": {"now": at, "branch": branch}});
+        let reference = if ubos_expr::mentions_reference(expr) {
+            Some(std::rc::Rc::new(
+                self.reference_snapshot(branch, &json!({}), at.get(..10))?.0,
+            ))
+        } else {
+            None
         };
-        self.due_of(&rule)
+        let r = crate::money::scoped(&reference, || ubos_expr::eval_expr(&input, None))?;
+        let wrong = || BpaError::new("LOGIC.TYPE_ERROR", "a due rule gives an instant or a date");
+        let value = r["value"].as_str().ok_or_else(wrong)?.to_string();
+        let kind = match s(&r, "type") {
+            Some("any") if value.len() == 10 => "date",
+            Some("any") => "instant",
+            Some(k) => k,
+            None => "",
+        };
+        let due = match kind {
+            "date" => {
+                let day = ubos_types::time::parse_date(&value)?
+                    .succ_opt()
+                    .ok_or_else(|| invalid("the due date is out of range"))?;
+                format!("{}T00:00:00.000000Z", day.format("%Y-%m-%d"))
+            }
+            "instant" => value.clone(),
+            _ => return Err(wrong()),
+        };
+        parse_instant(&due)?;
+        let versions: Vec<Value> = reference
+            .map(|d| d.take_used())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(o, v)| json!({"object_id": o, "version": v}))
+            .collect();
+        let mut out = json!({"expr": expr, "at": at, "params": rule["params"]});
+        if !out["params"].is_object() {
+            out["params"] = json!({});
+        }
+        out["value"] = json!(value);
+        out["versions"] = json!(versions);
+        Ok((due, out))
+    }
+
+    /// STD-TXN-093 (1.0-rc11, finding WF-5): record that the step of a token could not be
+    /// executed, in one commit of the instance. The count is that of the failures in
+    /// succession of the same token at the same step and visit with the same code; the
+    /// third one suspends the instance and releases `WorkflowInstanceSuspended`.
+    fn wf_failed(
+        &mut self,
+        branch: &str,
+        iid: &str,
+        tid: &str,
+        code: &str,
+    ) -> Result<(), BpaError> {
+        let (head, mut body) = self.wf_body(branch, iid)?;
+        let Some(at) = token_at(&body, tid).filter(|_| body["status"] == "running") else {
+            return Ok(());
+        };
+        let tok = body["tokens"][at].clone();
+        let f = &body["failure"];
+        let same = f["step"] == tok["step"]
+            && f["visit"] == tok["visit"]
+            && f["token"] == tok["id"]
+            && s(f, "code") == Some(code);
+        let count = if same {
+            f["count"].as_u64().unwrap_or_default() + 1
+        } else {
+            1
+        };
+        body["failure"] = json!({"step": tok["step"], "visit": tok["visit"],
+            "token": tok["id"], "code": code, "count": count});
+        log(
+            &mut body,
+            at,
+            "error",
+            json!({"code": code, "failures": count}),
+        );
+        let mut process = None;
+        if count >= POISON_FAILURES {
+            body["status"] = json!("suspended");
+            body["error"] = json!({"step": tok["step"], "visit": tok["visit"], "code": code,
+                "failures": count});
+            process = Some(json!({"effects": [{"type": SUSPENDED_EVENT, "object_id": iid,
+                "payload": {"instance_id": iid, "step": tok["step"], "visit": tok["visit"],
+                    "code": code, "failures": count}}]}));
+        }
+        self.wf_save(branch, iid, &head, &body, process, Vec::new())
+    }
+
+    /// `resume_workflow {branch?, instance, principal?, reason?}` (STD-TXN-093): advance
+    /// an instance again. A suspended instance returns to `running` in one commit that
+    /// clears `failure` and `error` and logs `resumed` with the principal and the reason;
+    /// the failed step is then attempted again and the timers that came due meanwhile
+    /// fire. An instance that has ended fails with `FLOW.TRANSITION_NOT_ALLOWED`.
+    pub fn resume_workflow(&mut self, i: &Value) -> Result<Value, BpaError> {
+        let branch = Self::wf_branch(i);
+        self.wf_active(&branch)?;
+        let iid = s(i, "instance").unwrap_or_default().to_string();
+        let (head, mut body) = self.wf_body(&branch, &iid)?;
+        if body["status"] == "suspended" {
+            let principal = s(i, "principal").ok_or_else(|| incomplete("principal"))?;
+            let f = body["failure"].clone();
+            body["failure"] = Value::Null;
+            body["error"] = Value::Null;
+            body["status"] = json!("running");
+            let mut e = json!({"step": f["step"], "visit": f["visit"], "token": f["token"],
+                "outcome": "resumed", "principal": principal});
+            if let Some(r) = s(i, "reason").filter(|r| !r.is_empty()) {
+                e["reason"] = json!(r);
+            }
+            match body["log"].as_array_mut() {
+                Some(l) => l.push(e),
+                None => body["log"] = json!([e]),
+            }
+            self.wf_save(
+                &branch,
+                &iid,
+                &head,
+                &body,
+                Some(json!({"initiator": principal})),
+                Vec::new(),
+            )?;
+        } else if body["status"] != "running" {
+            return Err(BpaError::with_details(
+                "FLOW.TRANSITION_NOT_ALLOWED",
+                json!({"instance": iid, "status": body["status"]}),
+            ));
+        }
+        self.wf_run(&branch, &iid)?;
+        self.wf_fire_due(&branch, &iid)?;
+        self.workflow(&json!({"branch": branch, "instance": iid}))
+    }
+
+    /// Fire the timers of an instance whose due time has come, in the order of their due
+    /// times: those that came due while it was suspended or that a calendar moved.
+    fn wf_fire_due(&mut self, branch: &str, iid: &str) -> Result<(), BpaError> {
+        let (_, body) = self.wf_body(branch, iid)?;
+        if body["status"] != "running" {
+            return Ok(());
+        }
+        let now = self.now.clone();
+        let mut due: Vec<(String, u32)> = tokens(&body)
+            .iter()
+            .filter_map(|t| {
+                let d = s(&t["wait"], "due").filter(|d| *d <= now.as_str())?;
+                Some((d.to_string(), s(t, "id").and_then(token_number)?))
+            })
+            .collect();
+        due.sort();
+        for (_, n) in due {
+            self.wf_fire(branch, iid, &format!("t{n}"))?;
+        }
+        Ok(())
     }
 
     /// STD-TXN-091: the oldest buffered event of the step's type and key that arrived
@@ -1042,7 +1268,8 @@ impl Engine {
         self.wf_active(&branch)?;
         let ckey = canonical(key)?;
         // the candidates of the wait index, each checked against its instance
-        let mut best: Option<(u64, String, String)> = None;
+        // 1.0-rc11 (finding WF-9): tokens in the order of their numbers, not as text
+        let mut best: Option<(u64, String, u32, String)> = None;
         for w in self.store.work_waits(&branch, etype, &ckey, MAX_WAITERS)? {
             let iid = s(&w, "target").unwrap_or_default().to_string();
             let body = match self.wf_body(&branch, &iid) {
@@ -1058,10 +1285,12 @@ impl Engine {
                 if s(wait, "event_type") == Some(etype)
                     && canonical(wait.get("key").unwrap_or(&Value::Null))? == ckey
                 {
+                    let tid = s(t, "id").unwrap_or_default();
                     let order = (
                         wait["since"].as_u64().unwrap_or_default(),
                         iid.clone(),
-                        s(t, "id").unwrap_or_default().to_string(),
+                        token_number(tid).unwrap_or(u32::MAX),
+                        tid.to_string(),
                     );
                     if best.as_ref().is_none_or(|b| order < *b) {
                         best = Some(order);
@@ -1071,7 +1300,7 @@ impl Engine {
         }
         let mut record = json!({"event_id": eid, "branch": branch, "event_type": etype,
             "key": ckey, "payload": payload, "hash": hash, "arrived_at": self.now});
-        let Some((_, iid, tid)) = best else {
+        let Some((_, iid, _, tid)) = best else {
             let result = json!({"woken": null, "buffered": true});
             record["state"] = json!("buffered");
             record["result"] = result.clone();
@@ -1237,12 +1466,18 @@ impl Engine {
         Ok(())
     }
 
-    /// `recompute_workflow_due {}` (finding W-4): evaluate again the `due` rules of the
-    /// waiting timer steps, for example after a calendar changed; an instance whose due
-    /// time moved is committed and its timer follows. Returns the timers moved.
-    pub fn recompute_workflow_due(&mut self, _i: &Value) -> Result<Value, BpaError> {
+    /// `recompute_workflow_due {branch?}` (STD-TXN-091 since 1.0-rc11, finding WF-1;
+    /// finding W-4 of step 4): evaluate again the `due` rules of the waiting timer steps
+    /// — of one branch, or of every branch — with the `params` and the clock of their
+    /// first evaluation and the calendars as they are now. A due time that changed is
+    /// one commit of the instance, logged as `due_changed` with `from` and `to`, and its
+    /// timer follows; a rule that cannot be evaluated any more keeps its due time; a due
+    /// time that has come fires. Returns the timers moved.
+    pub fn recompute_workflow_due(&mut self, i: &Value) -> Result<Value, BpaError> {
+        let only = s(i, "branch").map(str::to_string);
         let mut moved = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut changed_instances = Vec::new();
         for t in self
             .store
             .due_work_timers("9999-12-31T23:59:59.999999Z", usize::MAX)?
@@ -1251,7 +1486,10 @@ impl Engine {
                 s(&t, "branch").unwrap_or("main").to_string(),
                 s(&t, "target").unwrap_or_default().to_string(),
             );
-            if !seen.insert((branch.clone(), iid.clone())) || self.wf_active(&branch).is_err() {
+            if only.as_ref().is_some_and(|b| *b != branch)
+                || !seen.insert((branch.clone(), iid.clone()))
+                || self.wf_active(&branch).is_err()
+            {
                 continue;
             }
             let (head, mut body) = match self.wf_body(&branch, &iid) {
@@ -1262,29 +1500,41 @@ impl Engine {
             if body["status"] != "running" {
                 continue;
             }
-            let mut changed = false;
+            let d = self.version_body(s(&body, "definition_version").unwrap_or_default())?;
+            let mut entries = Vec::new();
             for at in 0..tokens(&body).len() {
                 let wait = body["tokens"][at]["wait"].clone();
                 if !wait["rule"].is_object() {
                     continue;
                 }
-                let (due, rule) = self.wf_due(
-                    &Value::Null,
-                    &Value::Null,
-                    &Value::Null,
-                    Some(&wait["rule"]),
-                )?;
+                let (due, rule) = match self.wf_due(&branch, &d, &wait["rule"]) {
+                    Ok(x) => x,
+                    Err(e) if e.code.starts_with("NOD.") => return Err(e),
+                    // the due time stays while the rule cannot be evaluated
+                    Err(_) => continue,
+                };
                 if s(&wait, "due") != Some(due.as_str()) {
+                    let tok = &body["tokens"][at];
                     moved.push(json!({"branch": branch, "instance": iid,
-                        "token": body["tokens"][at]["id"], "from": wait["due"], "to": due}));
+                        "token": tok["id"], "from": wait["due"], "to": due}));
+                    entries.push(json!({"step": tok["step"], "visit": tok["visit"],
+                        "token": tok["id"], "outcome": "due_changed", "from": wait["due"],
+                        "to": due}));
                     body["tokens"][at]["wait"]["due"] = json!(due);
                     body["tokens"][at]["wait"]["rule"] = rule;
-                    changed = true;
                 }
             }
-            if changed {
+            if !entries.is_empty() {
+                match body["log"].as_array_mut() {
+                    Some(l) => l.extend(entries),
+                    None => body["log"] = Value::Array(entries),
+                }
                 self.wf_save(&branch, &iid, &head, &body, None, Vec::new())?;
+                changed_instances.push((branch, iid));
             }
+        }
+        for (branch, iid) in changed_instances {
+            self.wf_fire_due(&branch, &iid)?;
         }
         Ok(json!({"moved": moved}))
     }
@@ -1410,11 +1660,52 @@ impl Engine {
         if !self.workflow_tasks || self.ensure_work_classes().is_err() {
             return Ok(());
         }
+        let ctx = json!({"process": {"kind": "kernel"}});
+        // STD-TXN-093: a suspended instance is presented to the operators by a task for
+        // the role `operations`; the task ends when the instance is resumed
+        let suspended = body["status"] == "suspended";
+        let mut presented = false;
+        for t in self.tasks_of(SUSPENDED_TASK_KIND, iid)? {
+            if s(&t["subject"], "branch").unwrap_or("main") != branch
+                || !matches!(s(&t, "state"), Some("open" | "claimed"))
+            {
+                continue;
+            }
+            if suspended {
+                presented = true;
+            } else {
+                let mut i = ctx.clone();
+                i["task_id"] = t["task_id"].clone();
+                self.task_close(&i, crate::tasks::COMPLETED, Some("resumed"))?;
+            }
+        }
+        if suspended && !presented {
+            let n = body["log"].as_array().map(Vec::len).unwrap_or_default();
+            let e = &body["error"];
+            let i = json!({"task_id": derived_uuid(&json!(["ubos.workflow.suspended", branch, iid, n]))?,
+                "task_type": SUSPENDED_TASK_KIND, "assignee": {"role": OPERATIONS_ROLE},
+                "title": format!("workflow instance suspended at step {}: {}",
+                    s(e, "step").unwrap_or_default(), s(e, "code").unwrap_or_default()),
+                "subject": {"kind": SUSPENDED_TASK_KIND, "id": iid, "branch": branch},
+                "attributes": {"step": e["step"], "visit": e["visit"], "code": e["code"],
+                    "failures": e["failures"]},
+                "process": ctx["process"]});
+            match self.task_create(&i) {
+                Ok(_) => {}
+                Err(e) if e.code == "TXN.ALREADY_EXISTS" => {}
+                Err(e) => return Err(e),
+            }
+        }
         let d = self.version_body(s(body, "definition_version").unwrap_or_default())?;
         let coordinates = |t: &Value| (t["step"].clone(), t["visit"].clone());
+        // the tasks of a suspended instance stay: they cannot be completed until it is
+        // resumed (`FLOW.TRANSITION_NOT_ALLOWED`)
         let wanted: Vec<(Value, Value)> = tokens(body)
             .iter()
-            .filter(|t| body["status"] == "running" && !empty(t["wait"].get("task")))
+            .filter(|t| {
+                matches!(s(body, "status"), Some("running" | "suspended"))
+                    && !empty(t["wait"].get("task"))
+            })
             .map(coordinates)
             .collect();
         let existing: Vec<Value> = self
@@ -1422,7 +1713,6 @@ impl Engine {
             .into_iter()
             .filter(|t| s(&t["subject"], "branch").unwrap_or("main") == branch)
             .collect();
-        let ctx = json!({"process": {"kind": "kernel"}});
         for t in &existing {
             let at = coordinates(&t["attributes"]);
             if !matches!(s(t, "state"), Some("open" | "claimed")) || wanted.contains(&at) {

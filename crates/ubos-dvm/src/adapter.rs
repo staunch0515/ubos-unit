@@ -120,6 +120,8 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "deliver_event",
     "complete_task",
     "migrate_workflow",
+    // BPA 1.0-rc11 (PH-2 step 7e, DEC-107): suspended instances (STD-TXN-093)
+    "resume_workflow",
     // BPA 1.0-rc10 (PH-2 step 6c, DEC-105): sagas (STD-TXN-080, -081)
     "run_saga",
     // BPA 1.0-rc10 (PH-2 step 6f, DEC-105): STD-TXN-060, STD-LGS-046, -047
@@ -462,6 +464,8 @@ impl Adapter {
             "deliver_event" => self.engine.deliver_event(i)?,
             "complete_task" => self.engine.complete_task(i)?,
             "migrate_workflow" => self.engine.migrate_workflow(i)?,
+            // STD-TXN-093 (PH-2 step 7e, DEC-107, finding WF-5)
+            "resume_workflow" => self.engine.resume_workflow(i)?,
             // STD-TXN-080, -081 (PH-2 step 6c, DEC-105): sagas; `sagas`, `saga` and
             // `saga_resolve` are kernel host API (FR-TXN-064)
             "run_saga" => self.engine.run_saga(i)?,

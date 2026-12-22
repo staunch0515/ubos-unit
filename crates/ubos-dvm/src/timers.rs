@@ -15,9 +15,10 @@
 //!   is applied exactly once whatever the number of claims, because applying it is a
 //!   commit on the version of the item that was read, and that commit replaces the rows
 //!   of the item. `timers_run` claims and fires in one call (the job of DSN-NOD-227).
-//! - **Calendars (W-4).** The commit of a business calendar evaluates again the due rules
-//!   that may read it ([`Engine::calendar_changed`]): those of the active tasks and of the
-//!   waiting timer steps.
+//! - **Calendars (W-4; STD-TXN-091 since 1.0-rc11, WF-1).** The commit of a business
+//!   calendar evaluates again the due rules that may read it
+//!   ([`Engine::calendar_changed`]): those of the waiting timer steps on the branch of
+//!   the commit and, on `main`, those of the active tasks.
 
 use crate::stateful::{Engine, SYSTEM_MARK};
 use crate::tasks::{NAMESPACE, TASK_CLASS};
@@ -285,13 +286,12 @@ impl Engine {
         Ok(json!({"applied": applied, "fired": fired, "failed": failed, "more": more}))
     }
 
-    /// Finding W-4: after a commit on `main` that wrote a business calendar, evaluate
-    /// again the due rules of the work items with timers. A rule that fails now keeps its
-    /// due time: the commit of the calendar has been made.
+    /// After a commit that wrote a business calendar, evaluate again the due rules of the
+    /// work items with timers: those of the waiting timer steps of the workflow instances
+    /// on the branch of the commit (STD-TXN-091 since 1.0-rc11, finding WF-1), and, for a
+    /// commit on `main`, those of the active tasks (finding W-4 of step 4). A rule that
+    /// fails now keeps its due time: the commit of the calendar has been made.
     pub(crate) fn calendar_changed(&mut self, branch: &str) -> Result<(), BpaError> {
-        if branch != crate::tasks::BRANCH {
-            return Ok(());
-        }
         if self
             .store
             .due_work_timers("9999-12-31T23:59:59.999999Z", 1)?
@@ -299,13 +299,14 @@ impl Engine {
         {
             return Ok(());
         }
-        if self
-            .registry
-            .decl(TASK_CLASS)
-            .is_ok_and(|c| c["namespace"] == json!(NAMESPACE))
+        if branch == crate::tasks::BRANCH
+            && self
+                .registry
+                .decl(TASK_CLASS)
+                .is_ok_and(|c| c["namespace"] == json!(NAMESPACE))
         {
             storage_only(self.recompute_due(&json!({})))?;
         }
-        storage_only(self.recompute_workflow_due(&json!({})))
+        storage_only(self.recompute_workflow_due(&json!({"branch": branch})))
     }
 }
