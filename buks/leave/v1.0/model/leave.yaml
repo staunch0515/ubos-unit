@@ -1,0 +1,206 @@
+# Balances, requests and their actions (CAP-LEAVE-02...04; FR-LEAVE-021...044).
+#
+# Links that the logic writes hold object identifiers (text), not references: a program
+# cannot learn the canonical URI of an object it read (finding LV-4).
+classes:
+  - name: LeaveYear
+    label: Leave year
+    description: >-
+      A leave year, the period of the leave ledger (FR-LEAVE-022, -023). Its ports post
+      the annual grant and the year-end close, each exactly once. The kernel closes the
+      period (close_period) after the port close moved it to closing.
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[year]]
+    fields:
+      - {name: year, label: Year, description: The calendar year, type: integer, required: true}
+      - {name: start, label: Start, description: 1 January of the year, type: date, required: true}
+      - {name: end, label: End, description: 1 January of the following year (the period is half-open), type: date, required: true}
+      - {name: state, label: State, description: "State of the period: open, closing or closed", type: enum, required: true, constraints: {allowed_values: [open, closing, closed]}}
+      - {name: granted_on, label: Granted on, description: The day the annual grant was posted, type: date}
+      - {name: closed_on, label: Closed on, description: The day the year-end close was posted, type: date}
+    validations:
+      - name: calendar_year
+        rule: "year(this.start) == this.year and month(this.start) == 1 and day(this.start) == 1 and this.end == add_months(this.start, 12)"
+        severity: error
+        message: a leave year runs from 1 January to 1 January of the following year
+    ports:
+      - name: grant
+        description: Post the annual entitlement of every leave type to every employee, once per year (FR-LEAVE-022); the result is the number of grants posted
+        kind: command
+        permission: leave.year.grant
+        impl: leave.logic#grant
+        params: []
+      - name: close
+        description: Close the leave year, once — reject the pending requests with year_end, then post the lapse above the carry-over limit (FR-LEAVE-023); the result is the number of lapse entries posted
+        kind: command
+        permission: leave.year.close
+        impl: leave.logic#close
+        params: []
+
+  - name: LeaveEntry
+    label: Leave ledger entry
+    description: >-
+      An entry of the leave ledger in whole days (FR-LEAVE-021). Every posting has two
+      entries of one posting group: the employee's account and the account of the leave
+      type (account "leave-type"), with opposite days.
+    namespace: leave
+    parent: DataObject
+    kind: ledger
+    schema_version: 1
+    ledger: {key: [leave_type, account], amounts: [days], double_entry: true, period_scope: LeaveYear}
+    projections:
+      - {name: leave-balance, mode: sync}
+    fields:
+      - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
+      - {name: account, label: Account, description: "Code of the employee, or leave-type for the account of the leave type", type: text, required: true}
+      - {name: days, label: Days, description: Signed number of days, type: decimal, required: true, constraints: {scale: 0}}
+      - {name: kind, label: Kind, description: Kind of the entry, type: enum, required: true, constraints: {allowed_values: [carry_in, grant, deduction, lapse]}}
+      - {name: request, label: Request, description: Object identifier of the request a deduction or a reversal belongs to, type: text}
+
+  - name: LeaveBalance
+    label: Leave balance
+    description: >-
+      The balance of an employee for a leave type and the days of the pending requests
+      (FR-LEAVE-021, -033). The logic writes it in the commit of every posting; it equals
+      the sum of the ledger entries of the account (projection leave-balance).
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[employee, leave_type]]
+    fields:
+      - {name: employee, label: Employee, description: Object identifier of the employee, type: text, required: true}
+      - {name: leave_type, label: Leave type, description: Object identifier of the leave type, type: text, required: true}
+      - {name: employee_code, label: Employee code, description: Code of the employee (the account of the ledger), type: text, required: true}
+      - {name: leave_type_code, label: Leave type code, description: Code of the leave type, type: text, required: true}
+      - {name: balance, label: Balance, description: Days of leave the employee has, type: integer, required: true}
+      - {name: reserved, label: Reserved, description: Days of the pending requests, type: integer, required: true}
+      - {name: opened, label: Opened, description: True once the opening balance was posted, type: boolean}
+    validations:
+      - name: balance_not_negative
+        rule: "this.balance >= 0 and this.reserved >= 0"
+        severity: error
+        message: a balance never becomes negative
+      - name: insufficient_balance
+        rule: "this.reserved <= this.balance"
+        severity: error
+        message: "insufficient_balance: the days requested exceed the available balance (balance minus the days of pending requests)"
+
+  - name: LeaveRequest
+    label: Leave request
+    description: >-
+      A leave request from its submission to its end (FR-LEAVE-031). It is created by
+      the port request_leave of the employee, which completes it by the port submit in
+      the same commit; its state changes only by its ports and by the year-end close,
+      and its period and days never change (field rules of its lifecycle).
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/leave-request"
+    fields:
+      - {name: employee, label: Employee, description: Object identifier of the requesting employee, type: text, required: true}
+      - {name: leave_type, label: Leave type, description: Object identifier of the leave type, type: text, required: true}
+      - {name: balance, label: Balance, description: Object identifier of the leave balance the request draws on; set by the port submit, type: text}
+      - {name: first_day, label: First day, description: First day of leave, type: date, required: true}
+      - {name: last_day, label: Last day, description: Last day of leave (included), type: date, required: true}
+      - {name: submitted_on, label: Submitted on, description: Date of the submission, type: date, required: true}
+      - {name: days, label: Days, description: Business days of the period, type: integer}
+      - {name: ladder, label: Approver ladder, description: "Object identifiers of the approvers in escalation order: manager, department head, HR approver", type: list, constraints: {item_type: {type: text}}}
+      - {name: steps, label: Open steps, description: Levels of the ladder whose approval is still needed, type: list, constraints: {item_type: {type: integer}}}
+      - {name: level, label: Level, description: Level of the ladder the request is assigned to, type: integer}
+      - {name: approver, label: Current approver, description: Object identifier of the employee who decides next, type: text}
+      - {name: assigned_on, label: Assigned on, description: The day the current approver was assigned, type: date}
+      - {name: due_on, label: Due on, description: The business day at whose end the request escalates, type: date}
+      - {name: decided_on, label: Decided on, description: The day of the last decision, type: date}
+      - {name: reason, label: Reason, description: "Reason of a rejection by the system (year_end)", type: text}
+      - {name: cancelled_on, label: Cancelled on, description: The day of the cancellation, type: date}
+      - {name: actions, label: Actions, description: Number of actions taken on the request, type: integer}
+      - {name: deduction, label: Deduction, description: Entry identifiers of the deduction (employee account, leave-type account), type: list, constraints: {item_type: {type: text}}}
+    validations:
+      - name: invalid_period
+        rule: "this.first_day <= this.last_day and year(this.first_day) == year(this.submitted_on) and year(this.last_day) == year(this.submitted_on)"
+        severity: error
+        message: "invalid_period: the first day is not after the last day, and both lie in the calendar year of the submission"
+      - name: no_business_days
+        rule: "this.days is null or this.days > 0"
+        severity: error
+        message: "no_business_days: the period holds no business day"
+    ports:
+      - name: submit
+        description: Complete a request in the commit that creates it (called by request_leave) — count its business days, reserve them, derive the approver ladder and assign the first approver (FR-LEAVE-032, -033, -041)
+        kind: command
+        permission: leave.request
+        impl: leave.logic#submit
+        states: [pending]
+        guards: ["this.days is null"]
+        params: []
+      - name: status
+        description: The request as it is — its state and its fields (FR-LEAVE-031)
+        kind: query
+        permission: leave.read
+        impl: leave.logic#status
+        params: []
+      - name: approve
+        description: Approve the request as its current approver; the last approval deducts the days (FR-LEAVE-042, -043)
+        kind: command
+        permission: leave.decide
+        impl: leave.logic#approve
+        states: [pending]
+        transition: approve
+        params: []
+      - name: reject
+        description: Reject the request as its current approver (FR-LEAVE-042, -043)
+        kind: command
+        permission: leave.decide
+        impl: leave.logic#reject
+        states: [pending]
+        transition: reject
+        params: []
+      - name: cancel
+        description: Cancel the request as its requester; an approved request is reversed (FR-LEAVE-034)
+        kind: command
+        permission: leave.request
+        impl: leave.logic#cancel
+        states: [pending, approved]
+        transition: cancel
+        params: []
+      - name: escalate
+        description: Reassign the request to the next approver of its ladder when it is overdue (FR-LEAVE-044); called by the escalation workflow through the leave policy
+        kind: command
+        permission: leave.escalate
+        impl: leave.logic#escalate_request
+        params: []
+      - name: close_year
+        description: Reject the request with the reason year_end on the last day of the year (FR-LEAVE-023); called by the year-end close
+        kind: command
+        permission: leave.year.close
+        impl: leave.logic#reject_year_end
+        states: [pending]
+        transition: reject
+        params:
+          - {name: year, label: Year, description: The leave year that is closed, type: integer, required: true}
+          - {name: "on", label: "On", description: The last day of the leave year that is closed, type: date, required: true}
+
+  - name: LeaveAction
+    label: Leave action
+    description: >-
+      An action taken on a leave request: who did what and when (FR-LEAVE-043, -044).
+      Written by the logic in the commit of the action; never changed.
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[request, sequence]]
+    fields:
+      - {name: request, label: Request, description: Object identifier of the leave request, type: text, required: true}
+      - {name: sequence, label: Sequence, description: Number of the action within the request, type: integer, required: true}
+      - {name: action, label: Action, description: What was done, type: enum, required: true, constraints: {allowed_values: [submit, approve, reject, cancel, escalate, year_end]}}
+      - {name: actor, label: Actor, description: "Object identifier of the employee who acted; absent for the system", type: text}
+      - {name: on, label: On, description: The day of the action, type: date, required: true}
+      - {name: level, label: Level, description: Level of the ladder the action was taken at, type: integer}
+      - {name: from_approver, label: From, description: "Escalation: the approver the request was taken from", type: text}
+      - {name: to_approver, label: To, description: "Assignment or escalation: the approver the request went to", type: text}

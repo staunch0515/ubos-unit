@@ -1,0 +1,138 @@
+# Organisation and policy of the leave-request system (CAP-LEAVE-01; FR-LEAVE-011...013).
+classes:
+  - name: Department
+    label: Department
+    description: A department with its head and its manager (FR-LEAVE-011)
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[code]]
+    fields:
+      - {name: code, label: Code, description: Short code of the department, type: text, required: true}
+      - {name: name, label: Name, description: Name of the department, type: text, required: true}
+      - {name: head, label: Head, description: The department head, an employee of the department, type: reference, constraints: {target_class: Employee}}
+      - {name: manager, label: Manager, description: The manager of the department, an employee of it, type: reference, constraints: {target_class: Employee}}
+    validations:
+      - name: head_is_not_manager
+        rule: "this.head is null or this.manager is null or this.head != this.manager"
+        severity: error
+        message: the head and the manager of a department are two employees
+
+  - name: Employee
+    label: Employee
+    description: >-
+      An employee of one department (FR-LEAVE-011). The manager of an employee is not
+      stored: it is nobody for the department head, the head for the department's
+      manager and the manager for everyone else; the port approvers gives it.
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[code], [principal]]
+    fields:
+      - {name: code, label: Code, description: Personnel number, type: text, required: true}
+      - {name: name, label: Name, description: Name of the employee, type: text, required: true, classification: personal}
+      - {name: department, label: Department, description: The department the employee belongs to, type: reference, required: true, constraints: {target_class: Department}}
+      - {name: principal, label: Principal, description: The DID the employee acts with; requests and decisions are attributed by it, type: text, required: true}
+    ports:
+      - name: request_leave
+        description: Submit a leave request for oneself (FR-LEAVE-031...033, -041); the result is the object identifier of the request
+        kind: command
+        permission: leave.request
+        impl: leave.logic#request_leave
+        params:
+          - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
+          - {name: first_day, label: First day, description: First day of leave, type: date, required: true}
+          - {name: last_day, label: Last day, description: Last day of leave (included), type: date, required: true}
+      - name: approvers
+        description: The approver ladder of the employee — manager, department head, HR approver, without the employee and without repetition (FR-LEAVE-041) — as object identifiers
+        kind: query
+        permission: leave.read
+        impl: leave.logic#approvers
+        params: []
+      - name: balance
+        description: The leave balance of the employee for a leave type — the balance and the days reserved by pending requests (FR-LEAVE-021, -033)
+        kind: query
+        permission: leave.read
+        impl: leave.logic#balance
+        params:
+          - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
+      - name: bind
+        description: Bind the employee to the principal (DID) they act with
+        kind: command
+        permission: leave.administer
+        impl: leave.logic#bind
+        params:
+          - {name: principal, label: Principal, description: The DID of the employee, type: text, required: true}
+      - name: open_balance
+        description: Post the opening balance (carry_in) of the employee for a leave type; once per employee and leave type (FR-LEAVE-021)
+        kind: command
+        permission: leave.administer
+        impl: leave.logic#open_balance
+        params:
+          - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
+          - {name: days, label: Days, description: Days carried in, type: integer, required: true}
+
+  - name: LeaveType
+    label: Leave type
+    description: A leave type with its annual entitlement and its carry-over limit (FR-LEAVE-012)
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[code]]
+    fields:
+      - {name: code, label: Code, description: Code of the leave type, type: text, required: true}
+      - {name: name, label: Name, description: Name of the leave type, type: text, required: true}
+      - {name: entitlement_days, label: Annual entitlement, description: Days granted on 1 January, type: integer, required: true, constraints: {min: 0}}
+      - {name: carry_over_cap_days, label: Carry-over limit, description: Days at most carried into the next year, type: integer, required: true, constraints: {min: 0}}
+
+  - name: LeavePolicy
+    label: Leave policy
+    description: >-
+      The policy values of the organisation that are not rows of a decision table: the
+      HR approver and the escalation delay (FR-LEAVE-011, -044). One object, slug
+      leave-policy; it is also the target of the steps of the escalation workflow.
+    namespace: leave
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: name, label: Name, description: Name of the policy, type: text, required: true}
+      - {name: hr_approver, label: HR approver, description: Object identifier of the HR approver; set by the port set_hr_approver, type: text}
+      - {name: escalation_business_days, label: Escalation delay, description: Business days an approver has to decide, type: integer, required: true, constraints: {min: 1}}
+    ports:
+      - name: set_hr_approver
+        description: Name the HR approver, an employee who is not a department head (FR-LEAVE-011)
+        kind: command
+        permission: leave.administer
+        impl: leave.logic#set_hr_approver
+        params:
+          - {name: employee, label: Employee, description: Object identifier of the employee, type: text, required: true}
+      - name: setup
+        description: Declare the lifecycle of leave requests where the Buk is not installed (the fixture of forge test); it changes nothing where the lifecycle exists
+        kind: command
+        permission: leave.administer
+        impl: leave.logic#setup
+        params: []
+      - name: escalate
+        description: The step of the escalation workflow — reassign the request to the next approver of its ladder when its current approver did not decide in time (FR-LEAVE-044); the result is the day of the assignment the workflow waits for next, or null
+        kind: command
+        permission: leave.escalate
+        impl: leave.logic#escalate
+        params:
+          - {name: request, label: Request, description: Object identifier of the leave request, type: text, required: true}
+
+  # The decision tables of the Buk are of a class written directly, so that the seed of
+  # the Buk can hold them and `forge test` sees them (finding LV-3): a project's seed is
+  # committed on main, where DecisionTable needs a change set.
+  - name: LeaveDecisionTable
+    label: Leave decision table
+    description: A decision table of the leave policy (FR-LEAVE-041)
+    namespace: leave
+    parent: DecisionTable
+    kind: definition
+    schema_version: 1
+    write_policy: direct
+    fields: []

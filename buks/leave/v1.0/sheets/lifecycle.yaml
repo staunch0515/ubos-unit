@@ -1,0 +1,22 @@
+# The lifecycle of leave requests (FR-LEAVE-031), a configuration object of the Buk.
+# The port setup of the leave policy declares the same lifecycle for the fixture of
+# `forge test` (finding LV-3); keep the two the same.
+objects:
+  - object_id: 1eafe000-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: leave-request
+    body:
+      name: leave.request
+      description: The states of a leave request (FR-LEAVE-031)
+      states: [pending, approved, rejected, cancelled]
+      initial: pending
+      final: [rejected, cancelled]
+      transitions:
+        - {name: approve, from: [pending], to: approved}
+        - {name: reject, from: [pending], to: rejected}
+        - {name: cancel, from: [pending, approved], to: cancelled}
+      field_rules:
+        pending: {read_only: [employee, leave_type, balance, first_day, last_day, submitted_on, days]}
+        approved: {read_only: [employee, leave_type, balance, first_day, last_day, submitted_on, days]}
+        rejected: {read_only: [employee, leave_type, balance, first_day, last_day, submitted_on, days]}
+        cancelled: {read_only: [employee, leave_type, balance, first_day, last_day, submitted_on, days]}

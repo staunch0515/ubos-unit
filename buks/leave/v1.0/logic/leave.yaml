@@ -1,0 +1,739 @@
+# The logic of the leave Buk: host programs (STD-CTX-022) whose expressions are L1.
+#
+# A refusal is `fail` with a registered error code; the business name of the reason
+# (FR-LEAVE, reading rule 4) is the first word of the message:
+#
+#   request_leave  not_self                IAM.DENIED
+#                  invalid_period          MODEL.CONSTRAINT_VIOLATED
+#                  no_business_days        RULE.VALIDATION_FAILED
+#                  insufficient_balance    RULE.INVARIANT_VIOLATED
+#   approve,       not_pending             FLOW.PORT_UNAVAILABLE (by the kernel)
+#   reject         self_approval           FLOW.GUARD_FAILED
+#                  not_current_approver    IAM.DENIED
+#   cancel         not_cancellable         FLOW.PORT_UNAVAILABLE (by the kernel)
+#                  not_requester           IAM.DENIED
+#                  leave_started           FLOW.TRANSITION_NOT_ALLOWED
+#   set_hr_approver  hr_approver_is_head   RULE.VALIDATION_FAILED
+#   grant          year_not_closed         FLOW.TRANSITION_NOT_ALLOWED
+#   close          year_not_ended          FLOW.TRANSITION_NOT_ALLOWED
+#   open_balance   already_opened          TXN.ALREADY_EXISTS
+#
+# Fixed objects of the seed: the policy 1eafe000-0000-4000-8000-000000000002, the tables
+# ...021 (approver ladder) and ...022 (approval levels), the calendar
+# ubos://acme/BusinessCalendar/leave; a leave type has its code as slug.
+#
+# The functions repeat a few statements (the posting of the ledger, the action log): an
+# asset cannot call its own functions (finding LV-7), and a helper port would let its
+# callers post entries directly.
+assets:
+  - name: leave.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports:
+      - request_leave
+      - approvers
+      - open_balance
+      - balance
+      - status
+      - bind
+      - set_hr_approver
+      - setup
+      - escalate
+      - grant
+      - close
+      - submit
+      - approve
+      - reject
+      - cancel
+      - escalate_request
+      - reject_year_end
+    source:
+      functions:
+
+        # ---- Employee ----------------------------------------------------------------
+
+        # FR-LEAVE-041: the approver ladder — manager, department head, HR approver, in
+        # this order, without the employee and without repetition. The roles come from
+        # the decision table leave-approver-ladder; the people from the organisation.
+        approvers:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: read.get, args: {target: 'this.department'}, as: dept}
+            - {let: head, value: '""'}
+            - {let: manager, value: '""'}
+            - if: 'dept.fields.head is not null'
+              then:
+                - {do: read.get, args: {target: 'dept.fields.head'}, as: h}
+                - {let: head, value: 'h.object_id'}
+            - if: 'dept.fields.manager is not null'
+              then:
+                - {do: read.get, args: {target: 'dept.fields.manager'}, as: m}
+                - {let: manager, value: 'm.object_id'}
+            - {do: read.get, args: {target: '"1eafe000-0000-4000-8000-000000000002"'}, as: policy}
+            - {let: hr, value: 'policy.fields.hr_approver is null ? "" : policy.fields.hr_approver'}
+            - {let: role, value: 'self_id == head ? "head" : (self_id == manager ? "manager" : "staff")'}
+            - do: run.decision
+              args: {table: '"1eafe000-0000-4000-8000-000000000021"', inputs: {role: 'role'}}
+              as: roles
+            - {let: people, value: 'map(roles, r -> r.approver == "manager" ? manager : (r.approver == "head" ? head : hr))'}
+            - {return: 'distinct(filter(people, p -> p != "" and p != self_id))'}
+
+        # FR-LEAVE-031...033: an employee submits a request for themselves. The request
+        # is created and completed by its port submit in the same commit; a refusal
+        # stores nothing. The result is the request.
+        request_leave:
+          params: [leave_type, first_day, last_day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - if: 'this.principal != ctx.principal'
+              then: [{fail: IAM.DENIED, message: "not_self: an employee submits requests for themselves only"}]
+            - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}
+            - do: search.query
+              args:
+                query:
+                  from: '"LeaveRequest"'
+                  where: 'concat("this.employee == \"", self_id, "\"")'
+                  limit: 1000
+              as: earlier
+            - do: commit.create
+              args:
+                class: '"LeaveRequest"'
+                slug: 'concat(lower(this.code), "-", format("{0}", count(earlier.items, x -> true) + 1))'
+                fields:
+                  employee: 'self_id'
+                  leave_type: 'lt.object_id'
+                  first_day: 'params.first_day'
+                  last_day: 'params.last_day'
+                  submitted_on: 'today()'
+                  actions: '0'
+              as: r
+            - {do: run.port, args: {target: 'r.object_id', port: '"submit"', params: {}}}
+            - {do: read.get, args: {target: 'r.object_id'}, as: request}
+            - {return: 'request'}
+
+        # FR-LEAVE-021: the balance of the employee for a leave type — its fields hold the
+        # balance and the days reserved by pending requests; null when nothing was posted.
+        balance:
+          params: [leave_type]
+          body:
+            - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}
+            - do: search.query
+              args:
+                query:
+                  from: '"LeaveBalance"'
+                  where: 'concat("this.employee == \"", self_id, "\" and this.leave_type == \"", lt.object_id, "\"")'
+              as: found
+            - if: 'count(found.items, x -> true) == 0'
+              then: [{return: 'null'}]
+            - {do: read.get, args: {target: 'found.items[0]'}, as: b}
+            - {return: 'b'}
+
+        # FR-LEAVE-031: the principal an employee acts with.
+        bind:
+          params: [principal]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {principal: 'params.principal'}}}
+            - {return: 'params.principal'}
+
+        # FR-LEAVE-021: the opening balance of an employee for a leave type, once.
+        open_balance:
+          params: [leave_type, days]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}
+            - do: search.query
+              args:
+                query:
+                  from: '"LeaveBalance"'
+                  where: 'concat("this.employee == \"", self_id, "\" and this.leave_type == \"", lt.object_id, "\"")'
+              as: found
+            - if: 'count(found.items, x -> true) > 0'
+              then: [{let: balance, value: 'found.items[0]'}]
+              else:
+                - {do: read.get, args: {target: 'self_id'}, as: owner}
+                - do: commit.create
+                  args:
+                    class: '"LeaveBalance"'
+                    slug: 'concat(lower(owner.fields.code), "-", lt.fields.code)'
+                    fields:
+                      employee: 'self_id'
+                      leave_type: 'lt.object_id'
+                      employee_code: 'owner.fields.code'
+                      leave_type_code: 'lt.fields.code'
+                      balance: '0'
+                      reserved: '0'
+                      opened: 'false'
+                  as: created
+                - {let: balance, value: 'created.object_id'}
+            - {do: read.get, args: {target: 'balance'}, as: b}
+            - if: 'b.fields.opened'
+              then: [{fail: TXN.ALREADY_EXISTS, message: "already_opened: the opening balance was posted"}]
+            - if: 'params.days < 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "negative_days: an opening balance is not negative"}]
+            - if: 'params.days == 0'
+              then:
+                - {do: commit.update, args: {target: 'balance', set: {opened: 'true'}}}
+                - {return: 'balance'}
+            - do: commit.update
+              args:
+                target: 'balance'
+                set: {balance: 'b.fields.balance + (params.days)', opened: 'true'}
+            - {do: sys.uuid, as: posting}
+            - do: commit.append
+              args:
+                class: '"LeaveEntry"'
+                ledger_key: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code'}
+                fields: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code', days: 'round(params.days, 0)', kind: '"carry_in"', request: 'null'}
+                valid_at: 'today()'
+                posting_group: 'posting'
+              as: own
+            - do: commit.append
+              args:
+                class: '"LeaveEntry"'
+                ledger_key: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"'}
+                fields: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"', days: 'round(0 - (params.days), 0)', kind: '"carry_in"', request: 'null'}
+                valid_at: 'today()'
+                posting_group: 'posting'
+              as: other
+            - {return: 'balance'}
+
+        # ---- LeavePolicy -------------------------------------------------------------
+
+        # FR-LEAVE-011: the HR approver is an employee who is not a department head.
+        set_hr_approver:
+          params: [employee]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: policy}
+            - {do: read.get, args: {target: 'params.employee'}, as: e}
+            - if: 'e.class != "Employee"'
+              then: [{fail: MODEL.REFERENCE_INVALID, message: "not_an_employee: the HR approver is an employee"}]
+            - {do: search.query, args: {query: {from: '"Department"', limit: 1000}}, as: departments}
+            - each: d
+              in: 'departments.items'
+              body:
+                - {do: read.get, args: {target: 'd'}, as: dept}
+                - if: 'dept.fields.head is not null'
+                  then:
+                    - {do: read.get, args: {target: 'dept.fields.head'}, as: h}
+                    - if: 'h.object_id == e.object_id'
+                      then: [{fail: RULE.VALIDATION_FAILED, message: "hr_approver_is_head: the HR approver is not a department head"}]
+            - {do: commit.update, args: {target: 'self_id', set: {hr_approver: 'e.object_id'}}}
+            - {return: 'e.object_id'}
+
+        # The lifecycle of leave requests where the Buk is not installed: the fixture of
+        # `forge test` loads the seed but not the configuration objects of sheets/
+        # (finding LV-3), so a test calls this port first. Where the Buk is installed the
+        # lifecycle of sheets/lifecycle.yaml exists and the port changes nothing. The
+        # two declarations are the same.
+        setup:
+          params: []
+          body:
+            - {do: search.query, args: {query: {from: '"Lifecycle"', where: '"this.name == \"leave.request\""'}}, as: found}
+            - if: 'count(found.items, x -> true) > 0'
+              then: [{return: 'false'}]
+            - do: commit.create
+              args:
+                class: '"Lifecycle"'
+                slug: '"leave-request"'
+                fields:
+                  name: '"leave.request"'
+                  description: '"The states of a leave request (FR-LEAVE-031)"'
+                  states: '["pending", "approved", "rejected", "cancelled"]'
+                  initial: '"pending"'
+                  final: '["rejected", "cancelled"]'
+                  transitions:
+                    - {name: '"approve"', from: '["pending"]', to: '"approved"'}
+                    - {name: '"reject"', from: '["pending"]', to: '"rejected"'}
+                    - {name: '"cancel"', from: '["pending", "approved"]', to: '"cancelled"'}
+                  field_rules:
+                    pending: {read_only: '["employee", "leave_type", "balance", "first_day", "last_day", "submitted_on", "days"]'}
+                    approved: {read_only: '["employee", "leave_type", "balance", "first_day", "last_day", "submitted_on", "days"]'}
+                    rejected: {read_only: '["employee", "leave_type", "balance", "first_day", "last_day", "submitted_on", "days"]'}
+                    cancelled: {read_only: '["employee", "leave_type", "balance", "first_day", "last_day", "submitted_on", "days"]'}
+            - {return: 'true'}
+
+        # FR-LEAVE-044: the step of the escalation workflow. A workflow step names a
+        # fixed target (finding LV-6), so the policy passes the call on to the request.
+        escalate:
+          params: [request]
+          body:
+            - {do: run.port, args: {target: 'params.request', port: '"escalate"', params: {}}, as: next}
+            - {return: 'next'}
+
+        # ---- LeaveRequest ------------------------------------------------------------
+
+        # FR-LEAVE-032, -033, -041: the order of the checks is invalid_period,
+        # no_business_days, insufficient_balance.
+        submit:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {let: today, value: 'this.submitted_on'}
+            - if: 'this.first_day > this.last_day or year(this.first_day) != year(today) or year(this.last_day) != year(today)'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_period: the first day is after the last day, or a day lies outside the calendar year of the submission"}]
+            - {let: day, value: 'this.first_day'}
+            - {let: days, value: '0'}
+            - repeat: 'days_between(this.first_day, this.last_day) + 1'
+              body:
+                - if: 'is_business_day(day, "ubos://acme/BusinessCalendar/leave")'
+                  then: [{let: days, value: 'days + 1'}]
+                - {let: day, value: 'add_days(day, 1)'}
+            - if: 'days == 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "no_business_days: the period holds no business day"}]
+            - {do: read.get, args: {target: 'this.leave_type'}, as: lt}
+            - do: search.query
+              args:
+                query:
+                  from: '"LeaveBalance"'
+                  where: 'concat("this.employee == \"", this.employee, "\" and this.leave_type == \"", lt.object_id, "\"")'
+              as: found
+            - if: 'count(found.items, x -> true) > 0'
+              then: [{let: balance, value: 'found.items[0]'}]
+              else:
+                - {do: read.get, args: {target: 'this.employee'}, as: owner}
+                - do: commit.create
+                  args:
+                    class: '"LeaveBalance"'
+                    slug: 'concat(lower(owner.fields.code), "-", lt.fields.code)'
+                    fields:
+                      employee: 'this.employee'
+                      leave_type: 'lt.object_id'
+                      employee_code: 'owner.fields.code'
+                      leave_type_code: 'lt.fields.code'
+                      balance: '0'
+                      reserved: '0'
+                      opened: 'false'
+                  as: created
+                - {let: balance, value: 'created.object_id'}
+            - {do: read.get, args: {target: 'balance'}, as: b}
+            - if: 'days > b.fields.balance - b.fields.reserved'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "insufficient_balance: the days requested exceed the available balance (balance minus the days of pending requests)"}]
+            - {do: commit.update, args: {target: 'balance', set: {reserved: 'b.fields.reserved + days'}}}
+            - {do: run.port, args: {target: 'this.employee', port: '"approvers"', params: {}}, as: ladder}
+            - if: 'count(ladder, a -> true) == 0'
+              then: [{fail: RULE.NO_MATCH, message: "no_approver: the organisation names no approver for the requester"}]
+            # the department head as well, when the table asks for it and the head is on
+            # the ladder after its first person
+            - {do: read.get, args: {target: 'this.employee'}, as: e}
+            - {do: read.get, args: {target: 'e.fields.department'}, as: dept}
+            - {let: head, value: '""'}
+            - if: 'dept.fields.head is not null'
+              then:
+                - {do: read.get, args: {target: 'dept.fields.head'}, as: h}
+                - {let: head, value: 'h.object_id'}
+            - do: run.decision
+              args: {table: '"1eafe000-0000-4000-8000-000000000022"', inputs: {days: 'days'}}
+              as: levels
+            - {let: steps, value: '[0]'}
+            - if: 'levels.head_required and head in ladder and ladder[0] != head'
+              then: [{let: steps, value: 'ladder[1] == head ? [0, 1] : [0, 2]'}]
+            - {do: read.get, args: {target: '"1eafe000-0000-4000-8000-000000000002"'}, as: policy}
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set:
+                  balance: 'balance'
+                  days: 'days'
+                  ladder: 'ladder'
+                  steps: 'steps'
+                  level: '0'
+                  approver: 'ladder[0]'
+                  assigned_on: 'today'
+                  due_on: 'add_business_days(today, policy.fields.escalation_business_days, "ubos://acme/BusinessCalendar/leave")'
+                  actions: 'this.actions + 1'
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"submit"'
+                  actor: 'this.employee'
+                  "on": 'today'
+                  level: '0'
+                  from_approver: 'null'
+                  to_approver: 'ladder[0]'
+            - {return: 'days'}
+
+        # FR-LEAVE-031: the request as it is — its state and its fields.
+        status:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {return: 'r'}
+
+        # FR-LEAVE-042, -043: the current approver approves. The approval completes the
+        # approver's step and every earlier one; the last one deducts the days.
+        approve:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {do: read.get, args: {target: 'this.employee'}, as: requester}
+            - if: 'requester.fields.principal == ctx.principal'
+              then: [{fail: FLOW.GUARD_FAILED, message: "self_approval: nobody decides their own request"}]
+            - {do: read.get, args: {target: 'this.approver'}, as: approver}
+            - if: 'approver.fields.principal != ctx.principal'
+              then: [{fail: IAM.DENIED, message: "not_current_approver: the request is assigned to another approver"}]
+            - {let: today, value: 'today()'}
+            - {let: level, value: 'this.level'}
+            - {let: open, value: 'filter(this.steps, s -> s > level)'}
+            - if: 'count(open, s -> true) > 0'
+              then:
+                - {do: read.get, args: {target: '"1eafe000-0000-4000-8000-000000000002"'}, as: policy}
+                - do: commit.update
+                  args:
+                    target: 'self_id'
+                    set:
+                      steps: 'open'
+                      level: 'open[0]'
+                      approver: 'this.ladder[open[0]]'
+                      assigned_on: 'today'
+                      due_on: 'add_business_days(today, policy.fields.escalation_business_days, "ubos://acme/BusinessCalendar/leave")'
+                      decided_on: 'today'
+                      actions: 'this.actions + 1'
+                - do: commit.create
+                  args:
+                    class: '"LeaveAction"'
+                    fields:
+                      request: 'self_id'
+                      sequence: 'this.actions + 1'
+                      action: '"approve"'
+                      actor: 'this.approver'
+                      "on": 'today'
+                      level: 'level'
+                      from_approver: 'null'
+                      to_approver: 'this.ladder[open[0]]'
+                - {return: '"pending"'}
+            - {do: read.get, args: {target: 'this.balance'}, as: b}
+            - do: commit.update
+              args:
+                target: 'this.balance'
+                set: {balance: 'b.fields.balance + (0 - this.days)', reserved: 'b.fields.reserved - this.days'}
+            - {do: sys.uuid, as: posting}
+            - do: commit.append
+              args:
+                class: '"LeaveEntry"'
+                ledger_key: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code'}
+                fields: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code', days: 'round(0 - this.days, 0)', kind: '"deduction"', request: 'self_id'}
+                valid_at: 'today'
+                posting_group: 'posting'
+              as: own
+            - do: commit.append
+              args:
+                class: '"LeaveEntry"'
+                ledger_key: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"'}
+                fields: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"', days: 'round(0 - (0 - this.days), 0)', kind: '"deduction"', request: 'self_id'}
+                valid_at: 'today'
+                posting_group: 'posting'
+              as: other
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set:
+                  steps: '[]'
+                  approver: 'null'
+                  due_on: 'null'
+                  decided_on: 'today'
+                  deduction: '[own.entry_id, other.entry_id]'
+                  actions: 'this.actions + 1'
+            - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"approve"'
+                  actor: 'this.approver'
+                  "on": 'today'
+                  level: 'level'
+                  from_approver: 'null'
+                  to_approver: 'null'
+            - {return: '"approved"'}
+
+        # FR-LEAVE-042, -043: a rejection at any step ends the request without an entry.
+        reject:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {do: read.get, args: {target: 'this.employee'}, as: requester}
+            - if: 'requester.fields.principal == ctx.principal'
+              then: [{fail: FLOW.GUARD_FAILED, message: "self_approval: nobody decides their own request"}]
+            - {do: read.get, args: {target: 'this.approver'}, as: approver}
+            - if: 'approver.fields.principal != ctx.principal'
+              then: [{fail: IAM.DENIED, message: "not_current_approver: the request is assigned to another approver"}]
+            - {let: today, value: 'today()'}
+            - {do: read.get, args: {target: 'this.balance'}, as: b}
+            - {do: commit.update, args: {target: 'this.balance', set: {reserved: 'b.fields.reserved - this.days'}}}
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set: {approver: 'null', due_on: 'null', decided_on: 'today', actions: 'this.actions + 1'}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"reject"'
+                  actor: 'this.approver'
+                  "on": 'today'
+                  level: 'this.level'
+                  from_approver: 'null'
+                  to_approver: 'null'
+            - {return: '"rejected"'}
+
+        # FR-LEAVE-034: only the requester cancels; an approved request that has not
+        # started is reversed by the reversal entries of its deduction.
+        cancel:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {do: read.get, args: {target: 'this.employee'}, as: requester}
+            - if: 'requester.fields.principal != ctx.principal'
+              then: [{fail: IAM.DENIED, message: "not_requester: only the requesting employee cancels a request"}]
+            - {let: today, value: 'today()'}
+            - {do: read.get, args: {target: 'this.balance'}, as: b}
+            - if: 'r.state == "pending"'
+              then:
+                - {do: commit.update, args: {target: 'this.balance', set: {reserved: 'b.fields.reserved - this.days'}}}
+              else:
+                - if: 'this.first_day <= today'
+                  then: [{fail: FLOW.TRANSITION_NOT_ALLOWED, message: "leave_started: the leave has begun"}]
+                - each: entry
+                  in: 'this.deduction'
+                  body:
+                    - {do: commit.reverse, args: {entry: 'entry', reason: '"the request was cancelled"', valid_at: 'today'}}
+                - {do: commit.update, args: {target: 'this.balance', set: {balance: 'b.fields.balance + this.days'}}}
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set: {approver: 'null', due_on: 'null', cancelled_on: 'today', actions: 'this.actions + 1'}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"cancel"'}}
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"cancel"'
+                  actor: 'this.employee'
+                  "on": 'today'
+                  level: 'this.level'
+                  from_approver: 'null'
+                  to_approver: 'null'
+            - {return: '"cancelled"'}
+
+        # FR-LEAVE-044: a step is due at the end of the due day and escalates at the
+        # start of the next day, to the next approver of the ladder; with nobody left the
+        # request stays where it is. The escalation is dated by the due day, not by the
+        # clock, so a timer that fires late gives the same result. The result is the day
+        # of the assignment the workflow waits for next, or null when it has nothing to
+        # wait for.
+        escalate_request:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - if: 'r.state != "pending"'
+              then: [{return: 'null'}]
+            - if: 'this.due_on >= today()'
+              then: [{return: 'this.assigned_on'}]
+            - {let: next, value: 'this.level + 1'}
+            - if: 'next >= count(this.ladder, a -> true)'
+              then: [{return: 'null'}]
+            - {let: day, value: 'add_days(this.due_on, 1)'}
+            - {do: read.get, args: {target: '"1eafe000-0000-4000-8000-000000000002"'}, as: policy}
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set:
+                  level: 'next'
+                  approver: 'this.ladder[next]'
+                  assigned_on: 'day'
+                  due_on: 'add_business_days(day, policy.fields.escalation_business_days, "ubos://acme/BusinessCalendar/leave")'
+                  actions: 'this.actions + 1'
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"escalate"'
+                  actor: 'null'
+                  "on": 'day'
+                  level: 'next'
+                  from_approver: 'this.approver'
+                  to_approver: 'this.ladder[next]'
+            - {return: 'day'}
+
+        # FR-LEAVE-023 (1): a request of the closed year that is still pending is
+        # rejected with the reason year_end, dated the last day of the year; the result is
+        # 1 when it was. (A date read from another object is text in a program, finding
+        # LV-8, so the request compares its own year.)
+        reject_year_end:
+          params: [year, "on"]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - if: 'year(this.submitted_on) != params.year'
+              then: [{return: '0'}]
+            - {let: today, value: 'params.on'}
+            - {do: read.get, args: {target: 'this.balance'}, as: b}
+            - {do: commit.update, args: {target: 'this.balance', set: {reserved: 'b.fields.reserved - this.days'}}}
+            - do: commit.update
+              args:
+                target: 'self_id'
+                set: {approver: 'null', due_on: 'null', decided_on: 'today', reason: '"year_end"', actions: 'this.actions + 1'}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - do: commit.create
+              args:
+                class: '"LeaveAction"'
+                fields:
+                  request: 'self_id'
+                  sequence: 'this.actions + 1'
+                  action: '"year_end"'
+                  actor: 'null'
+                  "on": 'today'
+                  level: 'this.level'
+                  from_approver: 'null'
+                  to_approver: 'null'
+            - {return: '1'}
+
+        # ---- LeaveYear ---------------------------------------------------------------
+
+        # FR-LEAVE-022: the annual entitlement of every leave type to every employee,
+        # dated 1 January, once per year, after the close of the year before.
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: y}
+            - if: 'this.granted_on is not null'
+              then: [{return: '0'}]
+            - {do: search.query, args: {query: {from: '"LeaveYear"', where: '"this.closed_on is null"', limit: 1000}}, as: open_years}
+            - each: o
+              in: 'open_years.items'
+              body:
+                - {do: read.get, args: {target: 'o'}, as: other_year}
+                - if: 'other_year.fields.year < this.year'
+                  then: [{fail: FLOW.TRANSITION_NOT_ALLOWED, message: "year_not_closed: the years before are closed before the grant"}]
+            - {do: search.query, args: {query: {from: '"Employee"', limit: 1000}}, as: employees}
+            - {do: search.query, args: {query: {from: '"LeaveType"', limit: 1000}}, as: types}
+            - {let: posted, value: '0'}
+            - each: e
+              in: 'employees.items'
+              body:
+                - each: t
+                  in: 'types.items'
+                  body:
+                    - {do: read.get, args: {target: 't'}, as: lt}
+                    - do: search.query
+                      args:
+                        query:
+                          from: '"LeaveBalance"'
+                          where: 'concat("this.employee == \"", e, "\" and this.leave_type == \"", lt.object_id, "\"")'
+                      as: found
+                    - if: 'count(found.items, x -> true) > 0'
+                      then: [{let: balance, value: 'found.items[0]'}]
+                      else:
+                        - {do: read.get, args: {target: 'e'}, as: owner}
+                        - do: commit.create
+                          args:
+                            class: '"LeaveBalance"'
+                            slug: 'concat(lower(owner.fields.code), "-", lt.fields.code)'
+                            fields:
+                              employee: 'e'
+                              leave_type: 'lt.object_id'
+                              employee_code: 'owner.fields.code'
+                              leave_type_code: 'lt.fields.code'
+                              balance: '0'
+                              reserved: '0'
+                              opened: 'false'
+                          as: created
+                        - {let: balance, value: 'created.object_id'}
+                    - {do: read.get, args: {target: 'balance'}, as: b}
+                    - if: 'lt.fields.entitlement_days > 0'
+                      then:
+                        - do: commit.update
+                          args:
+                            target: 'balance'
+                            set: {balance: 'b.fields.balance + (lt.fields.entitlement_days)'}
+                        - {do: sys.uuid, as: posting}
+                        - do: commit.append
+                          args:
+                            class: '"LeaveEntry"'
+                            ledger_key: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code'}
+                            fields: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code', days: 'round(lt.fields.entitlement_days, 0)', kind: '"grant"', request: 'null'}
+                            valid_at: 'this.start'
+                            posting_group: 'posting'
+                          as: own
+                        - do: commit.append
+                          args:
+                            class: '"LeaveEntry"'
+                            ledger_key: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"'}
+                            fields: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"', days: 'round(0 - (lt.fields.entitlement_days), 0)', kind: '"grant"', request: 'null'}
+                            valid_at: 'this.start'
+                            posting_group: 'posting'
+                          as: other
+                        - {let: posted, value: 'posted + 1'}
+            - {do: commit.update, args: {target: 'self_id', set: {granted_on: 'today()'}}}
+            - {return: 'posted'}
+
+        # FR-LEAVE-023: the year-end close, once — the pending requests of the year are
+        # rejected, then the part of every balance above the carry-over limit lapses,
+        # dated 31 December. The period moves to closing; close_period closes it.
+        close:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: y}
+            - if: 'this.closed_on is not null'
+              then: [{return: '0'}]
+            - if: 'today() < add_days(this.end, 0 - 1)'
+              then: [{fail: FLOW.TRANSITION_NOT_ALLOWED, message: "year_not_ended: a leave year is closed at the end of its last day"}]
+            - {let: last_day, value: 'add_days(this.end, 0 - 1)'}
+            - {do: search.query, args: {query: {from: '"LeaveRequest"', limit: 1000}}, as: requests}
+            - each: p
+              in: 'requests.items'
+              body:
+                - {do: read.get, args: {target: 'p'}, as: request}
+                - if: 'request.state == "pending"'
+                  then:
+                    - {do: run.port, args: {target: 'p', port: '"close_year"', params: {year: 'this.year', "on": 'last_day'}}}
+            - {do: search.query, args: {query: {from: '"LeaveBalance"', limit: 1000}}, as: balances}
+            - {let: lapsed, value: '0'}
+            - each: id
+              in: 'balances.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: b}
+                - {do: read.get, args: {target: 'b.fields.leave_type'}, as: lt}
+                - {let: over, value: 'b.fields.balance - min([b.fields.balance, lt.fields.carry_over_cap_days])'}
+                - if: 'over > 0'
+                  then:
+                    - do: commit.update
+                      args:
+                        target: 'id'
+                        set: {balance: 'b.fields.balance + (0 - over)'}
+                    - {do: sys.uuid, as: posting}
+                    - do: commit.append
+                      args:
+                        class: '"LeaveEntry"'
+                        ledger_key: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code'}
+                        fields: {leave_type: 'b.fields.leave_type_code', account: 'b.fields.employee_code', days: 'round(0 - over, 0)', kind: '"lapse"', request: 'null'}
+                        valid_at: 'last_day'
+                        posting_group: 'posting'
+                      as: own
+                    - do: commit.append
+                      args:
+                        class: '"LeaveEntry"'
+                        ledger_key: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"'}
+                        fields: {leave_type: 'b.fields.leave_type_code', account: '"leave-type"', days: 'round(0 - (0 - over), 0)', kind: '"lapse"', request: 'null'}
+                        valid_at: 'last_day'
+                        posting_group: 'posting'
+                      as: other
+                    - {let: lapsed, value: 'lapsed + 1'}
+            - {do: commit.update, args: {target: 'self_id', set: {closed_on: 'today()', state: '"closing"'}}}
+            - {return: 'lapsed'}
