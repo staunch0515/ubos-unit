@@ -2302,7 +2302,7 @@ fn schedule_hot_change(e: &Env) -> Result<Value, BpaError> {
     let id = uuid();
     let body = json!({"name": "hot", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": e.svc,
         "target": {"kind": "port", "branch": BR, "port": "mark", "target": "ubos://acme/Account/none", "params": {}}});
-    e.c.commit("main", json!([{"op": "create", "class": "Schedule", "object_id": id, "slug": format!("hot-{}", &id[..8]), "body": body}]))?;
+    e.c.commit("main", json!([{"op": "create", "class": "PlatformSchedule", "object_id": id, "slug": format!("hot-{}", &id[..8]), "body": body}]))?;
     let next = |c: &Client| -> Result<Value, BpaError> {
         Ok(c.get("/api/v1/admin/schedules")?["items"]
             .as_array()
@@ -2321,7 +2321,7 @@ fn schedule_hot_change(e: &Env) -> Result<Value, BpaError> {
         &n1,
     )?;
     let cur =
-        e.c.get(&format!("/api/v1/acme/Schedule/hot-{}", &id[..8]))?;
+        e.c.get(&format!("/api/v1/acme/PlatformSchedule/hot-{}", &id[..8]))?;
     e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"rule": {"cron": "0 * * * *"}}}]))?;
     let n2 = next(&e.c)?;
     let within_hour = n2[0]
@@ -2331,7 +2331,7 @@ fn schedule_hot_change(e: &Env) -> Result<Value, BpaError> {
     check_v(within_hour, "the committed hourly rule shows at once", &n2)?;
     // disabled at the end: a disabled schedule leaves no schedule work behind
     let cur =
-        e.c.get(&format!("/api/v1/acme/Schedule/hot-{}", &id[..8]))?;
+        e.c.get(&format!("/api/v1/acme/PlatformSchedule/hot-{}", &id[..8]))?;
     e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"enabled": false}}]))?;
     Ok(json!({"before": n1, "after": n2}))
 }
@@ -2342,7 +2342,7 @@ fn schedule_through_server(e: &Env) -> Result<Value, BpaError> {
     let slug = e.slug("tick");
     e.c.accounts(std::slice::from_ref(&slug))?;
     let id = uuid();
-    e.c.commit("main", json!([{"op": "create", "class": "Schedule", "object_id": id, "slug": format!("tick-{}", &id[..8]),
+    e.c.commit("main", json!([{"op": "create", "class": "PlatformSchedule", "object_id": id, "slug": format!("tick-{}", &id[..8]),
         "body": {"name": "tick", "rule": {"cron": "* * * * *"}, "run_as": e.svc,
             "target": {"kind": "port", "branch": BR, "port": "mark", "target": format!("ubos://acme/Account/{slug}"), "params": {"tag": "$event.slot"}}}}]))?;
     let job = wait(75.0, || {
@@ -2402,7 +2402,7 @@ fn schedule_through_server(e: &Env) -> Result<Value, BpaError> {
         "the pause audited",
     )?;
     let cur =
-        e.c.get(&format!("/api/v1/acme/Schedule/tick-{}", &id[..8]))?;
+        e.c.get(&format!("/api/v1/acme/PlatformSchedule/tick-{}", &id[..8]))?;
     e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"enabled": false}}]))?;
     // the leader forgets the disabled schedule at its next evaluation
     std::thread::sleep(Duration::from_millis(2500));

@@ -633,6 +633,27 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("description", "text", true),
             ],
         ),
+        // STD-TXN-095 (BPA 1.0-rc12, DEC-117): schedules are Definition objects below
+        // ConfigAsset.
+        g(
+            "Schedule",
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("rule", "json", true),
+                field("time_zone", "text", false),
+                ext_json("window"),
+                field("misfire", "text", false),
+                field("target", "json", true),
+                field("run_as", "text", true),
+                field("enabled", "boolean", false),
+                field("paused", "boolean", false),
+                field("branch", "text", false),
+                field("description", "text", false),
+            ],
+        ),
         g(
             "WorkflowInstance",
             Some("system"),
@@ -716,6 +737,12 @@ pub struct Packages {
     /// Set while an installation is tried on sandbox branches: what the trial declares
     /// is not persisted and is taken back when it ends.
     pub trial: bool,
+    /// The Buk that declared a custom value type, by type name (STD-PKG-003 since
+    /// 1.0-rc12, finding FG-4).
+    pub value_types: BTreeMap<String, String>,
+    /// The archives a trial installs, by root: they are stored only when the staging is
+    /// accepted (STD-PKG-020 since 1.0-rc12, finding PK-2).
+    pub trial_archives: BTreeMap<String, Value>,
 }
 
 /// True for a genesis class name.
@@ -748,6 +775,7 @@ pub fn is_genesis(name: &str) -> bool {
             | "CloseArtefact"
             | "SimulationRun"
             | "WorkflowDefinition"
+            | "Schedule"
             | "WorkflowInstance"
             | "Saga"
             | "Lens"

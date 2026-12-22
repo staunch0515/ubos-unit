@@ -324,7 +324,7 @@ impl StoreRead for PgBackend {
     async fn branch_names(&self) -> Result<Vec<String>, BpaError> {
         let rows = self
             .rows(
-                sqlx::query("SELECT name FROM branch_ref WHERE tenant_id = $1::uuid AND vae_id = $2::uuid ORDER BY name")
+                sqlx::query("SELECT name FROM branch_ref WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND name NOT LIKE '~dropped/%' ORDER BY name")
                     .bind(&self.scope.tenant)
                     .bind(&self.scope.vae),
             )
@@ -3394,6 +3394,29 @@ impl Store for PgStore {
             self.names.insert(id, name.to_string());
         }
         Ok(id.is_some())
+    }
+    fn drop_branch(&mut self, name: &str) -> Result<(), BpaError> {
+        // the row keeps its surrogate (identifiers are never used again, so the rows of
+        // the branch stay unreachable) under a name no branch can have
+        let pool = self.backend.pool.clone();
+        let (tenant, vae) = (
+            self.backend.scope.tenant.clone(),
+            self.backend.scope.vae.clone(),
+        );
+        let n = name.to_string();
+        self.rt.block_on(async move {
+            sqlx::query("UPDATE branch_ref SET name = '~dropped/' || branch_id::text WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND name = $3")
+                .bind(&tenant)
+                .bind(&vae)
+                .bind(&n)
+                .execute(&pool)
+                .await
+                .map_err(db)
+        })?;
+        if let Some(id) = self.branches.remove(name) {
+            self.names.remove(&id);
+        }
+        Ok(())
     }
     fn flush(&mut self, f: &Flush) -> Result<bool, BpaError> {
         let _phase = ubos_types::trace::span("store.flush");

@@ -330,7 +330,7 @@ class Demo:
         changes = []
         for port, year, n in which:
             name = "leave-%s-%d" % (port, year)
-            changes.append({"op": "create", "class": "Schedule", "object_id": oid("5c", n), "slug": name, "body": {
+            changes.append({"op": "create", "class": "PlatformSchedule", "object_id": oid("5c", n), "slug": name, "body": {
                 "name": name, "rule": {"cron": GRANT_CRON if port == "grant" else CLOSE_CRON}, "time_zone": "UTC",
                 "run_as": self.jobs_did,
                 "target": {"kind": "port", "port": port, "target": "ubos://acme/LeaveYear/%d" % year, "params": {}}}})

@@ -488,7 +488,7 @@ def clock(node, admin):
     _, svc = node.http("POST", "/api/v1/identity/principals", {"kind": "service", "name": "scheduler"}, admin)[:2]
     ub = Ubtp(node, admin)
     sid = "01900000-0000-7000-8000-0000000a22c1"
-    r = ub.mutate({"commit": {"changes": [{"op": "create", "class": "Schedule", "object_id": sid, "slug": "daily",
+    r = ub.mutate({"commit": {"changes": [{"op": "create", "class": "PlatformSchedule", "object_id": sid, "slug": "daily",
                   "body": {"name": "daily", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": svc["did"],
                            "target": {"kind": "port", "port": "none", "target": "ubos://acme/GadgetsItem/first",
                                       "params": {}}}}]}})

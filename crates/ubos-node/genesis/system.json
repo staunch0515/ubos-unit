@@ -1,8 +1,8 @@
 {
  "name": "system",
- "version": "0.2.0",
+ "version": "0.3.0",
  "publisher": "ubos",
- "description": "The platform classes of the node: subscriptions, schedules, jobs and the tenant projection (DEC-076, DEC-077); the installed Buks are recorded as BukInstallation objects since PH-2 step 7c (DEC-107)",
+ "description": "The platform classes of the node: subscriptions, schedules, jobs and the tenant projection (DEC-076, DEC-077); the installed Buks are recorded as BukInstallation objects since PH-2 step 7c (DEC-107); the schedule class of the platform is PlatformSchedule since BPA 1.0-rc12, whose genesis class Schedule is the schedule of the standard (STD-TXN-095, DEC-117)",
  "classes": [
   {
    "name": "Subscription",
@@ -167,7 +167,7 @@
    ]
   },
   {
-   "name": "Schedule",
+   "name": "PlatformSchedule",
    "label": "Schedule",
    "namespace": "ubos.platform",
    "description": "A schedule of the platform: rule, time zone, active window, misfire policy, target and service principal (FR-EVT-041)",

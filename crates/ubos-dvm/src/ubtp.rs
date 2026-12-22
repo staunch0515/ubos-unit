@@ -155,6 +155,12 @@ impl Session {
 /// The versioning requests of `mutate` (STD-PROTO-014, since 1.0-rc4).
 const VERSIONING: [&str; 5] = ["create_branch", "change_set", "merge", "revert", "bulk"];
 
+/// The package requests of `mutate` (STD-PROTO-014, since 1.0-rc12; findings SV-6, PK-12).
+const PACKAGE_MUTATIONS: [&str; 2] = ["buk_install", "buk_remove"];
+
+/// The package requests of `query` (STD-PROTO-015, since 1.0-rc12).
+const PACKAGE_QUERIES: [&str; 2] = ["buks", "buk_info"];
+
 /// The introspection requests of `query` (STD-PROTO-015, since 1.0-rc4).
 const INTROSPECTION: [&str; 7] = [
     "class",
@@ -419,6 +425,45 @@ impl Engine {
 
     // ---- mutate (STD-PROTO-010) ----
 
+    /// A package request (STD-PROTO-014 since 1.0-rc12): the staging of an installation,
+    /// an upgrade or a removal on the body's branch as the principal of the session, with
+    /// the grants of the session (STD-PKG-022).
+    fn package_mutation(
+        &mut self,
+        session: &Session,
+        b: &Map<String, Value>,
+        kind: &str,
+        branch: &str,
+    ) -> Result<Value, BpaError> {
+        let Some(v) = b.get(kind).and_then(Value::as_object) else {
+            return Err(invalid(&format!("{kind} is a map")));
+        };
+        if b.get("validate_only") == Some(&json!(true)) {
+            return Err(invalid("validate_only applies to port and commit"));
+        }
+        if ["process", "principal", "target", "branch", "grants"]
+            .iter()
+            .any(|k| v.contains_key(*k))
+        {
+            return Err(invalid(
+                "the principal, the grants and the target come from the session and the message",
+            ));
+        }
+        let mut i = v.clone();
+        i.insert("target".into(), json!(branch));
+        i.insert("principal".into(), json!(session.principal));
+        if let Some(g) = &session.grants {
+            i.insert("grants".into(), json!(g));
+        }
+        let i = Value::Object(i);
+        let r = if kind == "buk_install" {
+            self.buk_install(&i)?
+        } else {
+            self.buk_remove(&i)?
+        };
+        Ok(json!({"commits": [], "versions": {}, "warnings": [], "result": r}))
+    }
+
     fn mutate(&mut self, session: &mut Session, b: &Map<String, Value>) -> Result<Value, BpaError> {
         let branch = b
             .get("branch")
@@ -429,6 +474,7 @@ impl Engine {
             .iter()
             .chain(LEDGER_MUTATIONS.iter())
             .chain(WORKFLOW_MUTATIONS.iter())
+            .chain(PACKAGE_MUTATIONS.iter())
             .copied()
             .find(|k| b.contains_key(*k));
         if versioning.is_some() {
@@ -436,6 +482,7 @@ impl Engine {
             all.extend(VERSIONING);
             all.extend(LEDGER_MUTATIONS);
             all.extend(WORKFLOW_MUTATIONS);
+            all.extend(PACKAGE_MUTATIONS);
             one_of(
                 b,
                 &all,
@@ -520,7 +567,9 @@ impl Engine {
         {
             extra.insert("idempotency_key".into(), json!(k));
         }
-        let body = if let Some(kind) = versioning.filter(|k| WORKFLOW_MUTATIONS.contains(k)) {
+        let body = if let Some(kind) = versioning.filter(|k| PACKAGE_MUTATIONS.contains(k)) {
+            self.package_mutation(session, b, kind, &branch)?
+        } else if let Some(kind) = versioning.filter(|k| WORKFLOW_MUTATIONS.contains(k)) {
             self.workflow_mutation(session, b, kind, &branch, extra)?
         } else if let Some(kind) = versioning.filter(|k| LEDGER_MUTATIONS.contains(k)) {
             self.ledger_mutation(session, b, kind, &branch, extra)?
@@ -1200,13 +1249,40 @@ impl Engine {
             .iter()
             .chain(LEDGER_QUERIES.iter())
             .chain(WORK_QUERIES.iter())
+            .chain(PACKAGE_QUERIES.iter())
             .any(|k| b.contains_key(*k))
         {
             let mut all = kinds.to_vec();
             all.extend(INTROSPECTION);
             all.extend(LEDGER_QUERIES);
             all.extend(WORK_QUERIES);
+            all.extend(PACKAGE_QUERIES);
             let k = one_of(b, &all, "query carries exactly one request kind")?;
+            if PACKAGE_QUERIES.contains(&k) {
+                // STD-PROTO-015 (1.0-rc12, finding SV-6): the Buks of the branch and one
+                // of them
+                let v = b.get(k).and_then(Value::as_object).filter(|v| {
+                    !["branch", "principal", "grants"]
+                        .iter()
+                        .any(|m| v.contains_key(*m))
+                });
+                let Some(v) = v else {
+                    return Err(invalid(&format!(
+                        "{k} is a map without branch and principal"
+                    )));
+                };
+                let (branch, sel) = Self::coords(b);
+                let mut i = v.clone();
+                i.insert("branch".into(), json!(branch));
+                i.extend(sel.into_iter().filter(|(m, _)| m != "asof"));
+                let i = Value::Object(i);
+                let items = if k == "buks" {
+                    self.buks(&i)?["buks"].clone()
+                } else {
+                    json!([self.buk_info(&i)?])
+                };
+                return Ok(json!({"items": items, "evaluated_at": {}}));
+            }
             if k == "pending_change" {
                 // STD-PROTO-015 (1.0-rc10): the item is the stored pending change, with
                 // the steps its requirements name

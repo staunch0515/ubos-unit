@@ -108,3 +108,10 @@ pub fn local_to_instant(
     };
     Ok(format_instant(&utc))
 }
+
+/// The local date and time of an instant in a named zone (STD-TXN-095: the date of a
+/// slot in the time zone of its schedule).
+pub fn instant_to_local(instant: &str, tz: &str) -> Result<NaiveDateTime, BpaError> {
+    let zone: Tz = tz.parse().map_err(|_| invalid("unknown time zone"))?;
+    Ok(parse_instant(instant)?.with_timezone(&zone).naive_local())
+}

@@ -131,6 +131,9 @@ impl Store for Shared {
     fn create_branch(&mut self, name: &str, r: &BranchRef) -> Result<bool, BpaError> {
         self.with(|c| c.store.create_branch(name, r))
     }
+    fn drop_branch(&mut self, name: &str) -> Result<(), BpaError> {
+        self.with(|c| c.store.drop_branch(name))
+    }
     fn flush(&mut self, f: &Flush) -> Result<bool, BpaError> {
         self.with(|c| match c.next_fault.take() {
             Some(Fault::AbortBeforeApply) => {

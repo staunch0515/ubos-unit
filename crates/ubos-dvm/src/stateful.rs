@@ -1240,7 +1240,15 @@ fn create(
     if (kind == "system" && !platform) || kind == "ledger" {
         return Err(BpaError::new("LOGIC.FORBIDDEN_TARGET", class));
     }
-    if repo.obj(tx, &oid)?.is_some() || repo.find_entry(tx, &oid)?.is_some() {
+    // STD-OBJ-013 (1.0-rc12, CL-1): an object whose timeline a revert emptied is created
+    // again under its identifier and class; its first version names the tombstone the
+    // revert left as its predecessor
+    let prior = repo.obj(tx, &oid)?;
+    if prior
+        .as_ref()
+        .is_some_and(|o| !o.timeline.is_empty() || o.class != class)
+        || (prior.is_none() && repo.find_entry(tx, &oid)?.is_some())
+    {
         return Err(BpaError::new("TXN.ALREADY_EXISTS", oid));
     }
     let slug = s(ch, "slug").unwrap_or_default().to_string();
@@ -1289,7 +1297,7 @@ fn create(
         &body,
         &a,
         None,
-        None,
+        prior.as_ref().map(|o| o.head.as_str()),
         false,
         provenance,
         state.as_deref(),
