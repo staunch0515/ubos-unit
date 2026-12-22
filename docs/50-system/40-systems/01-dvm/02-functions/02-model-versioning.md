@@ -127,6 +127,7 @@ AI implementer:
   1. Given a field type change in a base class, when analysed, then every dependent artefact in the fixture is listed, and the classification is "breaking".
 - **Verification:** CONF, PROP
 - **Origin:** FR-MODEL-027, FR-MODEL-081, FR-MODEL-087, STD-CLS-050
+- **Phase note:** PH-2 step 7b (DEC-107): built as far as the classification goes. `change_class {class, lens?, branch?, dry_run: true}` (IF-DVM-065) returns the classification of STD-CLS-050 on the data of the branch, the changes, the totality report of the lens and whether the change would take effect (`effective`, `error`), without effect and without executing business logic. The lists of affected descendants, extensions, sheets, views and logic assets and the instance counts per branch are not built (PH-3); a change of a parent's fields does not step its subclasses (finding LN-2, `verify/reports/ph2-7/` §3.1).
 
 ### DSN-DVM-109 — Relationship and reference registry
 - **Statement:** The registry MUST index declared relationships (STD-CLS-040) by source class, target class and name, including cardinality, validity and referential action. The flush MUST check referential integrity at the valid time (STD-CLS-041) using `relationship_index`. Violations MUST raise `MODEL.REFERENCE_INVALID`, `MODEL.REFERENCE_RESTRICTED` or `MODEL.CARDINALITY_VIOLATED`.
@@ -203,6 +204,7 @@ AI implementer:
   1. Given a version written under schema S1, when read after S2 is committed, then its envelope still names S1.
 - **Verification:** CONF
 - **Origin:** FR-MODEL-081, FR-MODEL-084, STD-OBJ-002
+- **Phase note:** PH-2 step 7b (DEC-107; `crates/ubos-dvm/src/lenses.rs`, migration 0028): the schema version of a class is the integer `schema_version` of its declaration (STD-CLS-050), stamped on every version since PH-1. With BPA 1.0-rc11 a class change is a step from `n` to `n + 1`, kept with the VAE (table `schema_step`): declarations and steps are VAE-wide, not per branch (finding LN-1), and a schema version is never lowered — `load_genesis` keeps the current declaration when an earlier one is loaded. A write names the current schema version or an earlier one; a body given in an earlier version is brought forward through the steps before it is stored (STD-CLS-061).
 
 ### DSN-DVM-121 — Lens compiler
 - **Statement:** The lens language (STD-CLS-060) MUST be compiled into a list of pure field operations: rename, move, default, convert, split, join, drop-with-archive. The compiler MUST reject lenses that are not total for the source schema (STD-CLS-062). A lens chain S1 → S2 → … → Sn MUST be composed into one operation list and cached by the pair of schema versions.
@@ -214,6 +216,7 @@ AI implementer:
   2. Given a lens that does not handle a nullable field, when compiled, then the totality error names the field.
 - **Verification:** CONF, PROP
 - **Origin:** FR-MODEL-082, FR-MODEL-086, STD-CLS-060, STD-CLS-062
+- **Phase note:** PH-2 step 7b (DEC-107; `crates/ubos-model/src/lens.rs`): realised to STD-CLS-060 and -062 of BPA 1.0-rc11 with the nine operations of the clause and the totality check over generated and stored bodies (generated values for scalar types only, finding LN-10). Not as stated: a chain is not composed into one operation list and cached by the pair of schema versions; the kernel applies the steps one after the other, each with the lens body stored in its step, so that a lens stays in force after its `Lens` object ends (finding LN-8). Composition and the cache follow when a benchmark asks for them (PH-3). L2 residual functions of lenses answer `LOGIC.NOT_AVAILABLE`.
 
 ### DSN-DVM-122 — Read-time lens application
 - **Statement:** When a version's schema differs from the reading snapshot's schema, the reader MUST apply the composed lens (STD-CLS-061) before returning it and MUST mark the payload with the source schema. Lens application MUST NOT change stored bytes or content IDs. Where no lens path exists, the read MUST fail with `MODEL.LENS_REQUIRED`.
@@ -224,6 +227,7 @@ AI implementer:
   1. Given 1,000 versions written under three schemas, when read under the latest schema, then all values are in the latest shape, and stored IDs are unchanged.
 - **Verification:** CONF, PROP
 - **Origin:** FR-MODEL-083, STD-CLS-061
+- **Phase note:** PH-2 step 7b (DEC-107): realised to STD-CLS-061 of BPA 1.0-rc11 for `read`, the base of an update and the sides of a merge; stored bytes and content identifiers are unchanged. As the clause says, a read returns the schema version the body is given in (the current one, or the one the caller names) rather than a mark of the source schema (finding LN-8). A step without a lens leaves out, backward, the fields the earlier version does not declare; a read or write backward through a one-way lens fails with `MODEL.LENS_REQUIRED`. Not lensed, as in the reference model: `query`, `list_objects`, `history`, `read_range`, views, the reads of a process, `old` of a validation and the field indexes (finding LN-3; the next release candidate and PH-3).
 
 ### DSN-DVM-123 — Breaking changes and migration processes
 - **Statement:** A breaking class change without a total lens MUST be rejected with `MODEL.MIGRATION_REQUIRED` unless it is committed together with a migration process (a bulk process, DSN-DVM-560) that rewrites all instances on the same branch. The migration process MUST be resumable and MUST produce one commit per batch with a common reason code.
@@ -234,6 +238,7 @@ AI implementer:
   1. Given a breaking change and 100,000 instances, when migrated, then every instance is rewritten, and the migration survives a node restart mid-way.
 - **Verification:** FAULT, CONF
 - **Origin:** FR-MODEL-087, FR-TXN-015
+- **Phase note:** PH-2 step 7b (DEC-107): the first half is built — a breaking class change without a total lens is refused with `MODEL.MIGRATION_REQUIRED` (STD-CLS-050). The migration process that rewrites all instances (with FR-MODEL-087) is not built; BPA 1.0-rc11 defines no migration other than a lens (release notes, known limits). PH-3.
 
 ### DSN-DVM-124 — Schema alignment before merge
 - **Statement:** Before a merge whose two sides have different model hashes, the merge engine MUST:
@@ -250,6 +255,7 @@ AI implementer:
   1. Given a branch that renamed a field and a main that edited that field, when merged, then the edit appears under the new name.
 - **Verification:** CONF, PROP
 - **Origin:** FR-MODEL-085, STD-VER-050
+- **Phase note:** PH-2 step 7b (DEC-107; `crates/ubos-version/src/merge.rs`): the base and the two sides of a merge are brought to the current schema version through the steps before instances are merged (STD-CLS-061), and acceptance 1 holds. Steps 1 and 2 of the statement do not apply as written: class declarations are VAE-wide (finding LN-1), so the two sides of a merge cannot differ in their model and there is no model merge; a class change made for one branch is in force on every branch when it is made. Whether the model is versioned per branch is an owner decision of step 7 (`verify/reports/ph2-7/` §4 item 1).
 
 ### DSN-DVM-125 — Extension scope resolution
 - **Statement:** Extensions (STD-CLS-030) MUST be applied only within their declared scope (tenant, VAE or branch). The registry MUST build effective definitions per scope and include the extension set in the cache key. Overlay policies (STD-CLS-031) MUST be checked when an extension is committed.

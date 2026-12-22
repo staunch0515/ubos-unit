@@ -106,18 +106,32 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-22, DEC-108).** PH-2 steps 0–6 are done and step 7a is done (BPA
-1.0-rc11 released as a candidate, DEC-107). The owner then re-planned PH-2: no Basic Finance
-Buk, no production server and no clients in PH-2; a small leave-request Buk validates the
-kernel. What remains of PH-2, in order:
+**Current status (2026-12-22, DEC-108).** PH-2 steps 0–7 are done. The owner re-planned
+PH-2 during step 7: no Basic Finance Buk, no production server and no clients in PH-2; a
+small leave-request Buk validates the kernel. **Next: step 21** (its plan goes to the owner
+first). What was done last and what remains of PH-2, in order:
 
-- **Step 7, trimmed** (UBS-PH-2 §11): 7b lenses (unchanged); 7c the Buk archive, resolver,
-  installation record, install, upgrade, rollback and removal with their gates and
-  verification (STD-PKG-001…023, -030, -031, -040, -050); 7d `forge new`, `pack`, `sign`,
-  `verify`; 7e `due` timers, the poison policy (STD-TXN-093) and every 1.0-rc11 change to an
-  already claimed clause; 7f claims 1.0-rc11 on both backends (EXIT-2-20) and writes the
-  report `verify/reports/ph2-7/`. Not in step 7 any more (PH-3): STD-PKG-024, -032, -041,
-  -051, the base ontology as a Buk, OpenAPI export, dialogues, replayed deliveries.
+- **Step 7, done** (DEC-107, trimmed by DEC-108; report `verify/reports/ph2-7/README.md`,
+  Chinese summary `docs/reports/ph2-step7-report-zh.md`): 7a BPA 1.0-rc11 (269 clauses, 81
+  schemas, 2,547 vectors, the new area PKG); 7b schema evolution and lenses (STD-CLS-050,
+  -060…062; migration 0028 `schema_step`); 7c the Buk archive, resolver, installation
+  record, install, upgrade, rollback and removal with their gates and verification
+  (STD-PKG-001…004, -010…012, -020…023, -030, -031, -040, -050; migration 0029
+  `buk_record`); 7d `forge new`, `pack`, `sign`, `verify`; 7e `due` timers, the poison
+  policy (STD-TXN-093) and every 1.0-rc11 change to an already claimed clause; 7f the
+  conformance test on 1.0-rc11. **2,349 claimed vectors pass in memory and on PostgreSQL
+  with identical outcomes** (EXIT-2-20 so far; all 2,564 files: 2,382 / 80 / 102 in
+  memory, 2,381 / 81 / 102 on PostgreSQL — the one difference is the unclaimed
+  VER-CONF-2841, finding K11-13); 292 workspace tests pass on both backends. Not
+  claimed in PH-2 (PH-3): STD-PKG-024, -032, -041, -051, STD-ISA-101, STD-TXN-052; not
+  built: the base ontology as a Buk, OpenAPI export, dialogues, replayed deliveries, a
+  Server route for the package operations, `forge install`, the migration process of a
+  breaking class change. 49 findings (LN-1…10, PK-1…12, FG-1…12, K11-1…15) with a
+  disposition and a target each in the report §3: about 20 clause findings for the next
+  release candidate (1.0-rc12, proposed to open with PH-3, not before step 22), seven
+  small kernel and Forge changes proposed for step 22 (FG-3, FG-6, FG-11, FG-12, K11-3,
+  K11-4, K11-13), the rest PH-3. No decision record closes the step yet: the owner decides
+  the ten items of owner item 12 below first.
 - **Step 21** — leave requirements: FR-LEAVE items (new domain `LEAVE`, to be registered in
   `docs/tools/check_system.py` and the capability map), scenarios SCN-6xx, a sample
   organisation of about 12 employees with one year of activity, expected balances. Its plan
@@ -282,6 +296,18 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 11. **Owner, PH-2 as re-planned (DEC-108)**: confirm the plan of step 21 (leave
    requirements, sample organisation, expected balances) when it is proposed; no external
    party is needed for PH-2.
+12. **Owner, after PH-2 step 7** (`docs/reports/ph2-step7-report-zh.md` §4): sign the tag
+   `bpa-v1.0.0-rc11` (item 10), and decide the ten items, each with a recommendation:
+   class declarations are VAE-wide (LN-1, PK-7, FG-8: keep and state in the clause); lenses
+   on `query`, `history` and the other reads (LN-3: clause in the next candidate, kernel in
+   PH-3); the merge check of verified Buks on protected lines (PK-5: PH-3, before any
+   production `main`); the Server computes the grants of a package operation (PK-12: PH-3);
+   an explicit signer for `buk_verify` (FG-3: step 22); the ABI catalogue is a vocabulary,
+   not a claim of support (K11-3); a business time zone (K11-5: next candidate, the leave
+   sample organisation uses UTC); `<seq>` of a compensation key is the number of the call
+   (K11-1); BPA 1.0-rc12 opens with PH-3, not before step 22; the trigger of a process
+   stored in full on PostgreSQL (K11-13: step 22, so that VER-CONF-8421 holds for every
+   file at step 23). The coordinating session then writes the decision record.
 
 ## 5. Open items
 

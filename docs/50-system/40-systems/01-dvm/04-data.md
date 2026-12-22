@@ -365,6 +365,31 @@ The rows of `work_timer` and `workflow_wait` of a work item are replaced in the 
 every commit that writes the item. The `timer` table above is the PH-1 form for
 became-effective and attachment timers; work items use `work_timer`.
 
+Tables of the model and of Buk packages (PH-2 step 7, DEC-107; migrations 0028 and 0029).
+Both are records of the VAE, not of a branch, with row-level security by tenant as every
+other table; in memory they are settings keys of the store.
+
+```sql
+CREATE TABLE schema_step (                    -- STD-CLS-050, -061, DSN-DVM-120…122; migration 0028
+  tenant_id uuid, vae_id uuid, class text,
+  schema_version integer,                  -- the step from schema_version - 1; >= 2; never removed
+  record jsonb,                            -- {classification, lens, from_fields, to_fields}
+  PRIMARY KEY (tenant_id, vae_id, class, schema_version)
+);
+
+CREATE TABLE buk_record (                     -- STD-PKG-002, -020, -050, DSN-FRG-301…308; migration 0029
+  tenant_id uuid, vae_id uuid,
+  kind text,                               -- trust | class | archive | staged
+  key text,                                -- publisher:<did> or verifier:<did> | class name | archive root | change set
+  record jsonb,                            -- the installation records are BukInstallation objects of their branch
+  PRIMARY KEY (tenant_id, vae_id, kind, key)
+);
+```
+
+A step is written when a class change takes effect and is never removed: the schema version
+of a class is never lowered, and a step keeps the body of its lens whatever happens to the
+`Lens` object later. The steps are not part of an exported archive (finding LN-6 of step 7).
+
 ## 6. Row structures of derived tables
 
 ### DAT-TemporalIndexRow
