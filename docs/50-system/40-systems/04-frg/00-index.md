@@ -49,6 +49,8 @@ PER-AiAgent (FRG as a tool through AGT).
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the Buk format, dependency resolution and lock, `forge pack/sign/verify` and the simulator stay in PH-2; debugger traces, the language server, the VS Code extension, documentation generation and the Forge service moved to PH-3. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 extends the Buk commands for 1.0-rc12 (verification record with previous version and dependencies, shipped scenarios on a sandbox); debugger traces, the language server, the VS Code extension, documentation generation, the Forge server mode and WASM components moved to PH-4. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

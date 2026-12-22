@@ -25,3 +25,5 @@ depends_on: [UBS-SYS-WSP-02]
 | PH-4 | desktop, mobile and offline suites (DEC-024, DEC-025); Books reader sandbox tests |
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.
+
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved from PH-2 and the PH-3 row moved to PH-4; PH-3 evidence is the leave scenarios through the browser on the generated Web UI (VER-SCN-3510, SUITE-WSP-E2E).

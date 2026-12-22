@@ -452,6 +452,7 @@ Reading order:
 - **Verification:** CONF
 - **Origin:** FR-OPS-043, NR-OBS-002, NR-OBS-004
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the metrics catalogue, the dashboard and the alert rules of the single-node Server; SLO burn alerts (NR-OBS-004) follow in PH-4.
 
 ### DSN-NOD-613 — Health endpoints
 - **Statement:** The node MUST expose liveness, readiness and startup endpoints (FR-OPS-051); readiness MUST reflect database, key service and object store reachability and degraded modes.
@@ -632,7 +633,8 @@ Reading order:
 - **Acceptance:**
   1. Given a minor upgrade, when run, then it completes with one command and a verification report.
 - **Verification:** SCN
-- **Origin:** NR-OPER-002
+- **Origin:** NR-OPER-002, FR-OPS-034
+- **Phase note:** DEC-116 (PH-3 re-baselined around usable small packages): the one-command upgrade of a single-node Server is built and verified in PH-3 for FR-OPS-034; the rolling upgrade of NR-OPER-002 follows with the HA Server in PH-4.
 
 ### DSN-NOD-634 — Box updates
 - **Statement:** The Box MUST update through signed update channels (Tauri updater) with staged rollout and rollback.

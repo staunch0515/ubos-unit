@@ -20,3 +20,5 @@ depends_on: [UBS-SYS-STU-02]
 | PH-3 | AI drafting produces checked branches; Buk packaging from Studio |
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.
+
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved to PH-4 as a whole.

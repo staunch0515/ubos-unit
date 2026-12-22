@@ -13,6 +13,26 @@ depends_on: [UBS-PH-00, UBS-PH-3]
 > edition, desktop and mobile apps and device sync, moved from PH-1 and PH-3 (DEC-024,
 > DEC-025).
 
+**Phase note (DEC-116, 2026-12-22):** PH-3 was re-baselined around usable small packages, and
+PH-4 received everything PH-3 no longer builds: the `finance` Buk with SCN-501…512, the
+migration of the sample company and the comparison with the Java system; Bridge; the HA Server
+and disaster recovery; the integration and identity edge; protection (relationship
+authorization, masking, crypto-shredding); notifications, files and search; the Web Workspace
+beyond the minimal Web UI, Smart Grid and Studio; the Forge language server and debugger; the
+CPA audit drill with anchoring, evidence packs and the open verifier; governed AI agents; L3
+WASM components; the external verification and the benchmarks at scale; and the parts trimmed
+from PH-2 step 7 — 279 FR, 58 NR, 32 CR, 234 DSN, 26 scenarios and 23 verification items, each
+with a phase note. PH-4 also receives the exit criteria deferred by DEC-116: EXIT-3-02, -03,
+-04, -05, -07, -10, -11, -12, -14, -15 (UBS-PH-3 §9) and EXIT-2-05 … EXIT-2-11 and EXIT-2-14
+(UBS-PH-2 §9), with the metrics and risks marked deferred in UBS-PH-3 §8 and §10. The audit
+drill criteria that were UBS-PH-3 §7.5 before DEC-116 — a year of the sample company's books
+closed month by month, the auditor's request list answered from evidence packs verified
+offline with the open verifier, the financial statements re-performed from the packs, the
+report signed by the external CPA — travel with EXIT-3-14. The goals G2 (finance), G3 and G4
+are met in PH-4. The sections below are not rewritten: they describe PH-4 before this
+decision. PH-4 is re-baselined by a decision before it starts, with its own step plan and
+exit criteria for the items received, and probably split into more than one phase.
+
 ## 1. Goal and business value
 
 PH-4 turns the product into a platform. Multi-tenant Cells operated through the Control

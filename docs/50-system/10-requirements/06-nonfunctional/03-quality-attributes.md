@@ -33,6 +33,7 @@ depends_on: [UBS-REQ-06]
 - **Origin:** NEW
 - **Phase note:** PH-2 step 11 (DEC-087): moved from PH-1; its design items DSN-NOD-612 and DSN-DVM-514 are PH-2. The PH-1 Server exports OTLP metrics without a documented catalogue.
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 documents the catalogue of the single-node Server; the metrics of sync and of the model gateway follow with their features.
 
 ### NR-OBS-003 — SIEM delivery latency
 - **Statement:** Security events MUST reach external SIEM promptly.
@@ -73,6 +74,7 @@ depends_on: [UBS-REQ-06]
 - **Verification:** USE
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 times the installation of the single-node production deployment (one Server and PostgreSQL) by its guide; the Box part follows in PH-4 (DEC-024).
 
 ### NR-OPER-002 — Upgrade effort
 - **Statement:** Minor upgrades MUST be routine.
@@ -109,6 +111,7 @@ depends_on: [UBS-REQ-06]
 - **Verification:** INSP
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): the alert rules shipped with the single-node production deployment (FR-OPS-043) link to runbooks in PH-3.
 
 ### NR-OPER-005 — Diagnostic bundle speed
 - **Statement:** Diagnostics MUST be quick to collect.

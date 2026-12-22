@@ -49,6 +49,19 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
+### FR-OPS-014 — Production preset
+- **Statement:** The Server MUST have a `production` configuration preset for a deployment in use. In this preset no test clock, no development connector and no development route exists; every request needs an authenticated session or credential (FR-IAM-011, FR-IAM-012); every principal is restricted to the grants computed from the policy set (FR-IAM-041), and a principal without grants is allowed nothing; external traffic uses TLS (NR-SEC-004). A Server in the `dev` preset MUST say so in its start-up log and in its health output.
+- **Rationale:** The `dev` preset is unrestricted and runs on a test clock; a business package in use needs a deployment that cannot be started in that state by mistake.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator
+- **Acceptance:**
+  1. Given a Server in the `production` preset, when the test clock is set (IF-NOD-069), then the request is refused with `LOGIC.NOT_AVAILABLE`.
+  2. Given a principal created without grants, when it invokes a port, then it is denied with `IAM.DENIED`.
+  3. Given a configuration that sets `dev.test_clock` with the `production` preset, when the node starts, then the configuration is rejected.
+- **Verification:** SEC, SCN
+- **Origin:** NEW
+- **Phase note:** Added by DEC-116 (PH-3 re-baselined around usable small packages): the `dev` preset was the only way to run a Server with a business package (finding DM-7 of PH-2 step 22, DEC-112).
+
 ## CAP-OPS-02 — Backup and restore
 
 ### FR-OPS-021 — Consistent backups and point-in-time restore
@@ -121,6 +134,18 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
+### FR-OPS-034 — In-place upgrade of a single-node Server
+- **Statement:** A single-node Server MUST be upgradable in place to a later version with one command, which takes a backup, stops the node, applies the storage migrations, starts the new version and verifies the head roots of every VAE against the roots recorded before the upgrade. A failed step MUST leave the earlier version restorable from that backup. The installed Buks MUST work unchanged after the upgrade.
+- **Rationale:** A business package in use outlives the Server version it was installed on; a rolling upgrade (FR-OPS-031) needs a cluster.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator
+- **Acceptance:**
+  1. Given a Server with the data of an installed Buk, when it is upgraded to the next version, then the head roots verify and the scenarios of the Buk pass.
+  2. Given a storage migration that fails, when the upgrade stops, then the restore of the backup gives the state before the upgrade.
+- **Verification:** SCN, FAULT
+- **Origin:** NEW
+- **Phase note:** Added by DEC-116 (PH-3 re-baselined around usable small packages): the upgrade of the single-node production deployment; rolling upgrades of a cluster (FR-OPS-031 … FR-OPS-033) follow in PH-4.
+
 ## CAP-OPS-04 — Telemetry
 
 ### FR-OPS-041 — OpenTelemetry
@@ -153,6 +178,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 - **Verification:** INSP
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 ships the dashboard and the alert rules of the single-node Server (errors, saturation, queues, projection lag, backup age); SLO burn, sync and anchoring follow with their features in PH-4.
 
 ## CAP-OPS-05 — Health and diagnostics
 

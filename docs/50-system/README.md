@@ -51,8 +51,8 @@ Processing Unit (BPU)** on a **Data Virtual Machine (DVM)**.
 |---|---|---|
 | PH-0 | de-risk storage, core semantics and the testable standard | assumptions ASM-003, ASM-008 |
 | PH-1 | reference kernel and single-node server (gates 1a engine core, 1b governance and services) | G1 mechanism |
-| PH-2 | governance kernel on PostgreSQL and a first small business package, the leave-request Buk (DEC-108; Basic Finance, the HA Server and the Web Workspace moved to PH-3) | G2 applications without kernel changes (first evidence) |
-| PH-3 | year of demonstration operation, external CPA audit drill, governed finance agents | G3 audit-grade evidence, G4 governed AI |
+| PH-2 | governance kernel on PostgreSQL and a first small business package, the leave-request Buk (DEC-108; Basic Finance, the HA Server and the Web Workspace moved on, to PH-4 by DEC-116) | G2 applications without kernel changes (first evidence) |
+| PH-3 | usable small packages: security by policy, kernel expressiveness, a generated Web UI and a single-node production deployment, shown with the `leave` Buk 2.0; BPA 1.0 final (DEC-116; Basic Finance, the audit drill, governed agents, HA and the full Workspace moved to PH-4) | G2 for small packages: people use a Buk in a browser |
 | PH-4 (not scheduled) | SQLite, Box, desktop and mobile with sync; multi-tenant Cells, Control Plane, Exchange, certification, workers | G5 platform |
 | PH-5 (not scheduled) | federation, shared BPUs, browser kernel; contract-only capabilities | G6 federation |
 

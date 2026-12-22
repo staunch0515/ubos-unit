@@ -59,7 +59,8 @@ Reading order:
 - **Acceptance:**
   1. Given the Box binary, when inspected, then it contains no PostgreSQL driver or admin endpoint.
 - **Verification:** INSP
-- **Origin:** FR-OPS-011, FR-OPS-012
+- **Origin:** FR-OPS-011, FR-OPS-012, FR-OPS-014
+- **Phase note:** DEC-116 (PH-3 re-baselined around usable small packages): the `production` preset of FR-OPS-014 is built in PH-3 beside the `dev` preset of PH-1 and PH-2 (no test clock, no development routes, authenticated requests only, grants computed from the policy set).
 
 ### DSN-NOD-005 — Minimal dependencies
 - **Statement:** A single-node Server MUST run with only PostgreSQL and a file-system blob directory. The runtime store and object store MUST be optional (embedded in-memory runtime store and file-system blob adapter).

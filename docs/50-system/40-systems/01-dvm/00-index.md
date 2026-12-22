@@ -53,6 +53,8 @@ indirectly through the systems built on it.
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: lenses and the Buk installation registry stay in PH-2 with the capabilities built in PH-2 steps 3–6; ReBAC, masking, crypto-shredding and reports moved to PH-3. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 builds the kernel changes of BPA 1.0-rc12 (approvers from object data, ledger reads from logic, workflow and schedule expressiveness, lenses on every read), grants from the policy set and view resolution for the generated Web UI; ReBAC, masking, crypto-shredding, reports, files, search, L3 WASM and the agent hooks moved to PH-4. The **Phase** fields of the items are authoritative.
+
 ## 5. Crate map (UBS-ARC-07)
 
 | Sub-area | Crates |

@@ -22,6 +22,8 @@ AGT, BRG, NTY and third-party applications all use an SDK.
 | Python | `ubos-sdk` on PyPI | PH-3 |
 | Java/Kotlin, .NET | generated from the protocol schemas, community-maintained with conformance | PH-4 |
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Python SDK moved to PH-4. The **Phase** fields of the items are authoritative.
+
 ## 2. Responsibilities and non-responsibilities
 
 | Responsible for | Not responsible for |

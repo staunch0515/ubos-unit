@@ -49,6 +49,8 @@ builder), PER-ComplianceOfficer (AI governance), PER-PlatformOperator.
 | PH-4 | cost controls integrated with CTL budgets; self-hosted inference option for Cells |
 | PH-5 | cross-organisation agent delegation through federation (read-only tools) |
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Agent Hub moved to PH-4 as a whole; the PH-3 row is built in PH-4. The **Phase** fields of the items are authoritative.
+
 ## 5. Deployment
 
 AGT runs as a separate service (`ubos-agent-hub`) per Server (optional) or per Cell (shared,

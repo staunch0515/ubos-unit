@@ -56,6 +56,8 @@ PHASE = 'PH-2'
 ITEM = gt.VER
 PATH = re.compile(r'`((?:verify|crates|standard|buks|docs)/[^`\s]*)`')
 TEST = re.compile(r'crates/[\w-]+/tests/\w+\.rs')
+MOVED = re.compile(r'\*\*Phase note:\*\* Moved from (PH-\d) to PH-\d by DEC-(\d{3})')
+ACCEPTED_BY = 115  # the decision that accepted PH-2
 
 
 def items():
@@ -68,8 +70,15 @@ def items():
             body = m.group(3)
             suite = re.search(r'\*\*Suite:\*\* (SUITE-[A-Z0-9-]+)', body)
             phase = re.search(r'\*\*Phase:\*\* (PH-\d)', body)
+            phase = phase.group(1) if phase else ''
+            # PH-2 is accepted (DEC-115): an item counts in the phase it had at the acceptance.
+            # A later decision that moves it leaves a phase note "Moved from PH-a to PH-b by
+            # DEC-nnn"; the earliest such decision after the acceptance gives the phase.
+            later = [(int(d), ph) for ph, d in MOVED.findall(body) if int(d) > ACCEPTED_BY]
+            if later:
+                phase = min(later)[1]
             out[m.group(1)] = (m.group(2).strip(), suite.group(1) if suite else '',
-                               phase.group(1) if phase else '', gt.field(body, 'Evidence'))
+                               phase, gt.field(body, 'Evidence'))
     return out
 
 

@@ -41,6 +41,8 @@ PER-InternalAuditor, PER-RegulatorExaminer, PER-ComplianceOfficer, PER-ExternalP
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: evidence pack assembly and the verifier CLI moved to PH-3. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Notary (anchoring, evidence packs, examiner views, the open verifier) moved to PH-4 as a whole. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

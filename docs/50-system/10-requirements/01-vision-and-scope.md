@@ -103,6 +103,14 @@ scenarios pass on PostgreSQL and the kernel holds zero code specific to it (EXIT
 finance measure of G2 in the table — the Basic Finance Buk with its acceptance scenarios
 behind a professional Web interface — is met in PH-3, where the `finance` Buk is built.
 
+**Phase note (DEC-116):** PH-3 is re-baselined around usable small packages. It completes G2
+for small packages: the `leave` Buk 2.0 is used by people in a browser on a single-node
+production deployment, secured by policies, with zero kernel code and zero user-interface
+code specific to it (EXIT-3-19 … EXIT-3-22). The finance measure of G2 and the goals G3 (the
+CPA audit drill) and G4 (governed AI) are met in PH-4, where the `finance` Buk, the evidence
+packs and the agents are built; the **Phase** column of the table shows the phases before
+DEC-108 and DEC-116. PH-4 is re-baselined by a decision before it starts.
+
 ## 8. Scope summary
 
 ### 8.1 In scope (by domain)

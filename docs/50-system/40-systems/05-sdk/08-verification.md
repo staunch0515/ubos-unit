@@ -23,3 +23,5 @@ depends_on: [UBS-SYS-SDK-02]
 | PH-3 | Python SDK passes SUITE-SDK-PROTO |
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.
+
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved from PH-2 and the PH-3 row moved to PH-4; PH-3 uses the TypeScript SDK of PH-1 as the client library of the Web UI.

@@ -23,8 +23,8 @@ feature list is `UBS-PHF-N`.
 | PH-0 | Foundations and de-risking | Prove the riskiest technical choices and fix the standard's core before building the product. | — (enables G1) | 3 months |
 | PH-1 | Kernel and single-node server | Build the reference kernel and a single-node server that pass the standard's core profiles; gates PH-1a (engine core) and PH-1b (governance and services). | G1 prove the mechanism | 9 months (1a: 5, 1b: 4) |
 | PH-2 | Governance kernel and a first small business package (leave requests) | Complete the governance kernel on PostgreSQL under BPA 1.0 release candidates and validate it end to end with a very small leave-request Buk built without kernel changes (re-planned by DEC-108; it was the Basic Finance Buk and the production server). | G2 prove an application (first evidence) | 9 months before DEC-108 |
-| PH-3 | CPA audit drill, evidence and governed AI | Run a year of the sample company's books with anchored evidence, pass an external CPA audit drill, and add governed finance agents; it first receives the Basic Finance Buk, the production server and the clients from PH-2 (DEC-108). | G2 (finance), G3 audit-grade evidence, G4 governed AI | 6–9 months before DEC-108 |
-| PH-4 | Devices, platform scale and ecosystem (not scheduled) | Add SQLite, Box, desktop and mobile apps with sync; open the platform: multi-tenant Cells, Control Plane, Exchange, certification, workers. | G5 prove the platform | 9 months |
+| PH-3 | Usable small packages: policy security, kernel expressiveness, a generated Web UI and single-node production | Make small business packages such as the `leave` Buk usable by people: grants from policies, approvals and ledger reads in the kernel, a minimal generated Web UI and a single-node production deployment; release BPA 1.0 (re-baselined by DEC-116; it was the CPA audit drill, evidence and governed AI, with the scope received from PH-2 by DEC-108). | G2 for small packages | eight steps (UBS-PH-3 §11) |
+| PH-4 | Devices, platform scale and ecosystem (not scheduled) | Receives by DEC-116 the Basic Finance Buk, migration, HA and DR, the edge, the full Workspace and Studio, the CPA audit drill, governed agents and L3; add SQLite, Box, desktop and mobile apps with sync; open the platform: multi-tenant Cells, Control Plane, Exchange, certification, workers. | G2 (finance), G3, G4, G5 prove the platform | 9 months before DEC-116 |
 | PH-5 | Federation and the open network (not scheduled) | Connect organisations: federation registry, cross-node VAE trees, shared BPUs, browser kernel; add the contract-only capabilities. | G6 prove federation | 9–12 months |
 
 Durations are reference values for a core team of 8–12 engineers in PH-0 to PH-2, growing
@@ -33,7 +33,7 @@ normative.
 
 The product is built for demonstration and for comparison with the owner's Java system, not
 for sale (DEC-023). PH-0…PH-3 are scheduled; PH-4 and PH-5 are specified but not scheduled
-until the owner decides after PH-3. The first business package is Basic Finance (DEC-022);
+until the owner decides after PH-3. The first business package was planned to be Basic Finance (DEC-022); it is the `leave` Buk (DEC-108), and Basic Finance follows in PH-4 (DEC-116);
 fund operations and contract management are deferred with their IDs kept. PostgreSQL is the
 only storage backend until PH-4 (DEC-024), and PH-2 is Web-only (DEC-025).
 
@@ -43,22 +43,31 @@ leave-request Buk (`leave`); the comparison with the Java system starts with the
 in PH-3. Steps 8–20 of UBS-PH-2 §11 and the items that depend on them moved to PH-3. The
 tables below describe the systems by phase after this decision.
 
+**Phase note (DEC-116, 2026-12-22):** PH-3 is re-baselined around usable small packages: the
+owner wants a short path to something usable. PH-3 keeps 18 FR and 4 NR and re-runs the leave
+scenarios through a browser on a production deployment; 279 FR, 58 NR, 32 CR, 234 DSN, 26
+scenarios and 23 verification items moved from PH-3 to PH-4, among them everything PH-3 had
+received from PH-2 except the minimal Web UI, policy security and the single-node operations.
+PH-4 stays unscheduled and is re-baselined by a decision before it starts. The comparison
+with the Java system starts with the finance Buk in PH-4. The PH-3 and PH-4 columns of the
+table below show the systems after this decision.
+
 ## 2. Systems by phase
 
 Depth: **P** prototype, **N** new, **E** extended, **H** hardened, **—** not in scope.
 
 | System | PH-0 | PH-1a | PH-1b | PH-2 | PH-3 | PH-4 | PH-5 |
 |---|---|---|---|---|---|---|---|
-| BPA standard | N | E | E | E (1.0 release candidates) | H (1.0) | E (Sync, certification) | E |
-| DVM kernel | P | N (PostgreSQL) | E | E | E | H (SQLite) | E (browser) |
-| NOD node | P | N (in-process host, host services) | N (Server single) | E (kernel routes, Buk lifecycle) | E (HA, REST, SSO, bank files, evidence, retention) | E (Box, sync, Cell, worker) | E (QUIC, federation hooks) |
-| FRG forge | P (runner) | N | E | E (Buks, simulator) | E (LSP, WASM) | E (publish) | — |
-| SDK | — | — | N (Rust, TS) | — | E (Python) | H | — |
-| WSP workspace | — | — | P (engineering UI) | — | N (Web, Smart Grid, Copilot, dashboards) | E (apps, Books) | E (local kernel, portal, contract office) |
-| STU studio | — | — | — | — | N (lean, AI panel) | E | — |
-| AGT agent hub | — | — | — | — | N | E | E |
-| NTY notary | — | P (verifier library) | — | — | N | E | — |
-| BRG bridge | — | — | — | — | N | E | — |
+| BPA standard | N | E | E | E (1.0 release candidates) | H (1.0-rc12, 1.0) | E (Sync, certification) | E |
+| DVM kernel | P | N (PostgreSQL) | E | E | E (expressiveness, grants from policies) | H (SQLite; protection, L3) | E (browser) |
+| NOD node | P | N (in-process host, host services) | N (Server single) | E (kernel routes, Buk lifecycle) | H (single-node production, sessions) | E (HA, REST, SSO, bank files, evidence, retention; Box, sync, Cell, worker) | E (QUIC, federation hooks) |
+| FRG forge | P (runner) | N | E | E (Buks, simulator) | E (1.0-rc12 Buk commands) | E (LSP, WASM, publish) | — |
+| SDK | — | — | N (Rust, TS) | — | — | E (Python), H | — |
+| WSP workspace | — | — | P (engineering UI) | — | N (minimal generated Web UI) | E (Workspace, Smart Grid, Copilot, dashboards, apps, Books) | E (local kernel, portal, contract office) |
+| STU studio | — | — | — | — | — | N (lean, AI panel) | — |
+| AGT agent hub | — | — | — | — | — | N | E |
+| NTY notary | — | P (verifier library) | — | — | — | N | — |
+| BRG bridge | — | — | — | — | — | N | — |
 | CTL control plane | — | — | — | — | — | N | E |
 | EXC exchange | — | — | — | — | — | N | E (mirrors) |
 | FED federation | — | — | — | — | — | — | N |
@@ -84,7 +93,7 @@ Every phase uses the same layers; later phases add, never remove:
 4. **Scenarios** — end-to-end reference scenarios (SCN) on real deployments.
 5. **Non-functional** — benchmarks on reference environments (BENCH), security (SEC),
    usability (USE), inspections (INSP).
-6. **Acceptance** — acceptance drills (PILOT), such as the PH-3 CPA audit drill, where the phase goal requires it.
+6. **Acceptance** — acceptance drills (PILOT), such as the CPA audit drill (PH-4 by DEC-116), where the phase goal requires it.
 
 ### 3.4 Pass thresholds that apply to every phase
 - 100% of conformance vectors of the claimed profiles pass on every supported backend.
@@ -92,12 +101,12 @@ Every phase uses the same layers; later phases add, never remove:
 - 100% of Must requirements of the phase are covered by at least one passing verification
   item (traceability report from 60-verification).
 - NR targets of the phase are met on the reference environment named in the NR.
-- 0 open critical or high security findings (NR-SEC-001, from PH-3 by DEC-108).
+- 0 open critical or high security findings (NR-SEC-001, from PH-4 by DEC-116; it was PH-3 by DEC-108).
 - All scenarios of the phase pass on the phase's reference deployment.
 
 ### 3.5 Acceptance and records
 Exit is decided by the **Phase Acceptance Board**: product owner (chair), engineering lead,
-quality lead, security lead and, from PH-3 (DEC-108; it was PH-2), the accounting reviewer (DEC-023 replaces the
+quality lead, security lead and, from PH-4 (DEC-116; it was PH-3 by DEC-108 and PH-2 before), the accounting reviewer (DEC-023 replaces the
 design-partner representative). Each exit
 criterion is accepted with a link to its evidence (report, signed runner report, benchmark
 report, study report or pilot acceptance). The board's decision is recorded as a DEC entry

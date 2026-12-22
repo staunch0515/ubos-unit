@@ -37,7 +37,7 @@ PHASE_TITLES = {
     'PH-0': 'Foundations and de-risking',
     'PH-1': 'Kernel and single-node server',
     'PH-2': 'Governance kernel and a first small business package (leave requests)',
-    'PH-3': 'CPA audit drill, evidence and governed AI',
+    'PH-3': 'Usable small packages: policy security, kernel expressiveness, a generated Web UI and single-node production',
     'PH-4': 'Devices, platform scale and ecosystem',
     'PH-5': 'Federation and the open network',
 }

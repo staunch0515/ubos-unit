@@ -50,6 +50,8 @@ depends_on: [UBS-SYS-NOD-02, UBS-SYS-DVM-08]
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole; PH-2 verifies the single-node Server routes of the built kernel modules and the Buk lifecycle.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved from PH-2 and the PH-3 row moved to PH-4, except the single-node production deployment: policy security (VER-SEC-2950), installation, restore drill and in-place upgrade (VER-SCN-3520, VER-FAULT-2110) and monitoring (VER-INSP-2600).
+
 ## 4. Environments
 
 | Use | Environment |

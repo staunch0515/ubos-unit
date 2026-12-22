@@ -44,6 +44,8 @@ PER-StandardsSteward, PER-ThirdPartyImplementer, PER-KernelEngineer, PER-Regulat
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: PH-2 releases BPA 1.0 release candidates; 1.0 final, the errata process and the extension registry moved to PH-3. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 releases BPA 1.0-rc12 and BPA 1.0 final (EXIT-3-16, EXIT-3-17); the extension registry and the public errata process beyond the 1.0 release moved to PH-4. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

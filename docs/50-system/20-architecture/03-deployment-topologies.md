@@ -156,3 +156,9 @@ are `AR-*` items.
 | Worker pool | — | — | — | — | ✓ | ✓ |
 | Browser kernel | — | — | — | — | — | ✓ |
 | Federation | — | — | — | — | — | ✓ |
+
+**Phase note (DEC-116):** PH-3 is re-baselined around usable small packages. It hardens the
+row "Server single node" into a production deployment (one Server and PostgreSQL, the
+`production` preset, TLS, backup and restore, in-place upgrade, monitoring; EXIT-3-21). The
+rows "Server HA + DR" and "Managed Server" start in PH-4, not in PH-3, and the **Phases**
+lines of §4 and §5 read PH-4.

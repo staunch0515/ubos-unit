@@ -70,6 +70,8 @@ webhooks), PER-PersonalUser and PER-FieldWorker (Box).
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the HA Server, the REST facade, webhooks, single sign-on, SCIM, notifications, file scanning and previews, text search, DR, upgrades and the bank file formats moved to PH-3; PH-2 keeps the single-node Server with the routes of the built kernel modules and the Buk lifecycle. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 builds the single-node production deployment (the `production` preset, sessions and sign-in for the Web UI, backup with a restore drill, the in-place upgrade, the metrics catalogue with dashboard and alert rules); the HA Server and DR, the REST facade as a product surface, webhooks, single sign-on, SCIM, notifications, files, text search and the bank file formats moved to PH-4. The **Phase** fields of the items are authoritative.
+
 ## 6. Crate and module map
 
 | Module in `ubos-node` | Content |

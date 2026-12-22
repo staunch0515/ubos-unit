@@ -254,6 +254,7 @@ depends_on: [UBS-REQ-06]
 - **Origin:** EXT-RFC
 - **Phase note:** PH-2 step 11 (DEC-087): moved from PH-1; PH-1 provides ChaCha20-Poly1305 at rest, Ed25519 signatures and SHA-256 content identifiers; TLS 1.3 for external and node-to-node traffic comes with the HA Server and is required before any deployment beyond the development workstation.
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds TLS 1.3 for the external traffic of the single-node production deployment (FR-OPS-014); node-to-node traffic and the FIPS option follow with the HA Server in PH-4.
 
 ### NR-SEC-005 — Revocation propagation
 - **Statement:** Access revocations MUST take effect quickly everywhere.

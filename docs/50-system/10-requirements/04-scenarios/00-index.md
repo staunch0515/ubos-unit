@@ -41,6 +41,11 @@ Scenarios are **end-to-end, observable business stories**. They serve three purp
 | PH-4 | SCN-401, SCN-402, SCN-403, SCN-404, SCN-407, SCN-410 |
 | PH-5 | SCN-408, SCN-409, SCN-411 |
 
+**Phase note (DEC-116):** PH-3 is re-baselined around usable small packages. The scenarios
+of the PH-3 row moved to PH-4, which now holds them besides its own row (the `finance` Buk
+and SCN-501 … SCN-512 are built in PH-4). PH-3 has no scenario of its own: SCN-601 … SCN-608
+MUST pass at its exit through a browser on the production deployment (EXIT-3-20, EXIT-3-22).
+
 Deferred scenarios (SCN-101…110, SCN-201…208, SCN-303) are not assigned to any phase (DEC-022).
 
 Every scenario that passed in an earlier phase MUST still pass in every later phase

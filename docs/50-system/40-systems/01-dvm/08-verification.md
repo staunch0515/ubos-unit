@@ -83,6 +83,8 @@ without mapped tests blocks the phase exit for its phase.
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the Basic Finance scenario suite, ReBAC and masking moved to PH-3; PH-2 adds the leave-request suite SUITE-PH2-LEAVE and the identical outcome of the claimed vectors on both backends (EXIT-2-20, EXIT-2-21).
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Basic Finance scenario suite, ReBAC, masking, L3 and the benchmarks moved to PH-4; PH-3 adds the claimed vectors of 1.0-rc12 and of BPA 1.0 (VER-CONF-8440, VER-CONF-8405) and the suite SUITE-PH3-LEAVE.
+
 ## 6. Environments
 
 | Use | Environment |

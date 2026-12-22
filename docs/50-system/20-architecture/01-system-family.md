@@ -129,3 +129,12 @@ PH-0…PH-3 serve platform demonstration (DEC-023); PH-4 and PH-5 are specified 
 | PH-3 | WSP web (with Smart Grid), lean STU, BRG (imports, bank files), Basic Finance Buk (DEC-022), NOD HA and DR (moved from PH-2 by DEC-108); AGT, NTY, WSP (war room, action messages, portal, dashboards), L3 WASM |
 | PH-4 | SQLite adapter, Box (headless, desktop, mobile) and SYNC (Box–Server) (DEC-024); CTL, Cell, EXC, Worker role, certification programme, tiering |
 | PH-5 | FED, cross-organisation shared BPUs, browser kernel, contract-only capabilities (Live Doc, clauses, negotiation, electronic signatures; DEC-022) |
+
+**Phase note (DEC-116):** PH-3 is re-baselined around usable small packages. Its row now
+reads: BPA 1.0-rc12 and 1.0 final; DVM expressiveness (approvers from data, ledger reads,
+lenses on every read) and grants from the policy set; NOD single-node production deployment
+(the `production` preset, backup and restore, in-place upgrade, monitoring); a minimal WSP
+Web UI generated from the model; the `leave` Buk 2.0. Everything else of the PH-3 row above —
+the full WSP with Smart Grid, STU, BRG, the Basic Finance Buk, NOD HA and DR, AGT, NTY and L3
+WASM — moved to PH-4, and the editions "Server (HA)", "Managed Server" and the optional AGT
+and NTY of §5 come from PH-4.

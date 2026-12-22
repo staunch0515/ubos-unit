@@ -312,6 +312,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** CONF
 - **Origin:** L40:SPEC-25
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the versioned catalogue of the widgets that the generated views use; widgets registered by Buks follow in PH-4.
 
 ### FR-UX-015 — Context-aware rendering
 - **Statement:** View resolution MUST consider role, device class, locale and VAE context, in addition to class and mode.
@@ -337,6 +338,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** SCN, USE
 - **Origin:** L40:SPEC-26
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the navigation from the installed Buks and the permissions of the user; favourites and recent items follow in PH-4.
 
 ### FR-UX-022 — Global search and command palette
 - **Statement:** Workspace MUST provide global search across permitted records and a command palette for navigation and available actions.
@@ -374,6 +376,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** SCN, USE
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 shows the results of the validation preview next to the fields; the rendering of explanation objects (FR-AUD-031, FR-AUD-032) follows in PH-4.
 
 ### FR-UX-032 — Lists
 - **Statement:** Lists MUST support saved queries, filters, sorting, column selection, bulk actions (FR-FLOW-023), totals and export.
@@ -385,6 +388,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** SCN, USE
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds lists generated from the model with filters, sorting and paging; saved queries (FR-QRY-061), column selection, bulk actions (FR-FLOW-023), totals and export follow in PH-4.
 
 ### FR-UX-033 — Detail pages
 - **Statement:** Detail pages MUST show fields, related lists, available actions, a history tab, attachments and comments.
@@ -396,6 +400,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds detail pages with the fields, the related lists, the available actions and the history; attachments and comments follow in PH-4.
 
 ### FR-UX-034 — Draft autosave
 - **Statement:** Unsaved form input MUST be preserved across reloads and crashes, locally and, for long forms, as server-side draft objects visible only to the author.

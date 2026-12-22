@@ -414,6 +414,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): the sign-in of the Web UI in the production preset (FR-OPS-014) needs session lifetime and idle timeout (DSN-NOD-105); the rest of the identity edge follows in PH-4.
 
 ### FR-IAM-102 — Immediate revocation
 - **Statement:** Revoking a session or token MUST take effect across all nodes within the NR-SEC propagation bound.

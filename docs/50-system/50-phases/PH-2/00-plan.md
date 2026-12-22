@@ -214,22 +214,31 @@ change must pass the leave scenarios before release.
 Status after DEC-108: EXIT-2-02, -15, -20 and -21 are the exit criteria of PH-2. A deferred
 criterion keeps its ID and is due in PH-3; a withdrawn criterion is not reused.
 
+**Phase note (DEC-116):** PH-3 was re-baselined around usable small packages. Of the criteria
+that DEC-108 deferred to PH-3, EXIT-2-01 stays in PH-3 and is covered by EXIT-3-17; EXIT-2-05
+… EXIT-2-11 and EXIT-2-14 are deferred to PH-4, each with its reason in the table. The
+metrics of §8 marked "deferred to PH-3 (DEC-108)" follow their criteria to PH-4, and the
+steps of §11 marked "Deferred to PH-3 (DEC-108)" are built in PH-4, except what UBS-PH-3 §11
+names: grants from policies and the protected-line check (from step 8), the single-node
+operations (from step 11), the minimal Web UI and the inbox (from step 15) and BPA 1.0 final
+(from step 19).
+
 | Exit | Criterion | Evidence |
 |---|---|---|
-| EXIT-2-01 | **Deferred to PH-3** (DEC-108), with BPA 1.0 final: BPA 1.0 is released; 100% of its vectors pass on PostgreSQL (DEC-024). The candidate part is met in PH-2 by the release candidates rc8…rc11 and EXIT-2-20 | release manifest, runner reports |
+| EXIT-2-01 | **Deferred to PH-3** (DEC-108), with BPA 1.0 final; stays in PH-3 after DEC-116 and is covered by EXIT-3-17 (step 7 of UBS-PH-3 §11): BPA 1.0 is released; 100% of its vectors pass on PostgreSQL (DEC-024). The candidate part is met in PH-2 by the release candidates rc8…rc11 and EXIT-2-20 | release manifest, runner reports |
 | EXIT-2-02 | New formal models (approvals, sagas) checked with 0 violations (met in step 2, DEC-097) | model reports |
 | EXIT-2-03 | **Withdrawn** (DEC-022): fund and contract Buks deferred; replaced by EXIT-2-16 | — |
 | EXIT-2-04 | **Withdrawn** (DEC-108): finance-specific — 0 lines of finance-specific kernel code (MET-BIZ-001); replaced in PH-2 by EXIT-2-21 | — |
-| EXIT-2-05 | **Deferred to PH-3** (DEC-108): NR-PERF-003, -013, -014, -015, -016, -017 met | benchmark report |
-| EXIT-2-06 | **Deferred to PH-3** (DEC-108): NR-SCAL-001 (PH-2), -003, -004, -005 met | scale report |
-| EXIT-2-07 | **Deferred to PH-3** (DEC-108): HA fault matrix, split-brain test and rolling upgrade pass; DR drill meets RPO and RTO | fault and DR reports |
-| EXIT-2-08 | **Deferred to PH-3** (DEC-108): Penetration test with 0 open critical or high findings; SBOM and signed artifacts with SLSA L2 provenance | pen-test report, supply-chain report |
-| EXIT-2-09 | **Deferred to PH-3** (DEC-108): Privacy scenario SCN-016 passes with NR-PRIV-001, -002 and -005 met | scenario and privacy report |
-| EXIT-2-10 | **Deferred to PH-3** (DEC-108): Usability study with accountants meets MET-USE-001…004 | study report |
-| EXIT-2-11 | **Deferred to PH-3** (DEC-108): WCAG 2.2 AA audit passed; Accessibility Conformance Report published | audit report, ACR |
+| EXIT-2-05 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the benchmarks need the HA reference environment and the finance workloads, which PH-3 does not build: NR-PERF-003, -013, -014, -015, -016, -017 met | benchmark report |
+| EXIT-2-06 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — scale targets are not needed to put a small package into use on one node: NR-SCAL-001 (PH-2), -003, -004, -005 met | scale report |
+| EXIT-2-07 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — PH-3 is single-node; HA and DR moved to PH-4 (backup, restore drill and in-place upgrade of one node are EXIT-3-21): HA fault matrix, split-brain test and rolling upgrade pass; DR drill meets RPO and RTO | fault and DR reports |
+| EXIT-2-08 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the external penetration test and the supply-chain evidence belong to the external verification, which moved to PH-4 (policy security is tested in PH-3 by EXIT-3-18): Penetration test with 0 open critical or high findings; SBOM and signed artifacts with SLSA L2 provenance | pen-test report, supply-chain report |
+| EXIT-2-09 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — masking, encrypted fields and crypto-shredding moved to PH-4 with SCN-016: Privacy scenario SCN-016 passes with NR-PRIV-001, -002 and -005 met | scenario and privacy report |
+| EXIT-2-10 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the study needs the finance Workspace, which moved to PH-4: Usability study with accountants meets MET-USE-001…004 | study report |
+| EXIT-2-11 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the external audit is done on the full Workspace, which moved to PH-4 (the minimal Web UI of PH-3 follows NR-ACC practice without an audit): WCAG 2.2 AA audit passed; Accessibility Conformance Report published | audit report, ACR |
 | EXIT-2-12 | **Withdrawn** (DEC-022): E-SIGN/UETA ceremony moves to PH-5 (EXIT-5-09) | — |
 | EXIT-2-13 | **Withdrawn** (DEC-023): no design partner; replaced by EXIT-2-17 | — |
-| EXIT-2-14 | **Deferred to PH-3** (DEC-108): Installation (≤ 30 min) and rolling upgrade (≤ 60 min operator time) meet NR-OPER-001 and NR-OPER-002; all alerts link to runbooks | operations report |
+| EXIT-2-14 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the rolling upgrade is an HA function; the installation within NR-OPER-001, the in-place upgrade of one node and the runbook links are covered in PH-3 by EXIT-3-21, so only the NR-OPER-002 part remains: Installation (≤ 30 min) and rolling upgrade (≤ 60 min operator time) meet NR-OPER-001 and NR-OPER-002; all alerts link to runbooks | operations report |
 | EXIT-2-15 | Traceability report shows every PH-2 Must requirement covered by passing verification items, and all PH-1 suites still pass | traceability and regression reports |
 | EXIT-2-16 | **Withdrawn** (DEC-108): the `finance` Buk is not built in PH-2 — it was to be verified by Forge, pass SCN-501…510 on the HA Server and match the expected results signed by the accounting reviewer (MET-BIZ-003) | — |
 | EXIT-2-17 | **Withdrawn** (DEC-108): the `finance` Buk is not built in PH-2 — migration of the sample company with 0 unexplained reconciliation differences (MET-BIZ-002) | — |
@@ -251,7 +260,7 @@ criterion keeps its ID and is due in PH-3; a withdrawn criterion is not reused.
 | RSK-026 | **Deferred to PH-3** (DEC-108), with the `finance` Buk: Accounting errors in the Buk (rounding, currency revaluation, period cut-off, 1099 thresholds) go unnoticed because the team lacks accounting expertise | M | H | expected results computed independently and signed by the accounting reviewer; property tests that debits equal credits; statement tie-outs in every scenario | any statement difference from the expected results | Buk lead |
 | RSK-027 | **Deferred to PH-3** (DEC-108), with the comparison: Comparison with the Java system is not like for like (different scope, team or effort recording) | M | M | one requirement document, one sample company, one recording protocol (DEC-026); scope differences logged per requirement | comparison records missing for > 10% of work items | product owner |
 | RSK-028 | The `leave` Buk needs a kernel feature that is not in the standard, or is too small to show a defect of a kernel feature it does not use (currencies, attachments, external payment) | M | M | a gap becomes a standard change with vectors in a further release candidate (DSN-BPA-010); the unused features stay covered by the conformance vectors and the kernel suites of steps 3–6 (EXIT-2-20) | a leave requirement that cannot be written with kernel features alone | product owner |
-| RSK-029 | The work deferred to PH-3 (steps 8–20) makes PH-3 too large for one phase | H | M | PH-3 is re-baselined by a decision before it starts, with its own step plan and exit criteria for the items received from PH-2 | no PH-3 re-baseline decision at the PH-2 acceptance | product owner |
+| RSK-029 | **Closed** (DEC-116: PH-3 re-baselined around usable small packages; the rest moved to PH-4). The work deferred to PH-3 (steps 8–20) makes PH-3 too large for one phase | H | M | PH-3 is re-baselined by a decision before it starts, with its own step plan and exit criteria for the items received from PH-2 | no PH-3 re-baseline decision at the PH-2 acceptance | product owner |
 
 ## 11. Reference duration and team assumption
 

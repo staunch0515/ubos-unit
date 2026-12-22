@@ -20,7 +20,8 @@ UBS-ARC-01.
 - **Rationale:** No capability falls between systems.
 
 **Phase note:** The Phase column follows the capability map (UBS-REQ-03); DEC-108 moved 49
-capabilities from PH-2 to PH-3 with their requirements.
+capabilities from PH-2 to PH-3 with their requirements. DEC-116 moved 70
+capabilities from PH-3 to PH-4 with their requirements.
 
 | Name | Capability | Phase | Primary | Supporting |
 |---|---|---|---|---|
@@ -32,7 +33,7 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Relationships | CAP-MODEL-06 | PH-1 | DVM | FED |
 | Class extension | CAP-MODEL-07 | PH-1 | DVM | — |
 | Schema evolution | CAP-MODEL-08 | PH-2 | DVM | FRG, STU |
-| Base ontology | CAP-MODEL-09 | PH-3 | DVM | FRG |
+| Base ontology | CAP-MODEL-09 | PH-4 | DVM | FRG |
 | Model introspection and export | CAP-MODEL-10 | PH-1 | DVM | STU, FRG, SDK, BRG, AGT |
 | Commit history | CAP-VER-01 | PH-1 | DVM | NOD, SDK |
 | Branches | CAP-VER-02 | PH-1 | DVM | STU |
@@ -67,7 +68,7 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Execution context | CAP-LOGIC-02 | PH-1 | DVM | — |
 | L1 expressions | CAP-LOGIC-03 | PH-1 | DVM | BPA, FRG |
 | L2 typed scripts | CAP-LOGIC-04 | PH-1 | DVM | FRG |
-| L3 WASM components | CAP-LOGIC-05 | PH-3 | DVM | FRG |
+| L3 WASM components | CAP-LOGIC-05 | PH-4 | DVM | FRG |
 | Sandbox and metering | CAP-LOGIC-06 | PH-1 | DVM | NOD |
 | Determinism and replay | CAP-LOGIC-07 | PH-1 | DVM | BPA, FRG |
 | Logic asset lifecycle | CAP-LOGIC-08 | PH-1 | DVM | FRG |
@@ -87,7 +88,7 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Approvals and segregation of duties | CAP-FLOW-04 | PH-2 | DVM | — |
 | Tasks and work queues | CAP-FLOW-05 | PH-2 | DVM | WSP |
 | Durable workflows | CAP-FLOW-06 | PH-2 | DVM | NOD |
-| Dialogues | CAP-FLOW-07 | PH-3 | DVM | WSP, SDK, AGT |
+| Dialogues | CAP-FLOW-07 | PH-4 | DVM | WSP, SDK, AGT |
 | SLAs and escalation | CAP-FLOW-08 | PH-2 | DVM | WSP |
 | Delegation | CAP-FLOW-09 | PH-2 | DVM | — |
 | Events | CAP-EVT-01 | PH-1 | DVM | BRG, NOD |
@@ -98,64 +99,64 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Worker pool | CAP-EVT-06 | PH-4 | NOD | CTL |
 | Replay and backfill | CAP-EVT-07 | PH-2 | DVM | NOD |
 | Criteria queries | CAP-QRY-01 | PH-1 | DVM | SDK |
-| Full-text search | CAP-QRY-02 | PH-3 | DVM | NOD |
-| Semantic search | CAP-QRY-03 | PH-3 | DVM | AGT |
+| Full-text search | CAP-QRY-02 | PH-4 | DVM | NOD |
+| Semantic search | CAP-QRY-03 | PH-4 | DVM | AGT |
 | Aggregation | CAP-QRY-04 | PH-2 | DVM | — |
 | History queries | CAP-QRY-05 | PH-1 | DVM | — |
-| Saved queries and list views | CAP-QRY-06 | PH-3 | DVM | WSP |
+| Saved queries and list views | CAP-QRY-06 | PH-4 | DVM | WSP |
 | Consistent pagination | CAP-QRY-07 | PH-1 | DVM | — |
 | Local authentication | CAP-IAM-01 | PH-1 | NOD | CTL |
-| Enterprise SSO | CAP-IAM-02 | PH-3 | NOD | CTL, WSP |
+| Enterprise SSO | CAP-IAM-02 | PH-4 | NOD | CTL, WSP |
 | Principals and keys | CAP-IAM-03 | PH-1 | DVM | NOD |
 | Policy authorization | CAP-IAM-04 | PH-1 | DVM | NOD, SDK |
-| Relationship authorization | CAP-IAM-05 | PH-3 | DVM | — |
-| Masking and filtering | CAP-IAM-06 | PH-3 | DVM | — |
-| Provisioning | CAP-IAM-07 | PH-3 | NOD | DVM, CTL |
-| Policy analysis and access review | CAP-IAM-08 | PH-3 | DVM | CTL, WSP |
+| Relationship authorization | CAP-IAM-05 | PH-4 | DVM | — |
+| Masking and filtering | CAP-IAM-06 | PH-4 | DVM | — |
+| Provisioning | CAP-IAM-07 | PH-4 | NOD | DVM, CTL |
+| Policy analysis and access review | CAP-IAM-08 | PH-4 | DVM | CTL, WSP |
 | Secrets and keys | CAP-IAM-09 | PH-1 | NOD | DVM, CTL |
 | Sessions and devices | CAP-IAM-10 | PH-3 | NOD | AGT |
 | Tenants and VAEs | CAP-TEN-01 | PH-1 | DVM | NOD, BPA |
 | Isolation | CAP-TEN-02 | PH-1 | DVM | NOD |
 | Overlays | CAP-TEN-03 | PH-1 | DVM | — |
-| VAE hierarchy on one node | CAP-TEN-04 | PH-3 | DVM | — |
-| Tenant lifecycle | CAP-TEN-05 | PH-3 | NOD | CTL, DVM |
-| Portability | CAP-TEN-06 | PH-3 | NOD | BPA, DVM |
+| VAE hierarchy on one node | CAP-TEN-04 | PH-4 | DVM | — |
+| Tenant lifecycle | CAP-TEN-05 | PH-4 | NOD | CTL, DVM |
+| Portability | CAP-TEN-06 | PH-4 | NOD | BPA, DVM |
 | Placement and migration | CAP-TEN-07 | PH-4 | CTL | NOD, AGT |
 | Audit trail | CAP-AUD-01 | PH-1 | DVM | NOD, BRG |
-| Lineage | CAP-AUD-02 | PH-3 | DVM | SDK |
-| Explanations | CAP-AUD-03 | PH-3 | DVM | WSP |
-| Audit views and reports | CAP-AUD-04 | PH-3 | DVM | WSP |
-| Access logging | CAP-AUD-05 | PH-3 | DVM | NOD |
-| Legal hold | CAP-AUD-06 | PH-3 | DVM | — |
-| Retention and WORM | CAP-AUD-07 | PH-3 | DVM | NOD, WSP |
+| Lineage | CAP-AUD-02 | PH-4 | DVM | SDK |
+| Explanations | CAP-AUD-03 | PH-4 | DVM | WSP |
+| Audit views and reports | CAP-AUD-04 | PH-4 | DVM | WSP |
+| Access logging | CAP-AUD-05 | PH-4 | DVM | NOD |
+| Legal hold | CAP-AUD-06 | PH-4 | DVM | — |
+| Retention and WORM | CAP-AUD-07 | PH-4 | DVM | NOD, WSP |
 | Server-driven UI | CAP-UX-01 | PH-3 | DVM | WSP, SDK |
 | Workspace shell | CAP-UX-02 | PH-3 | WSP | — |
 | Forms, lists, details | CAP-UX-03 | PH-3 | WSP | DVM |
-| Progressive disclosure | CAP-UX-04 | PH-3 | WSP | STU |
+| Progressive disclosure | CAP-UX-04 | PH-4 | WSP | STU |
 | History and as-of viewer | CAP-UX-05 | PH-3 | WSP | — |
-| Change review | CAP-UX-06 | PH-3 | WSP | STU |
+| Change review | CAP-UX-06 | PH-4 | WSP | STU |
 | Desktop and mobile clients | CAP-UX-07 | PH-4 | WSP | NOD, SDK |
 | Offline experience | CAP-UX-08 | PH-4 | WSP | — |
-| External portal | CAP-UX-09 | PH-3 | WSP | NOD, DVM |
-| Theming and branding | CAP-UX-10 | PH-3 | WSP | — |
-| Live Doc | CAP-OFFICE-01 | PH-3 | WSP | DVM |
+| External portal | CAP-UX-09 | PH-4 | WSP | NOD, DVM |
+| Theming and branding | CAP-UX-10 | PH-4 | WSP | — |
+| Live Doc | CAP-OFFICE-01 | PH-4 | WSP | DVM |
 | Templates and clauses | CAP-OFFICE-02 | PH-5 | DVM | WSP, STU |
 | Redlining and negotiation | CAP-OFFICE-03 | PH-5 | WSP | DVM |
-| Smart Grid | CAP-OFFICE-04 | PH-3 | WSP | DVM, BRG |
-| War Room | CAP-OFFICE-05 | PH-3 | WSP | DVM |
-| Action Messages | CAP-OFFICE-06 | PH-3 | WSP | DVM, NOD |
+| Smart Grid | CAP-OFFICE-04 | PH-4 | WSP | DVM, BRG |
+| War Room | CAP-OFFICE-05 | PH-4 | WSP | DVM |
+| Action Messages | CAP-OFFICE-06 | PH-4 | WSP | DVM, NOD |
 | Executable Books | CAP-OFFICE-07 | PH-4 | WSP | FRG, DVM, STU, EXC |
-| Rendering and export | CAP-OFFICE-08 | PH-3 | WSP | — |
-| Model gateway | CAP-AI-01 | PH-3 | AGT | CTL |
-| Agent identity and budget | CAP-AI-02 | PH-3 | AGT | DVM, NOD |
-| Agent branches | CAP-AI-03 | PH-3 | AGT | DVM |
-| Tool exposure | CAP-AI-04 | PH-3 | AGT | DVM |
-| BPU knowledge | CAP-AI-05 | PH-3 | AGT | DVM |
-| Copilot | CAP-AI-06 | PH-3 | AGT | WSP |
-| AI builder | CAP-AI-07 | PH-3 | AGT | FRG, STU, DVM |
-| Evaluation and monitoring | CAP-AI-08 | PH-3 | AGT | — |
-| AI inside logic | CAP-AI-09 | PH-3 | DVM | AGT |
-| Governed evolution | CAP-AI-10 | PH-3 | AGT | DVM |
+| Rendering and export | CAP-OFFICE-08 | PH-4 | WSP | — |
+| Model gateway | CAP-AI-01 | PH-4 | AGT | CTL |
+| Agent identity and budget | CAP-AI-02 | PH-4 | AGT | DVM, NOD |
+| Agent branches | CAP-AI-03 | PH-4 | AGT | DVM |
+| Tool exposure | CAP-AI-04 | PH-4 | AGT | DVM |
+| BPU knowledge | CAP-AI-05 | PH-4 | AGT | DVM |
+| Copilot | CAP-AI-06 | PH-4 | AGT | WSP |
+| AI builder | CAP-AI-07 | PH-4 | AGT | FRG, STU, DVM |
+| Evaluation and monitoring | CAP-AI-08 | PH-4 | AGT | — |
+| AI inside logic | CAP-AI-09 | PH-4 | DVM | AGT |
+| Governed evolution | CAP-AI-10 | PH-4 | AGT | DVM |
 | Buk format | CAP-PKG-01 | PH-2 | FRG | DVM |
 | Dependencies | CAP-PKG-02 | PH-2 | FRG | DVM |
 | Installation | CAP-PKG-03 | PH-2 | DVM | STU, NOD |
@@ -165,26 +166,26 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Genesis Buks | CAP-PKG-07 | PH-1 | NOD | DVM |
 | Licence hooks | CAP-PKG-08 | PH-4 | DVM | NOD, EXC |
 | UBTP protocol | CAP-INT-01 | PH-1 | NOD | SDK, BPA |
-| REST facade | CAP-INT-02 | PH-3 | NOD | BRG |
-| Webhooks | CAP-INT-03 | PH-3 | NOD | CTL, BRG, STU |
-| Connector framework | CAP-INT-04 | PH-3 | BRG | DVM, NOD |
-| Event streaming out | CAP-INT-05 | PH-3 | BRG | — |
-| Email and chat | CAP-INT-06 | PH-3 | BRG | WSP |
-| Financial adapters | CAP-INT-07 | PH-3 | BRG | — |
-| API credentials | CAP-INT-08 | PH-3 | NOD | — |
+| REST facade | CAP-INT-02 | PH-4 | NOD | BRG |
+| Webhooks | CAP-INT-03 | PH-4 | NOD | CTL, BRG, STU |
+| Connector framework | CAP-INT-04 | PH-4 | BRG | DVM, NOD |
+| Event streaming out | CAP-INT-05 | PH-4 | BRG | — |
+| Email and chat | CAP-INT-06 | PH-4 | BRG | WSP |
+| Financial adapters | CAP-INT-07 | PH-4 | BRG | — |
+| API credentials | CAP-INT-08 | PH-4 | NOD | — |
 | Declared projections | CAP-ANL-01 | PH-1 | DVM | — |
 | Projection rebuild | CAP-ANL-02 | PH-1 | DVM | — |
-| Reports | CAP-ANL-03 | PH-3 | DVM | WSP, NOD |
-| Embedded analytics | CAP-ANL-04 | PH-3 | BRG | NOD |
-| CDC export | CAP-ANL-05 | PH-3 | BRG | — |
-| Dashboards | CAP-ANL-06 | PH-3 | WSP | — |
+| Reports | CAP-ANL-03 | PH-4 | DVM | WSP, NOD |
+| Embedded analytics | CAP-ANL-04 | PH-4 | BRG | NOD |
+| CDC export | CAP-ANL-05 | PH-4 | BRG | — |
+| Dashboards | CAP-ANL-06 | PH-4 | WSP | — |
 | Canonical content addressing | CAP-PROOF-01 | PH-1 | DVM | BPA |
 | Signed commits | CAP-PROOF-02 | PH-1 | DVM | NOD |
 | Merkle roots and proofs | CAP-PROOF-03 | PH-1 | DVM | BPA |
-| Anchoring | CAP-PROOF-04 | PH-3 | NTY | DVM |
-| Evidence packs | CAP-PROOF-05 | PH-3 | NTY | — |
-| Independent verifier | CAP-PROOF-06 | PH-3 | NTY | BPA |
-| Encrypted fields and crypto-shredding | CAP-PROOF-07 | PH-3 | DVM | NOD |
+| Anchoring | CAP-PROOF-04 | PH-4 | NTY | DVM |
+| Evidence packs | CAP-PROOF-05 | PH-4 | NTY | — |
+| Independent verifier | CAP-PROOF-06 | PH-4 | NTY | BPA |
+| Encrypted fields and crypto-shredding | CAP-PROOF-07 | PH-4 | DVM | NOD |
 | Object exchange protocol | CAP-SYNC-01 | PH-4 | NOD | DVM, BPA |
 | Box–Server sync | CAP-SYNC-02 | PH-4 | NOD | DVM, CTL, WSP |
 | Offline conflicts | CAP-SYNC-03 | PH-4 | DVM | WSP |
@@ -198,7 +199,7 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Upgrade | CAP-OPS-03 | PH-3 | NOD | DVM |
 | Telemetry | CAP-OPS-04 | PH-1 | NOD | DVM, CTL |
 | Health and diagnostics | CAP-OPS-05 | PH-1 | NOD | — |
-| Disaster recovery | CAP-OPS-06 | PH-3 | NOD | CTL |
+| Disaster recovery | CAP-OPS-06 | PH-4 | NOD | CTL |
 | Capacity and tiering | CAP-OPS-07 | PH-4 | CTL | NOD |
 | Fleet management | CAP-OPS-08 | PH-4 | CTL | NOD |
 | Configuration management | CAP-OPS-09 | PH-1 | NOD | — |
@@ -213,30 +214,30 @@ capabilities from PH-2 to PH-3 with their requirements.
 | Simulator | CAP-DEV-04 | PH-2 | FRG | DVM |
 | Test framework | CAP-DEV-05 | PH-1 | FRG | — |
 | SDKs | CAP-DEV-06 | PH-1 | SDK | — |
-| IDE integration | CAP-DEV-07 | PH-3 | FRG | — |
-| Documentation generation | CAP-DEV-08 | PH-3 | FRG | — |
-| Debugging and tracing | CAP-DEV-09 | PH-3 | FRG | DVM |
-| Spreadsheet import | CAP-MIG-01 | PH-3 | BRG | STU |
+| IDE integration | CAP-DEV-07 | PH-4 | FRG | — |
+| Documentation generation | CAP-DEV-08 | PH-4 | FRG | — |
+| Debugging and tracing | CAP-DEV-09 | PH-4 | FRG | DVM |
+| Spreadsheet import | CAP-MIG-01 | PH-4 | BRG | STU |
 | Document import | CAP-MIG-02 | PH-5 | BRG | WSP, AGT |
-| Legacy bulk load | CAP-MIG-03 | PH-3 | BRG | DVM |
-| Mapping definitions | CAP-MIG-04 | PH-3 | BRG | — |
-| Migration reconciliation | CAP-MIG-05 | PH-3 | BRG | — |
-| Notification rules | CAP-NTF-01 | PH-3 | NOD | DVM |
-| Channels | CAP-NTF-02 | PH-3 | NOD | WSP |
-| Preferences and digests | CAP-NTF-03 | PH-3 | WSP | NOD |
+| Legacy bulk load | CAP-MIG-03 | PH-4 | BRG | DVM |
+| Mapping definitions | CAP-MIG-04 | PH-4 | BRG | — |
+| Migration reconciliation | CAP-MIG-05 | PH-4 | BRG | — |
+| Notification rules | CAP-NTF-01 | PH-4 | NOD | DVM |
+| Channels | CAP-NTF-02 | PH-4 | NOD | WSP |
+| Preferences and digests | CAP-NTF-03 | PH-4 | WSP | NOD |
 | Blob storage | CAP-FILE-01 | PH-1 | NOD | DVM, SDK |
-| Content safety | CAP-FILE-02 | PH-3 | NOD | — |
-| Previews and extraction | CAP-FILE-03 | PH-3 | NOD | WSP |
-| VFS paths | CAP-FILE-04 | PH-3 | DVM | NOD, SDK |
+| Content safety | CAP-FILE-02 | PH-4 | NOD | — |
+| Previews and extraction | CAP-FILE-03 | PH-4 | NOD | WSP |
+| VFS paths | CAP-FILE-04 | PH-4 | DVM | NOD, SDK |
 | Electronic signatures | CAP-SIGN-01 | PH-5 | WSP | NOD, DVM |
 | Document seals | CAP-SIGN-02 | PH-5 | DVM | WSP |
 | Signing ceremonies | CAP-SIGN-03 | PH-5 | DVM | WSP |
 | External signature providers | CAP-SIGN-04 | PH-5 | WSP | BRG |
-| Languages | CAP-LOC-01 | PH-3 | WSP | DVM |
+| Languages | CAP-LOC-01 | PH-4 | WSP | DVM |
 | Currencies and rates | CAP-LOC-02 | PH-2 | DVM | — |
 | Time zones | CAP-LOC-03 | PH-1 | DVM | NOD, WSP |
 | Business calendars | CAP-LOC-04 | PH-2 | DVM | — |
-| Formats | CAP-LOC-05 | PH-3 | WSP | DVM |
+| Formats | CAP-LOC-05 | PH-4 | WSP | DVM |
 | Standard versioning | CAP-STD-01 | PH-0 | BPA | — |
 | Conformance vectors | CAP-STD-02 | PH-0 | BPA | FRG |
 | Formal models | CAP-STD-03 | PH-0 | BPA | — |

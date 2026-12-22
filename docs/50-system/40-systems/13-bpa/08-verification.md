@@ -23,3 +23,5 @@ depends_on: [UBS-SYS-BPA-02]
 | PH-4 | certification programme live; reference DVM certified |
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: PH-2 releases the 1.0 release candidates rc8…rc11; 1.0 final and the errata process moved to PH-3.
+
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 releases 1.0-rc12 and 1.0 final (VER-INSP-9010, VER-INSP-9011); the errata process after 1.0 moved to PH-4.

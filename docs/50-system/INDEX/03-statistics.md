@@ -21,31 +21,31 @@ depends_on: [UBS-IDX-00]
 | CST | 18 |
 | CTR | 36 |
 | DAT | 104 |
-| DEC | 115 |
+| DEC | 116 |
 | DSN | 700 |
 | ENV | 7 |
-| EXIT | 87 |
-| FR | 816 |
+| EXIT | 94 |
+| FR | 818 |
 | GL | 146 |
 | IF | 150 |
 | IMP | 12 |
 | IN | 6 |
-| MET | 69 |
+| MET | 74 |
 | NR | 106 |
 | OQ | 8 |
 | PER | 33 |
-| RSK | 42 |
+| RSK | 46 |
 | SCN | 75 |
 | STD | 289 |
-| SUITE | 79 |
-| VER | 127 |
+| SUITE | 80 |
+| VER | 137 |
 
 ## Requirements by phase
 
 | Kind | PH-0 | PH-1 | PH-2 | PH-3 | PH-4 | PH-5 |
 |---|---|---|---|---|---|---|
-| FR | 8 | 294 | 108 | 295 | 69 | 42 |
-| NR | 0 | 30 | 0 | 62 | 13 | 1 |
-| CR | 0 | 4 | 0 | 32 | 10 | 8 |
+| FR | 8 | 294 | 108 | 18 | 348 | 42 |
+| NR | 0 | 30 | 0 | 4 | 71 | 1 |
+| CR | 0 | 4 | 0 | 0 | 42 | 8 |
 
 | Documents | 252 |

@@ -20,6 +20,11 @@ criteria this annex names (EXIT-2-04, EXIT-2-16, EXIT-2-19) are withdrawn from P
 writes its own exit criteria for the `finance` Buk when it is re-baselined, and the
 comparison data are recorded from PH-3 (EXIT-3-15). The mapping itself is unchanged.
 
+**Phase note (DEC-116):** PH-3 is re-baselined around usable small packages; the `finance`
+Buk, its scenarios and the comparison move on to PH-4. PH-4 writes the exit criteria of the
+`finance` Buk when it is re-baselined; EXIT-3-15 is deferred to PH-4. Where this annex says
+PH-3, read PH-4. The mapping itself is unchanged.
+
 ## 1. Area mapping
 
 | Finance area (FIN) | Platform capabilities | Platform requirements and design items | Built in the `finance` Buk | Platform scenarios |

@@ -37,6 +37,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** CONF
 - **Origin:** FR-UX-014, CTR-010
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): version 1.0 of the catalogue is built in PH-3 with the widgets that the generated views of small packages use (text, number, decimal, date, instant, enum, reference picker, status badge, timeline, action bar); the other widgets follow in PH-4.
 
 ### DSN-WSP-003 — Context-aware rendering
 - **Statement:** The renderer MUST send device class, viewport and locale in view requests so the DVM can resolve the most specific view (FR-UX-015); the same payload MUST render on web, desktop and mobile (FR-UX-073).
@@ -74,6 +75,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** SEC, USE
 - **Origin:** FR-UX-021
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): favourites and recent items follow in PH-4.
 
 ### DSN-WSP-102 — Global search and command palette
 - **Statement:** The shell MUST offer global search across permitted objects (text search through NOD) and a command palette for actions and navigation (FR-UX-022), keyboard-first.
@@ -132,6 +134,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** SCN
 - **Origin:** FR-UX-032, FR-QRY-062, FR-FLOW-023
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds lists from the generated list view with filters, sorting and paging; saved queries (FR-QRY-061), column selection, grouping, bulk actions and export follow in PH-4.
 
 ### DSN-WSP-107 — Detail pages
 - **Statement:** Detail pages MUST show the object, related objects, available actions with reasons (DSN-DVM-732), comments, attachments and history (FR-UX-033).
@@ -143,6 +146,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** USE
 - **Origin:** FR-UX-033, FR-FLOW-024
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): comments and attachments follow in PH-4.
 
 ### DSN-WSP-108 — Timeline and as-of browsing
 - **Statement:** Every object MUST have a timeline view of valid-time segments and transaction history (FR-UX-051), and the whole workspace MUST support an as-of mode that pins all views to a chosen `(asof, time)` with a persistent banner (FR-UX-052).
@@ -154,6 +158,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** SCN, USE
 - **Origin:** FR-UX-051, FR-UX-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the timeline of an object (FR-UX-051); the as-of mode of the whole workspace (FR-UX-052) follows in PH-4.
 
 ### DSN-WSP-109 — Compare versions
 - **Statement:** Users MUST be able to compare any two versions or dates of an object with a semantic diff (FR-UX-053).
@@ -201,6 +206,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** BENCH
 - **Origin:** FR-FLOW-053, FR-FLOW-054, FR-FLOW-083
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the inbox with due dates and the claim, release and reassign actions; SLA reporting (FR-FLOW-083) and live update follow in PH-4.
 
 ### DSN-WSP-113 — Explanations
 - **Statement:** Any value, action availability or decision MUST offer "why?" that renders the DVM explanation object in plain language (FR-AUD-031, FR-AUD-032).

@@ -21,3 +21,5 @@ depends_on: [UBS-SYS-AGT-02]
 |---|---|
 | PH-3 | all suites green; reference agents reach their evaluation thresholds; zero successful injections with side effects; kill switch within NR-PERF-019 |
 | PH-4 | cost controls with CTL budgets verified; self-hosted inference route tested |
+
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the PH-3 row moved to PH-4 as a whole.

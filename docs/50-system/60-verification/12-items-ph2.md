@@ -17,8 +17,9 @@ depends_on: [UBS-VER-01, UBS-PH-2]
   2. Run the previous release's vectors to confirm compatibility (DSN-BPA-006).
 - **Pass criterion:** 100% pass; 0 regressions of rc vectors.
 - **Evidence:** signed runner reports, release manifest. Interim (PH-2 step 4e, DEC-101, workstation with PostgreSQL 16, release build): with BPA 1.0-rc9 as the release in implementation, 1,881 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,883 pass, 150 fail, 141 not applicable; the failures are vectors of clauses of PH-2 steps 5–13); signed reports `verify/reports/ph2-4/runs/`. Interim (PH-2 step 5e, DEC-103, same environment): 1,912 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,174 vectors (1,914 pass, 131 fail, 129 not applicable; the failures are vectors of clauses of PH-2 steps 6–13); signed reports `verify/reports/ph2-5/runs/`. Interim (PH-2 step 6f, DEC-105, same environment): with BPA 1.0-rc10 as the release in implementation, 2,123 claimed vectors, 0 failures among them in memory and on PostgreSQL with identical outcomes for all 2,321 vector files (2,126 pass, 78 fail, 117 not applicable; the failures are vectors of clauses of PH-2 steps 7–13); signed reports `verify/reports/ph2-6/runs/`.
-- **Supports:** EXIT-2-01
+- **Supports:** EXIT-2-01, EXIT-3-17
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): BPA 1.0 final moves to PH-3 with EXIT-2-01; the claimed vectors of the latest release candidate are verified in PH-2 by VER-CONF-8421.
+- **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): BPA 1.0 final is step 7 of UBS-PH-3 §11; EXIT-3-17 takes over EXIT-2-01. The environment is the single-node Server on PostgreSQL 16, not ENV-REF-SERVER.
 
 ### VER-INSP-9006 — BPA 1.0-rc8 coverage
 - **Verifies:** FR-STD-022, DSN-BPA-003

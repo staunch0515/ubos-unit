@@ -16,16 +16,125 @@ naming the requirement directly.
 
 | Title | Requirement | Priority | Methods | Realised by | Verified in suites | Direct VER items |
 |---|---|---|---|---|---|---|
+| Right to know and access | CR-CCPA-001 | Must | SCN | DSN-DVM-837 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Right to delete and correct | CR-CCPA-002 | Must | SCN | — | — | VER-SCN-2200 |
+| Limit use of sensitive personal information | CR-CCPA-003 | Should | SEC | DSN-AGT-002 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | — |
+| No sale or sharing by the platform | CR-CCPA-004 | Must | INSP | DSN-AGT-006, DSN-CTL-001 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-CTL-BLIND … | — |
+| Right of access and portability | CR-GDPR-002 | Must | SCN | DSN-DVM-837 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SCN-2200 |
+| Right to erasure with immutable history | CR-GDPR-004 | Must | SCN, AUDIT | — | — | VER-SCN-2200, VER-SCN-3150 |
+| Records of processing | CR-GDPR-005 | Should | SCN | — | — | — |
+| Security of processing | CR-GDPR-006 | Must | INSP | DSN-AGT-002 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | — |
+| Breach detection and notification support | CR-GDPR-007 | Should | SCN | — | — | — |
 | International transfer controls | CR-GDPR-008 | Should | SEC, AUDIT | — | — | VER-SEC-9500 |
 | Access control | CR-HIPAA-001 | Should | INSP, AUDIT | — | — | — |
 | Audit controls | CR-HIPAA-002 | Should | INSP | — | — | — |
 | Integrity | CR-HIPAA-003 | Should | INSP | — | — | — |
 | Authentication and transmission security | CR-HIPAA-004 | Should | INSP | — | — | — |
 | Business associate agreements | CR-HIPAA-005 | Should | INSP | — | — | — |
+| Control mapping | CR-NIST-001 | Should | INSP | — | — | — |
+| Non-repudiation | CR-NIST-002 | Must | INSP | DSN-NTY-006 | SUITE-NTY-ANCHOR, SUITE-NTY-PACK, SUITE-NTY-VERIFIER | VER-INSP-6500 |
+| Software and information integrity | CR-NIST-003 | Must | INSP | DSN-FRG-304, DSN-NOD-422 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Non-rewriteable, non-erasable or audit-trail storage | CR-SEC-001 | Must | AUDIT | — | — | VER-SCN-3150 |
+| Prompt production in readable form | CR-SEC-003 | Must | SCN, AUDIT | DSN-NTY-008 | SUITE-NTY-EXAM | VER-SCN-3100 |
+| Retention periods | CR-SEC-004 | Must | CONF, AUDIT | DSN-NOD-380 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
 | Third-party undertaking support | CR-SEC-005 | Should | AUDIT, INSP | — | — | — |
+| Electronic communications capture (integration) | CR-SEC-007 | Should | CONF | — | — | — |
 | SOC 2 Type II attestation for hosted services | CR-SOC2-001 | Must | AUDIT | — | — | VER-INSP-9503 |
+| Logical access controls | CR-SOC2-002 | Must | AUDIT, SEC | — | — | VER-INSP-9503 |
+| Encryption in transit and at rest | CR-SOC2-003 | Must | AUDIT, SEC | — | — | VER-INSP-9503 |
+| Malware and vulnerability management | CR-SOC2-004 | Must | AUDIT | — | — | VER-INSP-9503, VER-SEC-2900 |
+| Monitoring and incident response | CR-SOC2-005 | Must | AUDIT | — | — | VER-INSP-9503 |
+| Change management | CR-SOC2-006 | Must | AUDIT | — | — | VER-INSP-9503 |
 | Availability, backup and recovery | CR-SOC2-007 | Must | AUDIT | — | — | VER-INSP-9503 |
+| Confidential information handling | CR-SOC2-008 | Must | AUDIT | — | — | VER-INSP-9503 |
+| Processing integrity | CR-SOC2-009 | Must | AUDIT | — | — | VER-INSP-9503 |
 | Vendor and subprocessor management | CR-SOC2-010 | Must | AUDIT | DSN-AGT-006 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | VER-INSP-9503 |
+| Access to financially significant data | CR-SOX-001 | Must | AUDIT | DSN-DVM-801 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Segregation of duties | CR-SOX-002 | Must | AUDIT, CONF | DSN-DVM-741 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Change management for financial logic | CR-SOX-003 | Must | AUDIT | DSN-DVM-641, DSN-STU-009 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Computer operations | CR-SOX-004 | Must | AUDIT | DSN-NOD-229, DSN-NOD-620 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Period close controls | CR-SOX-005 | Must | AUDIT | DSN-DVM-442, DSN-DVM-443, DSN-DVM-444 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Report reproducibility | CR-SOX-006 | Must | CONF | DSN-DVM-308, DSN-DVM-426 | SUITE-DVM-CONF, SUITE-DVM-PROP, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| WCAG 2.2 Level AA | CR-WCAG-001 | Must | AUDIT | — | — | VER-INSP-5000 |
+| Section 508 and ACR | CR-WCAG-002 | Should | INSP | — | — | VER-INSP-5000 |
+| Accessible documents | CR-WCAG-003 | Should | CONF | — | — | — |
+| Provider-neutral routing | FR-AI-011 | Must | CONF, SEC | DSN-AGT-001 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | — |
+| Metering and cost attribution | FR-AI-012 | Must | CONF | DSN-AGT-003 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Classification enforcement and redaction | FR-AI-013 | Must | SEC, CONF | DSN-AGT-002, DSN-DVM-660, STD-ISA-100 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF … | VER-SEC-6000 |
+| Recording | FR-AI-014 | Must | CONF | DSN-AGT-004, DSN-DVM-661, STD-CTX-011 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF, SUITE-DVM-REPLAY … | — |
+| Region and provider allow-lists | FR-AI-015 | Must | CONF | DSN-AGT-001 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | VER-SEC-6000 |
+| Resilience and limits | FR-AI-016 | Should | FAULT | DSN-AGT-005 | — | — |
+| Agents are principals with scope and budget | FR-AI-021 | Must | SCN, CONF | DSN-AGT-101, DSN-AGT-104 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | — |
+| Kill switch | FR-AI-022 | Must | SCN, FAULT | DSN-AGT-106, STD-CTX-005, STD-PROTO-013 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF | VER-SEC-6000 |
+| Agent definitions are governed objects | FR-AI-023 | Must | CONF | DSN-AGT-101 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | — |
+| Triggers for agents | FR-AI-024 | Must | CONF | DSN-AGT-103 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| No self-merge | FR-AI-025 | Must | SEC | DSN-AGT-102, DSN-DVM-741 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF … | VER-PILOT-3001 |
+| One branch per agent run | FR-AI-031 | Must | CONF, SEC | DSN-AGT-102, STD-VER-011 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF | VER-PILOT-3001 |
+| Simulation before submission | FR-AI-032 | Must | CONF, SCN | DSN-AGT-105 | SUITE-AGT-SCN | — |
+| Summaries and confidence | FR-AI-033 | Must | SCN, USE | DSN-AGT-105 | SUITE-AGT-SCN | — |
+| Structured feedback loop | FR-AI-034 | Must | CONF | DSN-AGT-107 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Revert of merged agent work | FR-AI-035 | Must | SCN | DSN-AGT-107 | SUITE-AGT-EVAL, SUITE-AGT-MCP | VER-PILOT-3001 |
+| Ports and queries as typed tools | FR-AI-041 | Must | CONF | DSN-AGT-201, STD-BPU-002 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF | — |
+| MCP server | FR-AI-042 | Must | CONF, SCN | DSN-AGT-204 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | — |
+| Permission-filtered tool sets | FR-AI-043 | Must | SEC | DSN-AGT-202 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | VER-SEC-6000 |
+| Tool call recording | FR-AI-044 | Must | CONF | DSN-AGT-104, DSN-AGT-205 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Preview tools | FR-AI-045 | Should | CONF | DSN-AGT-203, STD-ISA-054 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF | — |
+| Knowledge objects on classes | FR-AI-051 | Must | CONF | DSN-AGT-301 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Retrieval index per class | FR-AI-052 | Must | CONF | DSN-AGT-302 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL | — |
+| Temporal knowledge | FR-AI-053 | Should | CONF | DSN-AGT-301 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Citations | FR-AI-054 | Must | SCN, INSP | DSN-AGT-303 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| In-context assistance | FR-AI-061 | Must | SCN, USE | DSN-AGT-401 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Proposals, never silent commits | FR-AI-062 | Must | SCN | DSN-AGT-206, DSN-AGT-401, DSN-BRG-006, DSN-STU-014 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | — |
+| Clarification over guessing | FR-AI-063 | Should | SCN, USE | DSN-AGT-108 | SUITE-AGT-SCN | — |
+| Explain records, rules and lineage | FR-AI-064 | Must | SCN | DSN-AGT-402 | SUITE-AGT-SCN | — |
+| Generate Buk drafts from requirements | FR-AI-071 | Must | SCN | DSN-AGT-403, DSN-STU-014 | SUITE-AGT-SCN, SUITE-STU-E2E | — |
+| Iterate on Forge findings | FR-AI-072 | Must | SCN | DSN-AGT-403, DSN-FRG-506, DSN-STU-014 | SUITE-AGT-SCN, SUITE-FRG-CHECK, SUITE-FRG-CLI, SUITE-FRG-CONFORM … | — |
+| Provenance of generated content | FR-AI-073 | Must | CONF | DSN-AGT-403, DSN-DVM-662, DSN-STU-014 | SUITE-AGT-SCN, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| Ontology-first generation | FR-AI-074 | Should | SCN | DSN-AGT-403 | SUITE-AGT-SCN | — |
+| Evaluation suites | FR-AI-081 | Must | CONF, SCN | DSN-AGT-501 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Quality metrics | FR-AI-082 | Must | CONF | DSN-AGT-501, DSN-AGT-502 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Cost monitoring | FR-AI-083 | Must | CONF | DSN-AGT-003, DSN-AGT-502 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Version comparison | FR-AI-084 | Should | CONF | DSN-AGT-501 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| The `ask.model` instruction | FR-AI-091 | Must | CONF | DSN-DVM-660, STD-ISA-100 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Recorded for replay | FR-AI-092 | Must | CONF | DSN-AGT-004, DSN-DVM-661, STD-CTX-012, STD-ISA-100 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF, SUITE-DVM-REPLAY … | — |
+| Profile limits for AI calls | FR-AI-093 | Must | CONF | DSN-DVM-660, STD-CTX-004, STD-ISA-100 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| AI outputs never bypass validation | FR-AI-094 | Must | CONF | DSN-AGT-007, DSN-DVM-660, DSN-DVM-662 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF, SUITE-DVM-REPLAY … | — |
+| Evolution analysers | FR-AI-101 | Should | SCN | DSN-AGT-503 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Proposals on evolution branches | FR-AI-102 | Must | SCN | DSN-AGT-503, STD-BPU-005 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF | — |
+| Only authorised merge | FR-AI-103 | Must | SEC | DSN-AGT-503, STD-BPU-005 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF | — |
+| Suppression of rejected proposals | FR-AI-104 | Should | SCN | DSN-AGT-503 | SUITE-AGT-EVAL, SUITE-AGT-MCP | — |
+| Online rebuild | FR-ANL-023 | Must | FAULT, BENCH | DSN-DVM-423, DSN-NOD-207 | SUITE-DVM-FAULT, SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-SYNC | — |
+| Report definitions | FR-ANL-031 | Must | SCN | DSN-DVM-426, DSN-WSP-118 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-2000 |
+| Reproducible report runs | FR-ANL-032 | Must | CONF | DSN-DVM-426, DSN-WSP-118 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-2000 |
+| Scheduled distribution | FR-ANL-033 | Should | SCN, SEC | DSN-DVM-426 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Single-tenant analytical engine | FR-ANL-041 | Should | BENCH | DSN-BRG-203 | SUITE-BRG-EXPORT | — |
+| Read-only SQL for analysts | FR-ANL-042 | Should | SEC | DSN-BRG-203 | SUITE-BRG-EXPORT | — |
+| Governed datasets | FR-ANL-043 | Must | CONF | DSN-BRG-203 | SUITE-BRG-EXPORT | — |
+| Incremental export to Parquet and Iceberg | FR-ANL-051 | Must | CONF | DSN-BRG-201 | SUITE-BRG-ADAPT, SUITE-BRG-EXPORT | — |
+| Exactly-once into tables | FR-ANL-052 | Must | FAULT | DSN-BRG-201 | SUITE-BRG-ADAPT, SUITE-BRG-EXPORT | — |
+| Schema evolution in exports | FR-ANL-053 | Must | CONF | DSN-BRG-201 | SUITE-BRG-ADAPT, SUITE-BRG-EXPORT | — |
+| Masking and classification in exports | FR-ANL-054 | Must | SEC | DSN-BRG-202 | SUITE-BRG-EXPORT | — |
+| Dashboard objects | FR-ANL-061 | Must | SCN | DSN-WSP-209 | SUITE-WSP-PERF | — |
+| Live updates | FR-ANL-062 | Should | BENCH | DSN-WSP-209 | SUITE-WSP-PERF | — |
+| Drill-down to records | FR-ANL-063 | Must | SCN | DSN-WSP-209 | SUITE-WSP-PERF | — |
+| SIEM export | FR-AUD-013 | Should | CONF | DSN-NOD-111 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Value lineage | FR-AUD-021 | Must | CONF, SCN | DSN-WSP-118, STD-ISA-035, STD-TXN-030 | SUITE-DVM-CONF, SUITE-WSP-E2E, SUITE-WSP-RENDER | — |
+| Lineage graph API | FR-AUD-022 | Must | CONF | DSN-WSP-115 | SUITE-WSP-E2E | — |
+| Contribution analysis | FR-AUD-023 | Should | SCN | — | — | — |
+| Standard explanation object | FR-AUD-031 | Must | CONF | DSN-WSP-113, STD-ERR-001, STD-ISA-035 | SUITE-DVM-CONF, SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Localised rendering | FR-AUD-032 | Must | CONF | DSN-WSP-113 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Explanations do not leak | FR-AUD-033 | Must | SEC | DSN-DVM-821 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Standard audit reports | FR-AUD-041 | Must | SCN | DSN-WSP-115 | SUITE-WSP-E2E | — |
+| Auditor role | FR-AUD-042 | Must | CONF, SEC | DSN-WSP-115 | SUITE-WSP-E2E | — |
+| Read logging for sensitive data | FR-AUD-051 | Must | CONF | DSN-DVM-823, DSN-NOD-327 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Export logging | FR-AUD-052 | Must | CONF | DSN-DVM-944, DSN-NOD-327 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Hold objects | FR-AUD-061 | Must | CONF, SCN | DSN-NOD-382 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | VER-SCN-3150 |
+| Holds override disposal and erasure | FR-AUD-062 | Must | SCN, AUDIT | DSN-NOD-380 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | VER-SCN-3150 |
+| Hold lifecycle | FR-AUD-063 | Must | CONF | DSN-NOD-382 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | VER-SCN-3150 |
+| Retention schedules | FR-AUD-071 | Must | CONF | DSN-DVM-835, DSN-NOD-380 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-3150 |
+| Disposal with certificates | FR-AUD-072 | Must | CONF, PROP | DSN-DVM-835, DSN-NOD-380, STD-PROOF-060 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-3150 |
+| WORM mode for records | FR-AUD-073 | Must | AUDIT, SEC | DSN-NOD-381 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SCN-3150 |
+| Retention reporting | FR-AUD-074 | Should | SCN | DSN-NOD-383 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
 | Usage records | FR-BILL-011 | Must | CONF, AUDIT | DSN-CTL-401, DSN-NOD-430, STD-CTX-006 | SUITE-CTL-BLIND, SUITE-CTL-USAGE, SUITE-DVM-CONF, SUITE-NOD-AUTH … | VER-CONF-8700 |
 | Tamper-evident usage | FR-BILL-012 | Should | CONF | DSN-CTL-401, DSN-CTL-402, DSN-NOD-430 | SUITE-CTL-BLIND, SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | VER-CONF-8700 |
 | Plans | FR-BILL-021 | Must | CONF | DSN-CTL-403 | SUITE-CTL-USAGE | — |
@@ -36,29 +145,190 @@ naming the requirement directly.
 | Publisher payouts | FR-BILL-042 | Must | CONF, AUDIT | DSN-EXC-007 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY | VER-CONF-7900 |
 | Budgets and caps | FR-BILL-051 | Must | CONF | DSN-AGT-003, DSN-CTL-405, DSN-NOD-433 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-CTL-USAGE, SUITE-NOD-AUTH … | — |
 | Cost transparency | FR-BILL-052 | Should | CONF | DSN-CTL-404, DSN-CTL-405, DSN-CTL-602 | SUITE-CTL-USAGE | — |
+| Fast loop | FR-DEV-013 | Should | BENCH | DSN-FRG-003 | SUITE-FRG-DX | — |
 | Headless Box for development | FR-DEV-021 | Must | SCN | DSN-FRG-501 | SUITE-FRG-DX | — |
+| Additional language SDKs | FR-DEV-062 | Should | CONF | DSN-SDK-015 | SUITE-SDK-PROTO, SUITE-SDK-SKEW, SUITE-SDK-TYPES | — |
+| Language server | FR-DEV-071 | Should | CONF | DSN-FRG-502, DSN-STU-008 | SUITE-FRG-DX, SUITE-STU-E2E | — |
+| Editor extension | FR-DEV-072 | Could | USE | DSN-FRG-503 | SUITE-FRG-DX | — |
+| Generated Buk reference | FR-DEV-081 | Should | INSP | DSN-FRG-504 | SUITE-FRG-CHECK, SUITE-FRG-CLI, SUITE-FRG-CONFORM, SUITE-FRG-REPRO | — |
+| Change logs | FR-DEV-082 | Should | INSP | DSN-FRG-504 | SUITE-FRG-CHECK, SUITE-FRG-CLI, SUITE-FRG-CONFORM, SUITE-FRG-REPRO | — |
+| Execution traces | FR-DEV-091 | Should | CONF | DSN-FRG-206 | — | — |
+| Replay-based debugging | FR-DEV-092 | Should | SCN | DSN-FRG-206, STD-CTX-012 | SUITE-DVM-CONF | — |
+| Poison detection | FR-EVT-053 | Should | FAULT | DSN-NOD-223, STD-TXN-093 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Worker registration | FR-EVT-061 | Must | CONF, SEC | DSN-NOD-240 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2400 |
 | Placement by classification and capability | FR-EVT-062 | Must | CONF, SEC | DSN-NOD-241 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2400 |
 | Result verification | FR-EVT-063 | Must | CONF, SEC | DSN-NOD-243 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2400 |
 | Quarantine | FR-EVT-064 | Must | CONF | DSN-NOD-243, DSN-NOD-244 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2400 |
 | Only verified components on workers | FR-EVT-065 | Must | SEC | DSN-NOD-242 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2400 |
+| Malware scanning | FR-FILE-021 | Must | SEC | DSN-NOD-322 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Type checks | FR-FILE-022 | Must | SEC | DSN-NOD-322 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Previews | FR-FILE-031 | Should | SCN | DSN-NOD-323 | SUITE-NOD-BENCH, SUITE-NOD-SYNC | — |
+| Text extraction and indexing | FR-FILE-032 | Should | SCN | DSN-NOD-324 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Path aliases over objects | FR-FILE-041 | Should | CONF | DSN-NOD-326, STD-ADDR-003, STD-ADDR-004 | SUITE-DVM-CONF, SUITE-NOD-OPS | — |
+| Mountable views | FR-FILE-042 | Could | SEC | DSN-NOD-326 | SUITE-NOD-OPS | — |
+| Lifecycle evolution | FR-FLOW-014 | Must | CONF | DSN-DVM-734, DSN-STU-006 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Batch invocation | FR-FLOW-023 | Must | CONF | DSN-DVM-733, DSN-WSP-106 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Actions that ask for input | FR-FLOW-071 | Should | CONF | DSN-DVM-735, STD-ISA-101 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Dialogues for agents | FR-FLOW-072 | Should | CONF | DSN-AGT-108, DSN-DVM-735 | SUITE-AGT-SCN, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| SLA reporting | FR-FLOW-083 | Should | SCN | DSN-DVM-744, DSN-DVM-754, DSN-WSP-112 | SUITE-DVM-CONF, SUITE-DVM-PROP, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-CONF-8411 |
 | Local unlock on Box | FR-IAM-014 | Must | SEC | DSN-NOD-102 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| OIDC federation | FR-IAM-021 | Must | CONF, SEC | DSN-NOD-103 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| SAML federation | FR-IAM-022 | Should | SEC | DSN-NOD-103 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Just-in-time provisioning | FR-IAM-023 | Should | CONF | DSN-NOD-103 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Step-up authentication | FR-IAM-024 | Must | SCN, SEC | DSN-DVM-808, DSN-NOD-104 | SUITE-DVM-SEC, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Authorization relations from the model | FR-IAM-051 | Must | CONF | DSN-DVM-802, DSN-DVM-810, STD-LGS-050 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Relation-based rules | FR-IAM-052 | Must | CONF, PROP | DSN-DVM-811, STD-LGS-051 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| Consistent relationship checks | FR-IAM-053 | Must | SIM, SEC | DSN-DVM-810, DSN-DVM-812, STD-LGS-051 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-SIM … | — |
+| Field masking | FR-IAM-061 | Must | CONF, SEC | DSN-DVM-821, DSN-DVM-822, STD-LGS-052 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Row filtering | FR-IAM-062 | Must | CONF, SEC | DSN-DVM-820, STD-LGS-051 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-PROP, SUITE-DVM-SEC | — |
+| Masked event payloads | FR-IAM-063 | Must | SEC | DSN-DVM-821, DSN-NOD-205, DSN-NOD-361, STD-LGS-052 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| SCIM 2.0 | FR-IAM-071 | Must | CONF | DSN-NOD-120 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Deprovisioning propagation | FR-IAM-072 | Must | SCN, SEC | DSN-NOD-121 | SUITE-NOD-OPS | — |
+| Group-to-role mapping | FR-IAM-073 | Must | CONF | DSN-DVM-813, DSN-NOD-122 | SUITE-DVM-BENCH, SUITE-DVM-PROP, SUITE-NOD-AUTH, SUITE-NOD-FILES … | — |
+| Who-can and what-can queries | FR-IAM-081 | Must | CONF, PROP | DSN-DVM-840 | SUITE-DVM-PROP | — |
+| Access review campaigns | FR-IAM-082 | Must | SCN, AUDIT | DSN-DVM-841, DSN-NOD-123 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Unused permission detection | FR-IAM-083 | Should | CONF | DSN-DVM-842 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
 | Customer-managed keys | FR-IAM-093 | Should | SEC | DSN-DVM-834, DSN-NOD-132 | SUITE-DVM-FAULT, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Rotation | FR-IAM-094 | Must | SEC, FAULT | DSN-NOD-133 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Immediate revocation | FR-IAM-102 | Must | SEC, SIM | DSN-DVM-806, DSN-NOD-017, DSN-NOD-106 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
 | Device registration and remote wipe | FR-IAM-103 | Must | SEC | DSN-NOD-107, STD-SYNC-005 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Delegated client authorization | FR-IAM-104 | Must | SEC, SCN | DSN-AGT-204, DSN-NOD-151, DSN-SDK-010 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | — |
+| Generated REST endpoints | FR-INT-021 | Must | CONF | DSN-NOD-030, STD-PROTO-021 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| OpenAPI documentation | FR-INT-022 | Must | CONF | DSN-NOD-031 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Problem details | FR-INT-023 | Must | CONF | DSN-NOD-031, STD-ERR-001, STD-PROTO-021 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Signed outbound webhooks | FR-INT-031 | Must | CONF, SEC | DSN-NOD-033 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Verified inbound webhooks | FR-INT-032 | Must | SEC | DSN-NOD-034 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Webhook management | FR-INT-033 | Should | SCN | DSN-NOD-035, DSN-STU-012 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Connector types | FR-INT-041 | Must | CONF, SCN | DSN-BRG-101, DSN-NOD-301 | SUITE-BRG-ADAPT, SUITE-BRG-EXPORT, SUITE-NOD-AUTH, SUITE-NOD-FILES … | — |
+| Mapping definitions | FR-INT-042 | Must | CONF | DSN-BRG-101, DSN-NOD-304, DSN-STU-012 | SUITE-BRG-ADAPT, SUITE-BRG-EXPORT, SUITE-NOD-AUTH, SUITE-NOD-FILES … | — |
+| Rate limits and quotas | FR-INT-043 | Must | CONF | DSN-NOD-007 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Credential lifecycle | FR-INT-044 | Must | CONF | DSN-NOD-152, DSN-NOD-306 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Publish to external brokers | FR-INT-051 | Must | CONF | DSN-BRG-104, DSN-NOD-036 | SUITE-BRG-ADAPT, SUITE-BRG-MIG, SUITE-NOD-EVENTS, SUITE-NOD-JOBS … | — |
+| Delivery guarantees | FR-INT-052 | Must | FAULT | DSN-BRG-104, DSN-NOD-033, DSN-NOD-036 | SUITE-BRG-ADAPT, SUITE-BRG-MIG, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | — |
+| Schema export | FR-INT-053 | Should | CONF | DSN-BRG-104 | SUITE-BRG-ADAPT, SUITE-BRG-MIG | — |
+| Inbound e-mail to records | FR-INT-061 | Should | SCN | DSN-NOD-366 | SUITE-NOD-OPS | — |
+| Chat integration | FR-INT-062 | Should | SCN, SEC | DSN-BRG-103 | SUITE-BRG-EXPORT | — |
+| Outbound e-mail templates | FR-INT-063 | Must | CONF | DSN-BRG-103 | SUITE-BRG-EXPORT | — |
+| ISO 20022 statements | FR-INT-071 | Must | CONF | DSN-BRG-102, DSN-NOD-305 | SUITE-BRG-MIG, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Legacy bank formats | FR-INT-072 | Should | CONF | DSN-BRG-102, DSN-NOD-305 | SUITE-BRG-MIG, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Generic fund-platform files | FR-INT-073 | Must | CONF | DSN-BRG-102, DSN-NOD-305 | SUITE-BRG-MIG, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Outbound payment files | FR-INT-074 | Could | CONF | DSN-BRG-102, DSN-NOD-305 | SUITE-BRG-MIG, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| OAuth client credentials | FR-INT-081 | Must | CONF, SEC | DSN-NOD-151, DSN-SDK-010 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Scopes | FR-INT-082 | Must | SEC | DSN-NOD-150, DSN-NOD-153 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Rotation without downtime | FR-INT-083 | Must | CONF | DSN-NOD-152 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Governed reopen | FR-LEDG-063 | Should | CONF | DSN-DVM-444, DSN-WSP-119 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-SCN-2000 |
+| Translatable UI and model labels | FR-LOC-011 | Must | CONF | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | VER-INSP-5002 |
+| Translatable content fields | FR-LOC-012 | Should | CONF | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | — |
+| Right-to-left support | FR-LOC-013 | Could | USE | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | — |
+| Locale formats | FR-LOC-051 | Must | CONF | DSN-WSP-120, DSN-WSP-207, DSN-WSP-213 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | — |
+| Canonical storage independent of locale | FR-LOC-052 | Must | CONF | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | — |
+| WASM components through a standard interface | FR-LOGIC-051 | Must | CONF, SEC | DSN-DVM-614, DSN-FRG-505, STD-CTX-021 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Language-agnostic toolchain support | FR-LOGIC-052 | Should | CONF | DSN-DVM-614, DSN-FRG-505 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Fuel and memory metering for components | FR-LOGIC-053 | Must | CONF, SEC | DSN-DVM-614, STD-CTX-021 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SEC-0500 |
+| Signed and verified components | FR-LOGIC-054 | Must | CONF, SEC | DSN-DVM-615, DSN-NOD-242, STD-CTX-023 | SUITE-DVM-CONF, SUITE-DVM-SEC, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | VER-SEC-0500 |
+| Deterministic component subset | FR-LOGIC-055 | Must | CONF, PROP | DSN-DVM-614, DSN-FRG-505, STD-CTX-021 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SEC-0500 |
+| Quarantine of failing assets | FR-LOGIC-064 | Should | CONF, FAULT | DSN-DVM-624, STD-CTX-031 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Complexity findings | FR-LOGIC-093 | Should | CONF | DSN-DVM-642 | SUITE-DVM-PROP | — |
+| Model inference from spreadsheets | FR-MIG-011 | Must | SCN, USE | DSN-BRG-001, DSN-STU-013 | SUITE-BRG-ADAPT, SUITE-BRG-MIG, SUITE-STU-E2E | VER-SCN-2700 |
+| Row-level import results | FR-MIG-012 | Must | SCN | DSN-BRG-002, DSN-STU-013 | SUITE-BRG-ADAPT, SUITE-BRG-MIG, SUITE-STU-E2E | — |
+| Idempotent re-import | FR-MIG-013 | Must | CONF | DSN-BRG-002, DSN-DVM-951, DSN-STU-013 | SUITE-BRG-ADAPT, SUITE-BRG-MIG, SUITE-DVM-CONF, SUITE-DVM-REPLAY … | — |
+| Load with history and valid time | FR-MIG-031 | Must | SCN | DSN-BRG-003 | SUITE-BRG-MIG | VER-SCN-2700 |
+| Bulk process semantics | FR-MIG-032 | Must | FAULT | DSN-BRG-003, STD-TXN-070 | SUITE-BRG-MIG, SUITE-DVM-CONF | — |
+| Opening balances for ledgers | FR-MIG-033 | Must | SCN | DSN-BRG-003 | SUITE-BRG-MIG | VER-SCN-2700 |
+| Versioned mappings | FR-MIG-041 | Must | CONF | DSN-BRG-004 | SUITE-BRG-ADAPT, SUITE-BRG-MIG | — |
+| Mapping tests | FR-MIG-042 | Should | CONF | DSN-BRG-004 | SUITE-BRG-ADAPT, SUITE-BRG-MIG | — |
+| Control totals | FR-MIG-051 | Must | SCN | DSN-BRG-005 | SUITE-BRG-MIG | VER-SCN-2700 |
+| Record-level reconciliation | FR-MIG-052 | Must | SCN | DSN-BRG-005 | SUITE-BRG-MIG | VER-SCN-2700 |
+| Signed migration report | FR-MIG-053 | Should | CONF, AUDIT | DSN-BRG-005 | SUITE-BRG-MIG | VER-SCN-2700 |
+| Impact analysis of class changes | FR-MODEL-027 | Must | SCN, CONF | DSN-DVM-108, DSN-DVM-644, DSN-STU-003 | SUITE-DVM-CONF, SUITE-DVM-PROP, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| Cross-VAE references | FR-MODEL-064 | Should | CONF, SEC | STD-ADDR-001 | SUITE-DVM-CONF | — |
+| Graph traversal | FR-MODEL-065 | Should | CONF | DSN-DVM-906, STD-ISA-082 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Breaking changes need a migration process | FR-MODEL-087 | Should | CONF, SCN | DSN-DVM-108, DSN-DVM-123, DSN-STU-003 | SUITE-DVM-CONF, SUITE-DVM-FAULT, SUITE-DVM-PROP, SUITE-DVM-REPLAY … | — |
+| Ontology Buk content | FR-MODEL-091 | Must | CONF, INSP | DSN-NOD-424 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-OPS … | — |
+| Party–role model | FR-MODEL-092 | Must | CONF | DSN-NOD-424 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-OPS … | — |
+| Extend, do not redefine | FR-MODEL-093 | Should | CONF | DSN-NOD-424 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-OPS … | — |
+| Ontology evolves as a Buk | FR-MODEL-094 | Must | SCN | DSN-NOD-424 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-OPS … | — |
+| OpenAPI export | FR-MODEL-103 | Should | CONF | DSN-DVM-132 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Model graph export | FR-MODEL-104 | Could | INSP | DSN-DVM-132 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Model as tool metadata | FR-MODEL-105 | Must | CONF, SEC | DSN-AGT-201, DSN-DVM-130, STD-BPU-002 | SUITE-AGT-EVAL, SUITE-AGT-MCP, SUITE-DVM-CONF, SUITE-DVM-REPLAY … | — |
+| Rules from events and deadlines | FR-NTF-011 | Must | SCN | DSN-NOD-360, STD-ISA-071 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Permission-aware content | FR-NTF-012 | Must | SEC | DSN-NOD-205, DSN-NOD-361 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Delivery records | FR-NTF-013 | Should | CONF | DSN-NOD-363 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Supported channels | FR-NTF-021 | Must | SCN | DSN-NOD-362 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | — |
+| Channel fallbacks | FR-NTF-022 | Could | CONF | DSN-NOD-362 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | — |
+| User preferences | FR-NTF-031 | Must | CONF | DSN-NOD-364, DSN-WSP-103 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Digests | FR-NTF-032 | Should | CONF | DSN-NOD-364, DSN-WSP-103 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Deterministic rendering | FR-OFFICE-013 | Must | CONF, PROP | DSN-WSP-303, STD-FND-025 | SUITE-DVM-CONF, SUITE-WSP-RENDER | — |
+| Grid over records | FR-OFFICE-041 | Must | SCN | DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| Computed columns from shared logic | FR-OFFICE-042 | Must | SCN | DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| Validated edits and bulk paste | FR-OFFICE-043 | Must | SCN | DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| Overrides as adjustments | FR-OFFICE-044 | Must | SCN | DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| Summaries and pivots | FR-OFFICE-045 | Should | CONF | DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| XLSX interchange | FR-OFFICE-046 | Must | CONF | DSN-WSP-117, DSN-WSP-401 | SUITE-WSP-E2E, SUITE-WSP-PERF | VER-USE-2001 |
+| Live decks | FR-OFFICE-051 | Must | SCN | DSN-WSP-402 | SUITE-WSP-E2E | — |
+| Drill-down | FR-OFFICE-052 | Must | SCN, USE | DSN-WSP-402 | SUITE-WSP-E2E | — |
+| Actions on slides | FR-OFFICE-053 | Must | SCN | DSN-WSP-402 | SUITE-WSP-E2E | — |
+| Snapshot export | FR-OFFICE-054 | Must | CONF | DSN-WSP-402 | SUITE-WSP-E2E | — |
+| Messages carrying actions | FR-OFFICE-061 | Must | SEC, SCN | DSN-NOD-365, DSN-WSP-403, STD-ISA-071 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Authentication and policy on execution | FR-OFFICE-062 | Must | SEC | DSN-NOD-365, DSN-WSP-403 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Version-bound actions | FR-OFFICE-063 | Must | SCN | DSN-NOD-365, DSN-WSP-403 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Threads tied to objects | FR-OFFICE-064 | Should | SCN | DSN-NOD-366 | SUITE-NOD-OPS | — |
 | Book objects | FR-OFFICE-071 | Should | SCN | DSN-WSP-404 | SUITE-WSP-SEC | — |
 | Books ship as Buks | FR-OFFICE-072 | Should | SCN | DSN-WSP-404 | SUITE-WSP-SEC | — |
 | Sandboxed execution in the reader's VAE | FR-OFFICE-073 | Must | SEC | DSN-WSP-404 | SUITE-WSP-SEC | — |
+| Archival PDF with metadata | FR-OFFICE-081 | Must | CONF | DSN-WSP-118, DSN-WSP-405 | SUITE-WSP-E2E, SUITE-WSP-RENDER | — |
+| Office format export | FR-OFFICE-082 | Must | CONF | DSN-WSP-405 | SUITE-WSP-RENDER | — |
+| Print layouts | FR-OFFICE-083 | Should | SCN | DSN-WSP-405 | SUITE-WSP-RENDER | — |
+| Accessible documents | FR-OFFICE-084 | Should | CONF | DSN-WSP-405 | SUITE-WSP-RENDER | — |
+| Air-gapped installation | FR-OPS-013 | Should | SCN | DSN-EXC-010, DSN-NOD-423, DSN-NOD-606 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY … | — |
 | Box backups | FR-OPS-022 | Must | SCN | DSN-NOD-621 | SUITE-NOD-OPS | — |
+| Rolling upgrades | FR-OPS-031 | Must | SCN, FAULT | DSN-NOD-630 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
+| Storage format evolution | FR-OPS-032 | Must | CONF | DSN-NOD-631 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Automatic rollback | FR-OPS-033 | Must | FAULT | DSN-CTL-301, DSN-NOD-632 | SUITE-CTL-ORCH, SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | — |
+| Self-checks | FR-OPS-052 | Should | FAULT | DSN-NOD-614 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Replication and failover | FR-OPS-061 | Must | SCN, FAULT | DSN-NOD-624 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
+| Split-brain protection | FR-OPS-062 | Must | FAULT, SIM | DSN-NOD-228, DSN-NOD-625 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
+| DR documentation and tests | FR-OPS-063 | Must | AUDIT, INSP | DSN-NOD-626 | SUITE-NOD-OPS | VER-FAULT-2101 |
 | Capacity reporting | FR-OPS-071 | Must | CONF | DSN-CTL-501, DSN-NOD-644 | SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Tiering policies | FR-OPS-072 | Must | CONF | DSN-CTL-502, DSN-NOD-644 | SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Quotas | FR-OPS-073 | Must | CONF | DSN-CTL-503, DSN-NOD-007, DSN-NOD-433, DSN-NOD-645 | SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Control Plane fleet operations | FR-OPS-081 | Must | SEC, SCN | DSN-CTL-001, DSN-CTL-101, DSN-CTL-102, DSN-CTL-601, DSN-NOD-642 | SUITE-CTL-BLIND, SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-FILES … | — |
 | Upgrade waves | FR-OPS-082 | Must | SCN | DSN-CTL-301, DSN-CTL-303 | SUITE-CTL-ORCH, SUITE-CTL-USAGE | — |
 | Customer-operated nodes | FR-OPS-083 | Should | CONF | DSN-CTL-103, DSN-NOD-643 | SUITE-NOD-OPS | — |
+| Post-install configuration | FR-PKG-034 | Should | CONF | STD-PKG-024 | SUITE-DVM-CONF | — |
+| Staged rollout | FR-PKG-043 | Should | SCN | — | — | — |
+| Deprecation notices | FR-PKG-052 | Should | CONF | DSN-EXC-008, DSN-FRG-308, STD-PKG-041 | SUITE-DVM-CONF, SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB … | — |
 | Reproducible verification | FR-PKG-063 | Should | CONF | DSN-EXC-003, DSN-FRG-305 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY … | VER-CONF-7900, VER-CONF-8423 |
+| Genesis upgrades | FR-PKG-073 | Must | SCN | DSN-NOD-421, STD-PKG-032 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Licence-check logic | FR-PKG-081 | Must | CONF | DSN-NOD-432 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
 | Data is never held hostage | FR-PKG-082 | Must | CONF | DSN-EXC-009, DSN-NOD-432 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY … | — |
 | Offline licences | FR-PKG-083 | Should | CONF | DSN-EXC-005, DSN-EXC-010, DSN-NOD-423 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY … | — |
+| Periodic anchoring | FR-PROOF-041 | Must | CONF, AUDIT | DSN-DVM-935, DSN-NTY-001, DSN-NTY-003, STD-PROOF-040 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-CONF-8100 |
+| Anchor receipts | FR-PROOF-042 | Must | CONF | DSN-DVM-935, DSN-NTY-001, STD-PROOF-040 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-CONF-8100 |
+| Anchoring monitoring | FR-PROOF-043 | Must | FAULT | DSN-NTY-002 | SUITE-NTY-ANCHOR | VER-CONF-8100 |
+| Evidence pack contents | FR-PROOF-051 | Must | SCN, AUDIT | DSN-DVM-940, DSN-NTY-004, STD-PROOF-050 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Scoped by query and temporal coordinates | FR-PROOF-052 | Must | SCN | DSN-DVM-940, DSN-NTY-004, STD-PROOF-050 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Provable redaction | FR-PROOF-053 | Must | SEC, CONF | DSN-DVM-942, DSN-NTY-005, STD-OBJ-010, STD-PROOF-051 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Reproducible packs | FR-PROOF-054 | Must | CONF | DSN-DVM-941, DSN-NTY-004, STD-PROOF-050 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Open verifier | FR-PROOF-061 | Must | CONF, AUDIT | DSN-DVM-931, DSN-NTY-006 | SUITE-DVM-CONF, SUITE-DVM-PROP, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-CONF-8100, VER-INSP-6500 |
+| Clear verification reports | FR-PROOF-062 | Must | CONF, USE | DSN-DVM-938, DSN-NTY-007 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Published specifications | FR-PROOF-063 | Must | CONF | DSN-NTY-006, STD-PROOF-050 | SUITE-DVM-CONF, SUITE-NTY-ANCHOR, SUITE-NTY-PACK, SUITE-NTY-VERIFIER | VER-INSP-6500 |
+| Per-subject encryption of personal fields | FR-PROOF-071 | Must | SEC, INSP | DSN-DVM-830, DSN-DVM-836, DSN-NOD-325, STD-OBJ-010 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Proofs over ciphertext | FR-PROOF-072 | Must | CONF, PROP | DSN-DVM-830, STD-OBJ-010 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Erasure by key destruction | FR-PROOF-073 | Must | SCN, AUDIT | DSN-DVM-831, DSN-NOD-135, STD-OBJ-011 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SCN-3150 |
+| Key backups honour erasure | FR-PROOF-074 | Must | SCN, AUDIT | DSN-DVM-832, DSN-NOD-135 | SUITE-DVM-FAULT, SUITE-DVM-SEC, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | VER-SCN-3150 |
+| Erasure respects holds and retention | FR-PROOF-075 | Must | SCN | DSN-DVM-831 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SCN-3150 |
+| Text indexing and ranking | FR-QRY-021 | Must | CONF, USE | DSN-DVM-910, DSN-NOD-340, STD-ISA-083 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Permission-filtered search | FR-QRY-022 | Must | SEC | DSN-AGT-302, DSN-DVM-910, DSN-NOD-340, STD-ISA-083 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF … | — |
+| Index freshness | FR-QRY-023 | Should | BENCH | DSN-NOD-341, STD-ISA-083 | SUITE-DVM-CONF, SUITE-NOD-BENCH, SUITE-NOD-SYNC | — |
+| Vector indexes | FR-QRY-031 | Must | CONF | DSN-DVM-910, DSN-NOD-342, STD-ISA-084 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Hybrid search | FR-QRY-032 | Should | CONF | DSN-AGT-302, DSN-DVM-910, STD-ISA-084 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-CONF … | — |
+| Classification-aware embedding | FR-QRY-033 | Must | CONF, SEC | DSN-DVM-910, DSN-NOD-342 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Aggregate queries | FR-QRY-041 | Must | CONF, PROP | DSN-DVM-905, DSN-WSP-117, STD-ISA-081 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Saved queries | FR-QRY-061 | Must | CONF | DSN-DVM-909 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Reuse across surfaces | FR-QRY-062 | Should | CONF | DSN-DVM-909, DSN-WSP-106 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| DMN interchange | FR-RULE-044 | Could | CONF | DSN-DVM-724, DSN-STU-005 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Storage format compatibility | FR-STD-042 | Must | CONF | DSN-BPA-006 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-MODELS | — |
 | "BPU Compliant" certification | FR-STD-051 | Must | SCN, AUDIT | DSN-BPA-008, DSN-FRG-403, STD-CONF-004, STD-CONF-020 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-COVERAGE, SUITE-BPA-MODELS … | VER-CONF-8300 |
 | Certificate verification | FR-STD-052 | Must | CONF | DSN-BPA-008, STD-CONF-020 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-COVERAGE, SUITE-BPA-MODELS … | VER-CONF-8300 |
 | Recertification | FR-STD-053 | Should | INSP | DSN-BPA-008, STD-CONF-020 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-COVERAGE, SUITE-BPA-MODELS … | VER-CONF-8300 |
@@ -82,32 +352,131 @@ naming the requirement directly.
 | Scope by classification | FR-SYNC-041 | Must | SEC | DSN-NOD-503, STD-SYNC-001 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
 | Scope changes remove data | FR-SYNC-042 | Must | SEC | DSN-DVM-954, DSN-NOD-107, DSN-NOD-503, STD-SYNC-005 | SUITE-DVM-CONF, SUITE-DVM-SEC, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | — |
 | Encrypted local storage | FR-SYNC-043 | Must | SEC | DSN-DVM-011, DSN-NOD-102 | SUITE-DVM-FAULT, SUITE-DVM-SEC, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | — |
+| Overlay branches for customisation | FR-TEN-031 | Must | CONF | DSN-NOD-407 | SUITE-NOD-OPS | — |
+| Upgrades merge into overlays | FR-TEN-032 | Must | SCN | DSN-NOD-407 | SUITE-NOD-OPS | — |
+| Parent and child VAEs | FR-TEN-041 | Must | CONF, SEC | DSN-NOD-408 | SUITE-NOD-OPS | — |
+| Cascading policies | FR-TEN-042 | Must | CONF | DSN-NOD-408, STD-LGS-022 | SUITE-DVM-CONF, SUITE-NOD-OPS | — |
+| Aggregated queries across children | FR-TEN-043 | Should | CONF, SEC | DSN-FED-007, DSN-NOD-408 | SUITE-FED-TRUST, SUITE-NOD-OPS | — |
+| Child autonomy settings | FR-TEN-044 | Must | CONF | DSN-NOD-408 | SUITE-NOD-OPS | — |
+| Tenant creation | FR-TEN-051 | Must | CONF, FAULT | DSN-CTL-202, DSN-NOD-402 | SUITE-CTL-ORCH, SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | — |
+| Suspension | FR-TEN-052 | Must | CONF | DSN-CTL-202, DSN-NOD-008, DSN-NOD-403 | SUITE-CTL-ORCH, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Archive and deletion | FR-TEN-053 | Must | CONF, AUDIT | DSN-CTL-003, DSN-CTL-202, DSN-NOD-403 | SUITE-CTL-BLIND, SUITE-CTL-ORCH, SUITE-CTL-USAGE, SUITE-NOD-AUTH … | — |
+| Tenant configuration | FR-TEN-054 | Must | CONF | DSN-NOD-404 | SUITE-NOD-OPS | — |
+| Full export | FR-TEN-061 | Must | CONF | DSN-NOD-409, STD-PROOF-070 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Import into any conforming implementation | FR-TEN-062 | Must | CONF | DSN-NOD-409, STD-PROOF-070 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Scoped export | FR-TEN-063 | Should | CONF | DSN-NOD-409 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
 | Placement policies | FR-TEN-071 | Must | CONF | DSN-CTL-201 | SUITE-CTL-USAGE | — |
 | Online migration between cells | FR-TEN-072 | Must | SCN, FAULT | DSN-CTL-203, DSN-CTL-204, DSN-NOD-411 | SUITE-CTL-ORCH, SUITE-NOD-BENCH, SUITE-NOD-EVENTS, SUITE-NOD-JOBS … | VER-FAULT-7500 |
 | Residency enforcement | FR-TEN-073 | Must | CONF, AUDIT | DSN-CTL-201, DSN-NOD-410 | SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
+| Compensation proposals for ledger impacts | FR-TIME-045 | Should | SCN | DSN-DVM-323 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Upcoming changes | FR-TIME-053 | Should | SCN | DSN-DVM-324 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Saga monitoring | FR-TXN-064 | Should | SCN | DSN-DVM-565 | SUITE-DVM-FAULT | VER-CONF-8418 |
+| Context-aware rendering | FR-UX-015 | Should | CONF | DSN-DVM-920, DSN-STU-007, DSN-WSP-003, STD-CLS-023 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| Global search and command palette | FR-UX-022 | Must | USE | DSN-WSP-102 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Notification centre | FR-UX-023 | Must | SCN | DSN-WSP-103 | SUITE-WSP-PERF | — |
+| Draft autosave | FR-UX-034 | Should | SCN | DSN-WSP-105 | SUITE-WSP-E2E | — |
+| Vocabulary by layer | FR-UX-041 | Must | INSP, USE | DSN-WSP-114 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Feature gating by layer | FR-UX-042 | Must | SCN | DSN-WSP-114 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| "Start a change" experience | FR-UX-043 | Must | SCN, USE | DSN-WSP-114 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| As-of browsing | FR-UX-052 | Must | SCN, USE | DSN-WSP-108 | SUITE-WSP-A11Y, SUITE-WSP-E2E, SUITE-WSP-USE | — |
+| Compare versions | FR-UX-053 | Must | SCN | DSN-WSP-109 | SUITE-WSP-RENDER | — |
+| Diff review screen | FR-UX-061 | Must | USE, SCN | DSN-WSP-110 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Simulation presentation | FR-UX-062 | Must | SCN | DSN-WSP-111 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
+| Risk highlighting | FR-UX-063 | Must | SCN | DSN-WSP-110 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
 | Desktop application | FR-UX-071 | Must | SCN | DSN-WSP-201 | SUITE-WSP-E2E | VER-SCN-3200 |
 | Mobile application | FR-UX-072 | Must | SCN, USE | DSN-WSP-202 | SUITE-WSP-E2E | VER-SCN-3200 |
 | One renderer contract | FR-UX-073 | Must | CONF | DSN-WSP-003 | SUITE-WSP-RENDER | — |
 | Offline indicators and queued actions | FR-UX-081 | Must | SCN, USE | DSN-WSP-203 | SUITE-WSP-E2E | — |
 | Conflict resolution screen | FR-UX-082 | Must | SCN, USE | DSN-WSP-204 | SUITE-WSP-A11Y, SUITE-WSP-USE | — |
 | Sync status | FR-UX-083 | Should | SCN | DSN-WSP-203 | SUITE-WSP-E2E | — |
+| External identities with narrow scopes | FR-UX-091 | Must | SEC, SCN | DSN-WSP-205 | SUITE-WSP-SEC | — |
+| Branded portal | FR-UX-092 | Should | SCN | DSN-WSP-205 | SUITE-WSP-SEC | — |
+| Internal-only content separation | FR-UX-093 | Must | SEC | DSN-WSP-205 | SUITE-WSP-SEC | — |
+| Tenant branding | FR-UX-101 | Should | CONF | DSN-WSP-206 | SUITE-WSP-RENDER | — |
+| Accessible themes | FR-UX-102 | Must | CONF, USE | DSN-WSP-206 | SUITE-WSP-RENDER | — |
+| Branch lifecycle | FR-VER-025 | Should | CONF | DSN-DVM-207 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Review summary | FR-VER-033 | Must | SCN, USE | DSN-DVM-222, DSN-STU-009 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Partial acceptance | FR-VER-035 | Should | CONF, SCN | DSN-DVM-224, STD-VER-022 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Comments on change-set items | FR-VER-036 | Should | SCN | DSN-DVM-225 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Semantic diff | FR-VER-042 | Should | CONF | DSN-DVM-231, DSN-WSP-109, STD-VER-030 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Permission-aware diff | FR-VER-044 | Must | CONF, SEC | DSN-DVM-232, STD-ISA-033 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Pinning to a release | FR-VER-063 | Must | CONF, SCN | DSN-DVM-271 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Dependent process report | FR-VER-075 | Should | CONF | DSN-DVM-252, STD-VER-071 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Upstream change notification for overrides | FR-VER-086 | Should | CONF, SCN | DSN-DVM-263, DSN-STU-011, STD-VER-082 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
 | Tiering policy | FR-VER-091 | Must | SCN, BENCH | DSN-CTL-502, DSN-DVM-012 | SUITE-CTL-USAGE, SUITE-DVM-BENCH | — |
 | Tiered history stays readable and provable | FR-VER-092 | Must | CONF, BENCH | DSN-DVM-012, DSN-NOD-644 | SUITE-DVM-BENCH, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Tiering respects retention and holds | FR-VER-093 | Must | CONF, AUDIT | DSN-CTL-502, STD-PROOF-060 | SUITE-CTL-USAGE, SUITE-DVM-CONF | — |
+| WCAG 2.2 AA | NR-ACC-001 | Must | AUDIT, CONF | DSN-WSP-120, DSN-WSP-208, DSN-WSP-211, DSN-WSP-213, DSN-WSP-214 | SUITE-WSP-A11Y, SUITE-WSP-USE | VER-INSP-5000 |
+| Keyboard operability | NR-ACC-002 | Must | USE | DSN-WSP-102, DSN-WSP-116, DSN-WSP-208 | SUITE-WSP-A11Y, SUITE-WSP-E2E, SUITE-WSP-USE | VER-INSP-5000 |
+| Assistive technology support | NR-ACC-003 | Must | USE, AUDIT | DSN-WSP-208 | SUITE-WSP-A11Y, SUITE-WSP-USE | VER-USE-3000 |
+| Accessible documents | NR-ACC-004 | Should | CONF | DSN-WSP-405 | SUITE-WSP-RENDER | VER-USE-3000 |
 | Cell service level | NR-AVAIL-001 | Must | BENCH, AUDIT | — | — | VER-BENCH-7500 |
+| Server high-availability configuration | NR-AVAIL-002 | Must | FAULT | DSN-NOD-624 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
+| Zero-downtime maintenance | NR-AVAIL-003 | Must | AUDIT, SCN | DSN-NOD-630 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
 | Tenant migration pause | NR-AVAIL-004 | Must | BENCH | DSN-CTL-203, DSN-CTL-205, DSN-NOD-411 | SUITE-CTL-ORCH, SUITE-NOD-BENCH, SUITE-NOD-EVENTS, SUITE-NOD-JOBS … | VER-FAULT-7500 |
+| Graceful degradation | NR-AVAIL-005 | Must | FAULT | DSN-DVM-617, DSN-NOD-001, DSN-NOD-016, DSN-NOD-616 | SUITE-DVM-BENCH, SUITE-NOD-BENCH, SUITE-NOD-EVENTS, SUITE-NOD-JOBS … | — |
+| Read-only mode on storage degradation | NR-AVAIL-006 | Should | FAULT | DSN-NOD-613, DSN-NOD-616 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2100 |
+| Client–server skew | NR-COMPAT-002 | Must | SCN | DSN-NOD-011, DSN-NOD-630, DSN-SDK-014 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| Export format longevity | NR-COMPAT-003 | Must | CONF | DSN-BPA-006, DSN-DVM-950 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-MODELS, SUITE-DVM-BENCH … | — |
+| Buk compatibility across kernel minors | NR-COMPAT-004 | Must | SCN | DSN-BPA-006 | SUITE-BPA-CERT, SUITE-BPA-COMPAT, SUITE-BPA-MODELS | — |
+| Versioning storage overhead | NR-COST-001 | Must | BENCH | DSN-DVM-633, STD-OBJ-008 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Idle footprint | NR-COST-002 | Should | BENCH | — | — | — |
 | Small-tenant footprint | NR-COST-003 | Should | BENCH | — | — | VER-BENCH-0300 |
 | Cost attribution completeness | NR-COST-004 | Must | AUDIT, INSP | DSN-DVM-622, DSN-NOD-430 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Rendering determinism | NR-DET-004 | Must | CONF | DSN-DVM-922, DSN-WSP-213, DSN-WSP-303 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | — |
+| Recovery point objective | NR-DUR-002 | Must | FAULT | DSN-NOD-620, DSN-NOD-626 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2101 |
+| Recovery time objective | NR-DUR-003 | Must | FAULT, AUDIT | DSN-NOD-620, DSN-NOD-626 | SUITE-NOD-EVENTS, SUITE-NOD-JOBS, SUITE-NOD-OPS | VER-FAULT-2101 |
+| Continuous integrity audit | NR-DUR-005 | Should | FAULT | DSN-DVM-423 | SUITE-DVM-FAULT | — |
+| Launch languages | NR-LOC-001 | Should | INSP | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | VER-INSP-5002 |
+| Externalised strings | NR-LOC-002 | Must | INSP | DSN-WSP-207 | SUITE-WSP-A11Y, SUITE-WSP-RENDER, SUITE-WSP-USE | VER-INSP-5002 |
+| Time zone database currency | NR-LOC-003 | Must | AUDIT | DSN-DVM-304 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |
+| Small kernel | NR-MAINT-001 | Should | INSP | — | — | — |
+| Reproducible builds | NR-MAINT-004 | Should | INSP | DSN-FRG-301 | SUITE-FRG-CHECK, SUITE-FRG-CLI, SUITE-FRG-CONFORM, SUITE-FRG-REPRO | — |
+| API documentation completeness | NR-MAINT-005 | Must | INSP | DSN-SDK-018 | SUITE-SDK-PROTO, SUITE-SDK-SKEW, SUITE-SDK-TYPES | — |
+| SIEM delivery latency | NR-OBS-003 | Should | BENCH | DSN-NOD-111 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
+| SLO burn alerts | NR-OBS-004 | Should | FAULT | DSN-NOD-612 | SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST, SUITE-NOD-PROTO … | — |
+| Upgrade effort | NR-OPER-002 | Must | SCN | DSN-NOD-633 | SUITE-NOD-OPS | VER-SCN-2701 |
+| Commit throughput | NR-PERF-003 | Must | BENCH | DSN-DVM-006 | SUITE-DVM-BENCH, SUITE-DVM-FAULT, SUITE-DVM-FORM, SUITE-DVM-SIM | VER-BENCH-2100 |
+| Search index freshness | NR-PERF-013 | Should | BENCH | DSN-NOD-341 | SUITE-NOD-BENCH, SUITE-NOD-SYNC | VER-BENCH-2100 |
+| View payload latency | NR-PERF-014 | Must | BENCH | DSN-DVM-920, DSN-WSP-004 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-BENCH-2100 |
+| Subscription update latency | NR-PERF-015 | Should | BENCH | DSN-DVM-923, DSN-NOD-014, STD-PROTO-012 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-NOD-BENCH, SUITE-NOD-EVENTS … | VER-BENCH-2100 |
+| Developer loop time | NR-PERF-016 | Should | BENCH | DSN-DVM-634, DSN-FRG-003, DSN-FRG-501 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-BENCH-2100 |
+| Simulation throughput | NR-PERF-017 | Should | BENCH | DSN-DVM-761, DSN-FRG-205 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-BENCH-2100 |
 | Sync efficiency | NR-PERF-018 | Must | BENCH | DSN-DVM-952, DSN-NOD-506, STD-SYNC-002 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-SIM, SUITE-NOD-BENCH … | VER-SIM-2200 |
+| Agent kill-switch latency | NR-PERF-019 | Must | BENCH, FAULT | DSN-AGT-106, DSN-DVM-623, DSN-NOD-229 | SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL, SUITE-DVM-BENCH … | VER-SEC-6000 |
+| Analytics performance | NR-PERF-020 | Should | BENCH | — | — | — |
 | Tiered history reads | NR-PERF-021 | Must | BENCH | DSN-DVM-012 | SUITE-DVM-BENCH | — |
 | Fairness under noisy neighbours | NR-PERF-022 | Must | BENCH | DSN-DVM-561, DSN-DVM-903, DSN-NOD-002, DSN-NOD-222 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-BENCH-0300 |
 | Box start-up | NR-PERF-023 | Should | BENCH | — | — | VER-SCN-3200 |
+| Client platforms | NR-PORT-001 | Must | SCN | DSN-WSP-201 | SUITE-WSP-E2E | VER-SCN-3200 |
+| Server platforms | NR-PORT-002 | Must | SCN | DSN-NOD-601 | SUITE-NOD-OPS | — |
+| No proprietary lock-in formats | NR-PORT-004 | Must | INSP | DSN-DVM-950 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | — |
+| Erasure timeliness | NR-PRIV-001 | Must | SCN, AUDIT | DSN-DVM-831 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SCN-2200 |
+| Subject access and portability | NR-PRIV-002 | Must | SCN | DSN-DVM-837 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | VER-SCN-2200 |
 | Residency enforcement | NR-PRIV-004 | Must | SEC, AUDIT | DSN-AGT-001, DSN-CTL-201, DSN-NOD-410 | SUITE-AGT-EVAL, SUITE-AGT-GOV, SUITE-AGT-INJECT, SUITE-AGT-KILL … | VER-SEC-9500 |
+| Personal-data read logging | NR-PRIV-005 | Must | SEC | DSN-DVM-823 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | VER-SCN-2200 |
+| Objects per VAE | NR-SCAL-001 | Must | BENCH | — | — | VER-BENCH-0200 |
 | Tenants per cell | NR-SCAL-002 | Must | BENCH | — | — | VER-BENCH-0300 |
+| Concurrent sessions | NR-SCAL-003 | Must | BENCH | — | — | VER-BENCH-0200 |
+| Horizontal scaling | NR-SCAL-004 | Should | BENCH | — | — | VER-BENCH-0200 |
+| Model size | NR-SCAL-005 | Must | BENCH | — | — | VER-BENCH-0200 |
+| Branch count | NR-SCAL-006 | Must | BENCH | DSN-DVM-204 | SUITE-DVM-BENCH | — |
 | Ledger size | NR-SCAL-007 | Must | BENCH | DSN-DVM-403 | SUITE-DVM-BENCH | — |
 | Box data size | NR-SCAL-008 | Should | BENCH | — | — | VER-SCN-3200 |
 | File storage per cell | NR-SCAL-009 | Should | BENCH | — | — | — |
+| Penetration test outcome | NR-SEC-001 | Must | SEC, AUDIT | DSN-NOD-302 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SEC-2900 |
+| Revocation propagation | NR-SEC-005 | Must | SEC, BENCH | DSN-DVM-806, DSN-NOD-017, DSN-NOD-106 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Key custody | NR-SEC-006 | Must | AUDIT | DSN-CTL-104, DSN-DVM-520, DSN-NOD-131, DSN-NOD-134 | SUITE-CTL-BLIND, SUITE-CTL-USAGE, SUITE-DVM-BENCH, SUITE-DVM-CONF … | VER-SEC-9500 |
+| Supply-chain integrity | NR-SEC-007 | Must | AUDIT, INSP | DSN-EXC-001, DSN-FRG-304, DSN-NOD-422, DSN-NOD-634 | SUITE-EXC-LIC, SUITE-EXC-PUB, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | VER-SEC-2900, VER-SEC-9500 |
+| Vulnerability remediation | NR-SEC-008 | Must | AUDIT | DSN-EXC-008 | SUITE-EXC-LIC, SUITE-EXC-MONEY, SUITE-EXC-PUB, SUITE-EXC-VERIFY | — |
+| Strong authentication for privileged roles | NR-SEC-011 | Must | AUDIT | DSN-CTL-002, DSN-NOD-104 | SUITE-CTL-BLIND, SUITE-CTL-USAGE, SUITE-NOD-AUTH, SUITE-NOD-EVENTS … | VER-SEC-2900 |
+| Task success for business users | NR-USE-001 | Must | USE | DSN-SDK-009, DSN-SDK-017, DSN-WSP-004, DSN-WSP-116, DSN-WSP-211, DSN-WSP-212 … | SUITE-SDK-PROTO, SUITE-SDK-SIZE, SUITE-SDK-SKEW, SUITE-SDK-TYPES … | VER-USE-2000 |
+| Perceived usability | NR-USE-002 | Must | USE | — | — | VER-USE-2000 |
+| Review efficiency | NR-USE-003 | Must | USE, PILOT | DSN-DVM-222, DSN-WSP-110 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL … | VER-USE-3000 |
+| Builder productivity | NR-USE-004 | Should | USE | DSN-STU-002, DSN-STU-016 | SUITE-STU-USE | VER-USE-2000 |
+| Learnability | NR-USE-005 | Should | PILOT, USE | DSN-STU-016 | SUITE-STU-USE | VER-USE-3000 |
+| Understandable errors | NR-USE-006 | Must | INSP, USE | DSN-DVM-110, DSN-NOD-602, DSN-SDK-007, DSN-WSP-104, STD-ERR-002 | SUITE-DVM-BENCH, SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE … | VER-USE-2000 |
+| Hidden platform vocabulary | NR-USE-007 | Must | INSP | DSN-WSP-114 | SUITE-WSP-A11Y, SUITE-WSP-USE | VER-USE-2000 |
 
 ## Gaps
 
@@ -115,10 +484,22 @@ Requirements without a realising design item verified by a suite and without a d
 verification item. A Must gap blocks the phase exit (EXIT-4-* traceability criterion); a Should or
 Could gap is closed or carried over by decision (UBS-PH-00 §3.7).
 
+- CR-GDPR-005 (Should)
+- CR-GDPR-007 (Should)
 - CR-HIPAA-001 (Should)
 - CR-HIPAA-002 (Should)
 - CR-HIPAA-003 (Should)
 - CR-HIPAA-004 (Should)
 - CR-HIPAA-005 (Should)
+- CR-NIST-001 (Should)
 - CR-SEC-005 (Should)
+- CR-SEC-007 (Should)
+- CR-WCAG-003 (Should)
+- FR-AI-016 (Should)
+- FR-AUD-023 (Should)
+- FR-DEV-091 (Should)
+- FR-PKG-043 (Should)
+- NR-COST-002 (Should)
+- NR-MAINT-001 (Should)
+- NR-PERF-020 (Should)
 - NR-SCAL-009 (Should)

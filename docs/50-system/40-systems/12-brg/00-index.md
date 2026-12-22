@@ -46,6 +46,8 @@ PER-PlatformOperator.
 
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: Bridge moved to PH-3 as a whole. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-116 re-baselined PH-3 around usable small packages: Bridge moved to PH-4 as a whole. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |
