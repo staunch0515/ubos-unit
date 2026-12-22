@@ -900,7 +900,9 @@ def protected(g):
         s.load_genesis([])
         s.buk_trust({'did': DID})
         rec = s.buk_verify({'archive': a})
-        body = {k: v for k, v in rec.items() if k not in ('signature', 'record_id')}
+        # the vectors of 1.0-rc11 carry the record of that release (superseded or unchanged in 1.0-rc12)
+        body = {k: v for k, v in rec.items() if k not in ('signature', 'record_id', 'previous_root',
+                                                          'dependency_roots')}
         body['verified_by'] = who
         rid = content_id('ubos.chunk.v1', {'buk_verification': body})
         return dict(body, record_id=rid, signature=crypto.sign(seed_, rid, who, who + '#k1', 'notary'))

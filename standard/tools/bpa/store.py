@@ -38,6 +38,7 @@ from .integration import Integration
 from .search import Search
 from .ledger import Ledger
 from .packages import Packages
+from .schedules import Schedules
 from . import classes as _classes
 from .values import GRAMMARS, check_name, validate_value, parse_decimal, fmt_decimal, MINOR_UNITS, REFERENCE
 
@@ -135,7 +136,7 @@ def tl_at(tl, asof):
 
 
 class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Attachments, RuleTests, Approvals, Workflows, Lenses, Protection, Integration,
-            Search, Ledger, Packages):
+            Search, Ledger, Packages, Schedules):
     DEFAULT_PRINCIPAL = PRINCIPAL
     def __init__(self):
         self.reset()
@@ -179,6 +180,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         self._search_init()
         self._ledger_init()
         self._pkg_init()
+        self._sched_init()
         root = self._new_commit('main', [], {'objects': {}, 'ledger': {}}, 0, tx=False)
         self.branches['main'] = {'head': root, 'kind': 'main', 'created_at': self.now, 'active_at': self.now,
                                  'parent_line': None, 'created_from': root}
@@ -259,7 +261,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                                 'WorkflowDefinition', 'WorkflowInstance', 'Saga', 'Quarantine', 'QuarantineRelease',
                                 'Lens', 'Connector', 'NotificationTemplate', 'View',
                                 'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment', 'RuleTest',
-                                'BukInstallation']:
+                                'BukInstallation', 'Schedule']:
             eff[n] = effective_class(list(decls.values()), n)
         for n, e in eff.items():
             old = self.classes.get(n)
@@ -862,7 +864,10 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                 cls == 'CloseArtefact' and getattr(self, '_period_op', None) == ('closing', 'closed')) and not (
                 cls == 'SimulationRun' and getattr(self, '_sim_op', False)) and cls not in self._sys_ok:
             raise BpaError('LOGIC.FORBIDDEN_TARGET')
-        if oid in st['objects'] or self._entry_owner(st, oid)[1]:
+        # STD-OBJ-013 (1.0-rc12, finding CL-1): an object whose timeline a revert emptied is created again
+        prior = st['objects'].get(oid)
+        again = prior is not None and not prior['timeline'] and prior['class'] == cls
+        if (prior is not None and not again) or self._entry_owner(st, oid)[1]:
             raise BpaError('TXN.ALREADY_EXISTS')
         check_name('slug', ch['slug'])
         body = ch.get('body', {})
@@ -880,7 +885,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         valid = ch.get('valid') or {}
         a = valid.get('from') or self._default_valid(cls)
         rid = self._derivation(ch)
-        vh = self._version(oid, cls, ch['slug'], body, {'from': a, 'to': None}, provenance=rid, state=state)
+        vh = self._version(oid, cls, ch['slug'], body, {'from': a, 'to': None}, provenance=rid, state=state,
+                           predecessor=prior['head'] if again else None)
         st['objects'][oid] = {'class': cls, 'kind': eff['kind'], 'slug': ch['slug'], 'head': vh,
                               'timeline': tl_apply([], 'create', vh, a)}
         result['versions'][oid] = vh

@@ -222,6 +222,10 @@ STATEFUL = {
     'simulate': lambda s, i: s.simulate(i),
     # BPA 1.0-rc8, PH-2 step 1d (DEC-092): workflows, sagas, quarantine, class changes, upstream changes
     'start_workflow': lambda s, i: s.start_workflow(i),
+    # 1.0-rc12 (STD-TXN-095)
+    'schedule_slots': lambda s, i: s.schedule_slots(i),
+    'schedule_due': lambda s, i: s.schedule_due(i),
+    'fire_schedule': lambda s, i: s.fire_schedule(i),
     'deliver_event': lambda s, i: s.deliver_event(i),
     'complete_task': lambda s, i: s.complete_task(i),
     'migrate_workflow': lambda s, i: s.migrate_workflow(i),

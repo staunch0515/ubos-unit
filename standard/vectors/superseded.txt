@@ -17,3 +17,5 @@ VER-CONF-5613 the genesis class ChangeSet declares requirements and makers since
 VER-CONF-5614 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers
 VER-CONF-5615 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers
 VER-CONF-5616 the genesis class ChangeSet declares requirements and makers since BPA 1.0-rc10 (STD-VER-020, DEC-105, finding G-3), so the commits that write a change set have other identifiers
+VER-CONF-6396 the vector compared the text of an error; an error is compared by its code (BPA 1.0-rc12, DEC-117, finding PK-9)
+VER-CONF-6574 a verification record states previous_root and dependency_roots since BPA 1.0-rc12 (STD-PKG-050, -051, DEC-117, finding DM-1); a record without them does not admit a Buk on a protected line

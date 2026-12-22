@@ -1,0 +1,1 @@
+{"clauses":["STD-PKG-011"],"description":"a resolution names its requirements (the code of the error)","id":"VER-CONF-6399","polarity":"negative","profile":"Core","setup":[],"steps":[{"expect":{"error_code":"MODEL.DECLARATION_INCOMPLETE"},"input":{"available":[],"requirements":[]},"op":"buk_resolve"}]}

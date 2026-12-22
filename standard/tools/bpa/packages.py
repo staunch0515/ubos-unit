@@ -13,7 +13,8 @@ from . import crypto
 FORMAT = 'ubos.buk.v1'
 VERIFIER = '1.0.0'
 ABI = '1.0'
-KINDS = ('class', 'object', 'seed', 'migration', 'scenario')
+KINDS = ('class', 'object', 'seed', 'migration', 'scenario',
+         'value_type', 'opening_entry')       # 1.0-rc12 (findings FG-4, open point of 7a)
 RECORD = 'BukInstallation'
 NAME = re.compile(r'\A[a-z][a-z0-9-]{0,62}(\.[a-z][a-z0-9-]{0,62}){0,7}\Z')
 PATH = re.compile(r'\A[a-z0-9][A-Za-z0-9._-]{0,63}(/[A-Za-z0-9][A-Za-z0-9._-]{0,63}){0,7}\Z')
@@ -31,6 +32,67 @@ CATEGORIES = ('classes', 'extensions', 'sheets', 'logic', 'views', 'seeds', 'sub
 SHEET_CLASSES = ('GovernanceSheet', 'PropertyDecl', 'DecisionTable', 'RuleAttachment', 'RuleTest')
 ASSET_ROOTS = ('LogicAsset', 'ViewAsset', 'ConfigAsset')
 SCENARIO_STEPS = ('commit', 'call', 'read')
+# 1.0-rc12 (finding LV-1): a scenario with a clock runs in an isolated sandbox and may move the clock
+SCENARIO_MEMBERS = ('name', 'configuration', 'steps', 'clock')
+STEP_MEMBERS = {'commit': ('changes',), 'call': ('target', 'port', 'params'), 'read': ('object', 'asof'),
+                'advance': ('to',)}
+STEP_COMMON = ('do', 'label', 'as', 'expect', 'error')
+INSTANT = re.compile(r'\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z\Z')
+
+
+def _scenario_check(c, bad):
+    steps = c.get('steps')
+    clock = c.get('clock')
+    kinds = SCENARIO_STEPS + (('advance',) if clock is not None else ())
+    if not isinstance(c.get('name'), str) or not isinstance(steps, list) or not steps \
+            or any(not isinstance(s, dict) or s.get('do') not in kinds for s in steps):
+        raise bad('a scenario is {name, steps} of commit, call and read steps')
+    if clock is None and not any(k in s for s in steps for k in ('label', 'as')) \
+            and all(k in SCENARIO_MEMBERS for k in c):
+        return      # the scenarios of 1.0-rc11
+    if any(k not in SCENARIO_MEMBERS for k in c):
+        raise bad('unknown member of a scenario')
+    if clock is not None and (not isinstance(clock, str) or not INSTANT.match(clock)):
+        raise bad('the clock of a scenario is an instant')
+    labels, at = set(), clock
+    for s in steps:
+        if any(k not in STEP_COMMON + STEP_MEMBERS[s['do']] for k in s):
+            raise bad('unknown member of a scenario step')
+        lb = s.get('label')
+        if lb is not None and (not isinstance(lb, str) or not re.match(r'\A[a-z][a-z0-9_]*\Z', lb) or lb in labels):
+            raise bad('the label of a step is a name used once in the scenario')
+        labels.add(lb)
+        if 'as' in s and (not isinstance(s['as'], str) or not s['as'].startswith('did:')):
+            raise bad('the principal of a step is a DID')
+        if s['do'] == 'advance':
+            if not isinstance(s.get('to'), str) or not INSTANT.match(s['to']) or s['to'] <= at \
+                    or any(k in s for k in ('label', 'as', 'expect', 'error')):
+                raise bad('an advance step names a later instant')
+            at = s['to']
+
+
+def _scenario_refs(value, results):
+    """Replace `{$step: "label/pointer"}` by the member of the result of the labelled step."""
+    if isinstance(value, dict):
+        if set(value) == {'$step'} and isinstance(value['$step'], str):
+            label, _, ptr = value['$step'].partition('/')
+            if label not in results:
+                raise BpaError('MODEL.INVALID_VALUE', {'reason': 'a reference names an earlier labelled step',
+                                                       'label': label})
+            cur = results[label]
+            for part in [x for x in ptr.split('/') if x]:
+                if isinstance(cur, list) and part.isdigit() and int(part) < len(cur):
+                    cur = cur[int(part)]
+                elif isinstance(cur, dict) and part in cur:
+                    cur = cur[part]
+                else:
+                    raise BpaError('MODEL.INVALID_VALUE', {'reason': 'a reference names a member of the result',
+                                                           'label': label, 'pointer': ptr})
+            return copy.deepcopy(cur)
+        return {k: _scenario_refs(v, results) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_scenario_refs(v, results) for v in value]
+    return value
 
 
 def _bad(code_, **details):
@@ -198,6 +260,23 @@ def in_namespaces(ns, owned):
 
 # ---- the archive (STD-PKG-002, -003) ----
 
+class _archive_types:
+    """The value types an archive ships are known to the class declarations it ships."""
+
+    def __init__(self, contents):
+        self.types = {c['name']: c for k, c in contents if k == 'value_type' and isinstance(c, dict)
+                      and isinstance(c.get('name'), str)}
+
+    def __enter__(self):
+        from . import classes as cl
+        self.before = cl.CUSTOM_TYPES
+        cl.CUSTOM_TYPES = dict(self.before, **self.types)
+
+    def __exit__(self, *exc):
+        from . import classes as cl
+        cl.CUSTOM_TYPES = self.before
+
+
 def _item_check(path, kind, c, manifest):
     def bad(reason):
         return _bad('PKG.ARCHIVE_INVALID', path=path, reason=reason)
@@ -228,15 +307,30 @@ def _item_check(path, kind, c, manifest):
             from .store import MERGE_TARGETS
             if not isinstance(bk, list) or not bk or any(k not in MERGE_TARGETS for k in bk):
                 raise bad('a seed declares the branch kinds it is installed on')
+    elif kind == 'value_type':
+        from .lang import check_value_type
+        try:
+            check_value_type(c)
+        except BpaError as e:
+            raise _bad('PKG.ARCHIVE_INVALID', path=path, reason='value type declaration', code=e.code)
+    elif kind == 'opening_entry':
+        from .values import GRAMMARS
+        from .store import MERGE_TARGETS
+        bk = c.get('branch_kinds')
+        if not isinstance(c.get('entry_id'), str) or not GRAMMARS['uuid'].match(c['entry_id']) \
+                or not isinstance(c.get('class'), str) or not isinstance(c.get('ledger_key'), dict) \
+                or not isinstance(c.get('body'), dict) \
+                or not isinstance(c.get('valid_at'), str) \
+                or any(k not in ('entry_id', 'class', 'ledger_key', 'body', 'valid_at', 'branch_kinds') for k in c):
+            raise bad('an opening entry is {entry_id, class, ledger_key, body, valid_at, branch_kinds}')
+        if not isinstance(bk, list) or not bk or any(k not in MERGE_TARGETS for k in bk):
+            raise bad('an opening entry declares the branch kinds it is appended on')
     elif kind == 'migration':
         if not isinstance(c.get('class'), str) or not isinstance(c.get('from'), int) or c.get('to') != c['from'] + 1 \
                 or any(k not in ('class', 'from', 'to', 'lens') for k in c):
             raise bad('a migration is {class, from, to, lens} for one schema version step')
     else:
-        steps = c.get('steps')
-        if not isinstance(c.get('name'), str) or not isinstance(steps, list) or not steps \
-                or any(not isinstance(s, dict) or s.get('do') not in SCENARIO_STEPS for s in steps):
-            raise bad('a scenario is {name, steps} of commit, call and read steps')
+        _scenario_check(c, bad)
 
 
 def pack(i):
@@ -246,6 +340,12 @@ def pack(i):
     if not isinstance(items, list):
         raise _bad('PKG.ARCHIVE_INVALID', reason='items is a list')
     index, content = [], {}
+    with _archive_types([(it.get('kind'), it.get('content')) for it in items if isinstance(it, dict)]):
+        _pack_items(items, manifest, index, content)
+    return _pack_finish(manifest, index, content)
+
+
+def _pack_items(items, manifest, index, content):
     for it in items:
         if not isinstance(it, dict) or not isinstance(it.get('path'), str) or not PATH.match(it['path']):
             raise _bad('PKG.ARCHIVE_INVALID', reason='an item has a path', path=it.get('path') if isinstance(it, dict)
@@ -257,8 +357,12 @@ def pack(i):
         _item_check(it['path'], it['kind'], it.get('content'), manifest)
         content[it['path']] = copy.deepcopy(it['content'])
         index.append({'path': it['path'], 'kind': it['kind'], 'content_id': content_id('ubos.chunk.v1', it['content'])})
+
+
+def _pack_finish(manifest, index, content):
     index.sort(key=lambda x: x['path'])
-    ids = [content[x['path']]['object_id'] for x in index if x['kind'] in ('object', 'seed')]
+    ids = [content[x['path']]['object_id'] for x in index if x['kind'] in ('object', 'seed')] + \
+          [content[x['path']]['entry_id'] for x in index if x['kind'] == 'opening_entry']
     if len(set(ids)) != len(ids):
         raise _bad('PKG.ARCHIVE_INVALID', reason='an object identifier names one item')
     lens = {x['path'] for x in index if x['kind'] == 'object' and content[x['path']]['class'] == 'Lens'}
@@ -299,12 +403,13 @@ def check_archive(arch):
     paths = [x.get('path') if isinstance(x, dict) else None for x in items]
     if paths != sorted(set(p for p in paths if isinstance(p, str))) or sorted(content) != paths:
         raise _bad('PKG.ARCHIVE_INVALID', reason='the index lists every item once, ordered by path')
-    for x in items:
-        if x.get('kind') not in KINDS:
-            raise _bad('PKG.ARCHIVE_INVALID', path=x['path'], reason='unknown kind of item')
-        if content_id('ubos.chunk.v1', content[x['path']]) != x.get('content_id'):
-            raise _bad('PKG.ARCHIVE_INVALID', path=x['path'], reason='the content does not match its hash')
-        _item_check(x['path'], x['kind'], content[x['path']], manifest)
+    with _archive_types([(x.get('kind'), content[x['path']]) for x in items]):
+        for x in items:
+            if x.get('kind') not in KINDS:
+                raise _bad('PKG.ARCHIVE_INVALID', path=x['path'], reason='unknown kind of item')
+            if content_id('ubos.chunk.v1', content[x['path']]) != x.get('content_id'):
+                raise _bad('PKG.ARCHIVE_INVALID', path=x['path'], reason='the content does not match its hash')
+            _item_check(x['path'], x['kind'], content[x['path']], manifest)
     if archive_root(arch) != arch.get('root'):
         raise _bad('PKG.ARCHIVE_INVALID', reason='the root does not match the manifest and the index')
     return manifest
@@ -525,6 +630,7 @@ class Packages:
         self.buk_staged = {}            # change set id -> staging
         self.buk_notices = []           # deprecation notices
         self.buk_archives = {}          # archive root -> archive (the content store of the VAE)
+        self.buk_value_types = {}       # value type name -> Buk name (1.0-rc12, FG-4)
 
     # ---- trust, notices ----
 
@@ -742,7 +848,7 @@ class Packages:
         changes and the items of the record."""
         m, content = arch['manifest'], arch['content']
         owned = m['namespaces']
-        items, changes, entries, class_changes, new_classes = [], [], [], [], []
+        items, changes, entries, class_changes, new_classes, new_types = [], [], [], [], [], []
         old_items = {x['path']: x for x in (old or {}).get('items', [])}
         old_content = (old or {}).get('content', {})
         decls = dict(self.decls)
@@ -750,7 +856,38 @@ class Packages:
         for x in arch['items']:
             c = content[x['path']]
             it = {'path': x['path'], 'kind': x['kind'], 'content_id': x['content_id']}
-            if x['kind'] == 'class':
+            if x['kind'] == 'value_type':
+                # STD-PKG-003 (1.0-rc12, FG-4): a value type is declared once and does not change
+                name = c['name']
+                it['value_type'] = name
+                if name in self.value_types and self.buk_value_types.get(name) != m['name']:
+                    raise _bad('PKG.NAMESPACE_VIOLATION', path=x['path'], value_type=name,
+                               reason='the value type is declared outside the Buk',
+                               held_by=self.buk_value_types.get(name))
+                if name not in self.value_types:
+                    new_types.append(c)
+                    entries.append(('classes', {'path': x['path'], 'op': 'add', 'value_type': name}))
+                elif self.value_types[name] != c:
+                    raise _bad('PKG.VALIDATION_FAILED', findings=[{
+                        'path': x['path'], 'value_type': name,
+                        'reason': 'the declaration of a value type does not change'}])
+            elif x['kind'] == 'opening_entry':
+                # STD-PKG-003 (1.0-rc12): an opening entry is appended once
+                it['class'], it['entry_id'] = c['class'], c['entry_id']
+                prev = old_items.get(x['path'])
+                if branch_kind not in c['branch_kinds']:
+                    it['skipped'] = True
+                elif self._entry_owner(st, c['entry_id'])[1] is not None:
+                    if prev is None or prev['content_id'] != x['content_id']:
+                        raise _bad('PKG.VALIDATION_FAILED', findings=[{
+                            'path': x['path'], 'entry_id': c['entry_id'],
+                            'reason': 'an opening entry does not change' if prev else 'the entry exists outside the Buk'}])
+                else:
+                    changes.append({'op': 'append', 'class': c['class'], 'entry_id': c['entry_id'],
+                                    'ledger_key': copy.deepcopy(c['ledger_key']), 'body': copy.deepcopy(c['body']),
+                                    'valid_at': c['valid_at']})
+                    entries.append((('seed', c['class']), {'path': x['path'], 'op': 'add', 'entry_id': c['entry_id']}))
+            elif x['kind'] == 'class':
                 name = c['name']
                 it['class'] = name
                 holder = self.buk_classes.get(name)
@@ -781,7 +918,8 @@ class Packages:
                 cur = st['objects'].get(c['object_id'])
                 live = cur is not None and cur['timeline'] and not self.versions[cur['head']]['tombstone']
                 prev = old_items.get(x['path'])
-                if cur is None:
+                if cur is None or not cur['timeline']:
+                    # STD-OBJ-013 (1.0-rc12, CL-1): an item whose timeline a revert emptied is created again
                     ch = {'op': 'create', 'object_id': c['object_id'], 'class': c['class'], 'slug': c['slug'],
                           'body': copy.deepcopy(c['body'])}
                     if c.get('valid'):
@@ -821,13 +959,17 @@ class Packages:
                                 'valid': {'from': self._today()}})
                 entries.append((('object', oc['class']), {'path': path, 'op': 'remove', 'object_id': oc['object_id']}))
         return {'items': items, 'changes': changes, 'entries': entries, 'class_changes': class_changes,
-                'new_classes': new_classes, 'decls': decls}
+                'new_classes': new_classes, 'decls': decls, 'new_value_types': new_types}
 
     def _buk_apply(self, branch, arch, prep, lock, action, via, who, verification=None, process=None):
         """Make a prepared installation effective on `branch`: the class declarations and
         changes, then one commit with the content and the record."""
         m = arch['manifest']
         steps = []
+        if prep.get('new_value_types'):
+            self._load_value_types(list(self.value_types.values()) + prep['new_value_types'])
+            for t in prep['new_value_types']:
+                self.buk_value_types[t['name']] = m['name']
         if prep['new_classes']:
             self.load_genesis(prep['new_classes'])
         for n in [c['name'] for c in prep['new_classes']]:
@@ -885,6 +1027,35 @@ class Packages:
         self.buk_archives[arch['root']] = copy.deepcopy(arch)
         return {'cseq': result['cseq'], 'class_steps': steps, 'commit': cid}
 
+    def _buk_isolated(self, branch, arch, clock):
+        """STD-PKG-003 (1.0-rc12, LV-1): a VAE that holds the Buks installed on `branch` and nothing else,
+        its clock at `clock`."""
+        from .store import Store
+        iso = Store()
+        iso.load_genesis([])
+        iso.now = clock
+        iso.buk_publishers = copy.deepcopy(self.buk_publishers)
+        installed = self._buk_installed(self._state(branch)[0])
+        archives = {n: self.buk_archives[b['archive_root']] for n, b in installed.items()
+                    if b['archive_root'] in self.buk_archives}
+        archives[arch['manifest']['name']] = arch
+        done = []
+
+        def visit(n):
+            if n in done or n not in archives:
+                return
+            done.append(n)
+            for d in sorted(x['name'] for x in archives[n]['manifest'].get('dependencies') or []):
+                visit(d)
+            a = archives[n]
+            st = iso._state('main')[0]
+            prep = iso._buk_changes(st, a, None, 'main')
+            iso._buk_apply('main', a, prep, iso._buk_lock(a['manifest'], a, [], iso._buk_installed(st)), 'install',
+                           None, iso.node_did()['id'])
+        for n in sorted(archives):
+            visit(n)
+        return iso
+
     def _buk_scenarios(self, branch, arch):
         """Run the scenarios of a Buk on a sandbox branch of this (sandbox) store; the findings."""
         from .ops import subset
@@ -892,27 +1063,50 @@ class Packages:
         for n, x in enumerate(a for a in arch['items'] if a['kind'] == 'scenario'):
             sc = arch['content'][x['path']]
             sb = 'sandbox/%s-%d' % (self._buk_slug(arch['manifest']['name']), n)
-            self.create_branch(sb, branch)
-            if sc.get('configuration'):
+            if sc.get('clock') is not None:
                 try:
-                    self.buk_configure({'branch': sb, 'buk': arch['manifest']['name'], 'values': sc['configuration']})
+                    vae, base = self._buk_isolated(branch, arch, sc['clock']), 'main'
                 except BpaError as e:
                     findings.append({'scenario': sc['name'], 'step': 0, 'got': e.code})
                     continue
+                sb = 'main'         # the VAE is discarded: the steps run on its main line, which does not expire
+            else:
+                vae, base = self, branch
+                vae.create_branch(sb, base)
+            if sc.get('configuration'):
+                try:
+                    vae.buk_configure({'branch': sb, 'buk': arch['manifest']['name'], 'values': sc['configuration']})
+                except BpaError as e:
+                    findings.append({'scenario': sc['name'], 'step': 0, 'got': e.code})
+                    continue
+            results = {}
             for k, s in enumerate(sc['steps'], 1):
                 try:
+                    s = dict(s, **_scenario_refs({m: s[m] for m in ('changes', 'target', 'params', 'object', 'expect')
+                                                  if m in s}, results))
+                    proc = {'initiator': s['as']} if s.get('as') else None
+                    if s['do'] == 'advance':
+                        vae.set_now(s['to'])
+                        continue
                     if s['do'] == 'commit':
-                        got = self.commit(sb, self._buk_declared(sb, arch, copy.deepcopy(s.get('changes') or [])))
+                        got = vae.commit(sb, vae._buk_declared(sb, arch, copy.deepcopy(s.get('changes') or [])), proc)
                     elif s['do'] == 'call':
-                        got = self.execute({'branch': sb, 'target': s.get('target'), 'port': s.get('port'),
-                                            'params': copy.deepcopy(s.get('params') or {})}).get('result')
+                        inp = {'branch': sb, 'target': s.get('target'), 'port': s.get('port'),
+                               'params': copy.deepcopy(s.get('params') or {})}
+                        if proc:
+                            inp['process'] = proc
+                        full = vae.execute(inp)
+                        got = full.get('result')
                     else:
-                        st = self._state(sb)[0]
-                        oid = self._resolve(st, s['object']) if str(s.get('object')).startswith('ubos://') \
+                        st = vae._state(sb)[0]
+                        oid = vae._resolve(st, s['object']) if str(s.get('object')).startswith('ubos://') \
                             else s.get('object')
                         o = st['objects'].get(oid)
-                        sv = self._buk_older(arch).get(o['class']) if o else None
-                        got = self.read(sb, oid, s.get('asof'), {'schema_version': sv} if sv else None).get('body')
+                        sv = vae._buk_older(arch).get(o['class']) if o else None
+                        full = vae.read(sb, oid, s.get('asof'), {'schema_version': sv} if sv else None)
+                        got = full.get('body')
+                    if s.get('label'):
+                        results[s['label']] = copy.deepcopy(got if s['do'] == 'commit' else full)
                     if s.get('error') is not None:
                         findings.append({'scenario': sc['name'], 'step': k, 'expected': s['error'], 'got': 'ok'})
                         break
@@ -960,8 +1154,9 @@ class Packages:
                 lin = self._cls(cls)['linearization'] if cls in self.classes else \
                     self._buk_lin(prep['decls'], cls)
                 cat = category(kind, lin, cls)
-                objects.append({'object_id': e['object_id'], 'class': cls,
-                                'op': {'add': 'added', 'change': 'changed', 'remove': 'ended'}[e['op']]})
+                if 'object_id' in e:
+                    objects.append({'object_id': e['object_id'], 'class': cls,
+                                    'op': {'add': 'added', 'change': 'changed', 'remove': 'ended'}[e['op']]})
             cats[cat][e['op']] += 1
             cats[cat]['items'].append(e)
         conf = [{'name': c['name'], 'type': c['type'], 'required': bool(c.get('required'))}
@@ -1042,6 +1237,23 @@ class Packages:
             if cur is not None and _key(parse_version(cur['version'])) > _key(parse_version(p['version'])):
                 raise _bad('PKG.RESOLUTION_FAILED', conflicts=[{'kind': 'downgrade', 'buk': n,
                                                                 'installed': cur['version'], 'requested': p['version']}])
+            if av is not None:
+                # STD-PKG-051 (1.0-rc12, finding DM-1): the record was made over what is installed
+                deps, stack = set(), list(p['dependencies'])
+                while stack:
+                    d = stack.pop()
+                    if d not in deps:
+                        deps.add(d)
+                        stack += names[d]['dependencies']
+                want = {'previous_root': cur['archive_root'] if cur is not None else None,
+                        'dependency_roots': sorted(names[d]['archive_root'] for d in deps)}
+                for k, v in want.items():
+                    if k not in av:
+                        raise _bad('PKG.NOT_VERIFIED', buk=n, reason='the record does not state %s' % k)
+                    if av[k] != v:
+                        raise _bad('PKG.NOT_VERIFIED', buk=n, reason='the record was made over another %s' % (
+                            'installed version' if k == 'previous_root' else 'set of dependencies'),
+                            **{k: av[k], 'installed' if k == 'previous_root' else 'locked': v})
             todo.append({'archive': a, 'action': 'upgrade' if cur is not None else 'install',
                          'from_version': cur['version'] if cur is not None else None, 'verification': av})
         return todo, lock
@@ -1080,6 +1292,13 @@ class Packages:
         return findings
 
     def buk_install(self, i):
+        from . import classes as cl
+        try:
+            return self._buk_install_do(i)
+        finally:
+            cl.CUSTOM_TYPES = dict(self.value_types)    # the trial leaves nothing (STD-PKG-020, PK-2)
+
+    def _buk_install_do(self, i):
         """`buk_install {archive, with, target, change_set, principal, grants, verifications}`:
         stage a Buk on a loader branch and open its change set; nothing of the target changes."""
         arch, target = i.get('archive'), i.get('target', 'main')
@@ -1359,6 +1578,13 @@ class Packages:
         return {'buk': m['name'], 'version': m['version'], 'status': 'installed', 'cseq': applied['cseq']}
 
     def buk_verify(self, i):
+        from . import classes as cl
+        try:
+            return self._buk_verify_do(i)
+        finally:
+            cl.CUSTOM_TYPES = dict(self.value_types)
+
+    def _buk_verify_do(self, i):
         """`buk_verify {archive, previous, dependencies, publishers}`: the signed verification
         record of an archive, made in a clean VAE; the same inputs give the same record."""
         arch = i.get('archive')
@@ -1414,6 +1640,10 @@ class Packages:
         m = arch.get('manifest') if isinstance(arch, dict) and isinstance(arch.get('manifest'), dict) else {}
         body = {'archive_root': root, 'name': m.get('name'), 'version': m.get('version'), 'verifier_version': VERIFIER,
                 'abi': ABI, 'checks': checks,
+                # 1.0-rc12 (finding DM-1): what the archive was verified over
+                'previous_root': (i.get('previous') or {}).get('root') if isinstance(i.get('previous'), dict) else None,
+                'dependency_roots': sorted(a.get('root') for a in i.get('dependencies') or []
+                                           if isinstance(a, dict) and isinstance(a.get('root'), str)),
                 'status': 'verified' if all(c['result'] == 'pass' for c in checks) else 'not_verified',
                 'verified_by': self.node_did()['id']}
         rec = dict(body)

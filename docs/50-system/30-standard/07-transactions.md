@@ -441,3 +441,44 @@ DAT-WorkflowFailure:
   count: { type: integer, required: true, description: "failures in succession with this code" }
 ```
 
+
+## 9. Schedules
+
+### STD-TXN-095 — Schedules
+- **Clause:** A schedule MUST be a Definition object of the genesis class `Schedule` (below `ConfigAsset`) with a rule, a time zone, an optional active window, a misfire policy, a target and the principal its firings run as (`DAT-Schedule`). A schedule that does not have this form MUST be refused at commit (`MODEL.CONSTRAINT_VIOLATED` for a missing required member, as for any class; `MODEL.DECLARATION_INCOMPLETE` for a rule or a target kind that is not one of this clause; otherwise `MODEL.INVALID_VALUE`).
+
+  **Slots.** The rule defines the *slots* of the schedule, each an instant:
+  - `{cron}` — five fields `minute hour day month weekday` holding numbers, `*`, lists (`,`), ranges (`-`) and steps (`/n`); weekday 0 is Sunday; when day and weekday are both restricted a date matches when either matches. A slot is each matching local minute in the time zone of the schedule.
+  - `{calendar, at}` — one slot at the local time `at` (`HH:MM`) on each business day of the business calendar the URI names (STD-TIME-050), the calendar read at that day.
+
+  The local time of a slot MUST be kept across changes of daylight saving time. A local time that does not exist is the first instant after the gap; a local time that occurs twice gives one slot, at the earlier instant (STD-FND-016). A slot whose local date lies outside the window `{from, to}` (dates, `to` exclusive) is not a slot. The slots are those of the version of the schedule in force when they are computed: a committed change of a schedule MUST be in force for the next slot, without a restart.
+
+  **Firing.** The firing of a slot MUST run the target exactly once per schedule, line and slot, as one process of the kind `schedule` whose initiator is `run_as` and whose trigger names the schedule and the slot; the process identifier is derived from the schedule and the slot, so a second firing of the same slot — by another node, after a failover — starts nothing and reports the process of the first. A firing whose process fails is not a firing: the slot can be fired again. A slot is not fired before its instant, and a schedule that is disabled (`enabled: false`) or paused is not fired (`FLOW.TRANSITION_NOT_ALLOWED`).
+
+  **Targets.** `{kind: port, target, port, params?}` executes the port of the object; `{kind: logic, asset, function, args?}` runs the function of the logic asset; `{kind: workflow, definition, variables?}` starts an instance of the workflow definition (STD-TXN-090); `{kind: close_period, period}` closes the period (STD-KIND-026). The target runs on the line of the schedule object unless the schedule names a `branch`. Wherever a value in a member of the target other than `kind` is a map `{expr}`, the value is the result of that L1 expression (STD-EXPR-001) evaluated for the slot with the parameters `slot` (the instant), `date` (the local date of the slot in the time zone of the schedule), `year`, `month` and `day` (of that date); any other value is a constant. The identifiers a firing needs — the instance of a workflow, the close artefact — are derived from the schedule and the slot.
+
+  **Misfire.** When slots have passed without a firing — the node was down, the schedule was paused — the policy decides which of the missed slots are fired when the schedule runs again: `fire_all` every missed slot in slot order, `fire_once` (the default) the latest missed slot only, `skip` none. A slot that is due at the instant of the evaluation is not a missed slot and is fired under every policy.
+- **Grammar / Schema:** `DAT-Schedule`
+- **Conformance vectors:** VER-CONF-6835…6874
+- **Satisfies:** FR-EVT-041, FR-EVT-042, FR-EVT-043, FR-EVT-044, FR-PKG-011
+- **Notes:** Since 1.0-rc12 (DEC-117; findings LV-13, DM-2 and DM-3 of PH-2 step 22). Until 1.0-rc11 schedules were objects of the reference implementation only, so a Buk could not ship one; a target was one constant object with constant parameters, and no target could close a period.
+  - **Buks.** A schedule is shipped as an `object` item of the class `Schedule` (STD-PKG-003); the plan counts it in the category `schedules`. `run_as` names a principal of the target VAE; a Buk that cannot know it declares a configuration entry and its installer writes the schedule (the authority-relative URI of STD-ADDR-001 covers the URIs of a target).
+  - **What the standard leaves open.** When a node evaluates its schedules, how several nodes agree on who fires a slot, and the operations to pause and resume (a commit that sets `paused`) are the implementation's; the standard fixes the slots, the misfire policy and the effect of a firing. A node records the slot it evaluated last per schedule and line; `after` below is that slot.
+  - **Adapter operations.** `schedule_slots {branch, schedule, from, to}` returns `{schedule, slots}`: the slots s with `from <= s < to`, at most 1,000 and over at most ten years (`LOGIC.LIMIT_EXCEEDED`). `schedule_due {branch, schedule, after}` returns `{schedule, fire, skipped}`: of the slots s with `after < s <= now` that were not fired, those to fire now under the misfire policy and those the policy skips; a disabled or paused schedule gives none. `fire_schedule {branch, schedule, slot}` fires one slot and returns `{schedule, slot, status: fired | duplicate, process_id, target, result}`, `target` being the target with its expressions evaluated; a `slot` that is not a slot of the schedule or lies in the future is refused with `MODEL.INVALID_VALUE`.
+  - **Rule forms outside 1.0-rc12.** The reference implementation also accepts a calendar rule with `nth` (the n-th business day of a month); it is not part of this clause.
+  - `close_period` as a target makes the year-end close one job (finding DM-3); an instruction that closes a period from logic is not defined.
+
+```yaml
+DAT-Schedule:
+  name: { type: text, required: true, description: "name of the schedule" }
+  rule: { type: json, required: true, description: "{cron} or {calendar, at}" }
+  time_zone: { type: text, required: false, description: "IANA time zone of the rule; UTC when absent" }
+  window: { type: json, required: false, description: "{from, to}: local dates between which slots exist, to exclusive" }
+  misfire: { type: text, required: false, description: "skip | fire_once | fire_all; fire_once when absent" }
+  target: { type: json, required: true, description: "{kind: port | logic | workflow | close_period, …}; values {expr} are L1 expressions over the slot" }
+  run_as: { type: text, required: true, description: "DID of the principal a firing runs as" }
+  enabled: { type: boolean, required: false, description: "false: the schedule has no firings" }
+  paused: { type: boolean, required: false, description: "true: no firing until resumed; the missed slots follow the misfire policy" }
+  branch: { type: text, required: false, description: "line the target runs on; the line of the schedule when absent" }
+  description: { type: text, required: false, description: "description" }
+```

@@ -164,6 +164,12 @@ GENESIS = {
                            'abstract': False,
                            'fields': [_f('name', 'text', True), _f('variables', 'json'), _f('start', 'text', True),
                                       _f('steps', 'json', True), _f('description', 'text', True)]},
+    # STD-TXN-095 (BPA 1.0-rc12, DEC-117): schedules are Definition objects below ConfigAsset.
+    'Schedule': {'name': 'Schedule', 'kind': 'definition', 'parent': 'ConfigAsset', 'abstract': False,
+                 'fields': [_f('name', 'text', True), _f('rule', 'json', True), _f('time_zone', 'text'),
+                            _f('window', 'json'), _f('misfire', 'text'), _f('target', 'json', True),
+                            _f('run_as', 'text', True), _f('enabled', 'boolean'), _f('paused', 'boolean'),
+                            _f('branch', 'text'), _f('description', 'text')]},
     'WorkflowInstance': {'name': 'WorkflowInstance', 'kind': 'system', 'parent': 'SystemObject', 'abstract': False,
                          'fields': [_f('definition', 'text', True), _f('definition_version', 'text', True),
                                     _f('status', 'enum', True, constraints={'allowed_values': [

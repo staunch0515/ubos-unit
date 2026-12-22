@@ -58,7 +58,8 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'rule_tests',                                                                         # 1.0-rc10 (DEC-105)
             'resume_workflow', 'dialogue',                                                        # 1.0-rc11 (DEC-107)
             'buk_trust', 'buk_install', 'buk_remove', 'buk_bootstrap', 'buks', 'buk_info', 'buk_origin',
-            'buk_configure', 'buk_deprecate', 'buk_verify')                                       # 1.0-rc11: packages
+            'buk_configure', 'buk_deprecate', 'buk_verify',                                       # 1.0-rc11: packages
+            'fire_schedule')                                                                      # 1.0-rc12 (DEC-117)
 
 
 # Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and
@@ -87,6 +88,12 @@ for _d in ('a change set is opened, submitted, approved by the session principal
            'approving a change set needs the changeset.approve permission when the credentials carry grants',
            'a change set action out of its state is rejected'):
     SUPERSEDED[('STD-PROTO-014', _d)] = _CS_CLASS
+# Released vectors that BPA 1.0-rc12 supersedes (STD-CONF-030, DEC-117).
+SUPERSEDED[('STD-PKG-011', 'a resolution names its requirements')] = (
+    'the vector compared the text of an error; an error is compared by its code (BPA 1.0-rc12, DEC-117, finding PK-9)')
+SUPERSEDED[('STD-PKG-051', 'a record of a trusted verifier admits a Buk')] = (
+    'a verification record states previous_root and dependency_roots since BPA 1.0-rc12 (STD-PKG-050, -051, DEC-117, '
+    'finding DM-1); a record without them does not admit a Buk on a protected line')
 
 
 # The time-zone vectors use only transitions that are stable in every tz database release

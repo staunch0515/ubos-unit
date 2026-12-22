@@ -213,6 +213,9 @@ class Workflows:
             check_definition(body)
         elif self._is_saga(cls):         # 1.0-rc11 (finding SG-4): classes below Saga are sagas
             check_saga(body)
+        elif cls == 'Schedule' or 'Schedule' in self._cls(cls)['linearization']:      # STD-TXN-095 (1.0-rc12)
+            from .schedules import check_schedule
+            check_schedule(body)
         elif cls == 'Lens':
             from .lenses import check_lens
             check_lens(body)
