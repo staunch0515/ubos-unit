@@ -30,8 +30,10 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// requirements of PH-2 step 4; DEC-103: the decision tables of PH-2 step 5a and the
 /// simulation of step 5c; DEC-105: BPA 1.0-rc10 with the durable work of PH-2 step 6 —
 /// effects, pre-commit calls, bulk, sagas, workflows — and the rule attachments, rule tests
-/// and change-set approvals of step 5 as standardised).
-const NEXT_RELEASE: &str = "1.0-rc10";
+/// and change-set approvals of step 5 as standardised; DEC-107 and DEC-108: BPA 1.0-rc11
+/// with the lenses of PH-2 step 7b, the Buk package lifecycle of step 7c and the poison
+/// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed).
+const NEXT_RELEASE: &str = "1.0-rc11";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",
@@ -141,6 +143,27 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-CLS-060",
     "STD-CLS-061",
     "STD-CLS-062",
+    // BPA 1.0-rc11 (PH-2 step 7e, DEC-107): steps that cannot be executed
+    "STD-TXN-093",
+    // BPA 1.0-rc11 (PH-2 step 7c, DEC-107, DEC-108): Buk packages — manifest, archive,
+    // content, provenance; ranges, resolution, conflicts; installation, plan, permissions,
+    // namespaces; upgrade, rollback, removal; the verification record. Not claimed in
+    // PH-2 (DEC-108): STD-PKG-024, -032, -041, -051, STD-ISA-101, STD-TXN-052
+    "STD-PKG-001",
+    "STD-PKG-002",
+    "STD-PKG-003",
+    "STD-PKG-004",
+    "STD-PKG-010",
+    "STD-PKG-011",
+    "STD-PKG-012",
+    "STD-PKG-020",
+    "STD-PKG-021",
+    "STD-PKG-022",
+    "STD-PKG-023",
+    "STD-PKG-030",
+    "STD-PKG-031",
+    "STD-PKG-040",
+    "STD-PKG-050",
 ];
 
 /// The clauses a vector verifies.
