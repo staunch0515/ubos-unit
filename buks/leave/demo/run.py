@@ -104,6 +104,13 @@ def load_csv(name):
         return [row for row in csv.reader(fh)]
 
 
+def detail(err):
+    """The message of a refusal: since BPA 1.0-rc12 the details of a failure are a map and
+    the message of the `fail` statement is its member `message`."""
+    d = err.get("details")
+    return d.get("message", d) if isinstance(d, dict) else d
+
+
 class Demo:
     def __init__(self, node, backend):
         self.node, self.backend = node, backend
@@ -281,7 +288,7 @@ class Demo:
         r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[head]})
         check("a department head is refused as the HR approver (hr_approver_is_head)",
               e is not None and e["code"] == "RULE.VALIDATION_FAILED"
-              and str(e["details"]).startswith("hr_approver_is_head"), (r, e))
+              and str(detail(e)).startswith("hr_approver_is_head"), (r, e))
         r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[hr]})
         check("the HR approver is %s" % hr, r == self.emp_oid[hr], (r, e))
         ladders = {}
@@ -346,9 +353,11 @@ class Demo:
 
     # ---- 6: the year --------------------------------------------------------------------
     def stored(self):
-        """What the store holds of the requests and of the balances: the versions as they
-        were written (a list is not lensed, DM-5: its items carry the stored body and the
-        hash of the stored version), and the entries of the leave ledger."""
+        """What the store holds of the requests and of the balances: per object the hash of
+        the stored version — its content identifier, so an equal hash is a stored record
+        that was not rewritten — with the body as the read gives it (since BPA 1.0-rc12 a
+        list is lensed as every read, DM-5: the body is in the current schema version of
+        the class), and the entries of the leave ledger."""
         canon = lambda v: json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=False)  # noqa: E731
         listed = lambda cls: {x["object_id"]: (x["version_hash"], canon(x["body"]))  # noqa: E731
                               for x in self.query({"query": {"from": cls, "limit": 1000}})}
@@ -379,11 +388,18 @@ class Demo:
         # SCN-608 postconditions 1 and 2 (finding AC-1 of step 23): the upgrade rewrote nothing
         after = self.stored()
         written = {s["object_id"]: s["id"] for s in self.requests.values() if s.get("object_id")}
-        same = [i for o, i in written.items() if o in before["requests"] and before["requests"][o] == after["requests"].get(o)]
-        bare = [i for o, i in written.items() if '"reason_code"' not in after["requests"].get(o, ("", '"reason_code"'))[1]]
+        # the stored version is the same one (its hash is its content identifier), and what
+        # was stored under 1.0 — the body read before the upgrade — holds no reason_code;
+        # after the upgrade the read adds it through the lens, the store does not hold it
+        same = [i for o, i in written.items()
+                if o in before["requests"] and before["requests"][o][0] == after["requests"].get(o, ("",))[0]]
+        bare = [i for o, i in written.items()
+                if '"reason_code"' not in before["requests"].get(o, ("", '"reason_code"'))[1]
+                and '"reason_code"' in after["requests"].get(o, ("", ""))[1]]
         self.counts["stored_unchanged"] = len(same)
         check("the stored content of the %d requests written under 1.0 (of R001 … R020) is byte-identical after the "
-              "upgrade: the same stored body and version hash, no reason_code stored (SCN-608 postcondition 1)"
+              "upgrade: the same stored version (its hash), no reason_code stored, read through the lens "
+              "(SCN-608 postcondition 1)"
               % len(written),
               len(written) == len(before["requests"]) == len(after["requests"]) and len(written) >= 14
               and sorted(same) == sorted(written.values()) == sorted(bare),
@@ -417,7 +433,7 @@ class Demo:
         res, err = self.port(emp, self.emp_oid[emp], name, params)
         self.counts["submissions"] += 1
         if err is not None:
-            reason = str(err.get("details")).split(":")[0]
+            reason = str(detail(err)).split(":")[0]
             s["refusal"] = reason
             self.counts["refusals_checked"] += 1
             check("%s %s: the submission of %s is refused with %s (%s)"
@@ -455,7 +471,7 @@ class Demo:
             return
         res, err = self.port(actor, s["object_id"], what)
         if err is not None:
-            d = err.get("details")
+            d = detail(err)
             # a refusal of the kernel (the port is not available in the state) has no message
             reason = d.split(":")[0] if isinstance(d, str) else \
                 ("not_cancellable" if what == "cancel" else "not_pending") if err["code"] == "FLOW.PORT_UNAVAILABLE" else str(d)
@@ -521,7 +537,7 @@ class Demo:
         r, e = self.port("admin", oid("00", YEAR + 1), "grant")
         check("the grant of %d is refused before the close of %d (year_not_closed)" % (YEAR + 1, YEAR),
               e is not None and e["code"] == "FLOW.TRANSITION_NOT_ALLOWED"
-              and str(e["details"]).startswith("year_not_closed"), (r, e))
+              and str(detail(e)).startswith("year_not_closed"), (r, e))
         r = self.clock(instant(last, CLOSE_AT))
         job = self.job(oid("5c", 2), instant(last, CLOSE_AT))
         lapses = sum(1 for row in self.expected["ledger"][1:] if row[4] == "lapse")
