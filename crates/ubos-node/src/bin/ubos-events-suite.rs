@@ -99,11 +99,14 @@ fn logic(oid: &str) -> Value {
             {"do": "commit.update", "args": {"target": "self_id", "set": {"status": "\"closed\""}}},
             {"do": "emit.event", "args": {"type": "\"AccountClosed\"", "subject": "self_id", "payload": {}}},
             {"return": "\"closed\""}]},
-        "ping": {"params": ["n"], "body": [{"do": "read.get", "args": {"target": "self_id"}},
+        // `ping` and `mark` write the same account, a client and a handler at the same
+        // time when a second node delivers: they are declared retryable (STD-TXN-023), so
+        // a head that moved between the read and the commit starts another attempt
+        "ping": {"params": ["n"], "retryable": true, "body": [{"do": "read.get", "args": {"target": "self_id"}},
             {"do": "commit.update", "args": {"target": "self_id", "set": {"status": "params.n"}}},
             {"do": "emit.event", "args": {"type": "\"Pinged\"", "subject": "self_id", "payload": {"n": "params.n"}}},
             {"return": "\"pinged\""}]},
-        "mark": {"params": ["tag"], "body": [{"do": "read.get", "args": {"target": "self_id"}},
+        "mark": {"params": ["tag"], "retryable": true, "body": [{"do": "read.get", "args": {"target": "self_id"}},
             {"do": "commit.update", "args": {"target": "self_id", "set": {"tag": "params.tag"}}},
             {"return": "params.tag"}]},
         "later": {"params": [], "body": [{"do": "run.async", "args": {"target": "self_id", "port": "\"close\"", "params": {}}},

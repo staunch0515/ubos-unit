@@ -149,6 +149,18 @@ pub struct State {
     pub ledger: Vec<(String, String, Vec<Entry>)>,
 }
 
+/// The message of the `TXN.HEAD_MOVED` of a flush that lost the race for the head of its
+/// branch: another writer of the store (another node) committed between the start of the
+/// transaction and its flush. Nothing was written. It says nothing about the objects of
+/// the commit — whether one of them moved is found when the commit is validated again at
+/// the new head ([`lost_head_race`]).
+pub const HEAD_RACE: &str = "the branch head moved";
+
+/// Whether an error is the lost race of a flush for the head of its branch.
+pub fn lost_head_race(e: &BpaError) -> bool {
+    e.code == "TXN.HEAD_MOVED" && e.details.is_none() && e.message == HEAD_RACE
+}
+
 impl State {
     /// Entries of a ledger key, created on demand.
     pub fn queue(&mut self, class: &str, key: &str) -> &mut Vec<Entry> {
@@ -1299,7 +1311,7 @@ impl<'a> Repo<'a> {
         let branch = f.branch.clone();
         self.branches.remove(&branch);
         if !self.store.flush(&f)? {
-            return Err(BpaError::new("TXN.HEAD_MOVED", "the branch head moved"));
+            return Err(BpaError::new("TXN.HEAD_MOVED", HEAD_RACE));
         }
         self.cache.insert(id, rec);
         Ok(id)

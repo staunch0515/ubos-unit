@@ -1515,24 +1515,42 @@ pub(crate) fn commit_on(
     // form is stored with the authority of the VAE that takes the write
     let authority = store.authority();
     ubos_types::values::with_authority(&authority, || {
-        commit_changes(
-            store,
-            registry,
-            now_,
-            input,
-            process,
-            via_change_set,
-            meta,
-            max_inputs,
-            idempotency,
-            dry,
-            max_violations,
-            cache,
-            flow,
-            refs_indexed,
-        )
+        // A flush that lost the race for the head of the branch against another writer of
+        // the store (another node of the VAE) wrote nothing: the commit is validated again
+        // at the new head, where a base that moved or a read set that changed is found
+        // as the conflict it is (STD-TXN-020, -023). Only then does the caller see
+        // `TXN.HEAD_MOVED`; a race on objects the commit does not touch is not a conflict.
+        let mut races = 0;
+        loop {
+            let r = commit_changes(
+                store,
+                registry,
+                now_,
+                input,
+                process,
+                via_change_set,
+                meta,
+                max_inputs,
+                idempotency.clone(),
+                dry,
+                max_violations,
+                cache,
+                flow,
+                refs_indexed,
+            );
+            match r {
+                Err(e) if ubos_version::state::lost_head_race(&e) && races < HEAD_RACES => {
+                    races += 1;
+                }
+                r => return r,
+            }
+        }
     })
 }
+
+/// How often a commit is validated again after its flush lost the race for the head of
+/// its branch.
+const HEAD_RACES: u32 = 8;
 
 #[allow(clippy::too_many_arguments)]
 fn commit_changes(
