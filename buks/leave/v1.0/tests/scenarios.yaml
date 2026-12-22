@@ -1,0 +1,287 @@
+# SCN-601 ... SCN-607 on a small organisation, at one instant (2026-01-01, a Thursday;
+# the calendar of the seed has no holidays):
+#
+#   Engineering: Alice E01 (head), Bruno E02 (manager), Chen E03, Dana E04
+#   People:      Ines E09 (head), Jonas E10 (manager and HR approver), Keiko E11
+#
+# The tests run as the principal of `forge test`. It acts as an employee after the port
+# bind gave the employee that principal, and stops after bind gave the employee's own DID
+# back. The tests are not shipped as scenarios of the Buk: a scenario of a Buk runs at
+# every installation with the clock and the data of the VAE, and these depend on the
+# year (finding LV-1); the scenarios that are shipped are in tests/shipped.yaml. What
+# needs the clock or stored versions is in tests/acceptance.yaml.
+tests:
+  - name: organisation
+    kind: scenario
+    steps:
+      # where the Buk is not installed (forge test) the lifecycle of requests is declared
+      - &setup {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: setup, params: {}}}
+      - &organisation
+        op: commit
+        input:
+          branch: feature/forge
+          changes:
+            - {op: create, class: Department, object_id: 1eafe000-0000-4000-8000-0000000000d1, slug: eng, body: {code: ENG, name: Engineering, head: "ubos://acme/Employee/e01", manager: "ubos://acme/Employee/e02"}}
+            - {op: create, class: Department, object_id: 1eafe000-0000-4000-8000-0000000000d3, slug: ppl, body: {code: PPL, name: People, head: "ubos://acme/Employee/e09", manager: "ubos://acme/Employee/e10"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000e1, slug: e01, body: {code: E01, name: Alice, department: "ubos://acme/Department/eng", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e1"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000e2, slug: e02, body: {code: E02, name: Bruno, department: "ubos://acme/Department/eng", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e2"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000e3, slug: e03, body: {code: E03, name: Chen, department: "ubos://acme/Department/eng", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e3"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000e4, slug: e04, body: {code: E04, name: Dana, department: "ubos://acme/Department/eng", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e4"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000e9, slug: e09, body: {code: E09, name: Ines, department: "ubos://acme/Department/ppl", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000e9"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000ea, slug: e10, body: {code: E10, name: Jonas, department: "ubos://acme/Department/ppl", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000ea"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-0000000000eb, slug: e11, body: {code: E11, name: Keiko, department: "ubos://acme/Department/ppl", principal: "did:ubos:acme:01900000-0000-7000-8000-0000000000eb"}}
+            - {op: create, class: LeaveYear, object_id: 1eafe000-0000-4000-8000-000000002026, slug: "2026", body: {year: 2026, start: "2026-01-01", end: "2027-01-01", state: open}}
+      # FR-LEAVE-011 (2): a department head is not the HR approver
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: set_hr_approver, params: {employee: 'ubos://acme/Employee/e09'}}, expect: {error_code: RULE.VALIDATION_FAILED}}
+      - &hr_approver {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: set_hr_approver, params: {employee: 'ubos://acme/Employee/e10'}}, expect: {match: subset, result: {result: 1eafe000-0000-4000-8000-0000000000ea}}}
+      # FR-LEAVE-012: the leave types of the seed
+      - {op: read, input: {branch: feature/forge, object_id: 1eafe000-0000-4000-8000-000000000011}, expect: {match: subset, result: {body: {code: annual, entitlement_days: 15, carry_over_cap_days: 5}}}}
+      - {op: read, input: {branch: feature/forge, object_id: 1eafe000-0000-4000-8000-000000000012}, expect: {match: subset, result: {body: {code: sick, entitlement_days: 10, carry_over_cap_days: 0}}}}
+      # FR-LEAVE-041: the approver ladder — manager, head, HR approver, without the
+      # requester and without repetition
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000e2, 1eafe000-0000-4000-8000-0000000000e1, 1eafe000-0000-4000-8000-0000000000ea]}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000e1, 1eafe000-0000-4000-8000-0000000000ea]}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000ea]}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e11', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000ea, 1eafe000-0000-4000-8000-0000000000e9]}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e10', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000e9]}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e09', port: approvers, params: {}}, expect: {match: subset, result: {result: [1eafe000-0000-4000-8000-0000000000ea]}}}
+      # FR-LEAVE-022: the grant of the year, once
+      - &grant {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002026, port: grant, params: {}}, expect: {match: subset, result: {result: 14}}}
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002026, port: grant, params: {}}, expect: {match: subset, result: {result: 0}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e11', port: balance, params: {leave_type: sick}}, expect: {match: subset, result: {result: {fields: {balance: 10, reserved: 0}}}}}
+
+  # SCN-601 — a short leave request is approved by the manager
+  - name: scn-601
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - &as_e03 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-000000000002'}}}
+      # 1. two days, pending with the manager, due at the end of the second business day
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-12', last_day: '2026-01-13'}}, expect: {match: subset, result: {result: {fields: {days: 2, steps: [0], approver: 1eafe000-0000-4000-8000-0000000000e2, submitted_on: '2026-01-01', due_on: '2026-01-05'}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 15, reserved: 2}}}}}
+      # A1. Friday to Monday: the weekend is not counted
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-16', last_day: '2026-01-19'}}, expect: {match: subset, result: {result: {fields: {days: 2}}}}}
+      # A4. exactly three days: the manager alone
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-20', last_day: '2026-01-22'}}, expect: {match: subset, result: {result: {fields: {days: 3, steps: [0]}}}}}
+      # A3. sick leave asked on its first day
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: sick, first_day: '2026-01-01', last_day: '2026-01-01'}}, expect: {match: subset, result: {result: {fields: {days: 1}}}}}
+      - &not_e03 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-0000000000e3'}}}
+      - &as_e02 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-000000000002'}}}
+      # 2. the manager approves: the days leave the balance
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: approved, fields: {days: 2, decided_on: '2026-01-01'}}}}}
+      # A2. the manager rejects: nothing is deducted
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-2', port: reject, params: {}}, expect: {match: subset, result: {result: rejected}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-4', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      # FR-LEAVE-031 (2): not_pending
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-2', port: approve, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 13, reserved: 3}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: sick}}, expect: {match: subset, result: {result: {fields: {balance: 9, reserved: 0}}}}}
+
+  # SCN-602 — a request beyond the balance is refused
+  - name: scn-602
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: open_balance, params: {leave_type: annual, days: 2}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: open_balance, params: {leave_type: annual, days: 2}}, expect: {error_code: TXN.ALREADY_EXISTS}}
+      - &as_e04 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-000000000002'}}}
+      # 1. 19 business days against 17: insufficient_balance
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: annual, first_day: '2026-02-02', last_day: '2026-02-26'}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # 2. 14 days are accepted; the refusal stored no request (this is the first)
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: annual, first_day: '2026-02-02', last_day: '2026-02-19'}}, expect: {match: subset, result: {result: {fields: {days: 14}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e04-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {days: 14}}}}}
+      # A3. 14 days are reserved by the pending request: 4 against 3 available
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-05'}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # A1. the days equal the available balance exactly
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-04'}}, expect: {match: subset, result: {result: {fields: {days: 3}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 17, reserved: 17}}}}}
+      # A2. nothing is available
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: annual, first_day: '2026-03-09', last_day: '2026-03-09'}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # A4. a Saturday and a Sunday: no_business_days
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: sick, first_day: '2026-01-03', last_day: '2026-01-04'}}, expect: {error_code: RULE.VALIDATION_FAILED}}
+      # A5. the period ends in the next year, or its first day is after its last: invalid_period
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: sick, first_day: '2026-12-28', last_day: '2027-01-04'}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: request_leave, params: {leave_type: sick, first_day: '2026-03-10', last_day: '2026-03-09'}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED}}
+      # FR-LEAVE-031: an employee submits requests for themselves only
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-03-09', last_day: '2026-03-09'}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: balance, params: {leave_type: sick}}, expect: {match: subset, result: {result: {fields: {balance: 10, reserved: 0}}}}}
+
+  # SCN-603 — a request of more than three days needs two approvals
+  - name: scn-603
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - *as_e03
+      # 1. five days: the manager, then the department head
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-19', last_day: '2026-01-23'}}, expect: {match: subset, result: {result: {fields: {days: 5, steps: [0, 1], approver: 1eafe000-0000-4000-8000-0000000000e2}}}}}
+      # A1. four business days across a weekend: two steps
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-29', last_day: '2026-02-03'}}, expect: {match: subset, result: {result: {fields: {days: 4, steps: [0, 1]}}}}}
+      - *not_e03
+      - *as_e02
+      # 2. the manager approves: pending with the department head, nothing deducted
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {match: subset, result: {result: pending}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {steps: [1], level: 1, approver: 1eafe000-0000-4000-8000-0000000000e1}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 15, reserved: 9}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-2', port: approve, params: {}}, expect: {match: subset, result: {result: pending}}}
+      # an approver decides a request once
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {error_code: IAM.DENIED}}
+      # A3. the manager's own request of five days: the department head alone
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: request_leave, params: {leave_type: annual, first_day: '2026-02-09', last_day: '2026-02-13'}}, expect: {match: subset, result: {result: {fields: {days: 5, steps: [0], approver: 1eafe000-0000-4000-8000-0000000000e1}}}}}
+      - &not_e02 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-0000000000e2'}}}
+      - &as_e01 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-000000000002'}}}
+      # 3. the department head approves: approved, five days deducted
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 10, reserved: 4}}}}}
+      # A2. the department head rejects after the manager approved
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-2', port: reject, params: {}}, expect: {match: subset, result: {result: rejected}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 10, reserved: 0}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      # A4. the department head's own request: the HR approver alone
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-13'}}, expect: {match: subset, result: {result: {fields: {days: 10, steps: [0], approver: 1eafe000-0000-4000-8000-0000000000ea}}}}}
+      - &not_e01 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-0000000000e1'}}}
+      # FR-LEAVE-041 (4): the HR approver's own request: the head of his department alone
+      - &as_e10 {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e10', port: bind, params: {principal: 'did:ubos:acme:01900000-0000-7000-8000-000000000002'}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e10', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-06'}}, expect: {match: subset, result: {result: {fields: {days: 5, steps: [0], approver: 1eafe000-0000-4000-8000-0000000000e9}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e01-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+
+  # SCN-604 — self-approval is refused
+  - name: scn-604
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - *as_e02
+      # 1. the manager's request goes to the department head, not to himself
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-04'}}, expect: {match: subset, result: {result: {fields: {days: 3, approver: 1eafe000-0000-4000-8000-0000000000e1}}}}}
+      # 2. he tries to decide it: self_approval; the request is unchanged
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: approve, params: {}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: reject, params: {}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {approver: 1eafe000-0000-4000-8000-0000000000e1, actions: 1}}}}}
+      - *not_e02
+      - *as_e03
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-03-02', last_day: '2026-03-02'}}, expect: {match: subset, result: {result: {fields: {approver: 1eafe000-0000-4000-8000-0000000000e2}}}}}
+      - *not_e03
+      - *as_e01
+      # A2. the department head while the step is with the manager: not_current_approver
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: reject, params: {}}, expect: {error_code: IAM.DENIED}}
+      # 3. the department head approves the manager's request
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      # FR-LEAVE-034: only the requester cancels
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e02-1', port: cancel, params: {}}, expect: {error_code: IAM.DENIED}}
+      # A1. a department head tries to approve her own request; the HR approver approves
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: request_leave, params: {leave_type: annual, first_day: '2026-04-01', last_day: '2026-04-01'}}, expect: {match: subset, result: {result: {fields: {approver: 1eafe000-0000-4000-8000-0000000000ea}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e01-1', port: approve, params: {}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - *not_e01
+      - *as_e10
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e01-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e02', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 12, reserved: 0}}}}}
+
+  # SCN-605 — an undecided request escalates after two business days. A scenario has no
+  # clock: it shows the due day and that a step that is not overdue stays; the escalations
+  # run in tests/acceptance.yaml.
+  - name: scn-605
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - *as_e03
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-19', last_day: '2026-01-23'}}, expect: {match: subset, result: {result: {fields: {assigned_on: '2026-01-01', due_on: '2026-01-05', level: 0}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: escalate, params: {request: 'ubos://acme/LeaveRequest/e03-1'}}, expect: {match: subset, result: {result: '2026-01-05'}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {level: 0, approver: 1eafe000-0000-4000-8000-0000000000e2, actions: 1}}}}}
+      # a request that is not pending has nothing to wait for
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: cancel, params: {}}, expect: {match: subset, result: {result: cancelled}}}
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000000002, port: escalate, params: {request: 'ubos://acme/LeaveRequest/e03-1'}}, expect: {match: subset, result: {result: null}}}
+
+  # SCN-606 — an approved request is cancelled and the days return
+  - name: scn-606
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - *grant
+      - *as_e03
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-26', last_day: '2026-01-30'}}, expect: {match: subset, result: {result: {fields: {days: 5}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-02-02', last_day: '2026-02-02'}}, expect: {match: subset, result: {result: {fields: {days: 1}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: request_leave, params: {leave_type: annual, first_day: '2026-01-01', last_day: '2026-01-02'}}, expect: {match: subset, result: {result: {fields: {days: 2}}}}}
+      # A1. cancelled before any decision: no ledger entry
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-2', port: cancel, params: {}}, expect: {match: subset, result: {result: cancelled}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 15, reserved: 7}}}}}
+      - *not_e03
+      - *as_e02
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {match: subset, result: {result: pending}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-3', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      # not_requester
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-3', port: cancel, params: {}}, expect: {error_code: IAM.DENIED}}
+      - *not_e02
+      - *as_e01
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: approve, params: {}}, expect: {match: subset, result: {result: approved}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 8, reserved: 0}}}}}
+      - *not_e01
+      - *as_e03
+      # 2. cancelled before its first day: the reversal returns the five days
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: cancel, params: {}}, expect: {match: subset, result: {result: cancelled}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: status, params: {}}, expect: {match: subset, result: {result: {state: cancelled, fields: {cancelled_on: '2026-01-01'}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 13, reserved: 0}}}}}
+      # A2. on the first day of the leave: leave_started
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-3', port: cancel, params: {}}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-3', port: status, params: {}}, expect: {match: subset, result: {result: {state: approved}}}}
+      # not_cancellable
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/LeaveRequest/e03-1', port: cancel, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+
+  # SCN-607 — annual grant and year-end carry-over: the close of 2025 and the grant of
+  # 2026 on 2026-01-01. A request pending at the year end is in tests/acceptance.yaml.
+  - name: scn-607
+    kind: scenario
+    steps:
+      - *setup
+      - *organisation
+      - *hr_approver
+      - op: commit
+        input:
+          branch: feature/forge
+          changes:
+            - {op: create, class: LeaveYear, object_id: 1eafe000-0000-4000-8000-000000002025, slug: "2025", body: {year: 2025, start: "2025-01-01", end: "2026-01-01", state: open}}
+      # the balances at the end of 2025
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: open_balance, params: {leave_type: annual, days: 15}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: open_balance, params: {leave_type: sick, days: 8}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: open_balance, params: {leave_type: annual, days: 6}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: open_balance, params: {leave_type: annual, days: 3}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e11', port: open_balance, params: {leave_type: annual, days: 0}}}
+      # the close comes before the grant of the next year, and not before the year ended
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002026, port: grant, params: {}}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002026, port: close, params: {}}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      # 3. the part above the carry-over limit lapses: 10, 1, 0, 0 days of annual leave
+      #    and the whole sick balance
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002025, port: close, params: {}}, expect: {match: subset, result: {result: 3}}}
+      - {op: read, input: {branch: feature/forge, object_id: 1eafe000-0000-4000-8000-000000002025}, expect: {match: subset, result: {body: {state: closing, closed_on: '2026-01-01'}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 5}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: balance, params: {leave_type: sick}}, expect: {match: subset, result: {result: {fields: {balance: 0}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e04', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 5}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 3}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e11', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 0}}}}}
+      # A2. the close runs twice: the second run posts nothing
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002025, port: close, params: {}}, expect: {match: subset, result: {result: 0}}}
+      # 1. the grant of the new year: 15 and 10 days to everyone
+      - *grant
+      - {op: execute, input: {branch: feature/forge, target: 1eafe000-0000-4000-8000-000000002026, port: grant, params: {}}, expect: {match: subset, result: {result: 0}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 20}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e01', port: balance, params: {leave_type: sick}}, expect: {match: subset, result: {result: {fields: {balance: 10}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e03', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 18}}}}}
+      - {op: execute, input: {branch: feature/forge, target: 'ubos://acme/Employee/e11', port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 15}}}}}

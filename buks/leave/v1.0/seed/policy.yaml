@@ -1,0 +1,69 @@
+# Seed data of the leave Buk: leave types, policy values, the calendar, the decision
+# tables (the lifecycle of requests and the escalation workflow are in sheets/). All are data of the
+# organisation, which changes them without a new version of the Buk (FR-LEAVE-012, -013,
+# -041, -044).
+changes:
+  - op: create
+    class: LeaveType
+    object_id: 1eafe000-0000-4000-8000-000000000011
+    slug: annual
+    valid: {from: "2000-01-01"}
+    body: {code: annual, name: Annual leave, entitlement_days: 15, carry_over_cap_days: 5}
+  - op: create
+    class: LeaveType
+    object_id: 1eafe000-0000-4000-8000-000000000012
+    slug: sick
+    valid: {from: "2000-01-01"}
+    body: {code: sick, name: Sick leave, entitlement_days: 10, carry_over_cap_days: 0}
+  - op: create
+    class: LeavePolicy
+    object_id: 1eafe000-0000-4000-8000-000000000002
+    slug: leave-policy
+    valid: {from: "2000-01-01"}
+    body: {name: Leave policy, escalation_business_days: 2}
+  # Monday to Friday are business days; the organisation adds its holidays (FR-LEAVE-013).
+  - op: create
+    class: BusinessCalendar
+    object_id: 1eafe000-0000-4000-8000-000000000001
+    slug: leave
+    valid: {from: "2000-01-01"}
+    body: {name: Leave calendar, weekend: [6, 7], holidays: []}
+  # The roles of the approver ladder by the role of the requester, in escalation order.
+  - op: create
+    class: LeaveDecisionTable
+    object_id: 1eafe000-0000-4000-8000-000000000021
+    slug: leave-approver-ladder
+    valid: {from: "2000-01-01"}
+    body:
+      name: leave-approver-ladder
+      description: >-
+        The approver ladder of a requester (FR-LEAVE-041, -044): the roles that decide a
+        request, in the order of escalation. The requester's own role never appears.
+      hit_policy: collect
+      inputs:
+        - {name: role, type: enum, constraints: {allowed_values: [staff, manager, head]}}
+      outputs:
+        - {name: approver, type: enum, constraints: {allowed_values: [manager, head, hr_approver]}}
+      rows:
+        - {when: {role: 'params.role == "staff"'}, then: {approver: manager}}
+        - {when: {role: 'params.role != "head"'}, then: {approver: head}}
+        - {when: {role: "-"}, then: {approver: hr_approver}}
+  # Whether a request needs the department head as well (two levels above 3 days).
+  - op: create
+    class: LeaveDecisionTable
+    object_id: 1eafe000-0000-4000-8000-000000000022
+    slug: leave-approval-levels
+    valid: {from: "2000-01-01"}
+    body:
+      name: leave-approval-levels
+      description: >-
+        The approval steps of a request by its length (FR-LEAVE-041): up to 3 days the
+        first approver of the ladder, above 3 days the department head as well.
+      hit_policy: unique
+      inputs:
+        - {name: days, type: integer}
+      outputs:
+        - {name: head_required, type: boolean}
+      rows:
+        - {when: {days: "params.days <= 3"}, then: {head_required: false}}
+        - {when: {days: "params.days > 3"}, then: {head_required: true}}
