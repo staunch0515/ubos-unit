@@ -1352,8 +1352,13 @@ impl Engine {
             Some((branch, r["cseq"].as_u64().unwrap_or_default())),
             effects,
         )?;
+        let calendar = crate::timers::writes_calendar(&self.registry, &classes);
         self.instances.extend(classes);
         self.log_policy_changes(branch, &r)?;
+        if calendar {
+            // STD-TXN-091 since 1.0-rc11: the due rules that read a calendar follow it
+            self.calendar_changed(branch)?;
+        }
         Ok(r)
     }
 }

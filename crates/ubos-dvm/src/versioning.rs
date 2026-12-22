@@ -705,7 +705,12 @@ impl Engine {
             Some((target, cseq)),
             effects,
         )?;
+        let calendar = crate::timers::writes_calendar(&self.registry, &classes);
         self.instances.extend(classes);
+        if calendar {
+            // STD-TXN-091 since 1.0-rc11: the due rules that read a calendar follow it
+            self.calendar_changed(target)?;
+        }
         let mut out = json!({"cseq": cseq, "merged": true, "appended": plan.appended, "commit_id": commit_id, "tx_time": tx_time});
         if let Some((summary, run)) = rule_tests {
             // the summary of the commit record with the run of the kernel (`run_id`,

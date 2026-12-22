@@ -396,14 +396,16 @@ fn a_timer_follows_the_business_calendar() {
         start(&mut a);
         let authority = a.engine_mut().store.authority();
         let cal = format!("ubos://{authority}/BusinessCalendar/desk");
-        ok(
+        // STD-TXN-091 since 1.0-rc11 (finding WF-1): a due rule reads the calendars of the
+        // branch of its instance
+        on(
             &mut a,
             "commit",
             json!({"changes": [{"op": "create", "class": "BusinessCalendar",
                 "object_id": uuid(7), "slug": "desk",
                 "body": {"name": "desk", "weekend": [6, 7], "holidays": ["2026-03-16"]}}]}),
         );
-        let calendar = ok(&mut a, "read", json!({"object_id": uuid(7)}))["version_hash"].clone();
+        let calendar = on(&mut a, "read", json!({"object_id": uuid(7)}))["version_hash"].clone();
         let def = define(
             &mut a,
             63,
@@ -438,7 +440,7 @@ fn a_timer_follows_the_business_calendar() {
             "2026-03-19T00:00:00.000000Z"
         );
         // Tuesday becomes a holiday: the due day moves to Thursday with the calendar commit
-        ok(
+        on(
             &mut a,
             "commit",
             json!({"changes": [{"op": "update", "object_id": uuid(7),
@@ -550,6 +552,99 @@ fn an_interrupted_instance_resumes_and_its_action_runs_once() {
 
 /// DSN-DVM-750 with the tasks of PH-2 step 4d: a waiting human-task step has a task whose
 /// subject names the instance; completing the task completes the step.
+/// STD-TXN-093 (1.0-rc11, finding WF-5): a step that fails three times with the same error
+/// suspends its instance; the suspension is an operations task (DEC-076), and a resumption
+/// with a principal ends the task and tries the step again.
+#[test]
+fn a_poisoned_step_suspends_and_is_resumed() {
+    for (backend, mut a) in adapters("a_poisoned_step") {
+        start(&mut a);
+        a.engine_mut().workflow_tasks = true;
+        let authority = a.engine_mut().store.authority();
+        let cal = format!("ubos://{authority}/BusinessCalendar/desk");
+        let def = define(
+            &mut a,
+            67,
+            "poisoned",
+            json!([var("day", "date")]),
+            "sleep",
+            json!({
+                "sleep": {"type": "timer", "next": "done",
+                    "due": format!("add_business_days(params.day, 1, \"{cal}\")")},
+                "done": {"type": "end"}}),
+        );
+        let iid = uuid(108);
+        // the calendar of the rule does not exist: the step cannot be executed
+        let v = on(
+            &mut a,
+            "start_workflow",
+            json!({"definition": def, "instance_id": iid, "variables": {"day": "2026-03-13"}}),
+        );
+        assert_eq!(v["status"], "running", "{backend}: {v}");
+        assert_eq!(
+            v["failure"],
+            json!({"step": "sleep", "visit": 1, "token": "t1",
+                "code": "MODEL.REFERENCE_INVALID", "count": 1}),
+            "{backend}"
+        );
+        on(&mut a, "resume_workflow", json!({"instance": iid}));
+        let v = on(&mut a, "resume_workflow", json!({"instance": iid}));
+        assert_eq!(v["status"], "suspended", "{backend}: {v}");
+        assert_eq!(v["error"]["failures"], 3, "{backend}");
+        assert!(timers(&mut a, &iid).is_empty(), "{backend}: no timer rows");
+        let open = ok(&mut a, "tasks", json!({"task_type": "workflow_suspended"}));
+        let list: Vec<&Value> = open["tasks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|t| t["task_type"] == "workflow_suspended" && t["subject"]["id"] == iid)
+            .collect();
+        assert_eq!(list.len(), 1, "{backend}: {open}");
+        assert_eq!(
+            list[0]["assignee"],
+            json!({"role": "operations"}),
+            "{backend}"
+        );
+        let task = list[0]["task_id"].clone();
+        // a suspended instance is resumed by a principal
+        let e = fails(
+            &mut a,
+            "resume_workflow",
+            json!({"branch": WORK, "instance": iid}),
+        );
+        assert_eq!(e.code, "MODEL.DECLARATION_INCOMPLETE", "{backend}");
+        // with the calendar on the branch the step can be executed
+        on(
+            &mut a,
+            "commit",
+            json!({"changes": [{"op": "create", "class": "BusinessCalendar",
+                "object_id": uuid(8), "slug": "desk",
+                "body": {"name": "desk", "weekend": [6, 7], "holidays": []}}]}),
+        );
+        let v = on(
+            &mut a,
+            "resume_workflow",
+            json!({"instance": iid, "principal": ANN, "reason": "calendar added"}),
+        );
+        assert_eq!(v["status"], "running", "{backend}: {v}");
+        assert_eq!(
+            v["waiting"][0]["due"], "2026-03-17T00:00:00.000000Z",
+            "{backend}"
+        );
+        assert!(
+            v.get("failure").is_none_or(Value::is_null),
+            "{backend}: {v}"
+        );
+        let closed = ok(&mut a, "task", json!({"task_id": task}));
+        assert_eq!(closed["state"], "completed", "{backend}: {closed}");
+        let events = ok(&mut a, "outbox", json!({}));
+        assert!(
+            events.to_string().contains("WorkflowInstanceSuspended"),
+            "{backend}: the suspension is an event"
+        );
+    }
+}
+
 #[test]
 fn a_human_task_step_has_a_task() {
     for (backend, mut a) in adapters("a_human_task_step") {

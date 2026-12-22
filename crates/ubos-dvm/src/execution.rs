@@ -2330,6 +2330,8 @@ impl Engine {
             let mut retryable = false;
             // STD-TXN-060: the pending change this attempt stored instead of committing
             let mut pending = None;
+            // STD-TXN-091 since 1.0-rc11: the commit of the process wrote a calendar
+            let mut calendar = false;
             let r = (|| -> Result<(Value, Option<u64>), BpaError> {
                 self.rules.consulted.clear();
                 let mut host = EngineHost::new(self);
@@ -2506,6 +2508,7 @@ impl Engine {
                         Some((&branch, n)),
                         effects,
                     )?;
+                    calendar = crate::timers::writes_calendar(&self.registry, &classes);
                     self.instances.extend(classes);
                     cseq = Some(n);
                 }
@@ -2552,6 +2555,10 @@ impl Engine {
                             // compensations of its retried attempts are in its record
                             self.calls_settle(&p.id)?;
                         }
+                    }
+                    if calendar {
+                        // the due rules that read a calendar follow its change
+                        self.calendar_changed(&branch)?;
                     }
                     if let Some(view) = pending {
                         // one task per requirement, once the deferring process has ended

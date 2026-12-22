@@ -139,7 +139,8 @@ fn resolve_union(
 
 impl Snapshot {
     /// The snapshot of the calendar and rate objects of a state: of each, the version
-    /// valid at `asof` (else at the default valid time of its class); ended objects and
+    /// valid at `asof` (a date, or an instant of which a class with dates takes the day;
+    /// else at the default valid time of its class); ended objects and
     /// objects not valid there are left out.
     pub(crate) fn build(
         repo: &mut Repo<'_>,
@@ -158,8 +159,15 @@ impl Snapshot {
             }
             let uri = uri_of(authority, &o.class, &o.slug);
             out.known.insert(uri.clone());
+            // an instant given for a class whose valid time is a date selects its day
+            let instant = reg
+                .class(&o.class)
+                .is_ok_and(|c| c.valid_time.as_str() == "instant");
             let a = asof
-                .map(str::to_string)
+                .map(|a| match instant {
+                    false if a.len() > 10 => a[..10].to_string(),
+                    _ => a.to_string(),
+                })
                 .unwrap_or_else(|| default_valid(&o.class));
             if let Some(seg) = at(&o.timeline, &a) {
                 segs.push((oid.clone(), uri, rate, seg.clone()));

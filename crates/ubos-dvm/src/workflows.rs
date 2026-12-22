@@ -1024,7 +1024,7 @@ impl Engine {
             "ctx": {"now": at, "branch": branch}});
         let reference = if ubos_expr::mentions_reference(expr) {
             Some(std::rc::Rc::new(
-                self.reference_snapshot(branch, &json!({}), at.get(..10))?.0,
+                self.reference_snapshot(branch, &json!({}), Some(&at))?.0,
             ))
         } else {
             None
