@@ -13,6 +13,8 @@ from .periods import derived_uuid
 WF_DEF, WF_INST = 'WorkflowDefinition', 'WorkflowInstance'
 SAGA = 'Saga'
 QUAR, QREL = 'Quarantine', 'QuarantineRelease'
+BCAL = 'BusinessCalendar'
+POISON_FAILURES = 3      # STD-TXN-090 (1.0-rc11, finding WF-5)
 STEP_TYPES = ('action', 'wait_event', 'timer', 'human_task', 'decision', 'parallel', 'join', 'sub_workflow', 'end')
 OUTCOMES = ('completed', 'failed')
 TERMINAL = ('completed', 'failed')
@@ -86,9 +88,16 @@ def check_definition(d):
                 parse_duration(s['buffer'])
         elif t == 'timer':
             from .expr import parse_duration
-            if not isinstance(s.get('after'), str):
-                raise _incomplete('step %s: a timer names after' % name)
-            parse_duration(s['after'])
+            # 1.0-rc11 (finding WF-1): a timer names a delay `after` or a due rule `due`
+            if s.get('after') is not None and s.get('due') is not None:
+                raise _invalid('step %s: a timer names after or due, not both' % name)
+            if s.get('due') is not None:
+                if not isinstance(s['due'], str) or not s['due'].strip():
+                    raise _invalid('step %s: due is an L1 expression' % name)
+            elif not isinstance(s.get('after'), str):
+                raise _incomplete('step %s: a timer names after or due' % name)
+            else:
+                parse_duration(s['after'])
         elif t == 'human_task':
             if s.get('assignee') is not None and not isinstance(s['assignee'], str):
                 raise _invalid('step %s: assignee is a principal' % name)
@@ -142,6 +151,8 @@ def check_saga(b):
             if not isinstance(spec, dict) or not isinstance(spec.get('target'), str) or \
                     not isinstance(spec.get('port'), str) or not isinstance(spec.get('params') or {}, dict):
                 raise _incomplete('a saga step %s is {target, port, params}' % k)
+            if spec.get('defer') is not None and not isinstance(spec['defer'], bool):
+                raise _invalid('defer is a boolean')
         # STD-TXN-081 (1.0-rc10, finding S-4): the timeout of a step and its action
         if s.get('timeout') is not None:
             from .expr import parse_duration
@@ -174,6 +185,8 @@ class Workflows:
         self.wf_buffer = {}        # STD-TXN-091: branch -> events that arrived before a wait
         self.saga_results = {}     # (saga, step, attempt, phase) -> outcome of a step process
         self.saga_started = {}     # (saga, step, attempt, phase) -> instant the attempt became current
+        self.saga_commits = {}     # key -> commit of the process that recorded `ok` (1.0-rc11, SG-10)
+        self.saga_waiting = {}     # key -> pending change of a deferred step process (1.0-rc11, SG-5)
         self.qpolicy = None        # STD-CTX-031
         self.qfailures = {}        # asset version -> [instants]
         self.quarantined = {}      # asset version -> quarantine object id
@@ -191,14 +204,14 @@ class Workflows:
 
     def _kernel_fields(self, cls, body):
         """STD-TXN-080: the state of a saga is written by its execution only."""
-        if cls == SAGA and SAGA not in self._sys_ok and isinstance(body, dict) and \
+        if self._is_saga(cls) and SAGA not in self._sys_ok and isinstance(body, dict) and \
                 any(k in body for k in SAGA_STATE):
             raise BpaError('FLOW.STATE_DIRECT_WRITE', 'the state of a saga is written by its execution')
 
     def _check_special(self, cls, body):
         if cls == WF_DEF:
             check_definition(body)
-        elif cls == SAGA:
+        elif self._is_saga(cls):         # 1.0-rc11 (finding SG-4): classes below Saga are sagas
             check_saga(body)
         elif cls == 'Lens':
             from .lenses import check_lens
@@ -211,6 +224,9 @@ class Workflows:
             from .integration import check_template
             check_template(body)
 
+    def _is_saga(self, cls):
+        return cls == SAGA or (cls in self.classes and SAGA in self.classes[cls]['linearization'])
+
     def _ref_oid(self, st, ref, cls):
         oid = ref
         if isinstance(ref, str) and ref.startswith('ubos://'):
@@ -218,7 +234,8 @@ class Workflows:
             oid = next((k for k, o in sorted(st['objects'].items())
                         if o['class'] == parts[3] and o['slug'] == parts[4]), None)
         o = st['objects'].get(oid) if isinstance(oid, str) else None
-        if o is None or o['class'] != cls or self.versions[o['head']]['tombstone']:
+        ok = o is not None and (o['class'] == cls or (cls == SAGA and self._is_saga(o['class'])))
+        if not ok or self.versions[o['head']]['tombstone']:
             raise BpaError('IAM.NOT_FOUND', 'unknown %s' % cls)
         return oid, o
 
@@ -254,6 +271,9 @@ class Workflows:
         return o['head'], copy.deepcopy(self.versions[o['head']]['body'])
 
     def _wf_save(self, branch, iid, head, body, process=None):
+        if body.get('failure') is not None and body['status'] != 'suspended' and \
+                not (body['log'] and body['log'][-1].get('failures')):
+            body['failure'] = None      # a step that advanced ends the count of failures
         self._sys_commit(branch, [{'op': 'update', 'object_id': iid, 'base': head, 'body': body}], (WF_INST,), process)
 
     def _token(self, body, step, forks=()):
@@ -320,7 +340,13 @@ class Workflows:
             tok = next((t for t in body['tokens'] if 'wait' not in t), None)
             if tok is None:
                 return
-            self._wf_step(branch, iid, head, body, tok)
+            try:
+                self._wf_step(branch, iid, head, body, tok)
+            except BpaError as e:
+                # 1.0-rc11 (finding WF-5): a step that cannot be executed is counted with the
+                # instance; the third failure in succession with the same error suspends it
+                self._wf_failed(branch, iid, tok, e.code)
+                return
         else:
             raise BpaError('LOGIC.LIMIT_EXCEEDED', 'workflow steps')
         if body.get('parent'):
@@ -408,7 +434,12 @@ class Workflows:
                 self._log(body, tok, 'event', event_id=ev['event_id'], buffered=True)
                 self._visit(body, tok, s['next'])
         elif t == 'timer':
-            tok['wait'] = {'due': _shift(self.now, s['after']), 'since': since}
+            if s.get('due') is not None:       # 1.0-rc11 (finding WF-1)
+                rule = {'expr': s['due'], 'at': self.now,
+                        'params': {k: v for k, v in body['variables'].items() if v is not None}}
+                tok['wait'] = {'due': self._wf_due(branch, d, rule), 'rule': rule, 'since': since}
+            else:
+                tok['wait'] = {'due': _shift(self.now, s['after']), 'since': since}
         elif t == 'human_task':
             tok['wait'] = {'task': True, 'since': since}
             if s.get('assignee'):
@@ -423,6 +454,116 @@ class Workflows:
             self._wf_run(branch, child)
             return
         self._wf_save(branch, iid, head, body)
+
+    def _wf_failed(self, branch, iid, tok, code):
+        head, body = self._wf_body(branch, iid)
+        tok = next(t for t in body['tokens'] if t['id'] == tok['id'])
+        f = body.get('failure') or {}
+        same = (f.get('step'), f.get('visit'), f.get('token'), f.get('code')) == \
+            (tok['step'], tok['visit'], tok['id'], code)
+        count = f['count'] + 1 if same else 1
+        body['failure'] = {'step': tok['step'], 'visit': tok['visit'], 'token': tok['id'], 'code': code,
+                           'count': count}
+        self._log(body, tok, 'error', code=code, failures=count)
+        effects = None
+        if count >= POISON_FAILURES:
+            body['status'] = 'suspended'
+            body['error'] = {'step': tok['step'], 'visit': tok['visit'], 'code': code, 'failures': count}
+            effects = [{'type': 'WorkflowInstanceSuspended', 'object_id': iid,
+                        'payload': {'instance_id': iid, 'step': tok['step'], 'visit': tok['visit'], 'code': code,
+                                    'failures': count}}]
+        self._wf_save(branch, iid, head, body, {'effects': effects} if effects else None)
+
+    def resume_workflow(self, i):
+        """STD-TXN-093 (1.0-rc11, finding WF-5): advance an instance again; a suspended
+        instance returns to `running` with the principal and the reason recorded."""
+        branch = i.get('branch', 'main')
+        self._check_active(branch)
+        iid = i.get('instance')
+        head, body = self._wf_body(branch, iid)
+        if body['status'] == 'suspended':
+            if not isinstance(i.get('principal'), str):
+                raise _incomplete('principal')
+            f = body.get('failure') or {}
+            body['failure'] = body['error'] = None
+            body['status'] = 'running'
+            e = {'step': f.get('step'), 'visit': f.get('visit'), 'token': f.get('token'), 'outcome': 'resumed',
+                 'principal': i['principal']}
+            if i.get('reason'):
+                e['reason'] = i['reason']
+            body['log'].append(e)
+            self._wf_save(branch, iid, head, body, {'initiator': i['principal']})
+        elif body['status'] != 'running':
+            raise BpaError('FLOW.TRANSITION_NOT_ALLOWED', {'instance': iid, 'status': body['status']})
+        self._wf_run(branch, iid)
+        self._wf_timers()               # the timers that came due while the instance was suspended
+        return self._wf_view(branch, iid)
+
+    # ---- due rules of timer steps (STD-TXN-090, -091; 1.0-rc11, finding WF-1) ----
+
+    def _wf_due(self, branch, d, rule):
+        """The due time of a `due` rule: the expression over the variables with the clock of
+        the entry into the step; stored calendars and rates are read on the branch as they
+        are now. A date is due when it ends."""
+        from .expr import prepare, Evaluator, from_json, to_json, to_instant, type_name
+        types = {v['name']: v for v in d.get('variables') or []}
+        i = {'expr': rule['expr'], 'params_types': {k: v for k, v in types.items()},
+             'params': {k: v for k, v in rule['params'].items() if k in types}, 'ctx': {'now': rule['at']}}
+        ast, env, t = prepare(i, None)
+        ev = Evaluator(env, ctx={'now': to_instant(rule['at'])},
+                       params=from_json(env.roots['params'], i['params']) if env.roots['params'] else None)
+        ev.refdata = self.reference_data(self._state(branch)[0], rule['at'][:10])
+        v = to_json(ev.ev(ast))
+        kind = type_name(t)
+        if kind == 'any' and isinstance(v, str):
+            kind = 'date' if len(v) == 10 else 'instant'
+        if kind == 'date' and isinstance(v, str):
+            day = datetime.datetime.strptime(v, '%Y-%m-%d') + datetime.timedelta(days=1)
+            return day.strftime(FMT)
+        if kind == 'instant' and isinstance(v, str):
+            return v
+        raise BpaError('LOGIC.TYPE_ERROR', 'a due rule gives an instant or a date')
+
+    def _wf_calendar_changed(self, branch, st, result):
+        """A commit that changed a business calendar: the due rules of the timer steps that
+        wait on the branch are evaluated again; a changed due time is one committed change
+        of the instance, and a due time that has come fires."""
+        if getattr(self, '_wf_recomputing', False):
+            return
+        if not any(o is not None and BCAL in self._cls(o['class'])['linearization']
+                   for o in (st['objects'].get(oid) for oid in result['versions'])):
+            return
+        self._wf_recomputing = True
+        try:
+            changed = False
+            for b, iid in list(self.wf_instances):
+                if b != branch:
+                    continue
+                head, body = self._wf_body(branch, iid)
+                if body['status'] != 'running':
+                    continue
+                d = self.versions[body['definition_version']]['body']
+                moved = []
+                for t in body['tokens']:
+                    w = t.get('wait') or {}
+                    if w.get('rule') is None:
+                        continue
+                    try:
+                        due = self._wf_due(branch, d, w['rule'])
+                    except BpaError:
+                        continue            # the due time stays while the rule cannot be evaluated
+                    if due != w['due']:
+                        moved.append({'step': t['step'], 'visit': t['visit'], 'token': t['id'], 'outcome': 'due_changed',
+                                      'from': w['due'], 'to': due})
+                        w['due'] = due
+                if moved:
+                    body['log'].extend(moved)
+                    self._wf_save(branch, iid, head, body)
+                    changed = True
+            if changed:
+                self._wf_timers()
+        finally:
+            self._wf_recomputing = False
 
     def _buffered(self, branch, s, key):
         """STD-TXN-091: the oldest event of the step's type and key that arrived before the
@@ -470,6 +611,8 @@ class Workflows:
                'variables': body['variables'], 'waiting': waiting}
         if body.get('error'):
             out['error'] = body['error']
+        if body.get('failure'):
+            out['failure'] = body['failure']
         return out
 
     def deliver_event(self, i):
@@ -496,7 +639,7 @@ class Workflows:
             for t in body['tokens']:
                 w = t.get('wait') or {}
                 if w.get('event_type') == i['event_type'] and canonical(w.get('key')) == canonical(i['key']):
-                    order = (w['since'], iid, t['id'])
+                    order = (w['since'], iid, int(t['id'][1:]))       # 1.0-rc11 (WF-9): tokens in numeric order
                     if best is None or order < best:
                         best = order
         result = {'woken': None, 'buffered': True}
@@ -506,6 +649,7 @@ class Workflows:
                                                           'at': self.now})
         else:
             _, iid, tid = best
+            tid = 't%d' % tid
             head, body = self._wf_body(branch, iid)
             d = self.versions[body['definition_version']]['body']
             tok = next(t for t in body['tokens'] if t['id'] == tid)
@@ -668,7 +812,7 @@ class Workflows:
         out = []
         for oid, vh in self._written:
             v = self.versions[vh]
-            if v['class'] != SAGA or v['tombstone'] or v['body'].get('recovery', 'backward') != 'backward':
+            if not self._is_saga(v['class']) or v['tombstone'] or v['body'].get('recovery', 'backward') != 'backward':
                 continue
             for s in v['body']['steps'][:-1]:
                 if s.get('compensation') is None:
@@ -677,8 +821,9 @@ class Workflows:
                                 'message': 'the step has no compensation and another step follows it'})
         return out
 
-    def _saga_key(self, p):
-        """The key `(saga, step, attempt, phase)` of a step process (STD-TXN-081), or None."""
+    def _saga_key(self, p, branch):
+        """The key `(branch, saga, step, attempt, phase)` of a step process (STD-TXN-081; the
+        branch since 1.0-rc11, finding SG-1), or None."""
         if p.get('saga') is None:
             return None
         st = p.get('saga_step')
@@ -686,7 +831,7 @@ class Workflows:
                 not isinstance(st.get('attempt'), int) or isinstance(st.get('attempt'), bool) or st['attempt'] < 1 or \
                 st.get('phase') not in ('forward', 'compensate'):
             raise _invalid('saga_step is {step, attempt, phase}')
-        return (p['saga'], st['step'], st['attempt'], st['phase'])
+        return (branch, p['saga'], st['step'], st['attempt'], st['phase'])
 
     def _saga_taken(self, key):
         """The answer to an invocation under a key that has an outcome: the process does nothing."""
@@ -700,28 +845,53 @@ class Workflows:
         """The recorded outcome of the process under the key. Without one the process is
         invoked, unless the timeout of the attempt has passed: then `timed_out` is recorded
         under the key first (STD-TXN-081), which fences the attempt."""
-        key = (sid, step, attempt, phase)
+        key = (branch, sid, step, attempt, phase)
         if key not in self.saga_results:
             if timeout is not None and self.now >= _shift(self.saga_started.get(key, self.now), timeout):
                 self.saga_results[key] = ('timed_out', SAGA_TIMED_OUT)
+                return self.saga_results[key]
+            if key in self.saga_waiting:
+                # 1.0-rc11 (finding SG-5): the attempt waits for its pending change
+                rec = self._pc(self.saga_waiting[key])
+                if rec['state'] == 'pending':
+                    return None
                 return self.saga_results[key]
             proc = {'kind': 'job', 'saga': sid, 'saga_step': {'step': step, 'attempt': attempt, 'phase': phase}}
             if self._saga_run.get('initiator'):
                 proc['initiator'] = self._saga_run['initiator']
             try:
                 out = self.execute({'branch': branch, 'target': spec['target'], 'port': spec['port'],
-                                    'params': spec.get('params') or {}, 'process': proc})
+                                    'params': spec.get('params') or {}, 'process': proc,
+                                    'defer': bool(spec.get('defer'))})
                 if out.get('cseq') is not None:
                     self._saga_counted()
+                if out.get('pending') is not None:
+                    return None
             except BpaError:
                 pass
         return self.saga_results[key]
 
+    def _saga_pending_ended(self, rec, cid=None):
+        """STD-TXN-081 (1.0-rc11, finding SG-5): the outcome of a deferred step process is
+        recorded when its pending change ends — `ok` in the applying commit, otherwise
+        `error` with the code of the end."""
+        key = rec.get('saga_key')
+        if key is None or key in self.saga_results:
+            return
+        if rec['state'] == 'applied':
+            self.saga_results[key] = ('ok', rec.get('result'))
+            if cid is not None:
+                self.saga_commits[key] = cid
+        else:
+            code = {'rejected': 'RULE.DECISION_DENIED', 'invalidated': rec.get('invalid_reason')}.get(
+                rec['state']) or 'RULE.DECISION_REQUIRES'
+            self.saga_results[key] = ('error', code)
+
     def _saga_current(self, branch, sid, head, key, extra=None):
         """Commit the attempt under `key` as the current one; its timeout runs from this commit."""
         self.saga_started[key] = self.now
-        self._saga_set(branch, sid, head, dict(extra or {}, current={'step': key[1], 'attempt': key[2],
-                                                                    'phase': key[3]}))
+        self._saga_set(branch, sid, head, dict(extra or {}, current={'step': key[2], 'attempt': key[3],
+                                                                    'phase': key[4]}))
 
     def _saga_loop(self, branch, sid):
         for _ in range(MAX_STEPS):
@@ -743,10 +913,13 @@ class Workflows:
                     continue
                 name = order[len(done)]
                 if cur.get('step') != name or cur.get('phase') != 'forward':
-                    self._saga_current(branch, sid, head, (sid, name, 1, 'forward'))
+                    self._saga_current(branch, sid, head, (branch, sid, name, 1, 'forward'))
                     continue
-                kind, res = self._saga_call(branch, sid, steps[name]['process'], name, cur['attempt'], 'forward',
-                                            steps[name].get('timeout'))
+                called = self._saga_call(branch, sid, steps[name]['process'], name, cur['attempt'], 'forward',
+                                         steps[name].get('timeout'))
+                if called is None:      # the step process is deferred: the saga waits (1.0-rc11, SG-5)
+                    return
+                kind, res = called
                 entry = {'step': name, 'attempt': cur['attempt'], 'phase': 'forward', 'outcome': kind}
                 if kind == 'ok':
                     self._saga_set(branch, sid, head, {'completed': done + [name], 'current': None, 'log': log + [entry]})
@@ -757,7 +930,7 @@ class Workflows:
                                                        'error': {'step': name, 'code': res}})
                 elif b.get('recovery', 'backward') == 'forward':
                     if cur['attempt'] < attempts:
-                        self._saga_current(branch, sid, head, (sid, name, cur['attempt'] + 1, 'forward'),
+                        self._saga_current(branch, sid, head, (branch, sid, name, cur['attempt'] + 1, 'forward'),
                                            {'log': log + [entry]})
                     else:
                         self._saga_set(branch, sid, head, {'status': 'failed', 'current': None, 'log': log + [entry],
@@ -778,10 +951,13 @@ class Workflows:
                         {'step': name, 'phase': 'compensate', 'outcome': 'none'}]})
                     continue
                 if cur.get('step') != name or cur.get('phase') != 'compensate':
-                    self._saga_current(branch, sid, head, (sid, name, 1, 'compensate'))
+                    self._saga_current(branch, sid, head, (branch, sid, name, 1, 'compensate'))
                     continue
-                kind, res = self._saga_call(branch, sid, comp, name, cur['attempt'], 'compensate',
-                                            steps[name].get('timeout'))
+                called = self._saga_call(branch, sid, comp, name, cur['attempt'], 'compensate',
+                                         steps[name].get('timeout'))
+                if called is None:
+                    return
+                kind, res = called
                 entry = {'step': name, 'attempt': cur['attempt'], 'phase': 'compensate', 'outcome': kind}
                 if kind == 'ok':
                     self._saga_set(branch, sid, head, {'compensated': b['compensated'] + [name], 'current': None,
@@ -796,7 +972,7 @@ class Workflows:
                     self._saga_set(branch, sid, head, {'status': 'escalated', 'current': None, 'log': log + [entry],
                                                        'error': failure})
                 elif cur['attempt'] < attempts:
-                    self._saga_current(branch, sid, head, (sid, name, cur['attempt'] + 1, 'compensate'),
+                    self._saga_current(branch, sid, head, (branch, sid, name, cur['attempt'] + 1, 'compensate'),
                                        {'log': log + [entry]})
                 else:
                     self._saga_set(branch, sid, head, {'status': 'failed', 'current': None, 'log': log + [entry],
@@ -811,12 +987,21 @@ class Workflows:
             out['error'] = b['error']
         # STD-TXN-081 (1.0-rc10): the recorded outcomes of the step processes, in the order recorded
         out['outcomes'] = []
-        for (s, step, attempt, phase), (kind, res) in self.saga_results.items():
-            if s == sid:
+        for key, (kind, res) in self.saga_results.items():
+            b_, s, step, attempt, phase = key
+            if s == sid and b_ == branch:
                 o = {'step': step, 'attempt': attempt, 'phase': phase, 'outcome': kind}
                 if kind != 'ok':
                     o['code'] = res
+                elif key in self.saga_commits:
+                    # 1.0-rc11 (finding SG-10): the commit of the process that recorded `ok`
+                    c = self.commits[self.saga_commits[key]]
+                    o['cseq'], o['commit_id'] = c['cseq'], c['commit_id']
                 out['outcomes'].append(o)
+        waiting = [self.saga_waiting[k] for k in self.saga_waiting
+                   if k[0] == branch and k[1] == sid and k not in self.saga_results]
+        if waiting:
+            out['waiting'] = {'pending_change_id': waiting[0]}
         return out
 
     # ---- quarantine (STD-CTX-031) ----

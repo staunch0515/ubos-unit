@@ -157,7 +157,9 @@ GENESIS = {
     'WorkflowInstance': {'name': 'WorkflowInstance', 'kind': 'system', 'parent': 'SystemObject', 'abstract': False,
                          'fields': [_f('definition', 'text', True), _f('definition_version', 'text', True),
                                     _f('status', 'enum', True, constraints={'allowed_values': [
-                                        'running', 'completed', 'failed']}),
+                                        'running', 'completed', 'failed',
+                                        'suspended']}),     # suspended: 1.0-rc11 (STD-TXN-090, WF-5)
+                                    _f('failure', 'json'),
                                     _f('variables', 'json', True), _f('tokens', 'json', True), _f('forks', 'json'),
                                     _f('visits', 'json'), _f('done', 'json'), _f('log', 'json'),
                                     _f('next_token', 'integer'), _f('seq', 'integer'), _f('initiator', 'text'),

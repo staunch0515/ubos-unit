@@ -208,6 +208,9 @@ STATEFUL = {
     'complete_task': lambda s, i: s.complete_task(i),
     'migrate_workflow': lambda s, i: s.migrate_workflow(i),
     'run_saga': lambda s, i: s.run_saga(i),
+    # BPA 1.0-rc11, PH-2 step 7a (DEC-107): findings WF-5 and WF-2
+    'resume_workflow': lambda s, i: s.resume_workflow(i),
+    'dialogue': lambda s, i: s.dialogue(i),
     'quarantine_policy': lambda s, i: s.quarantine_policy(i),
     'release_quarantine': lambda s, i: s.release_quarantine(i),
     'change_class': lambda s, i: s.change_class(i),

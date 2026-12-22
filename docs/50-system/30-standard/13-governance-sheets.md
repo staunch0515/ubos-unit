@@ -266,6 +266,8 @@ DAT-TableWarning:
   - **Cost.** `decide` is charged like a reference read plus one unit per row.
   - **Not available.** Qualifiers of selectors, validations, derived fields and the cells of decision tables do not consult tables in BPA 1.0.
 
+  Since 1.0-rc11 (DEC-107, finding AL-4 of PH-2 step 6): in a computed declaration the first argument of `decide` is a text literal, the canonical URI of the table, because the authoring checks of a sheet (STD-LGS-005) and the tables listed in a rule binding are established from the text of the declaration. An author MUST write it so; an implementation MAY refuse a sheet whose `decide` names its table by another expression (`MODEL.INVALID_VALUE`), and where it accepts one, the checks do not cover that table. In guards the table may be any expression that gives the URI.
+
 ### STD-LGS-041 — Approval requirements
 - **Clause:** The steps of a `require` outcome (STD-LGS-031) MUST become the requirements of the pending change (STD-TXN-060). The kernel property `approvals` specifies the approval step:
   - `count`, the number of approvals;
@@ -367,6 +369,8 @@ DAT-TableWarning:
   - **Approvals of the change set** (S5-7). Storing the run and linking it from the change set MUST NOT void the approvals of that change set: the run is a System object and the link a member of the change set object, and neither is part of the preview (STD-VER-021).
   - **Sandbox names.** The sandbox branches of a run are `sandbox/sim-{run}-{n}` and `sandbox/sim-{run}-{n}-control`, `{run}` being the first eight characters of the run identifier in the vectors; an implementation MAY use the whole identifier.
 
+  Since 1.0-rc11 (DEC-107, finding AL-6 of PH-2 step 6): the sandbox branches of a run are not part of its result. An implementation MAY keep them, with the re-runs made on them, as evidence of the run, or remove them when the run is stored; kept sandboxes have the branch kind `sandbox`, are subject to the retention of sandbox branches of the implementation, and MUST NOT be merged. The stored `SimulationRun` is the record of the run in either case.
+
 ### STD-LGS-046 — Rule attachments
 - **Clause:** A governance sheet or a decision table MAY be attached to a scope for a valid-time period by an object of the genesis Definition class `RuleAttachment` below `ConfigAsset` (`DAT-RuleAttachment`). The period of an attachment is the valid time of the object, in dates; it is *in force* at `(asof, time)` when the object has a segment covering `asof` in the state at `time`, so an attachment takes effect from the transaction time of the commit that wrote it (FR-RULE-061).
   - **Attached mode.** A rule that no attachment object of the state names applies as STD-LGS-020 and STD-LGS-040 say. A rule named by at least one attachment object of the state — whatever its period, ended attachments included — is *attached*: a sheet MUST then apply only where, besides its own scope and validity, an attachment in force at `asof` includes the context; a table MUST then be evaluated only where an attachment in force includes the context, and fail with `QRY.NOT_FOUND_AT_TIME` otherwise.
@@ -388,6 +392,8 @@ DAT-TableWarning:
   - **Authoring checks (M-11).** The static checks of STD-LGS-022 leave out a pair of sheets that their attachments keep apart: an attached sheet without any period, or two attached sheets no two periods of which overlap with `vaes` and `branch_kinds` that do not exclude each other. A commit or a merge that writes an attachment runs the checks for the sheet it names.
   - **Operations.** `attachments {branch, rule, asof, history}` returns `{asof, attachments}` with `{attachment, version, rule, scope, rule_version, priority, valid_from, valid_to, in_force}` items sorted by rule, start and identifier: those in force at `asof` (default: today), or every period with `history`. `rule_scope {branch, rule, asof, class, vae, branch_kind}` returns `{rule, rule_class, asof, rule_version, own_scope, attached, attachments, applies}`, where `applies` answers for the context given (without `class` the class lists are left out of the answer). Both take the snapshot selectors; an unknown rule is `IAM.NOT_FOUND`.
   - **Withdrawn periods.** An attachment ended from its start has no period left; the event is then emitted without `valid_to`.
+
+  Since 1.0-rc11 (DEC-107, finding AL-5 of PH-2 step 6): the effect of an end has the identifier `attachment-ended/{branch}/{object}/{to}`, with `withdrawn` for `{to}` when the whole period is taken back. An end counts once while it stays in the timeline: a commit that rewrites the attachment and keeps the end releases nothing. When an end that was released is taken back and written again, the effect of the new end has the identifier with `/{cseq}` appended, the commit sequence number of the commit that wrote it, since an effect identifier is released once (STD-TXN-050).
 
 ```yaml
 DAT-RuleAttachment:
@@ -421,6 +427,8 @@ DAT-RuleAttachment:
   - **Operation.** `rule_tests {branch}` or `{source, target, resolutions}`, with `tests` (test identifiers) or `rules` (rule identifiers) to narrow the run, returns `{branch, source, target, tests: [{test, name, kind, rules, passed, expected, actual | error: {code}}], passed, failed}`. The details of `RULE.TESTS_FAILED` are `{tests, passed, failed}` with the failed items. A source that does not merge into the target fails the run with the error of the merge.
   - **Sandboxes.** How an implementation reaches the merged state is its own matter. Sandbox branches it creates for a run are ordinary sandbox branches: they are kept as the evidence of the run and expire by the lifetime of their kind (STD-VER-010).
   - **Not in BPA 1.0.** Tests that call a port (`call`), hypothetical objects, fixtures and the coverage report (FR-RULE-083) are implementation extensions; an implementation that offers further kinds MUST refuse them in a VAE that claims BPA 1.0 only, since `kind` is an enumeration.
+
+  Since 1.0-rc11 (DEC-107, finding AL-3 of PH-2 step 6): the report of a run names the branch whose rules were tested as `branch`; for a run on the merged state of a source and a target that is the target, and the report adds `source` and `target`. An implementation that evaluates the merged state on a sandbox branch MAY name that branch as `base`; the member depends on the implementation and is not compared.
 
 ```yaml
 DAT-RuleTest:

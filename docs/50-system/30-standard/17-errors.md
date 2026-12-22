@@ -112,6 +112,7 @@ DAT-Error:
   | `FLOW.EFFECT_FAILED` | an entry or exit effect of a transition failed (since 1.0-rc3) | no | yes | 422 |
   | `FLOW.FIELD_RULE_VIOLATED` | a per-state field rule: a read-only field written or a required field missing (since 1.0-rc3) | no | yes | 422 |
   | `FLOW.STEP_TIMED_OUT` | the timeout of a saga step attempt passed before its process recorded an outcome (since 1.0-rc10) | no | yes | 409 |
+  | `FLOW.DIALOGUE_EXPIRED` | a dialogue was continued after the expiry of its request for input (since 1.0-rc11) | no | yes | 409 |
   | `EVT.UNKNOWN_EVENT_TYPE` | undeclared event | no | yes | 422 |
   | `QRY.SCAN_LIMIT` | unindexed scan too large | no | yes | 422 |
   | `QRY.INVALID_QUERY` | malformed query | no | yes | 400 |

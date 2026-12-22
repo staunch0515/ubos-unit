@@ -179,18 +179,33 @@ class Attachments:
             rule = self.versions[o['head']]['body'].get('rule')
             ends = [t for n, (f, t, _) in enumerate(o['timeline'])
                     if t is not None and not any(f2 == t for f2, _, _ in o['timeline'])]
-            if not o['timeline']:
-                self._att_ended(branch, oid, rule, None)
+            # 1.0-rc11 (DEC-107, finding AL-5): an end is released once; when the same end is
+            # written again after it was taken back, the identifier carries the commit
+            # sequence number
+            if not hasattr(self, 'att_seen'):
+                self.att_seen = {}
+            now_ends = set(ends) if o['timeline'] else {None}
+            before = self.att_seen.get((branch, oid), set())
+            self.att_seen[(branch, oid)] = now_ends
+            if not o['timeline'] and None not in before:
+                self._att_ended(branch, oid, rule, None, result.get('cseq'))
             for t in ends:
+                if t in before:
+                    continue
                 if t <= self._today():
-                    self._att_ended(branch, oid, rule, t)
+                    self._att_ended(branch, oid, rule, t, result.get('cseq'))
                 elif ('end', branch, oid, t) not in [s['key'] for s in self.schedule]:
                     self.schedule.append({'key': ('end', branch, oid, t), 'class': ATTACHMENT, 'rule': rule})
 
-    def _att_ended(self, branch, oid, rule, to):
+    def _att_ended(self, branch, oid, rule, to, cseq=None):
         eid = 'attachment-ended/%s/%s/%s' % (branch, oid, to or 'withdrawn')
-        if any(e['effect_id'] == eid for e in self.outbox):
-            return
+        if not hasattr(self, 'att_released'):
+            self.att_released = set()
+        if eid in self.att_released:
+            if cseq is None:
+                return
+            eid = '%s/%d' % (eid, cseq)
+        self.att_released.add(eid)
         payload = {'rule': rule}
         if to is not None:
             payload['valid_to'] = to

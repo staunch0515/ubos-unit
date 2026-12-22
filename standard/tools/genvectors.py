@@ -24,12 +24,13 @@ from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
 OUT = os.path.join(REPO, 'standard', 'vectors')
-BASE_RELEASE = '1.0-rc9'    # the released version the release in development is opened on
+BASE_RELEASE = '1.0-rc10'   # the released version the release in development is opened on
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
          'protection', 'integration', 'search',
          'rc9',     # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
-         'rc10']    # 1.0-rc10 (DEC-105)
+         'rc10',    # 1.0-rc10 (DEC-105)
+         'rc11']    # 1.0-rc11 (DEC-107)
 # Stateful operations whose expected results are stripped of implementation-dependent members
 # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
 # exact matching.
@@ -53,7 +54,8 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'ledger_rollup', 'ledger_hierarchy', 'ingest', 'projections', 'balance',
             'rebuild_projection', 'verify_projections',                                           # 1.0-rc9 (DEC-101)
             'withdraw_pending_change', 'attach_rule', 'detach_rule', 'attachments', 'rule_scope',
-            'rule_tests')                                                                         # 1.0-rc10 (DEC-105)
+            'rule_tests',                                                                         # 1.0-rc10 (DEC-105)
+            'resume_workflow', 'dialogue')                                                        # 1.0-rc11 (DEC-107)
 
 
 # Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and
@@ -64,6 +66,9 @@ SUPERSEDED = {
         'the rejection of a change set is recorded as an approval item since BPA 1.0-rc10 '
         '(STD-LGS-043, DEC-105, finding G-1)',
 }
+# Released vectors that BPA 1.0-rc11 supersedes (STD-CONF-030, DEC-107).
+SUPERSEDED[('STD-ISA-001', 'the descriptors of ABI 1.0 are normative (since 1.0-rc8)')] = (
+    'the catalogue of ABI 1.0 gains the instruction ask.input in BPA 1.0-rc11 (STD-ISA-101, DEC-107, finding WF-2)')
 _SIM = ('a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 '
         '(STD-LGS-044, DEC-105, findings S5-2 and S5-4)')
 for _d in ('a simulation re-runs historical port calls with the candidate rules and reports changed outcomes',

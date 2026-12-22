@@ -702,6 +702,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                                author=p['initiator'], approvals=self._flow.get('approvals'))
         self._advance(branch, cid)
         self._schedule(branch, cid, st, result)
+        self._wf_calendar_changed(branch, st, result)       # STD-TXN-091 (1.0-rc11, finding WF-1)
         result['commit_id'] = self.commits[cid]['commit_id']
         result['tx_time'] = self.commits[cid]['tx_time']
         return result, cid

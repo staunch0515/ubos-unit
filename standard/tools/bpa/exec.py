@@ -47,6 +47,18 @@ IMPLEMENTED = ('commit.create', 'commit.update', 'commit.end', 'commit.move', 'c
                'call.connector', 'emit.notify',
                # BPA 1.0-rc8, PH-2 step 1g (DEC-095)
                'search.aggregate', 'search.traverse', 'search.text')
+IMPLEMENTED += ('ask.input',)       # BPA 1.0-rc11, PH-2 step 7a (DEC-107, finding WF-2)
+DIALOGUE_EXPIRY = 'PT30M'           # STD-ISA-101: the default expiry of a request for input
+
+
+class NeedsInput(Exception):
+    """STD-ISA-101: the process ends with a request for input; nothing is committed."""
+
+    def __init__(self, request):
+        Exception.__init__(self, 'needs input')
+        self.request = request
+
+
 SYSTEM = {'sys.uuid': 'pure', 'sys.random_bytes': 'pure', 'adapter.observe': 'journaled'}
 READ_ACTIONS = ('read', 'read_history', 'reflect', 'explain')
 L2_FORBIDDEN = ('eval', 'print', 'debug', 'import', 'export', 'Fn', 'call', 'curry', 'is_def_fn', 'is_def_var',
@@ -112,6 +124,7 @@ class Run:
         self.connector_n = 0                    # STD-ISA-090 (1.0-rc8): calls counted by metering
         self.notifications = []                 # STD-ISA-071 (1.0-rc8): notifications requested
         self.cancel_after = i.get('cancel_after_units')
+        self.answers = {}                       # STD-ISA-101 (1.0-rc11): the answers of the dialogue
         self.context = self._context()
 
     # ---- context (STD-CTX-001) ----
@@ -945,6 +958,66 @@ class Run:
 
     # ---- integration (STD-ISA-071, -090, 1.0-rc8) ----
 
+    def i_ask_input(self, a, d):
+        """STD-ISA-101 (1.0-rc11, finding WF-2): the answers the caller gave to the request
+        of this name, validated against its form; without them the process ends with the
+        request."""
+        from .values import validate_value
+        name, form = a['name'], a['form']
+        if not isinstance(name, str) or not name:
+            raise BpaError('MODEL.INVALID_VALUE', 'name is text')
+        if not isinstance(form, list) or not form or not all(
+                isinstance(f, dict) and isinstance(f.get('name'), str) and isinstance(f.get('type'), str)
+                for f in form) or len({f['name'] for f in form}) != len(form):
+            raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a form lists fields {name, type} with distinct names')
+        for f in form:
+            validate_value(f['type'], f.get('constraints'), None)       # the type and its constraints exist
+        req = {'name': name, 'message': a['message'], 'form': form}
+        if a.get('expires_in') is not None:
+            expr.parse_duration(a['expires_in'])
+            req['expires_in'] = a['expires_in']
+        rec = {'instruction': 'ask.input', 'args_hash': content_id('ubos.chunk.v1', a)}
+        seq = len(self.records) + 1
+        if self.replay is not None:
+            recs = self.replay['records']
+            if seq > len(recs):
+                if self.replay['journal']['outputs'].get('needs_input') == name:
+                    raise NeedsInput(req)
+                raise BpaError('LOGIC.REPLAY_INPUT_MISSING', 'no journal record %d' % seq)
+            r = recs[seq - 1]
+            if (r['instruction'], r['args_hash']) != (rec['instruction'], rec['args_hash']):
+                self.replay['divergence'] = {'seq': seq, 'expected': {'instruction': r['instruction'],
+                                                                     'args_hash': r['args_hash']}, 'actual': rec}
+                raise ReplayDiverged()
+            val = r['result']
+        else:
+            if name not in self.answers:
+                # a request is answered by the caller of a user's or an external action
+                if self.i.get('rerun_answers') is not None or self.p['kind'] != 'action' \
+                        or self.p['trigger']['type'] not in ('user', 'external'):
+                    raise BpaError('LOGIC.NOT_AVAILABLE', {'request': name})
+                raise NeedsInput(req)
+            given = self.answers[name]
+            if not isinstance(given, dict):
+                raise BpaError('MODEL.INVALID_VALUE', 'the answers to a request are a map')
+            known = {f['name']: f for f in form}
+            unknown = sorted(k for k in given if k not in known)
+            if unknown:
+                raise BpaError('MODEL.INVALID_VALUE', {'request': name, 'unknown': unknown})
+            val = {}
+            for f in form:
+                v = given.get(f['name'])
+                if v is None:
+                    if f.get('required'):
+                        raise BpaError('MODEL.DECLARATION_INCOMPLETE', {'request': name, 'field': f['name']})
+                    continue
+                try:
+                    val[f['name']] = validate_value(f['type'], f.get('constraints'), v)
+                except BpaError as e:
+                    raise BpaError(e.code, {'request': name, 'field': f['name']})
+        self.records.append(dict(rec, seq=seq, result_ref=content_id('ubos.chunk.v1', val), result=val))
+        return val
+
     def i_call_connector(self, a, d):
         from .integration import CONNECTOR, DEFAULT_ALLOWED, _fields, _validate
         st = self.state()
@@ -968,6 +1041,12 @@ class Run:
         if out:
             raise BpaError('LOGIC.CLASSIFICATION_EGRESS_DENIED', {'fields': out})
         self.s._check_egress(c)
+        # STD-TXN-052 (1.0-rc11, findings RP-1, RP-2): a replayed delivery makes no exchange
+        # and releases no connector effect unless its trigger allows effects
+        trig = self.p['trigger']
+        suppress = trig.get('replay') is True and trig.get('allow_effects') is not True
+        if a['when'] == 'after_commit' and suppress:
+            return {'effect_id': None, 'suppressed': True, 'reason': 'replay'}
         if a['when'] == 'after_commit':
             payload = {'operation': a['operation'], 'request': req}
             if a.get('idempotency_key') is not None:
@@ -987,12 +1066,16 @@ class Run:
             if seq > len(recs):
                 raise BpaError('LOGIC.REPLAY_INPUT_MISSING', 'no journal record %d' % seq)
             val = recs[seq - 1]['result']
+        elif suppress:
+            val = {'suppressed': True, 'reason': 'replay'}
         else:
             res = self.s._exchange(oid, c, a['operation'], req, 'call', self.p['process_id'], a.get('idempotency_key'))
             val = res[1] if res[0] == 'ok' else {'error': res[1], 'details': res[2]}
         self.records.append(dict(rec, seq=seq, result_ref=content_id('ubos.chunk.v1', val), result=val))
         if isinstance(val, dict) and set(val) == {'error', 'details'}:
             raise BpaError(val['error'], val['details'])
+        if suppress:
+            return val
         self.connector_calls.append({'connector': oid, 'body': c, 'operation': a['operation'], 'request': req,
                                      'compensation': op.get('compensation'), 'seq': seq})
         return val
@@ -1098,9 +1181,10 @@ class Exec:
         p = self._process(i.get('process'))
         # STD-TXN-081 (1.0-rc10): a step process of a saga records its outcome once under its
         # key; an invocation under a key that has an outcome does nothing
-        skey = self._saga_key(p) if replay is None else None
+        skey = self._saga_key(p, branch) if replay is None else None
         if skey is not None and skey in self.saga_results:
             return self._saga_taken(skey)
+        dialogue = self._dialogue_open(i, p) if replay is None and i.get('rerun_answers') is None else None
         seed0 = self._seed(i, p['process_id'])
         interfere = {x.get('attempt'): x.get('changes') for x in i.get('interfere') or []}
         attempt, max_attempts = 0, i.get('max_attempts', MAX_ATTEMPTS)
@@ -1108,6 +1192,10 @@ class Exec:
             attempt += 1
             seed = seed0 if attempt == 1 else hashlib.sha256(seed0 + attempt.to_bytes(4, 'big')).digest()
             run = Run(self, i, p, seed, replay)
+            if dialogue is not None:
+                run.answers = dialogue['answers']
+            elif i.get('rerun_answers') is not None:        # a recorded request that is run again
+                run.answers = i['rerun_answers']
             retryable = False
             # STD-TXN-060 (1.0-rc8): with `defer`, a require outcome stores a pending change
             self._deferring = [] if i.get('defer') and replay is None else None
@@ -1117,7 +1205,7 @@ class Exec:
                     return self._compare(run, result, replay)
                 if self._deferring:
                     deferred, self._deferring = self._deferring, None
-                    return self._defer(run, i, p, result, attempt, deferred)
+                    return self._defer(run, i, p, result, attempt, deferred, skey)
                 self._deferring = None
                 if attempt in interfere:
                     self.commit(branch, interfere[attempt])
@@ -1128,25 +1216,105 @@ class Exec:
                     _, cid = self._do_commit(branch, run.uow, p, flow={'transitions': run.transitions, 'guards': run.guards,
                                                                        'tables': run.tables,
                                                                        'attachments': run.attachments})
+            except NeedsInput as ni:
+                # STD-ISA-101 (1.0-rc11): the unit of work is discarded, the calls made before
+                # the request are compensated, and the process ends `aborted` with the request
+                self._deferring = None
+                if replay is not None:
+                    return self._compare(run, {'needs_input': ni.request['name']}, replay)
+                self._finish(run, i, p, {'needs_input': ni.request['name']}, None, 'needs_input', attempt)
+                self._compensate(run, p, attempt)
+                return self._dialogue_request(i, p, dialogue, ni.request, attempt)
             except BpaError as e:
                 self._deferring = None
                 if replay is not None:
                     raise
                 if e.code in RETRY_CODES and retryable and attempt < max_attempts:
-                    self._compensate(run, p)                # STD-TXN-051 (1.0-rc8)
+                    self._compensate(run, p, attempt)       # STD-TXN-051 (1.0-rc8)
                     continue
                 outcome = {'LOGIC.LIMIT_EXCEEDED': 'limit', 'LOGIC.CANCELLED': 'cancelled'}.get(e.code, 'error')
                 self._finish(run, i, p, None, None, outcome, attempt, error=e.code)
-                self._compensate(run, p)                    # STD-TXN-051 (1.0-rc8)
+                self._compensate(run, p, attempt)           # STD-TXN-051 (1.0-rc8)
                 self._q_failure(run, e.code, outcome)       # STD-CTX-031 (1.0-rc8)
                 if skey is not None:
                     self.saga_results[skey] = ('error', e.code)
                 raise
             if skey is not None:
                 self.saga_results[skey] = ('ok', result)
+                if cid is not None:
+                    self.saga_commits[skey] = cid          # 1.0-rc11 (finding SG-10)
             out = self._finish(run, i, p, result, cid, 'ok', attempt)
             self._notify(run, cid)                          # STD-ISA-071 (1.0-rc8)
+            if dialogue is not None:
+                dialogue['d'].update(state='completed', answers=dialogue['answers'])
+                out['dialogue'] = dialogue['dialogue']
+                # the recorded request holds every answer of the dialogue
+                inv = self.invocations[p['process_id']]
+                inv.pop('dialogue', None), inv.pop('answers', None)
+                inv['rerun_answers'] = copy.deepcopy(run.answers)
             return out
+
+    # ---- dialogues (STD-ISA-101, 1.0-rc11) ----
+
+    def _dialogue_hash(self, i):
+        return content_id('ubos.chunk.v1', {k: i.get(k) for k in ('branch', 'target', 'port', 'params', 'asset',
+                                                                  'function', 'args') if i.get(k) is not None})
+
+    def _dialogue_open(self, i, p):
+        """The dialogue a call continues, with the answers given so far and those of this call."""
+        if not hasattr(self, 'dialogues'):
+            self.dialogues = {}
+        did, given = i.get('dialogue'), i.get('answers')
+        if did is None:
+            if given is not None:
+                raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'answers name their dialogue')
+            return None
+        d = self.dialogues.get(did)
+        if d is None:
+            raise BpaError('IAM.NOT_FOUND', 'unknown dialogue')
+        if d['state'] == 'open' and self.now >= d['expires_at']:
+            d['state'] = 'expired'
+        if d['state'] == 'expired':
+            raise BpaError('FLOW.DIALOGUE_EXPIRED', {'dialogue': did, 'expires_at': d['expires_at']})
+        if d['state'] != 'open':
+            raise BpaError('FLOW.TRANSITION_NOT_ALLOWED', {'dialogue': did, 'state': d['state']})
+        principal = (i.get('ctx') or {}).get('principal', p['initiator'])
+        if principal != d['principal']:
+            raise BpaError('IAM.NOT_FOUND', 'unknown dialogue')      # visible to the principal who opened it
+        if self._dialogue_hash(i) != d['hash']:
+            raise BpaError('TXN.IDEMPOTENCY_MISMATCH', 'a dialogue is continued with the call that opened it')
+        if given is not None and not isinstance(given, dict):
+            raise BpaError('MODEL.INVALID_VALUE', 'answers are a map of request name to answers')
+        return {'d': d, 'dialogue': did, 'answers': dict(d['answers'], **(given or {}))}
+
+    def _dialogue_request(self, i, p, dialogue, request, attempt):
+        from .approvals import _plus
+        if dialogue is None:
+            principal = (i.get('ctx') or {}).get('principal', p['initiator'])
+            d = {'dialogue': p['process_id'], 'hash': self._dialogue_hash(i), 'principal': principal,
+                 'answers': {}, 'state': 'open', 'rounds': 0}
+            self.dialogues[d['dialogue']] = d
+        else:
+            d = dialogue['d']
+            d['answers'] = dialogue['answers']           # the answers that were accepted so far
+        d['rounds'] += 1
+        d['expires_at'] = _plus(self.now, request.get('expires_in') or DIALOGUE_EXPIRY)
+        d['request'] = request['name']
+        out = {'needs_input': {'dialogue': d['dialogue'], 'name': request['name'], 'message': request['message'],
+                               'form': request['form'], 'expires_at': d['expires_at'], 'round': d['rounds']},
+               'attempts': attempt}
+        return out
+
+    def dialogue(self, i):
+        """The state of a dialogue: `open`, `completed` or `expired`."""
+        d = getattr(self, 'dialogues', {}).get(i.get('dialogue'))
+        if d is None:
+            raise BpaError('IAM.NOT_FOUND', 'unknown dialogue')
+        if d['state'] == 'open' and self.now >= d['expires_at']:
+            d['state'] = 'expired'
+        return {'dialogue': d['dialogue'], 'state': d['state'], 'principal': d['principal'],
+                'expires_at': d['expires_at'], 'request': d['request'], 'rounds': d['rounds'],
+                'answered': sorted(d['answers'])}
 
     def _start(self, run, i):
         if i.get('port') is not None:
@@ -1165,7 +1333,7 @@ class Exec:
 
     def _finish(self, run, i, p, result, cid, outcome, attempt, hold_effects=False, error=None):
         pid = p['process_id']
-        state = 'committed' if outcome == 'ok' else 'failed'
+        state = 'committed' if outcome == 'ok' else 'aborted' if outcome == 'needs_input' else 'failed'
         if outcome == 'ok':
             p['effects'] = run.effects
             self._record(p, state, (run.branch, cid) if cid is not None else None)
@@ -1186,6 +1354,8 @@ class Exec:
                                           'changes_hash': changes_hash,
                                           'effects': [e['type'] for e in run.effects]}}
         self.invocations[pid] = {k: v for k, v in i.items() if k not in ('interfere', 'process', 'world')}
+        if outcome == 'needs_input':        # STD-ISA-101 (1.0-rc11): the request the process ended with
+            self.journals[pid]['outputs']['needs_input'] = result['needs_input']
         if outcome != 'ok':
             if error is not None:           # 1.0-rc10 (finding S5-1): the error code of a failed process
                 self.journals[pid]['outputs']['error'] = error
@@ -1235,7 +1405,13 @@ class Exec:
         saved_now, self.now = self.now, j['context']['now']
         saved = (copy.deepcopy(self.processes), dict(self.branches))
         try:
-            return self.execute(dict(inv, process={'process_id': process_id}),
+            # 1.0-rc11 (finding RP-3): the journal holds the whole trigger and the replay
+            # restores it, with the parent of the process
+            proc = {'process_id': process_id, 'trigger': copy.deepcopy(j['context']['trigger'])}
+            for k in ('kind', 'parent_process', 'initiator'):
+                if self.processes.get(process_id, {}).get(k) is not None:
+                    proc[k] = self.processes[process_id][k]
+            return self.execute(dict(inv, process=proc),
                                 replay={'records': records, 'journal': j})
         finally:
             self.now = saved_now

@@ -46,7 +46,7 @@ class Approvals:
 
     # ---- deferred commits (STD-TXN-060) ----
 
-    def _defer(self, run, i, p, result, attempt, decisions):
+    def _defer(self, run, i, p, result, attempt, decisions, saga_key=None):
         """Store the process's changes as a pending change instead of committing them."""
         if not hasattr(self, 'pending_changes'):
             self.pending_changes = {}
@@ -64,7 +64,14 @@ class Approvals:
                # with the applying commit and not at the request
                'flow': {'transitions': copy.deepcopy(run.transitions), 'guards': copy.deepcopy(run.guards),
                         'tables': copy.deepcopy(run.tables), 'attachments': copy.deepcopy(run.attachments)},
-               'effects': copy.deepcopy(run.effects)}
+               'effects': copy.deepcopy(run.effects),
+               # 1.0-rc11 (finding F-6): the calls the process made before its commit, compensated
+               # when the pending change ends without being applied
+               'calls': copy.deepcopy(getattr(run, 'connector_calls', None) or []), 'attempt': attempt}
+        if saga_key is not None:        # 1.0-rc11 (finding SG-5): a deferred step process of a saga
+            rec['saga_key'] = saga_key
+            rec['result'] = copy.deepcopy(result)
+            self.saga_waiting[saga_key] = pid
         # 1.0-rc9 (A-4): every pending change expires; without `expires_in` after the default
         exp = [r['expires_in'] for r in reqs if r.get('expires_in')] or [DEFAULT_EXPIRY]
         rec['expires_at'] = min(_plus(self.now, e) for e in exp)
@@ -106,7 +113,8 @@ class Approvals:
         out = {k: copy.deepcopy(rec[k]) for k in ('pending_change_id', 'target_branch', 'preview', 'requirements',
                                                   'approvals', 'state') if k in rec}
         for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'invalid_details', 'cseq',
-                  'supersedes', 'superseded_by', 'withdrawn_by', 'withdraw_reason'):
+                  'supersedes', 'superseded_by', 'withdrawn_by', 'withdraw_reason', 'applying_process',
+                  'compensations'):
             if rec.get(k) is not None:
                 out[k] = copy.deepcopy(rec[k])
         return out
@@ -128,12 +136,25 @@ class Approvals:
             rec['voided'] = rec['approvals']
             rec['approvals'] = []
         self._pc_event(rec, 'PendingChangeInvalidated')
+        self._pc_discard(rec)
+
+    def _pc_discard(self, rec):
+        """1.0-rc11 (findings F-6, SG-5): a pending change that ends without being applied
+        compensates the calls its process made before the request, last call first, and
+        records the outcome of a saga step it stands for."""
+        if rec.get('calls'):
+            p = dict(self.processes[rec['process_id']])
+            self._compensate_calls(rec['calls'], rec['target_branch'], p, rec.get('attempt', 1))
+            rec['calls'] = []
+            rec['compensations'] = copy.deepcopy(self.processes[rec['process_id']].get('compensations'))
+        self._saga_pending_ended(rec)
 
     def _pc_refresh(self, rec):
         """FR-FLOW-045: expiry, and invalidation when a subject changed since the request."""
         if rec.get('expires_at') and self.now >= rec['expires_at']:
             rec['state'] = 'expired'
             self._pc_event(rec, 'PendingChangeExpired')
+            self._pc_discard(rec)
             return
         st = self._state(rec['target_branch'])[0]
         changed = []
@@ -169,6 +190,7 @@ class Approvals:
             rec['voided'] = rec['approvals']
             rec['approvals'] = []
         self._pc_event(rec, 'PendingChangeWithdrawn')
+        self._pc_discard(rec)
         return self._pc_view(rec)
 
     # ---- delegations (STD-LGS-041, 1.0-rc9) ----
@@ -351,6 +373,7 @@ class Approvals:
         if a['decision'] == 'reject':
             rec['state'] = 'rejected'
             self._pc_event(rec, 'PendingChangeRejected')
+            self._pc_discard(rec)
             return self._pc_view(rec)
         if self._satisfied(rec):
             self._apply(rec)
@@ -369,7 +392,14 @@ class Approvals:
         # 1.0-rc10 (B-2, B-4, C-2, T-7): the applying commit applies the transitions of the
         # deferring process, lists its guard evaluations and table versions in the rule
         # binding, carries the approval evidence and releases the effects held since the request
+        # 1.0-rc11 (finding SG-5): the timeout of a saga step fences its deferred process
+        if rec.get('saga_key') is not None and rec['saga_key'] in self.saga_results:
+            self._pc_void(rec, self.saga_results[rec['saga_key']][1])
+            return
+        # 1.0-rc11 (finding AL-8): the applying process has an identifier of its own, kept
+        # with the pending change so that a resumed application uses the same one
         p = self._process({'kind': 'action', 'initiator': rec['initiator']})
+        rec['applying_process'] = p['process_id']
         flow = dict(copy.deepcopy(rec.get('flow') or {}), approvals=self._evidence('pending_change_id', rec))
         try:
             self._check_active(rec['target_branch'])
@@ -389,6 +419,7 @@ class Approvals:
         rec['state'] = 'applied'
         rec['cseq'] = res['cseq']
         self._pc_event(rec, 'PendingChangeApplied')
+        self._saga_pending_ended(rec, cid)
 
     # ---- simulation (STD-LGS-044) ----
 

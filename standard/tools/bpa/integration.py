@@ -212,33 +212,40 @@ class Integration:
         oid, o = self._ref_oid(st, ref, CONNECTOR)
         return oid, self.versions[o['head']]['body']
 
-    def _compensate(self, run, p):
+    def _compensate(self, run, p, attempt=1):
         """STD-TXN-051: the compensations of the pre-commit calls of a failed process, at least
         once: a compensation that cannot be made now is queued in the outbox."""
         calls = getattr(run, 'connector_calls', None) or []
         if not calls:
             return
+        self._compensate_calls(calls, run.branch, p, attempt)
+        run.connector_calls = []
+
+    def _compensate_calls(self, calls, branch, p, attempt=1):
+        """The calls are numbered again in every attempt, so from the second attempt on the
+        key and the effect identifier carry the attempt (1.0-rc11, finding F-2)."""
         rec = self.processes.get(p['process_id'])
         out = []
+        rnd = '' if attempt == 1 else ':%d' % attempt
         for call in reversed(calls):
             comp = call['compensation']
             if comp in (None, 'none'):
                 out.append({'connector': call['connector'], 'operation': call['operation'], 'seq': call['seq'],
                             'compensation': 'none'})
                 continue
-            key = 'comp:%s:%d' % (p['process_id'], call['seq'])
+            key = 'comp:%s:%d%s' % (p['process_id'], call['seq'], rnd)
             res = self._exchange(call['connector'], call['body'], comp, call['request'], 'compensation',
                                  p['process_id'], key)
             item = {'connector': call['connector'], 'operation': call['operation'], 'seq': call['seq'],
                     'compensation': comp, 'idempotency_key': key, 'outcome': 'ok' if res[0] == 'ok' else 'queued'}
             if res[0] != 'ok':
-                self.outbox.append({'effect_id': '%s/c%d' % (p['process_id'], call['seq']),
-                                    'type': 'connector.compensation', 'branch': run.branch,
-                                    'cseq': self.commits[self.branches[run.branch]['head']]['cseq'],
+                self.outbox.append({'effect_id': '%s/c%d%s' % (p['process_id'], call['seq'],
+                                                               '' if attempt == 1 else 'r%d' % attempt),
+                                    'type': 'connector.compensation', 'branch': branch,
+                                    'cseq': self.commits[self.branches[branch]['head']]['cseq'],
                                     'object_id': call['connector'],
                                     'payload': {'operation': comp, 'request': call['request'], 'idempotency_key': key}})
             out.append(item)
-        run.connector_calls = []
         p['compensations'] = p.get('compensations', []) + out
         if rec is not None:
             rec['compensations'] = list(p['compensations'])

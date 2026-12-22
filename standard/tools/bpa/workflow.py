@@ -158,6 +158,9 @@ class Workflow:
             for k in ('object_id', 'payload'):
                 if e.get(k) is not None:
                     item[k] = e[k]
+            # STD-TXN-052 (1.0-rc11, findings RP-1, RP-2): the effects of a replayed delivery
+            if (self.processes[owner].get('trigger') or {}).get('replay') is True:
+                item['replay'] = True
             self.outbox.append(item)
 
     def _due(self, frm, cls):

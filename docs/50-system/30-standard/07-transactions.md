@@ -146,6 +146,8 @@ DAT-Derivation:
 - **Satisfies:** FR-TXN-031, FR-TXN-032, FR-TXN-033
 - **Notes:** Since 1.0-rc9 (DEC-101, finding R-5): an operation that makes more than one commit, or a commit together with another step, under one request (closing and reopening a period, a committed matching run, an unmatch, a restatement, an ingestion) is a composite operation. Given an idempotency key, it MUST store one record of its own under (tenant, VAE, initiator principal, key): the payload hash is the content ID of `{operation, input}`, the input without its process, and the stored result is the result of the operation. A repeated request with an equal hash returns the stored result without effect, also after a restart; another payload fails with `TXN.IDEMPOTENCY_MISMATCH`. The record is stored when the operation has succeeded; the commits inside it carry no key of their own, except the lines of an ingestion, which are idempotent by their ingestion keys (STD-KIND-032).
 
+  Since 1.0-rc11 (DEC-107, finding WF-3): the stored result of a request that calls a port includes the result of the port, so a repeated request returns what the first one returned; an implementation that stores only the commit reference does not satisfy the clause for port calls.
+
 ## 5. Outbox
 
 ### STD-TXN-050 — Effects after commit
@@ -156,7 +158,7 @@ DAT-Derivation:
 - **Notes:** —
 
 ### STD-TXN-051 — Pre-commit external calls
-- **Clause:** A connector call made before commit MUST be journaled. If its connector declares a compensation operation and the process then aborts or fails, the implementation MUST invoke the compensation (at least once, idempotently) and record it.
+- **Clause:** A connector call made before commit MUST be journaled. If its connector declares a compensation operation and the process then aborts or fails, stores a pending change that ends without being applied (STD-TXN-060), or ends with a request for input (STD-ISA-101), the implementation MUST invoke the compensation (at least once, idempotently) and record it.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2180…2189
 - **Satisfies:** FR-TXN-053
@@ -165,6 +167,24 @@ DAT-Derivation:
   - **Records.** Each compensation is made under the idempotency key `comp:<process>:<seq>` and recorded in the process record (`compensations`, with `outcome`) and in the exchanges.
   - **At least once.** A compensation that cannot be made now is released as an effect `connector.compensation` for retry.
   - **Exceptions.** An operation declared `compensation: none` is recorded as such. Compensations are not rate-limited.
+
+  Since 1.0-rc11 (DEC-107, findings F-2 and F-6 of PH-2 step 6):
+  - **Attempts** (F-2). The calls of a process are numbered again in every attempt (STD-TXN-023). The compensations of the first attempt keep the key `comp:<process>:<seq>` and the effect identifier `<process>/c<seq>`; those of attempt `n` from the second on are made under `comp:<process>:<seq>:<n>` and queued as `<process>/c<seq>r<n>`, so that no key repeats across attempts.
+  - **Deferred processes** (F-6). The calls a deferring process made before its request stay in place while its pending change is `pending` and when it is `applied`. When the pending change ends `rejected`, `expired`, `invalidated` or `withdrawn`, they are compensated as those of a failed process, last call first, under the keys of the attempt that stored the pending change; the pending change lists them as `compensations`, and so does the record of the deferring process.
+  - **Requests for input.** A process that ends with a request for input (STD-ISA-101) compensates its calls before it answers.
+
+### STD-TXN-052 — Replayed deliveries
+- **Clause:** A process whose trigger carries `replay: true` is a replayed delivery: the delivery of an effect that was released before and is delivered again on request (to a new subscription, or for repair). The context MUST show the mark to the logic as `ctx.trigger.replay`. In a replayed delivery `call.connector` MUST make no exchange and MUST release no effect, unless the trigger carries `allow_effects: true`. Every effect a replayed delivery releases MUST carry `replay: true` in the outbox, and a process that such an effect triggers MUST be a replayed delivery as well.
+- **Grammar / Schema:** —
+- **Conformance vectors:** VER-CONF-2840…2849
+- **Satisfies:** FR-EVT-071, FR-EVT-073
+- **Notes:** Since 1.0-rc11 (DEC-107, findings RP-1 and RP-2 of PH-2 step 6):
+  - **Trigger.** The trigger of a process (`DAT-Process.trigger`) MAY carry, besides `type` and `ref`, the members `replay` (boolean), `replay_id` (the identifier of the replay run) and `allow_effects` (boolean). They are set by the host that delivers the effect, never by the logic; `allow_effects` is set only when the subscription allows the effects of its replays explicitly.
+  - **Suppressed calls.** The checks of STD-ISA-090 run as in any process. A suppressed call `when: now` answers `{suppressed: true, reason: "replay"}`, which is journaled like a response and counts toward the limit of connector calls of the profile; no exchange is recorded, and nothing is recorded for compensation. A suppressed call `when: after_commit` answers `{effect_id: null, suppressed: true, reason: "replay"}`.
+  - **Chains.** The mark on released effects keeps a chain of handlers without external effects: the events and jobs a replayed delivery releases cause replayed deliveries.
+  - **Other instructions.** `ask.model` is suppressed in the same way once it is available (STD-ISA-100, DEC-106 item 6).
+  - **Journal replay.** `ctx.replay` is another thing: it is true while a process is re-executed from its journal (STD-CTX-012). The journal replay of a replayed delivery restores its trigger and reproduces the suppressed answers.
+  - **Outside the standard.** Which effects are replayed to which subscription, and the backfill of projections (FR-EVT-072), are behaviour of the implementation.
 
 ## 6. Deferred commits (approvals)
 
@@ -208,6 +228,11 @@ DAT-Derivation:
   - **Application window** (B-7). An implementation MAY report the window between the final approval and the end of the applying process as a state `applying` internally; in the interface the pending change is `pending`.
   - **Adapter.** `withdraw_pending_change {pending_change_id, principal, reason}` returns the pending change.
 
+  Since 1.0-rc11 (DEC-107; findings AL-8 and F-6 of PH-2 step 6, DEC-106 item 7):
+  - **Applying process** (AL-8). The process that applies a pending change has an identifier of its own, generated like that of any process without an explicit identifier; it is not derived from the pending change. The identifier is stored in the pending change as `applying_process` when the application starts, and an application that is resumed after an interruption runs under the same identifier.
+  - **Calls before the request** (F-6). A pending change that ends without being applied compensates the calls its process made before the request (STD-TXN-051) and lists them as `compensations`.
+  - **Saga steps.** The pending change of a deferred step process of a saga records the outcome of the step when it ends (STD-TXN-081).
+
 ```yaml
 DAT-PendingChange:
   target_branch: { type: text, required: true, description: "branch name" }
@@ -223,6 +248,8 @@ DAT-PendingChange:
   expires_at: { type: instant, required: true, description: "expiry; always set since 1.0-rc9" }
   supersedes: { type: text, required: false, description: "the invalidated pending change this one re-runs (since 1.0-rc9)" }
   superseded_by: { type: text, required: false, description: "the pending change of the re-run (since 1.0-rc9)" }
+  applying_process: { type: text, required: false, description: "identifier of the process that applies the change, set when the application starts (since 1.0-rc11)" }
+  compensations: { type: list, required: false, description: "compensations of the calls the deferring process made, when the pending change ended without being applied (since 1.0-rc11)" }
 DAT-Approval:
   approver: { type: text, required: true, description: "principal DID" }
   on_behalf_of: { type: text, required: false, description: "delegator DID" }
@@ -260,10 +287,14 @@ DAT-Approval:
   - **States.** Every started saga ends: `completed`, `compensated`, `failed` or `escalated`. Under backward recovery it ends `completed` or `compensated` unless a compensation fails for the last time or a step that declares escalation times out. `compensated` means that every declared compensation of a completed step has run once; the effect of a completed step without a compensation stays in place.
   - **Attempts.** `max_attempts` also bounds the attempts of each compensation (STD-TXN-081).
 
+  Since 1.0-rc11 (DEC-107, findings SG-4 and SG-5 of PH-2 step 6):
+  - **Classes** (SG-4). An object of a class below `Saga` is a saga: the checks of the declaration, the protection of the state members and the execution apply to it as to an object of `Saga`.
+  - **Deferred steps** (SG-5). The process spec of a step or of a compensation MAY carry `defer: true`: the step process is then run as a deferring request (STD-TXN-060), and a decision that requires steps stores a pending change instead of failing the step. Without `defer` such a decision fails the step with `RULE.DECISION_REQUIRES`.
+
 ```yaml
 DAT-Saga:
   name: { type: text, required: true, description: "name" }
-  steps: { type: list, required: true, description: "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params}; timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)" }
+  steps: { type: list, required: true, description: "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params, defer} (defer since 1.0-rc11); timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)" }
   recovery: { type: enum, required: false, description: "backward (default) | forward" }
   max_attempts: { type: integer, required: false, description: "attempts per step under forward recovery and, since 1.0-rc10, per compensation (default 1)" }
   status: { type: enum, required: false, description: "pending | running | compensating | completed | compensated | failed | escalated (written by the execution; escalated since 1.0-rc10)" }
@@ -274,7 +305,7 @@ DAT-Saga:
 ```
 
 ### STD-TXN-081 — Saga outcomes, timeouts and concurrent executions
-- **Clause:** The outcome of every step process and compensation process of a saga — committed, failed or timed out — MUST be recorded durably once under the key `(saga, step, attempt, phase)`. The saga's execution MUST act only on recorded outcomes, and an invocation under a key that has an outcome MUST do nothing. When the timeout of an attempt passes and no outcome is recorded under its key, the execution MUST first record the outcome `timed_out` under that key, on the branch of the step, and only then take the action the step declares; when the process recorded its outcome first, the timeout is void and the saga continues with the recorded outcome. Every state transition of a saga MUST be a commit whose base is the head of the saga object (STD-TXN-021); an execution whose commit conflicts MUST read the saga object again, and every decision MUST be derived from the saga object and the recorded outcomes. A failed or timed-out compensation MUST be attempted again, under a new attempt, until `max_attempts` attempts are used.
+- **Clause:** The outcome of every step process and compensation process of a saga — committed, failed or timed out — MUST be recorded durably once under the key `(branch, saga, step, attempt, phase)`. The saga's execution MUST act only on recorded outcomes, and an invocation under a key that has an outcome MUST do nothing. When the timeout of an attempt passes and no outcome is recorded under its key, the execution MUST first record the outcome `timed_out` under that key, on the branch of the step, and only then take the action the step declares; when the process recorded its outcome first, the timeout is void and the saga continues with the recorded outcome. Every state transition of a saga MUST be a commit whose base is the head of the saga object (STD-TXN-021); an execution whose commit conflicts MUST read the saga object again, and every decision MUST be derived from the saga object and the recorded outcomes. A failed or timed-out compensation MUST be attempted again, under a new attempt, until `max_attempts` attempts are used.
 - **Grammar / Schema:** `DAT-SagaOutcome`; `DAT-Saga` (STD-TXN-080)
 - **Conformance vectors:** VER-CONF-2815…2839
 - **Satisfies:** FR-TXN-061, FR-TXN-062, FR-TXN-063
@@ -287,6 +318,15 @@ DAT-Saga:
   - **Compensations** (S-6). The timeout of a step also applies to each attempt of its compensation, with the same fence. A compensation that fails or times out is retried under the next attempt; after `max_attempts` attempts the saga ends `failed`, with `error.compensation: {step, code, attempts}`. A compensation that times out on a step with `on_timeout: escalate` ends the saga `escalated`. Under backward recovery the commit of a saga in which a step without a compensation is followed by another step returns a warning (`MODEL.DECLARATION_INCOMPLETE`, severity `warning`, `name` the step; STD-LGS-030).
   - **Adapter.** `run_saga` returns `outcomes`, the recorded outcomes of the saga in the order recorded. `commits` counts the commits of the saga's transitions and of the step processes that committed; the record of a failed or timed-out outcome is not counted. `execute` with `process: {saga, saga_step: {step, attempt, phase}}` invokes a step process as a late or repeated invocation would: under a key that has an outcome it runs nothing and returns `{result, attempts: 0, saga_outcome: {outcome, code?}}`; under a free key the process runs and its outcome is recorded.
 
+  Since 1.0-rc11 (DEC-107, findings SG-1, SG-2, SG-3, SG-5, SG-9 and SG-10 of PH-2 step 6):
+  - **Key** (SG-1). The key includes the branch: the state of a saga is that of its object on one branch, and the same saga object on two branches has two executions with separate outcomes.
+  - **Start of a timeout** (SG-2). The timeout of an attempt runs from the instant at which the implementation makes the commit that sets the attempt `current`, read from the clock that also decides whether the timeout has passed. This instant need not equal the transaction time of that commit, which is a hybrid logical time (STD-TIME-001).
+  - **Evidence** (SG-3). Outcome records are kept beside the commits: they are not part of a commit record, a state root, a proof or an archive of this release. The transitions of the saga object are commits and are proven as such; an outcome `ok` names the commit of its process.
+  - **Deferred step processes** (SG-5). A step process that stored a pending change (STD-TXN-080) has no outcome yet: the saga stays in its state with the attempt `current`, and the execution returns. The outcome is recorded when the pending change ends: `ok` in the applying commit; `error` with `RULE.DECISION_DENIED` when it is rejected, with its `invalid_reason` when it is invalidated, and with `RULE.DECISION_REQUIRES` when it expires or is withdrawn. The timeout of the attempt keeps running: when it passes first, `timed_out` is recorded under the key, and the application of the pending change finds the key taken, so the pending change ends `invalidated` with `invalid_reason` `FLOW.STEP_TIMED_OUT`.
+  - **Outcome record** (SG-10). `DAT-SagaOutcome` carries `branch` and, for an outcome `ok` whose process committed, `cseq` and `commit_id` of that commit.
+  - **Vector range** (SG-9). The range of the clause is an allocation; identifiers inside it that no vector uses are free.
+  - **Adapter.** While a step waits for its pending change, `run_saga` returns `waiting: {pending_change_id}`.
+
 ```yaml
 DAT-SagaOutcome:
   step: { type: text, required: true, description: "name of the step" }
@@ -294,6 +334,9 @@ DAT-SagaOutcome:
   phase: { type: enum, required: true, description: "forward | compensate" }
   outcome: { type: enum, required: true, description: "ok | error | timed_out" }
   code: { type: text, required: false, description: "error code of a failed or timed-out attempt" }
+  branch: { type: text, required: false, description: "branch of the saga execution (since 1.0-rc11)" }
+  cseq: { type: integer, required: false, description: "commit sequence number of the process, outcome ok (since 1.0-rc11)" }
+  commit_id: { type: text, required: false, description: "commit of the process, outcome ok (since 1.0-rc11)" }
 ```
 
 ## 8. Workflows
@@ -314,6 +357,10 @@ DAT-SagaOutcome:
   - **Steps of an instance.** A visit counts how often an instance entered a step, so steps in loops keep distinct identities.
   - **Instances.** The adapter operation `start_workflow` creates an instance and advances it until every token waits or it ends. A change that writes a `WorkflowInstance` fails with `LOGIC.FORBIDDEN_TARGET`.
 
+  Since 1.0-rc11 (DEC-107, DEC-106 items 1 and 3; findings WF-1 and WF-5 of PH-2 step 6):
+  - **Timer steps** (WF-1). A timer step names either `after`, a delay from the entry into the step, or `due`, an L1 expression that gives the due time; a step with both or neither is refused (`MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`). STD-TXN-091 defines the evaluation.
+  - **Failures of a step** (WF-5). The instance has the status `suspended` and the members `failure` and `error` of STD-TXN-093.
+
 ```yaml
 DAT-WorkflowDefinition:
   name: { type: text, required: true, description: "name" }
@@ -332,7 +379,8 @@ DAT-WorkflowStep:
   event_type: { type: text, required: false, description: "wait_event: the event type" }
   correlation: { type: text, required: false, description: "wait_event: L1 expression of the correlation key" }
   buffer: { type: duration, required: false, description: "wait_event: how long an earlier event stays deliverable" }
-  after: { type: duration, required: false, description: "timer: the delay from entering the step" }
+  after: { type: duration, required: false, description: "timer: the delay from entering the step (after or due)" }
+  due: { type: text, required: false, description: "timer: L1 expression of the due time, an instant or a date (since 1.0-rc11, STD-TXN-091)" }
   assignee: { type: text, required: false, description: "human_task: the principal who completes it" }
   cases: { type: list, required: false, description: "decision: {when, next} items" }
   default: { type: text, required: false, description: "decision: the step when no case applies" }
@@ -347,7 +395,7 @@ DAT-WorkflowStep:
 ```
 
 ### STD-TXN-091 — Workflow events, timers and tasks
-- **Clause:** An event MUST be matched to waiting steps by `(event type, correlation key)` and MUST wake at most one of them: the one that has waited longest. An event that matches no waiting step MUST be buffered and delivered to a step that starts waiting within that step's declared `buffer` window. A timer MUST fire when the clock reaches its due time. A human task MUST be completed only by its assignee, and completing the same `(instance, step, visit)` again MUST return the first result. An event delivered again under its event ID MUST return the first result.
+- **Clause:** An event MUST be matched to waiting steps by `(event type, correlation key)` and MUST wake at most one of them: the one that has waited longest. An event that matches no waiting step MUST be buffered and delivered to a step that starts waiting within that step's declared `buffer` window. A timer MUST fire when the clock reaches its due time. The due time of a timer step that names a `due` expression MUST be computed when the step is entered and MUST be computed again when a business calendar changes on the branch of the instance. A human task MUST be completed only by its assignee, and completing the same `(instance, step, visit)` again MUST return the first result. An event delivered again under its event ID MUST return the first result.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2265…2284
 - **Satisfies:** FR-FLOW-064
@@ -358,9 +406,37 @@ DAT-WorkflowStep:
     - Timers fire when `set_now` advances the clock, in the order of their due times.
   - **Order of waiting.** Steps that wait for the same type and key are ordered by the sequence number of the commit that made them wait, then by instance and token.
 
+  Since 1.0-rc11 (DEC-107, DEC-106 item 1; findings WF-1 and WF-9 of PH-2 step 6):
+  - **Due rules** (WF-1). The `due` expression of a timer step is evaluated in the commit in which the token enters the step, over the variables as `params`. `now()` and `today()` give the clock of that entry. Names of calendars and rates are canonical URIs of stored objects (STD-EXPR-005), read on the branch of the instance at its head, at the valid date of the entry. An instant is the due time; a date is due when it ends, at the first instant of the following day in the business time zone. Another result fails the step with `LOGIC.TYPE_ERROR` (a failure of the step, STD-TXN-090). The waiting step keeps the rule as `rule: {expr, params, at}` with its `due`.
+  - **Calendar changes** (WF-1). A commit that writes an object of the class `BusinessCalendar` or of a class below it is followed by the evaluation of every rule that waits on that branch, with the `params` and the clock `at` of its first evaluation and the calendars as they are now. A due time that changed is written as one committed change of the instance, logged as `due_changed` with `from` and `to`; a due time that is not after the clock fires. A rule that cannot be evaluated any more keeps its due time. An implementation MAY evaluate the rules in the commit of the calendar or right after it, but before any of the timers concerned fires.
+  - **Order of waiting** (WF-9). Tokens are ordered by their number (`t2` before `t10`), not as text.
+
 ### STD-TXN-092 — Workflow migration
 - **Clause:** A running instance MUST continue on its pinned definition version after the definition changes. Moving it to another version MUST be an explicit migration that maps every active step (every waiting step and every join not yet fired) to a step of the same type; a migration that leaves a step unmapped MUST fail with `MODEL.MIGRATION_REQUIRED`. The migration MUST be recorded on the instance.
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2285…2294
 - **Satisfies:** FR-FLOW-062
 - **Notes:** Since 1.0-rc8 (DEC-092): the adapter operation `migrate_workflow {instance, version, step_map}` migrates to `version` (default: the definition's head). A step mapped to a missing step or a step of another type fails with `MODEL.INVALID_VALUE`; an instance that has ended fails with `MODEL.CONSTRAINT_VIOLATED`. `migrations` records the versions and the step map.
+
+### STD-TXN-093 — Failures of workflow steps and suspension
+- **Clause:** A step of a workflow instance that cannot be executed MUST be recorded with the instance as a failure, in one commit, without advancing its token and without failing the operation that advanced the instance. A step that fails three times in succession with the same error MUST suspend its instance: status `suspended`, with the error, and the event `WorkflowInstanceSuspended`. A suspended instance MUST NOT advance, fire a timer, consume an event or accept the completion of a task until it is resumed explicitly.
+- **Grammar / Schema:** `DAT-WorkflowFailure`
+- **Conformance vectors:** VER-CONF-2850…2869
+- **Satisfies:** FR-FLOW-061, FR-FLOW-065, FR-JOB-031
+- **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 3; finding WF-5 of PH-2 step 6). The rule follows that of poison jobs (DEC-076).
+  - **Failures.** A step cannot be executed when executing it raises an error that is not the outcome of an action: an expression that cannot be evaluated, a decision table without a match, a value that does not fit its variable, a definition of a sub-workflow that is not found. The failure of an action's port is an outcome of the step, handled by `retries` and `on_error` (STD-TXN-090), and is not counted here.
+  - **Record.** Each failure is one committed change of the instance: `failure: {step, visit, token, code, count}` (`DAT-WorkflowFailure`) and a log entry with the outcome `error`, the `code` and the number of `failures`. `count` counts the failures in succession of the same token at the same step and visit with the same error code; another code starts the count at 1, and a step that advances clears `failure`.
+  - **The advancing operation.** The operation that advanced the instance — a start, an event, a completed task, a timer, a resume — has done its own part and succeeds; its result shows `failure`. The failed step is attempted again each time the instance is advanced.
+  - **Suspension.** With the third failure the same commit sets `status: suspended` and `error: {step, visit, code, failures}` and releases the event `WorkflowInstanceSuspended` with the payload `{instance_id, step, visit, code, failures}`. The instance keeps its tokens and its waiting steps. An event leaves a suspended instance waiting (it is buffered or dropped as for an instance that does not wait for it), its timers stay due, and completing one of its tasks fails with `FLOW.TRANSITION_NOT_ALLOWED`. The threshold of three is fixed in this release.
+  - **Operators.** An implementation presents suspended instances to its operators; the reference implementation creates a task in its operations queue from the event. Tasks outside workflows are not part of BPA 1.0.
+  - **Resuming.** The adapter operation `resume_workflow {branch, instance, principal, reason}` returns a suspended instance to `running` in one commit that clears `failure` and `error` and logs the outcome `resumed` with the principal and the reason; the instance then advances, so the step is attempted again with a count from 1, and timers that came due meanwhile fire. For a running instance the operation only advances it; for an ended one it fails with `FLOW.TRANSITION_NOT_ALLOWED`.
+
+```yaml
+DAT-WorkflowFailure:
+  step: { type: text, required: true, description: "name of the step that could not be executed" }
+  visit: { type: integer, required: true, description: "visit of the step" }
+  token: { type: text, required: true, description: "token at the step" }
+  code: { type: text, required: true, description: "error code of the failure" }
+  count: { type: integer, required: true, description: "failures in succession with this code" }
+```
+

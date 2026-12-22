@@ -19,6 +19,8 @@ depends_on: [UBS-STD-10]
 - **Satisfies:** FR-LOGIC-021, FR-LOGIC-022
 - **Notes:** Since 1.0-rc2 (DEC-067) the context MAY carry `role`, the role the caller acts in, which the decisions of STD-LGS-031 condition on.
 
+  Since 1.0-rc11 (DEC-107, findings RP-1 and RP-3 of PH-2 step 6): `trigger` is the whole trigger of the process, `{type, ref}` with `replay`, `replay_id` and `allow_effects` for a replayed delivery (STD-TXN-052); logic reads `ctx.trigger.replay` to learn that it handles a replayed delivery. `ctx.replay` remains the mark of a journal replay (STD-CTX-012).
+
 ```yaml
 DAT-ExecutionContext:
   principal: { type: text, required: true, description: "acting principal DID" }
@@ -148,7 +150,7 @@ DAT-MeteringRecord:
 - **Grammar / Schema:** `DAT-Journal`
 - **Conformance vectors:** VER-CONF-4150…4164
 - **Satisfies:** FR-LOGIC-072, FR-AI-014
-- **Notes:** —
+- **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 4; finding RP-3 of PH-2 step 6): the journaled context holds the whole trigger of the process — its type, its reference and the members of a replayed delivery (STD-TXN-052) — and the implementation keeps the parent of the process with it. A process that ended with a request for input (STD-ISA-101) has `outputs.needs_input`, the name of the request.
 
 ```yaml
 DAT-Journal:
@@ -173,7 +175,7 @@ DAT-Journal:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4165…4184
 - **Satisfies:** FR-LOGIC-073, FR-AI-092, FR-DEV-092
-- **Notes:** —
+- **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 4; finding RP-3 of PH-2 step 6): a replay MUST restore the whole trigger and the parent of the process from the journal, so that logic which reads `ctx.trigger` reproduces its outcome, and a replayed delivery reproduces its suppressed calls. A context rebuilt with the process identifier only does not satisfy the clause. The replay of a process that ended with a request for input ends at the same request and is `identical` when the request and the outputs agree.
 
 ## 4. Logic tiers
 
