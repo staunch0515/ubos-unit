@@ -321,6 +321,10 @@ pub fn view(rec: &Value) -> Value {
         "initiator",
         "requested_at",
         "ended_at",
+        // 1.0-rc11: the applying process (finding AL-8) and the compensations of the
+        // calls the deferring process made (finding F-6)
+        "applying_process",
+        "compensations",
     ] {
         if let Some(v) = rec.get(k).filter(|v| !v.is_null()) {
             out.insert(k.into(), v.clone());
@@ -564,6 +568,12 @@ impl Engine {
                 ));
             }
         }
+        if let Some(k) = rec.get("saga_key") {
+            // the attempt of a saga finds its pending change by its key; written first, so
+            // that a key without a pending change is an attempt that never deferred
+            self.store
+                .put_meta(&saga_waiting_key(k)?, &json!({"pending_change_id": id}))?;
+        }
         if !self.store.put_pending_change_rec(&id, &rec, None)? {
             return Err(BpaError::with_details(
                 "MODEL.CONSTRAINT_VIOLATED",
@@ -677,6 +687,7 @@ impl Engine {
                         return Ok(rec);
                     };
                     if self.put_pending(&mut rec)? {
+                        self.pending_ended(&mut rec)?;
                         self.pending_event(&rec, event)?;
                         return Ok(rec);
                     }
@@ -690,13 +701,86 @@ impl Engine {
                         return self.apply_pending(rec);
                     }
                 }
-                _ => return Ok(rec),
+                _ => {
+                    // an end whose consequences a stopped node left open is completed
+                    self.pending_ended(&mut rec)?;
+                    return Ok(rec);
+                }
             }
         }
         Err(BpaError::new(
             "TXN.HEAD_MOVED",
             "the pending change is being changed by other requests",
         ))
+    }
+
+    /// The consequences of the end of a pending change beyond its record (1.0-rc11,
+    /// findings F-6 and SG-5): the calls its process made before the request are
+    /// compensated, last call first, unless it was applied, and the outcome of the saga
+    /// step it stands for is recorded — `error` with `RULE.DECISION_DENIED` when it was
+    /// rejected, with its `invalid_reason` when it was invalidated, and with
+    /// `RULE.DECISION_REQUIRES` when it expired or was withdrawn (`ok` is recorded in the
+    /// applying commit). Repeatable: a reader completes what a stopped node left open.
+    fn pending_ended(&mut self, rec: &mut Value) -> Result<(), BpaError> {
+        let state = state_of(rec);
+        if !state.is_final() {
+            return Ok(());
+        }
+        let id = s(rec, "pending_change_id").unwrap_or_default().to_string();
+        if state != State::Applied
+            && let Some(k) = rec.get("saga_key").filter(|k| k.is_object()).cloned()
+            && self.store.saga_outcome(&k)?.is_none()
+        {
+            let code = match state {
+                State::Rejected => "RULE.DECISION_DENIED",
+                State::Invalidated => s(rec, "invalid_reason").unwrap_or("RULE.DECISION_REQUIRES"),
+                _ => "RULE.DECISION_REQUIRES",
+            };
+            let mut o = crate::sagas::outcome(&k, "error", json!(code), Some(&id));
+            o["recorded_at"] = json!(self.now);
+            // the first outcome under the key stands
+            self.store.put_saga_outcome(&o)?;
+        }
+        if rec["calls_held"] != json!(true) {
+            return Ok(());
+        }
+        let made = self.calls_release(&id, state == State::Applied)?;
+        for _ in 0..CAS_ATTEMPTS {
+            if let Some(m) = rec.as_object_mut() {
+                m.remove("calls_held");
+            }
+            if state != State::Applied
+                && let Some(list) = &made
+            {
+                rec["compensations"] = list.clone();
+            }
+            if self.put_pending(rec)? {
+                return Ok(());
+            }
+            *rec = self.store.pending_change_rec(&id)?.ok_or_else(not_found)?;
+            if rec["calls_held"] != json!(true) {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
+    /// The pending change the attempt of a saga under `key` waits for (STD-TXN-081 since
+    /// 1.0-rc11, finding SG-5): the one its step process stored, while it has not ended.
+    /// Reading brings the pending change up to date, so one that expired records the
+    /// outcome of the attempt here.
+    pub(crate) fn saga_waiting(&mut self, key: &Value) -> Result<Option<String>, BpaError> {
+        let Some(known) = self.store.meta(&saga_waiting_key(key)?)? else {
+            return Ok(None);
+        };
+        let Some(id) = s(&known, "pending_change_id").map(str::to_string) else {
+            return Ok(None);
+        };
+        if self.store.pending_change_rec(&id)?.is_none() {
+            return Ok(None);
+        }
+        let rec = self.load_pending(&id)?;
+        Ok((!state_of(&rec).is_final()).then_some(id))
     }
 
     fn lease(&self) -> Result<String, BpaError> {
@@ -988,6 +1072,7 @@ impl Engine {
                 fire(&mut rec, Event::Reject)?;
                 rec["ended_at"] = json!(self.now);
                 if self.put_pending(&mut rec)? {
+                    self.pending_ended(&mut rec)?;
                     self.pending_event(&rec, "PendingChangeRejected")?;
                     return Ok(view(&rec));
                 }
@@ -1049,6 +1134,7 @@ impl Engine {
                 rec["approvals"] = json!([]);
             }
             if self.put_pending(&mut rec)? {
+                self.pending_ended(&mut rec)?;
                 self.pending_event(&rec, "PendingChangeWithdrawn")?;
                 return Ok(view(&rec));
             }
@@ -1079,6 +1165,14 @@ impl Engine {
         let applying = s(&rec, "applying_process")
             .map(str::to_string)
             .unwrap_or_else(|| applying_process(&id));
+        // STD-TXN-081 since 1.0-rc11 (finding SG-5): the timeout of a saga step fences
+        // its deferred process — a key that has an outcome of another process ends the
+        // pending change `invalidated` with the code of that outcome
+        let saga_key = rec.get("saga_key").filter(|k| k.is_object()).cloned();
+        if let Some(code) = self.saga_key_taken(saga_key.as_ref(), &applying)? {
+            self.void(&mut rec, &code, None)?;
+            return self.end_application(rec, "PendingChangeInvalidated");
+        }
         process.insert("process_id".into(), json!(applying));
         process.insert("initiator".into(), json!(initiator));
         process.insert("kind".into(), json!("action"));
@@ -1105,7 +1199,10 @@ impl Engine {
             // the storage is unavailable: the application is resumed after its lease
             Err(e) if e.code.starts_with("NOD.") => Err(e),
             Err(e) => {
-                if e.code == "TXN.HEAD_MOVED" {
+                if let Some(code) = self.saga_key_taken(saga_key.as_ref(), &applying)? {
+                    // the key was taken while the commit was made: its flush failed
+                    self.void(&mut rec, &code, None)?;
+                } else if e.code == "TXN.HEAD_MOVED" {
                     let changed = self.changed_bases(&rec)?;
                     if !changed.is_empty() {
                         rec["changed_since"] = Value::Array(changed);
@@ -1119,10 +1216,31 @@ impl Engine {
         }
     }
 
+    /// The code under which the key of a saga step is taken by another process than
+    /// `applying`: the code of an `error` or `timed_out` outcome, `LOGIC.CANCELLED` for an
+    /// `ok` outcome of another process.
+    fn saga_key_taken(
+        &mut self,
+        key: Option<&Value>,
+        applying: &str,
+    ) -> Result<Option<String>, BpaError> {
+        let Some(key) = key else {
+            return Ok(None);
+        };
+        let Some(o) = self.store.saga_outcome(key)? else {
+            return Ok(None);
+        };
+        if s(&o, "process_id") == Some(applying) {
+            return Ok(None);
+        }
+        Ok(Some(s(&o, "code").unwrap_or("LOGIC.CANCELLED").to_string()))
+    }
+
     /// Write the end of an application. The compare-and-set can only lose against a
     /// reader that took the lease of this application; that reader ends it.
     fn end_application(&mut self, mut rec: Value, event: &str) -> Result<Value, BpaError> {
         if self.put_pending(&mut rec)? {
+            self.pending_ended(&mut rec)?;
             self.pending_event(&rec, event)?;
             return Ok(rec);
         }
@@ -1161,6 +1279,12 @@ impl Engine {
         // finding B-2): `<deferring process>/<n>`, as `emit.event` answered them
         if rec["effects"].as_array().is_some_and(|e| !e.is_empty()) {
             p.p["effects_as"] = rec["pending_change_id"].clone();
+        }
+        // STD-TXN-081 since 1.0-rc11 (finding SG-5): the outcome `ok` of a deferred step
+        // process of a saga is recorded in the applying commit
+        if let Some(k) = rec.get("saga_key").filter(|k| k.is_object()) {
+            p.p[crate::sagas::OUTCOME_MEMBER] =
+                crate::sagas::outcome(k, "ok", rec["result"].clone(), Some(&p.id));
         }
         if let Some((scope, key, hash)) = &idem
             && let Some(result) = self.replay(scope, key, hash)?
@@ -1232,6 +1356,12 @@ impl Engine {
         self.log_policy_changes(branch, &r)?;
         Ok(r)
     }
+}
+
+/// The settings key of the pending change of a saga attempt (STD-TXN-081).
+fn saga_waiting_key(key: &Value) -> Result<String, BpaError> {
+    let id = content_id("ubos.chunk.v1", key)?;
+    Ok(format!("saga-waiting:{id}"))
 }
 
 /// The settings key of a deferred request under an idempotency key.

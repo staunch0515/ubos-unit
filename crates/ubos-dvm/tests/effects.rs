@@ -552,7 +552,7 @@ fn an_attempt_that_is_retried_compensates_its_calls_under_its_own_keys() {
             keys,
             [
                 json!(format!("comp:{}:1", uuid(151))),
-                json!(format!("comp:{}:1:1", uuid(151)))
+                json!(format!("comp:{}:1:2", uuid(151)))
             ],
             "{backend}"
         );

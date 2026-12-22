@@ -2081,7 +2081,15 @@ impl EngineHost<'_> {
                 c.take_recorded(&d.name, &args).unwrap_or(Ok(Value::Null))
             })?
         } else {
-            let seq = core.records.len() as u64 + 1;
+            // the number of the call is its journal record as the standard counts them
+            // (STD-TXN-051 `comp:<process>:<seq>`): the decision records this
+            // implementation journals before a port (DSN-DVM-721) are not counted
+            let seq = core
+                .records
+                .iter()
+                .filter(|r| r["instruction"] != json!("decision"))
+                .count() as u64
+                + 1;
             let pid = core.process_id.clone();
             self.e.call_begin(
                 &pid,
@@ -2375,6 +2383,18 @@ impl Engine {
                         idem.as_ref(),
                         &result,
                     )?;
+                    let mut rec = rec;
+                    if called_connectors(&core) {
+                        // STD-TXN-051 since 1.0-rc11 (finding F-6): the calls made before
+                        // the request are compensated when the pending change ends
+                        // without being applied
+                        rec["calls_held"] = json!(true);
+                    }
+                    if let Some(k) = &saga_key {
+                        // STD-TXN-081 since 1.0-rc11 (finding SG-5): the outcome of the
+                        // step is recorded when the pending change ends
+                        rec["saga_key"] = k.clone();
+                    }
                     // a simulation re-run stores no pending change (STD-LGS-044,
                     // 1.0-rc10): its outcome is `pending`, and nothing waits for approval
                     let view = match self.simulation {
@@ -2524,9 +2544,14 @@ impl Engine {
                         None,
                     )?;
                     if called_connectors(&core) {
-                        // the process ended: nothing more is compensated; the
-                        // compensations of its retried attempts are in its record
-                        self.calls_settle(&p.id)?;
+                        if held && self.simulation.is_none() {
+                            // the calls wait for the end of the pending change
+                            self.calls_hold(&p.id)?;
+                        } else {
+                            // the process ended: nothing more is compensated; the
+                            // compensations of its retried attempts are in its record
+                            self.calls_settle(&p.id)?;
+                        }
                     }
                     if let Some(view) = pending {
                         // one task per requirement, once the deferring process has ended

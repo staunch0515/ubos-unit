@@ -555,9 +555,14 @@ impl Engine {
             .ok_or_else(|| not_found(class))?;
         let found = if text.starts_with("ubos://") {
             let parts: Vec<&str> = text.split('/').collect();
-            if parts.len() < 5 || parts[3] != class {
+            // a class below `Saga` is a saga (STD-TXN-080 since 1.0-rc11, finding SG-4)
+            let below = class == crate::sagas::SAGA_CLASS
+                && parts.len() >= 5
+                && crate::sagas::is_saga(&self.registry, parts[3]);
+            if parts.len() < 5 || (parts[3] != class && !below) {
                 return Err(not_found(class));
             }
+            let class = parts[3];
             let slug = parts[4];
             let view = self.needs_view(branch, &json!({}))?;
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
@@ -580,7 +585,11 @@ impl Engine {
             }
         };
         let (oid, o) = found
-            .filter(|(_, o)| o.class == class)
+            .filter(|(_, o)| {
+                o.class == class
+                    || (class == crate::sagas::SAGA_CLASS
+                        && crate::sagas::is_saga(&self.registry, &o.class))
+            })
             .ok_or_else(|| not_found(class))?;
         let v = Repo::new(self.store.as_mut(), &self.registry).version(&o.head)?;
         if v["tombstone"] == json!(true) {
@@ -944,11 +953,7 @@ impl Engine {
                     wait["due"] = json!(due);
                     wait["rule"] = rule;
                 } else {
-                    wait["due"] = json!(shift(
-                        &self.now,
-                        s(&st, "after").unwrap_or_default(),
-                        1
-                    )?);
+                    wait["due"] = json!(shift(&self.now, s(&st, "after").unwrap_or_default(), 1)?);
                 }
                 body["tokens"][at]["wait"] = wait;
             }
@@ -998,7 +1003,12 @@ impl Engine {
     /// branch of the instance as they are now, at the valid date of the entry. An instant
     /// is the due time; a date is due at the first instant of the following day. Returns
     /// the due time and the rule with its evidence (`value`, `versions`).
-    fn wf_due(&mut self, branch: &str, d: &Value, rule: &Value) -> Result<(String, Value), BpaError> {
+    fn wf_due(
+        &mut self,
+        branch: &str,
+        d: &Value,
+        rule: &Value,
+    ) -> Result<(String, Value), BpaError> {
         let expr = s(rule, "expr").unwrap_or_default();
         let at = s(rule, "at").unwrap_or(&self.now).to_string();
         let mut types = Map::new();
@@ -1093,9 +1103,11 @@ impl Engine {
             body["status"] = json!("suspended");
             body["error"] = json!({"step": tok["step"], "visit": tok["visit"], "code": code,
                 "failures": count});
-            process = Some(json!({"effects": [{"type": SUSPENDED_EVENT, "object_id": iid,
+            process = Some(
+                json!({"effects": [{"type": SUSPENDED_EVENT, "object_id": iid,
                 "payload": {"instance_id": iid, "step": tok["step"], "visit": tok["visit"],
-                    "code": code, "failures": count}}]}));
+                    "code": code, "failures": count}}]}),
+            );
         }
         self.wf_save(branch, iid, &head, &body, process, Vec::new())
     }

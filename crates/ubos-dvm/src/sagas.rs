@@ -68,6 +68,15 @@ pub const RESUME_MS: u64 = 30_000;
 /// kernel only (`versioning::process` removes it from a caller's process).
 pub(crate) const OUTCOME_MEMBER: &str = "saga_outcome";
 
+/// True for the class `Saga` and every class below it (STD-TXN-080 since 1.0-rc11,
+/// finding SG-4): an object of such a class is a saga.
+pub(crate) fn is_saga(reg: &ubos_model::Registry, class: &str) -> bool {
+    class == SAGA_CLASS
+        || reg
+            .class(class)
+            .is_ok_and(|c| c.linearization.iter().any(|l| l == SAGA_CLASS))
+}
+
 fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
@@ -147,6 +156,13 @@ pub fn check_saga(b: &Value) -> Result<(), BpaError> {
                     "a saga step {k} is {{target, port, params}}"
                 )));
             }
+            // 1.0-rc11 (finding SG-5): a step process may run as a deferring request
+            if spec.is_some_and(|c| {
+                c.get("defer")
+                    .is_some_and(|d| !d.is_null() && !d.is_boolean())
+            }) {
+                return Err(invalid("defer is a boolean"));
+            }
         }
         if let Some(t) = st.get("timeout").filter(|v| !v.is_null()) {
             let us = t
@@ -184,8 +200,8 @@ pub fn check_saga(b: &Value) -> Result<(), BpaError> {
 
 /// STD-TXN-080: the state of a saga is written by its execution only. `ch` is a change
 /// on an object of `class`; the execution marks its changes as the platform's.
-pub(crate) fn guard(class: &str, ch: &Value) -> Result<(), BpaError> {
-    if class == SAGA_CLASS
+pub(crate) fn guard(reg: &ubos_model::Registry, class: &str, ch: &Value) -> Result<(), BpaError> {
+    if is_saga(reg, class)
         && ch.get(SYSTEM_MARK) != Some(&json!(true))
         && ch
             .get("body")
@@ -265,7 +281,12 @@ pub(crate) fn commit_hook(
 ) -> Result<Vec<Value>, BpaError> {
     let mut warnings = Vec::new();
     for (oid, vh) in written {
-        if tx.state.objects.get(oid).map(|o| o.class.as_str()) != Some(SAGA_CLASS) {
+        if !tx
+            .state
+            .objects
+            .get(oid)
+            .is_some_and(|o| is_saga(repo.reg, &o.class))
+        {
             continue;
         }
         let v = repo.version_in(tx, vh)?;
@@ -375,6 +396,17 @@ impl Run {
     }
 }
 
+/// What the invocation of the process of an attempt came to.
+enum Called {
+    /// The outcome recorded under the key of the attempt: its kind and its result or code.
+    Outcome(String, Value),
+    /// The run stops after the commit of the process (a simulated crash).
+    Interrupted,
+    /// The process stored a pending change that has not ended (STD-TXN-081 since
+    /// 1.0-rc11, finding SG-5): the attempt has no outcome yet.
+    Waiting,
+}
+
 /// What a transition of the execution came to.
 enum Moved {
     /// The commit was made.
@@ -393,7 +425,7 @@ impl Engine {
         sid: &str,
     ) -> Result<(String, Value), BpaError> {
         let o = match self.object_view(branch, &json!({}), sid) {
-            Ok((o, ..)) if o.class == SAGA_CLASS => o,
+            Ok((o, ..)) if is_saga(&self.registry, &o.class) => o,
             Ok(_) => return Err(not_found()),
             Err(e) if e.code == "IAM.NOT_FOUND" => return Err(not_found()),
             Err(e) => return Err(e),
@@ -446,8 +478,8 @@ impl Engine {
     /// The recorded outcome `(kind, code or result)` of the process under the key of the
     /// current attempt. Without one the process is invoked, unless the timeout of the
     /// attempt has passed: then `timed_out` is recorded under the key first, which fences
-    /// the attempt (STD-TXN-081). `None` when the run stops after the commit of the
-    /// process.
+    /// the attempt (STD-TXN-081). A process that stored a pending change has no outcome
+    /// until the pending change ends: the attempt waits, and its timeout keeps running.
     #[allow(clippy::too_many_arguments)]
     fn saga_call(
         &mut self,
@@ -458,7 +490,7 @@ impl Engine {
         attempt: u64,
         phase: &str,
         run: &mut Run,
-    ) -> Result<Option<(String, Value)>, BpaError> {
+    ) -> Result<Called, BpaError> {
         let key = json!({"branch": branch, "saga": sid, "step": step, "attempt": attempt, "phase": phase});
         if self.store.saga_outcome(&key)?.is_none() {
             let now = self.now.clone();
@@ -470,7 +502,10 @@ impl Engine {
                 o["recorded_at"] = json!(now);
                 // when the process recorded its outcome first, the timeout is void
                 self.store.put_saga_outcome(&o)?;
-            } else {
+            } else if self.saga_waiting(&key)?.is_some() {
+                // the pending change of the attempt has not ended
+                return Ok(Called::Waiting);
+            } else if self.store.saga_outcome(&key)?.is_none() {
                 let mut process = json!({"kind": "job", "saga": sid,
                     "saga_step": {"step": step, "attempt": attempt, "phase": phase}});
                 if let Some(i) = &run.initiator {
@@ -483,11 +518,14 @@ impl Engine {
                 let r = self.execute(&json!({"branch": branch, "target": spec["target"],
                     "port": spec["port"],
                     "params": spec.get("params").filter(|p| !p.is_null()).cloned().unwrap_or(json!({})),
-                    "process": process}));
+                    "process": process, "defer": spec["defer"] == json!(true)}));
                 match r {
                     Ok(out) => {
                         if out.get("cseq").is_some_and(|c| !c.is_null()) && run.counted() {
-                            return Ok(None);
+                            return Ok(Called::Interrupted);
+                        }
+                        if out.get("pending").is_some_and(|p| !p.is_null()) {
+                            return Ok(Called::Waiting);
                         }
                     }
                     // a failure of the node is not an outcome of the step
@@ -512,11 +550,12 @@ impl Engine {
             "ok" => rec.get("result").cloned().unwrap_or(Value::Null),
             _ => rec["code"].clone(),
         };
-        Ok(Some((kind, detail)))
+        Ok(Called::Outcome(kind, detail))
     }
 
-    /// Advance a saga until it ends; true when the run was interrupted. Every decision is
-    /// derived from the saga object and the recorded outcomes.
+    /// Advance a saga until it ends or waits for the pending change of its current attempt;
+    /// true when the run was interrupted. Every decision is derived from the saga object
+    /// and the recorded outcomes.
     fn saga_loop(&mut self, branch: &str, sid: &str, run: &mut Run) -> Result<bool, BpaError> {
         for _ in 0..MAX_STEPS {
             let (head, b) = self.saga_body(branch, sid)?;
@@ -553,7 +592,7 @@ impl Engine {
                         {
                             json!({"current": current(&name, 1, "forward")})
                         } else {
-                            let Some((kind, res)) = self.saga_call(
+                            let (kind, res) = match self.saga_call(
                                 branch,
                                 sid,
                                 &st["process"],
@@ -561,9 +600,10 @@ impl Engine {
                                 cur_attempt,
                                 "forward",
                                 run,
-                            )?
-                            else {
-                                return Ok(true);
+                            )? {
+                                Called::Outcome(kind, res) => (kind, res),
+                                Called::Interrupted => return Ok(true),
+                                Called::Waiting => return Ok(false),
                             };
                             let mut entry = json!({"step": name, "attempt": cur_attempt,
                                 "phase": "forward", "outcome": kind});
@@ -615,7 +655,7 @@ impl Engine {
                             {
                                 json!({"current": current(&name, 1, "compensate")})
                             } else {
-                                let Some((kind, res)) = self.saga_call(
+                                let (kind, res) = match self.saga_call(
                                     branch,
                                     sid,
                                     &st["compensation"],
@@ -623,9 +663,10 @@ impl Engine {
                                     cur_attempt,
                                     "compensate",
                                     run,
-                                )?
-                                else {
-                                    return Ok(true);
+                                )? {
+                                    Called::Outcome(kind, res) => (kind, res),
+                                    Called::Interrupted => return Ok(true),
+                                    Called::Waiting => return Ok(false),
                                 };
                                 let mut entry = json!({"step": name, "attempt": cur_attempt,
                                     "phase": "compensate", "outcome": kind});
@@ -687,11 +728,33 @@ impl Engine {
                     "phase": r["phase"], "outcome": r["outcome"]});
                 if r["outcome"] != "ok" {
                     o["code"] = r["code"].clone();
+                } else if let Some(c) = r.get("cseq").filter(|c| c.is_u64()) {
+                    // 1.0-rc11 (finding SG-10): the commit of the process
+                    o["cseq"] = c.clone();
                 }
                 o
             })
             .collect();
+        let mut outcomes = outcomes;
+        for o in &mut outcomes {
+            if let Some(c) = o["cseq"].as_u64() {
+                let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+                let id = repo.commit_at(branch, Some(c))?;
+                o["commit_id"] = json!(repo.meta(id)?.commit_id);
+            }
+        }
         out["outcomes"] = Value::Array(outcomes);
+        // 1.0-rc11 (finding SG-5): the pending change the current attempt waits for
+        let cur = &b["current"];
+        if matches!(status_of(&b), "running" | "compensating") && cur.is_object() {
+            let key = json!({"branch": branch, "saga": sid, "step": cur["step"],
+                "attempt": cur["attempt"], "phase": cur["phase"]});
+            if self.store.saga_outcome(&key)?.is_none()
+                && let Some(id) = self.saga_waiting(&key)?
+            {
+                out["waiting"] = json!({"pending_change_id": id});
+            }
+        }
         Ok(out)
     }
 
@@ -700,7 +763,9 @@ impl Engine {
     /// the saga is committed, and a resumed saga repeats no step whose process recorded
     /// an outcome. `interrupt_after` stops the run after that many commits (a simulated
     /// crash). Returns `{saga_id, status, completed, compensated, error?, outcomes,
-    /// commits}`, or `{saga_id, status: interrupted, commits}`.
+    /// commits, waiting?}`, or `{saga_id, status: interrupted, commits}`. An outcome `ok`
+    /// whose process committed names `cseq` and `commit_id`; `waiting` is
+    /// `{pending_change_id}` while the current attempt waits for its pending change.
     pub fn run_saga(&mut self, i: &Value) -> Result<Value, BpaError> {
         let branch = s(i, "branch").unwrap_or("main").to_string();
         let now = self.now.clone();
@@ -763,8 +828,10 @@ impl Engine {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
             let h = repo.head(&branch)?;
             let cseq = repo.meta(h)?.cseq;
-            repo.objects_in(&branch, cseq, Some(SAGA_CLASS))?
+            let reg = repo.reg;
+            repo.objects_in(&branch, cseq, None)?
                 .into_iter()
+                .filter(|(_, o)| is_saga(reg, &o.class))
                 .map(|(id, o)| (id, o.head, o.slug))
                 .collect()
         };

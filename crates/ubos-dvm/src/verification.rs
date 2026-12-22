@@ -467,17 +467,19 @@ impl Engine {
         let seed = unb64u32(s(&j, "entropy_seed").unwrap_or_default())?;
         inv["entropy_seed"] = json!(seed.iter().map(|b| format!("{b:02x}")).collect::<String>());
         inv["process"] = json!({"process_id": process_id});
-        // FR-EVT-073 (PH-2 step 6e): a replayed delivery made no connector calls, and its
-        // journal replay runs under the same trigger
-        if crate::replay::is_replayed(&j["context"]["trigger"]) {
+        // STD-CTX-012 since 1.0-rc11 (finding RP-3, DEC-106 item 4): the journaled
+        // context holds the whole trigger, and every replay restores it with the kind,
+        // the parent and the initiator of the process — so logic that reads
+        // `ctx.trigger` reproduces its outcome, and a replayed delivery (FR-EVT-073)
+        // makes no connector call in its journal replay either
+        if j["context"]["trigger"].is_object() {
             inv["process"]["trigger"] = j["context"]["trigger"].clone();
-            if let Some(parent) = self
-                .store
-                .process_rec(process_id)?
-                .and_then(|r| r.get("parent_process").cloned())
-                .filter(|p| !p.is_null())
-            {
-                inv["process"]["parent_process"] = parent;
+        }
+        if let Some(rec) = self.store.process_rec(process_id)? {
+            for k in ["kind", "parent_process", "initiator"] {
+                if let Some(v) = rec.get(k).filter(|v| !v.is_null()) {
+                    inv["process"][k] = v.clone();
+                }
             }
         }
         let saved_now = std::mem::replace(

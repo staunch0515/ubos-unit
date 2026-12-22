@@ -235,7 +235,7 @@ impl Engine {
                 Ok(json!({"fired": fired, "kind": "workflow", "branch": branch,
                     "instance": target, "step": step}))
             }
-            Some(crate::sagas::SAGA_CLASS) => {
+            Some(c) if crate::sagas::is_saga(&self.registry, c) => {
                 // the timeout of the current attempt or the resumption of a saga no
                 // execution advanced (STD-TXN-081, DSN-NOD-230): both resume the saga,
                 // whose transitions replace its rows

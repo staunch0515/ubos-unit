@@ -1249,7 +1249,7 @@ fn create(
             .unwrap_or_else(|| s(body, "initial").unwrap_or_default().to_string())
     });
     // STD-TXN-080: the state of a saga is written by its execution only
-    crate::sagas::guard(&class, ch)?;
+    crate::sagas::guard(repo.reg, &class, ch)?;
     crate::rules::apply_defaults(
         repo,
         tx,
@@ -1320,7 +1320,7 @@ fn update(
         return Err(BpaError::new("LOGIC.FORBIDDEN_TARGET", oid));
     }
     // STD-TXN-080: the state of a saga is written by its execution only
-    crate::sagas::guard(&o.class, ch)?;
+    crate::sagas::guard(repo.reg, &o.class, ch)?;
     if s(ch, "base").is_none() {
         return Err(BpaError::new(
             "MODEL.DECLARATION_INCOMPLETE",

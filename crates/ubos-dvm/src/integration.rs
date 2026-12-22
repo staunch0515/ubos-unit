@@ -24,8 +24,9 @@
 //!
 //! When the process fails — including an attempt that is retried — the compensation
 //! operation of each call is invoked with the call's request, last call first, under the
-//! idempotency key `comp:<process>:<seq>`. A compensation that cannot be made now is
-//! released as an effect `connector.compensation` (`<process>/c<seq>`), which the host
+//! idempotency key `comp:<process>:<seq>` (`comp:<process>:<seq>:<n>` in attempt `n` from
+//! the second on, 1.0-rc11). A compensation that cannot be made now is
+//! released as an effect `connector.compensation` (`<process>/c<seq>`, `…r<n>`), which the host
 //! delivers until it is acknowledged ([`Engine::deliver_connector_effect`]). The
 //! compensations are recorded with the calls and shown by `process_info`.
 //!
@@ -365,19 +366,23 @@ fn plus(now: &str, duration: &str) -> Result<String, BpaError> {
 /// The idempotency key of the compensation of call `seq` of a process (STD-TXN-051). The
 /// calls of a retried attempt are numbered again from the journal of that attempt, so
 /// from the second attempt on the key also names the attempt: two calls of one process
-/// never share a key.
+/// never share a key. Since 1.0-rc11 (finding F-2) the standard fixes the form: the first
+/// attempt keeps `comp:<process>:<seq>`, attempt `n` uses `comp:<process>:<seq>:<n>`.
+/// `round` counts the rounds of calls of the process record from 0, so round `r` is
+/// attempt `r + 1`.
 pub fn compensation_key(process: &str, seq: u64, round: u64) -> String {
     match round {
         0 => format!("comp:{process}:{seq}"),
-        n => format!("comp:{process}:{seq}:{n}"),
+        r => format!("comp:{process}:{seq}:{}", r + 1),
     }
 }
 
-/// The effect identifier of a queued compensation (`<process>/c<seq>`).
+/// The effect identifier of a queued compensation: `<process>/c<seq>`, and
+/// `<process>/c<seq>r<n>` for attempt `n` from the second on (1.0-rc11, finding F-2).
 pub fn compensation_effect(process: &str, seq: u64, round: u64) -> String {
     match round {
         0 => format!("{process}/c{seq}"),
-        n => format!("{process}/c{seq}r{n}"),
+        r => format!("{process}/c{seq}r{}", r + 1),
     }
 }
 
@@ -797,6 +802,68 @@ impl Engine {
         Ok(())
     }
 
+    /// The process ended with a pending change (STD-TXN-060): its calls are kept with the
+    /// record, which is `settled` and marked `held`, until the pending change ends
+    /// (STD-TXN-051 since 1.0-rc11, finding F-6). A held record is not swept.
+    pub(crate) fn calls_hold(&mut self, process: &str) -> Result<(), BpaError> {
+        for _ in 0..CAS_ATTEMPTS {
+            let Some(mut rec) = self.store.connector_calls_rec(process)? else {
+                return Ok(());
+            };
+            if !ubos_store::calls::unsettled(s(&rec, "state").unwrap_or_default()) {
+                return Ok(());
+            }
+            rec["state"] = json!("settled");
+            rec["held"] = json!(true);
+            if let Some(m) = rec.as_object_mut() {
+                m.remove("base_cseq");
+            }
+            if self.put_calls(&mut rec)? {
+                return Ok(());
+            }
+        }
+        Err(BpaError::new(
+            "TXN.HEAD_MOVED",
+            "the calls of the process are being changed by other requests",
+        ))
+    }
+
+    /// The pending change of a process ended: when it was applied, the calls held for it
+    /// are final; otherwise they are compensated, last call first (STD-TXN-051 since
+    /// 1.0-rc11, finding F-6). The record is opened again under a lease first, so that a
+    /// node that stops here leaves the compensation to the sweep. Returns the
+    /// compensations of the process as `process_info` shows them.
+    pub(crate) fn calls_release(
+        &mut self,
+        process: &str,
+        applied: bool,
+    ) -> Result<Option<Value>, BpaError> {
+        for _ in 0..CAS_ATTEMPTS {
+            let Some(mut rec) = self.store.connector_calls_rec(process)? else {
+                return Ok(None);
+            };
+            if rec["held"] != json!(true) {
+                break;
+            }
+            if let Some(m) = rec.as_object_mut() {
+                m.remove("held");
+            }
+            if applied {
+                rec["calls"] = json!([]);
+            } else {
+                rec["state"] = json!("open");
+                rec["lease_until"] = json!(self.call_lease()?);
+            }
+            if self.put_calls(&mut rec)? {
+                break;
+            }
+        }
+        if !applied {
+            self.compensate_calls(process, true)?;
+        }
+        self.compensations_of(process)
+    }
+
     /// Compensate the calls a process made before its commit (STD-TXN-051): the
     /// compensation operation of each call with the call's request, last call first,
     /// under [`compensation_key`]; a compensation that cannot be made now is queued in
@@ -1131,8 +1198,8 @@ mod tests {
     #[test]
     fn keys_of_later_attempts_name_the_attempt() {
         assert_eq!(compensation_key("p", 2, 0), "comp:p:2");
-        assert_eq!(compensation_key("p", 2, 1), "comp:p:2:1");
+        assert_eq!(compensation_key("p", 2, 1), "comp:p:2:2");
         assert_eq!(compensation_effect("p", 2, 0), "p/c2");
-        assert_eq!(compensation_effect("p", 2, 3), "p/c2r3");
+        assert_eq!(compensation_effect("p", 2, 3), "p/c2r4");
     }
 }
