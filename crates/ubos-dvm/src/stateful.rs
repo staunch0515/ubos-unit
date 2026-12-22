@@ -948,24 +948,53 @@ impl Engine {
     pub fn read_ledger(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main");
         let time = input.get("time").and_then(Value::as_u64);
-        let key = canonical(input.get("ledger_key").unwrap_or(&Value::Null))?;
         let class = s(input, "class").unwrap_or_default();
-        let (entries, ev) = if self.needs_view(branch, input)? {
+        // 1.0-rc12 (finding DM-4): without a key, every entry of the class in posting order
+        let whole = input.get("ledger_key").is_none_or(Value::is_null);
+        if whole
+            && self
+                .registry
+                .class(class)
+                .ok()
+                .is_none_or(|c| c.kind.as_deref() != Some("ledger"))
+        {
+            return Err(BpaError::new(
+                "MODEL.REFERENCE_INVALID",
+                "class is a Ledger class",
+            ));
+        }
+        let key = canonical(input.get("ledger_key").unwrap_or(&Value::Null))?;
+        let (mut entries, ev) = if self.needs_view(branch, input)? {
             let (v, _) = Repo::new(self.store.as_mut(), &self.registry).view(branch, input)?;
             let q = v
                 .state
                 .ledger
                 .iter()
-                .find(|(c, k, _)| c == class && *k == key)
-                .map(|x| x.2.clone())
-                .unwrap_or_default();
+                .filter(|(c, k, _)| c == class && (whole || *k == key))
+                .flat_map(|x| x.2.clone())
+                .collect::<Vec<_>>();
             (q, v.evaluated_at)
         } else {
             let ev = self.evidence(branch, input)?;
-            let q = Repo::new(self.store.as_mut(), &self.registry)
-                .ledger_at(branch, time, class, &key)?;
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            let q = if whole {
+                let c = repo.ordinal(branch, time)?;
+                let mut q = repo.entries_in(branch, c, None, None)?;
+                q.retain(|e| e.class == class);
+                q
+            } else {
+                repo.ledger_at(branch, time, class, &key)?
+            };
             (q, ev)
         };
+        if whole {
+            let mut keyed = Vec::with_capacity(entries.len());
+            for e in entries {
+                keyed.push(((e.cseq, canonical(&e.ledger_key)?, e.seq), e));
+            }
+            keyed.sort_by(|a, b| a.0.cmp(&b.0));
+            entries = keyed.into_iter().map(|(_, e)| e).collect();
+        }
         let asof = s(input, "asof");
         let mut out = Vec::new();
         for e in &entries {
@@ -981,6 +1010,10 @@ impl Engine {
             }
             if let Some(p) = &e.provenance_ref {
                 r["provenance_ref"] = json!(p);
+            }
+            if whole {
+                r["ledger_key"] = e.ledger_key.clone();
+                r["cseq"] = json!(e.cseq);
             }
             out.push(r);
         }

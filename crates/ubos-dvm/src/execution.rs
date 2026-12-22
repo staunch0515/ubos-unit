@@ -1270,6 +1270,60 @@ impl<'a> EngineHost<'a> {
         Ok(out)
     }
 
+    /// STD-ISA-037 (1.0-rc12, finding LV-10): the totals of a ledger key over the entries
+    /// of the snapshot of the process that are valid at its `asof`, per amount field. A
+    /// decimal field totals to a decimal (`"0"` without entries), a money field to a list
+    /// per currency; entries the process appends are not part of its snapshot.
+    fn read_balance(
+        &mut self,
+        core: &mut Core,
+        a: &Map<String, Value>,
+        d: &Instruction,
+    ) -> Result<Value, BpaError> {
+        let cls = last_segment(&a["class"]);
+        let ledger = self
+            .e
+            .registry
+            .class(&cls)
+            .ok()
+            .filter(|c| c.kind.as_deref() == Some("ledger"))
+            .and_then(|c| c.ledger.clone());
+        let Some(ledger) = ledger else {
+            return Err(BpaError::new(
+                "MODEL.REFERENCE_INVALID",
+                "class is a Ledger class",
+            ));
+        };
+        self.permit(core, &d.authorization, &cls, None)?;
+        let asof = a
+            .get("asof")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| core.asof());
+        self.state(core)?;
+        let (branch, cseq) = self.coord.clone().expect("coordinate");
+        let r = self.e.ledger_totals(&json!({"class": cls, "ledger_key": a["ledger_key"],
+            "branch": branch, "time": cseq, "asof": asof}))?;
+        let n = r["entries"].as_u64().unwrap_or_default();
+        core.per_item(d, n)?;
+        let c = self.e.registry.class(&cls)?;
+        let mut totals = Map::new();
+        for f in ledger["amounts"].as_array().into_iter().flatten() {
+            let Some(f) = f.as_str() else { continue };
+            let money = c
+                .fields
+                .get(f)
+                .is_some_and(|x| s(x, "type") == Some("money"));
+            let v = r["totals"].get(f).cloned().unwrap_or(Value::Null);
+            let empty = v.is_null() || v.as_array().is_some_and(Vec::is_empty);
+            totals.insert(
+                f.to_string(),
+                if empty && !money { json!("0") } else { v },
+            );
+        }
+        Ok(json!({"totals": totals, "entries": n, "asof": asof}))
+    }
+
     fn read_history(
         &mut self,
         core: &mut Core,
@@ -1881,6 +1935,7 @@ impl Host for EngineHost<'_> {
             "commit.unlink" => self.link(core, a, d, false),
             "commit.transition" => self.commit_transition(core, a, d),
             "read.get" => self.read_get(core, a, d),
+            "read.balance" => self.read_balance(core, a, d),
             "read.actions" => self.read_actions(core, a, d),
             "read.history" => self.read_history(core, a, d),
             "read.timeline" => self.read_timeline(core, a, d),

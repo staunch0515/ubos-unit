@@ -192,6 +192,14 @@ impl Engine {
         if self.registry.class(&cls).is_err() {
             return Err(bad_query(&format!("unknown class {cls}")));
         }
+        if self.registry.class(&cls)?.kind.as_deref() == Some("ledger") {
+            // 1.0-rc12 (finding DM-4): entries are not objects; a query over a ledger class
+            // says so
+            return Err(BpaError::with_details(
+                "QRY.INVALID_QUERY",
+                json!({"reason": "a query reads objects; the entries of a Ledger class are read with the ledger read", "class": cls}),
+            ));
+        }
         let limit = spec.limit;
         let this_t = ubos_expr::class_type(&self.registry, &cls)?;
         let Ty::Obj(members) = &this_t else {
