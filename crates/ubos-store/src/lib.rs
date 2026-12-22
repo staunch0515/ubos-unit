@@ -681,13 +681,20 @@ pub trait Store {
         }
         Ok(out)
     }
-    /// Release effects outside a flush (BecameEffective events).
+    /// Release effects outside a flush (BecameEffective events). An effect whose
+    /// identifier the outbox already holds is not added again.
     fn outbox_push(&mut self, items: &[Value]) -> Result<(), BpaError> {
         let mut all = self
             .meta("outbox")?
             .and_then(|v| v.as_array().cloned())
             .unwrap_or_default();
-        all.extend(items.iter().cloned());
+        // an effect released again under its identifier is the same effect (STD-TXN-050)
+        for e in items {
+            let id = e.get("effect_id").filter(|v| !v.is_null());
+            if id.is_none() || !all.iter().any(|x| x.get("effect_id") == id) {
+                all.push(e.clone());
+            }
+        }
         self.put_meta("outbox", &Value::Array(all))
     }
     /// Acknowledge effects; false when one is unknown (nothing acknowledged then).

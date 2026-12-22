@@ -58,20 +58,6 @@ fn instant_text(col: &str) -> String {
     format!("to_char({col} AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')")
 }
 
-/// A random UUID (version 4) in text form.
-fn random_uuid() -> Result<String, BpaError> {
-    let r: [u8; 16] = ubos_crypto::random_bytes()?;
-    let h: String = r.iter().map(|b| format!("{b:02x}")).collect();
-    Ok(format!(
-        "{}-{}-4{}-8{}-{}",
-        &h[0..8],
-        &h[8..12],
-        &h[13..16],
-        &h[17..20],
-        &h[20..32]
-    ))
-}
-
 /// Canonical text of a valid-time column (`date` or `instant` per the row's granularity;
 /// `'infinity'` reads as NULL) — the inverse of the `timestamptz` cast of the input text.
 fn time_text(col: &str, granularity: &str) -> String {
@@ -1424,6 +1410,41 @@ async fn insert_deltas(
 }
 
 impl PgTx {
+    /// Insert outbox rows. With `once`, a row whose effect identifier the VAE already
+    /// holds is left as it is: effects released outside a commit (timers, sweeps) are
+    /// released again under the same identifier after an interruption (STD-TXN-050).
+    async fn outbox_insert(
+        &mut self,
+        branch_id: i64,
+        rows: &[OutboxRow],
+        once: bool,
+    ) -> Result<(), BpaError> {
+        let sql = format!(
+            "INSERT INTO outbox (tenant_id, vae_id, branch_id, cseq, idx, kind, aggregate_key, payload, effect_id) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9){}",
+            if once {
+                " ON CONFLICT (tenant_id, vae_id, effect_id) DO NOTHING"
+            } else {
+                ""
+            }
+        );
+        for r in rows {
+            sqlx::query(&sql)
+                .bind(&self.scope.tenant)
+                .bind(&self.scope.vae)
+                .bind(branch_id)
+                .bind(int(r.cseq))
+                .bind(i32::try_from(r.idx).unwrap_or(i32::MAX))
+                .bind(i16::try_from(r.kind).unwrap_or(i16::MAX))
+                .bind(r.aggregate_key.as_deref())
+                .bind(&r.payload)
+                .bind(&r.effect_id)
+                .execute(&mut *self.tx)
+                .await
+                .map_err(db)?;
+        }
+        Ok(())
+    }
+
     /// The delta rows of a flush (DSN-DVM-420), in the transaction of the commit.
     async fn put_balance_deltas(
         &mut self,
@@ -1836,22 +1857,7 @@ impl StoreTx for PgTx {
         Ok(out)
     }
     async fn outbox_append(&mut self, branch_id: i64, rows: &[OutboxRow]) -> Result<(), BpaError> {
-        for r in rows {
-            sqlx::query("INSERT INTO outbox (tenant_id, vae_id, branch_id, cseq, idx, kind, aggregate_key, payload, effect_id) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9)")
-                .bind(&self.scope.tenant)
-                .bind(&self.scope.vae)
-                .bind(branch_id)
-                .bind(int(r.cseq))
-                .bind(i32::try_from(r.idx).unwrap_or(i32::MAX))
-                .bind(i16::try_from(r.kind).unwrap_or(i16::MAX))
-                .bind(r.aggregate_key.as_deref())
-                .bind(&r.payload)
-                .bind(&r.effect_id)
-                .execute(&mut *self.tx)
-                .await
-                .map_err(db)?;
-        }
-        Ok(())
+        self.outbox_insert(branch_id, rows, false).await
     }
     async fn idempotency_put(&mut self, row: &IdempotencyRow) -> Result<bool, BpaError> {
         // a record of the same key that expired at this commit is replaced (DSN-DVM-531)
@@ -2027,7 +2033,7 @@ impl StoreTx for PgTx {
     async fn put_timers(&mut self, rows: &[TimerRow]) -> Result<(), BpaError> {
         for r in rows {
             let step = String::from_utf8_lossy(&r.step).into_owned();
-            sqlx::query("INSERT INTO timer (tenant_id, vae_id, id, due_at, target, step) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::timestamptz, $5::uuid, $6::jsonb) ON CONFLICT DO NOTHING")
+            sqlx::query("INSERT INTO timer (tenant_id, vae_id, id, due_at, target, step) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::timestamptz, $5::uuid, $6::jsonb) ON CONFLICT (tenant_id, id) DO UPDATE SET fired_at = NULL")
                 .bind(&self.scope.tenant)
                 .bind(&self.scope.vae)
                 .bind(&r.id)
@@ -3030,8 +3036,20 @@ impl Plan {
                 .get("instant")
                 .and_then(Value::as_bool)
                 .unwrap_or(from.len() > 10);
+            // one timer per (branch, object, start, version) of the VAE, as in memory: a
+            // later commit that leaves a future segment in place names it again
+            let d =
+                Sha256::digest(format!("timer\n{vae}\n{branch}\n{oid}\n{from}\n{vh}").as_bytes());
+            let h: String = d.iter().take(16).map(|b| format!("{b:02x}")).collect();
             timers.push(TimerRow {
-                id: random_uuid()?,
+                id: format!(
+                    "{}-{}-5{}-8{}-{}",
+                    &h[0..8],
+                    &h[8..12],
+                    &h[13..16],
+                    &h[17..20],
+                    &h[20..32]
+                ),
                 due_at: from.to_string(),
                 instant,
                 target: oid.to_string(),
@@ -4326,7 +4344,7 @@ impl Store for PgStore {
         self.rt.block_on(async move {
             let mut tx = backend.begin().await?;
             for (bid, rows) in &by_branch {
-                tx.outbox_append(*bid, rows).await?;
+                tx.outbox_insert(*bid, rows, true).await?;
             }
             tx.commit().await
         })

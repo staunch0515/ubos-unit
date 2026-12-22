@@ -22,6 +22,11 @@
 //! | `released_effects` | the emits of events subscriptions on `main` and `feature/forge` |
 //! | `advance` | `POST /api/v1/admin/clock {advance}` |
 //!
+//! A step that names its principal (`as: <did>`) runs over a session of that principal — the
+//! `dev` credentials with `principal` — opened at the step's first use and kept for the test;
+//! the other steps run over the session of the preset's default principal. A change set is
+//! approved by a second principal this way (STD-VER-021: the maker does not approve).
+//!
 //! Process identifiers a test names are mapped to the ones the Server assigns (from the
 //! result, or from the error of a failed `mutate`, STD-PROTO-010 since BPA 1.0-rc5) and
 //! mapped back in the results. A step that uses a replay test hook (`drop`, `tamper`) is
@@ -303,6 +308,9 @@ impl Node {
 /// The state of one test over UBTP.
 struct Run<'a> {
     c: Client,
+    /// The sessions of the principals steps name with `as`.
+    others: HashMap<String, Client>,
+    cfg: Config,
     node: &'a Node,
     project: &'a Project,
     vae: String,
@@ -733,6 +741,30 @@ impl Run<'_> {
         }
     }
 
+    /// A step over the session of the principal it names: the session is opened with the
+    /// `dev` credentials of that principal at its first use.
+    async fn step_as(
+        &mut self,
+        principal: &str,
+        op: &str,
+        i: &Value,
+        concurrent: Option<u64>,
+    ) -> Result<Value, BpaError> {
+        if !self.others.contains_key(principal) {
+            let mut cfg = self.cfg.clone();
+            cfg.auth = Auth::DevAs(principal.to_string());
+            let c = Client::connect(cfg).await.map_err(sdk_error)?;
+            self.others.insert(principal.to_string(), c);
+        }
+        let Some(mut c) = self.others.get(principal).cloned() else {
+            return Err(err("IAM.DENIED", "no session of the step's principal"));
+        };
+        std::mem::swap(&mut self.c, &mut c);
+        let out = self.step(op, i, concurrent).await;
+        std::mem::swap(&mut self.c, &mut c);
+        out
+    }
+
     /// An expected error of `effective_class` or `dispatch` over inline declarations: the
     /// node refuses a genesis with them.
     fn rejected_genesis(&mut self, i: &Value, code: &str) -> Result<Value, BpaError> {
@@ -847,9 +879,11 @@ async fn run_test(
     let mut cfg =
         Config::new(&format!("http://{}", node.addr), &node.vae, Auth::Dev).binding(o.binding);
     cfg.tenant = Some(tenant.clone());
-    let c = Client::connect(cfg).await.map_err(sdk_error)?;
+    let c = Client::connect(cfg.clone()).await.map_err(sdk_error)?;
     let mut run = Run {
         c,
+        others: HashMap::new(),
+        cfg,
         node,
         project,
         vae: node.vae.clone(),
@@ -902,7 +936,10 @@ async fn run_test(
             }
             _ => {
                 let conc = step.get("concurrent").and_then(Value::as_u64);
-                run.step(op, &input, conc).await
+                match s(step, "as") {
+                    Some(p) => run.step_as(p, op, &input, conc).await,
+                    None => run.step(op, &input, conc).await,
+                }
             }
         };
         let out = out.map(|v| run.unmap(v));

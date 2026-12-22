@@ -1056,3 +1056,211 @@ fn a_saga_survives_the_node_that_ran_it() {
     );
     assert_eq!(count(&mut b, C1), "111", "each step once");
 }
+
+// ---- VER-FAULT-2102 (FR-TXN-061): a crash at every commit of a saga ----
+
+/// A fresh VAE with the fixture of the tests on a backend.
+fn fresh(backend: &str, test: &str) -> Adapter {
+    let mut a = if backend == "postgres" {
+        let url = std::env::var("UBOS_TEST_DATABASE").expect("UBOS_TEST_DATABASE");
+        let (tenant, vae) = scope(test);
+        Adapter::postgres_scope(&url, &tenant, &vae).expect("postgres adapter")
+    } else {
+        Adapter::new().expect("memory adapter")
+    };
+    start(&mut a);
+    a
+}
+
+fn backends() -> Vec<&'static str> {
+    if std::env::var("UBOS_TEST_DATABASE").is_ok() {
+        vec!["memory", "postgres"]
+    } else {
+        eprintln!("UBOS_TEST_DATABASE not set: the fault tests run in memory only");
+        vec!["memory"]
+    }
+}
+
+/// The crash of the node that runs a saga, number `n` of the test: on PostgreSQL the
+/// engine and its connections are dropped and another engine opens the VAE; in memory,
+/// where the store lives in the engine, the interrupted run is all there is to a crash.
+/// The clock of the engine that continues is past the lease of the one that stopped.
+fn crash(backend: &str, mut a: Adapter, n: u32) -> Adapter {
+    // 31 s after the engine that stopped
+    let now = format!(
+        "2026-03-13T09:{:02}:{:02}.000000Z",
+        n / 2,
+        31 * (n % 2) + 3 * (n / 2)
+    );
+    if backend == "postgres" {
+        let url = std::env::var("UBOS_TEST_DATABASE").expect("UBOS_TEST_DATABASE");
+        let sc = a.engine_mut().store.scope().expect("scope");
+        drop(a);
+        a = Adapter::postgres_existing(&url, &sc.tenant, &sc.vae, &sc.authority)
+            .expect("another node");
+    }
+    a.engine_mut().now = now;
+    a
+}
+
+fn head(a: &mut Adapter) -> u64 {
+    on(a, "commit_info", json!({}))["cseq"]
+        .as_u64()
+        .unwrap_or_default()
+}
+
+/// What a saga left: its status, outcomes, the two counters and the head of the branch.
+fn left(a: &mut Adapter, sid: &str) -> Value {
+    let r = run(a, sid);
+    assert_eq!(r["commits"], 0, "an ended saga is returned as it is: {r}");
+    let info = on(a, "saga", json!({"saga": sid}));
+    let records = info["records"].as_array().cloned().unwrap_or_default();
+    let mut pids: Vec<String> = records
+        .iter()
+        .filter_map(|x| x["process_id"].as_str().map(str::to_string))
+        .collect();
+    let n = pids.len();
+    pids.sort();
+    pids.dedup();
+    assert_eq!(pids.len(), n, "one process per recorded outcome: {info}");
+    json!({"status": r["status"], "outcomes": outcomes(&r), "records": n,
+        "completed": r["completed"], "compensated": r["compensated"], "error": r["error"],
+        "c1": count(a, C1), "c2": count(a, C2), "head": head(a),
+        "timers": timers(a, sid).len()})
+}
+
+/// Run the saga `steps` builds with a crash after `k` commits and, with `twice`, a second
+/// crash one commit later; the continuing engine takes the saga over through its resume
+/// timer. Returns what the saga left.
+fn with_crashes(
+    backend: &str,
+    test: &str,
+    steps: &dyn Fn(&mut Adapter) -> Value,
+    k: u64,
+    twice: bool,
+) -> Value {
+    let mut a = fresh(backend, test);
+    let st = steps(&mut a);
+    let sid = saga(&mut a, 500, st, json!({}));
+    run_until(&mut a, &sid, k);
+    a = crash(backend, a, 1);
+    if twice {
+        // the engine that continues stops one commit later as well
+        let r = on(
+            &mut a,
+            "run_saga",
+            json!({"saga": sid, "interrupt_after": 1}),
+        );
+        assert_eq!(r["status"], "interrupted", "{backend} k={k}: {r}");
+        a = crash(backend, a, 2);
+    }
+    // DSN-NOD-230: the resume timer of the saga is due; the timer job continues it
+    let fired = ok(&mut a, "timers_run", json!({"holder": "after-crash"}));
+    assert_eq!(
+        fired["fired"][0]["kind"], "saga",
+        "{backend} k={k} twice={twice}: {fired}"
+    );
+    assert_eq!(fired["failed"], json!([]), "{backend} k={k}: {fired}");
+    let l = left(&mut a, &sid);
+    // nothing is left to do: the job fires nothing more
+    let idle = ok(&mut a, "timers_run", json!({"holder": "after-crash"}));
+    assert_eq!(idle["fired"], json!([]), "{backend} k={k}: {idle}");
+    assert_eq!(left(&mut a, &sid), l, "{backend} k={k}");
+    l
+}
+
+/// The result without a crash and the number of commits of the run.
+fn without_crash(backend: &str, test: &str, steps: &dyn Fn(&mut Adapter) -> Value) -> (Value, u64) {
+    let mut a = fresh(backend, test);
+    let st = steps(&mut a);
+    let sid = saga(&mut a, 500, st, json!({}));
+    let r = run(&mut a, &sid);
+    let n = r["commits"].as_u64().expect("commits");
+    (left(&mut a, &sid), n)
+}
+
+/// VER-FAULT-2102 (FR-TXN-061 acceptance 1): the coordinator is killed after each commit
+/// of a saga in turn — between its steps, and between the commit of a step process and
+/// the commit that records it — and once more one commit later. Whatever the point, the
+/// saga completes with every step run once: the same outcomes, the same counter and the
+/// same number of commits as without a crash.
+#[test]
+fn fault_a_crash_at_any_commit_of_a_saga_runs_every_step_once() {
+    let steps = |a: &mut Adapter| {
+        json!([
+            add_step(a, "s1", C1, 1),
+            add_step(a, "s2", C1, 10),
+            add_step(a, "s3", C2, 100)
+        ])
+    };
+    for backend in backends() {
+        let test = "fault_a_crash_at_any_commit_forward";
+        let (want, n) = without_crash(backend, test, &steps);
+        assert_eq!(want["status"], "completed", "{backend}: {want}");
+        assert_eq!(
+            (&want["c1"], &want["c2"], &want["records"]),
+            (&json!("11"), &json!("100"), &json!(3)),
+            "{backend}"
+        );
+        assert_eq!(n, 11, "{backend}: 1 + 3 × 3 + 1 commits");
+        let mut points = 0;
+        for k in 1..n {
+            for twice in [false, true] {
+                if twice && n - k < 2 {
+                    continue;
+                }
+                let got = with_crashes(backend, test, &steps, k, twice);
+                assert_eq!(
+                    got, want,
+                    "{backend}: crash after commit {k}, twice={twice}"
+                );
+                points += 1;
+            }
+        }
+        assert_eq!(points, 19, "{backend}");
+    }
+}
+
+/// VER-FAULT-2102 (FR-TXN-061, FR-TXN-062): the same during compensation. The third step
+/// fails; the coordinator is killed after each commit of the forward steps and of the
+/// compensations in turn. The saga ends compensated with each compensation run once:
+/// both counters are back at 0, and the outcomes are those of the run without a crash.
+#[test]
+fn fault_a_crash_at_any_commit_of_a_compensation_compensates_once() {
+    let steps = |a: &mut Adapter| {
+        json!([
+            add_step(a, "s1", C1, 1),
+            add_step(a, "s2", C2, 10),
+            fail_step(a, "s3")
+        ])
+    };
+    for backend in backends() {
+        let test = "fault_a_crash_at_any_commit_compensation";
+        let (want, n) = without_crash(backend, test, &steps);
+        assert_eq!(want["status"], "compensated", "{backend}: {want}");
+        assert_eq!(want["compensated"], json!(["s2", "s1"]), "{backend}");
+        assert_eq!(
+            (&want["c1"], &want["c2"], &want["records"]),
+            (&json!("0"), &json!("0"), &json!(5)),
+            "{backend}"
+        );
+        let mut points = 0;
+        for k in 1..n {
+            for twice in [false, true] {
+                if twice && n - k < 2 {
+                    continue;
+                }
+                let got = with_crashes(backend, test, &steps, k, twice);
+                assert_eq!(
+                    got, want,
+                    "{backend}: crash after commit {k}, twice={twice}"
+                );
+                points += 1;
+            }
+        }
+        assert!(
+            points >= 2 * (n - 2),
+            "{backend}: {points} crash points of {n} commits"
+        );
+    }
+}
