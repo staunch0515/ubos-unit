@@ -36,6 +36,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-110 | PH-2 step 21 (leave requirements): the application domain `LEAVE` with CAP-LEAVE-01…05 and FR-LEAVE-011…052, scenarios SCN-601…608, the sample organisation Harbor Lane Studio with 45 requests of 2027 and independently computed expected results in `buks/leave/sample/`; the business rules and the choices made in writing them | Accepted (plan); requirements await the owner's confirmation |
 | DEC-111 | PH-2 step 22 in parts 22a–22d: the `leave` Buk 1.0 and 1.1 (22a); generic kernel and Server items — explicit signer of `buk_verify`, the stored trigger on PostgreSQL, Server package routes, the test clock for the demonstration (22b); the demonstration script over 2027 compared with the expected results on both backends (22c); report and records (22d) | Accepted |
 | DEC-112 | PH-2 step 22 complete (the `leave` Buk runs 2027 through the Server and equals the expected results on both backends); its 33 findings go to 1.0-rc12 or PH-3, nothing is fixed before the PH-2 acceptance | Accepted |
+| DEC-113 | PH-2 step 23 (acceptance) in parts 23a–23c: signed reruns with the release build on both backends, the purity inspection, the scenario table and the traceability report, the acceptance report for the owner's decision | Accepted |
 
 ---
 
@@ -567,3 +568,15 @@ DEC-090 on follow.
 - **Consequences:** The acceptance record of step 23 states the four limits of the demonstration: the Buk's approvals are its own port logic (LV-5), the `dev` preset is unrestricted (DM-7), the Buk keeps balance objects beside the ledger (LV-10), lists are not lensed (DM-5).
 - **Alternatives considered:** Fixing DM-1 and LV-1 before the acceptance was rejected: both change rc11 schemas, which DEC-109 keeps for the next release candidate.
 - **Affects:** EXIT-2-21, VER-INSP-0002, VER-SCN-2300, STD-PKG-050, STD-PKG-051, DEC-109, DEC-111
+
+### DEC-113 — PH-2 acceptance (step 23)
+- **Date:** 2026-12-22 · **Status:** Accepted
+- **Context:** Steps 0–7, 21 and 22 of the re-planned PH-2 (DEC-108) are complete. Step 23 shows the exit criteria EXIT-2-02, -15, -20 and -21 with signed evidence and prepares the owner's acceptance decision. The owner confirmed the plan with the default suggestions on 2026-12-22.
+- **Decision:**
+  1. **23a — reruns** with the release build, signed and kept in `verify/reports/ph2-23/`: the two non-functional mentions of `leave` in `crates/` renamed first (DEC-112 item 4); the leave demonstration in memory and on PostgreSQL; the full conformance runs of 1.0-rc11 on both backends; the workspace tests and the ledger suite on both backends; the PH-1 regression (Server scenarios, operations suite, node suites); the CI-bound checks of the formal models.
+  2. **23b — inspection records:** VER-INSP-0002 (no leave-specific code in `crates/`); the result per scenario SCN-601…608; the traceability report of every PH-2 Must requirement with a passing verification item, listing items whose evidence is incomplete.
+  3. **23c — acceptance report:** the exit criteria with evidence, the four limits of the demonstration (DEC-112), the content deferred to PH-3, and a Chinese report for the owner's acceptance decision.
+  4. **After the decision:** a decision record closes PH-2; PH-3 is re-baselined by a decision before it starts (DEC-108).
+- **Consequences:** The acceptance decision is the owner's; the coordinating session prepares it.
+- **Alternatives considered:** —
+- **Affects:** EXIT-2-02, EXIT-2-15, EXIT-2-20, EXIT-2-21, VER-INSP-0002, VER-SCN-2300, VER-CONF-8421, DEC-108, DEC-112
