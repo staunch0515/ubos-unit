@@ -412,7 +412,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032
-- **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3
+- **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER (HA) with the Northwind sample company and WL-FIN-M
 - **Procedure:**
   1. Install the Forge-verified `finance` Buk through a change set.
@@ -425,6 +425,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** scenario report with trace IDs; accounting-correctness report; reference workbook hash; Buk verification record.
 - **Supports:** EXIT-2-16
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) are deferred.
 
 ### VER-SCN-2100 — Contract scenario family
 - **Status:** Deferred (DEC-022). Kept with its number for the contract package; it verifies nothing until a decision schedules that package.
@@ -448,7 +449,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 
 ### VER-BENCH-2100 — Throughput, freshness and experience latency
 - **Verifies:** NR-PERF-003, NR-PERF-013, NR-PERF-014, NR-PERF-015, NR-PERF-016, NR-PERF-017
-- **Suite:** SUITE-NOD-BENCH · **Phase:** PH-3
+- **Suite:** SUITE-NOD-BENCH · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER, ENV-REF-WAN, developer workstation (developer loop)
 - **Procedure:**
   1. Sustain 2,000 commits/s and 5,000 ledger entries/s for 30 minutes.
@@ -457,10 +458,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** benchmark report.
 - **Supports:** EXIT-2-05
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the benchmarks at scale are deferred.
 
 ### VER-BENCH-0200 — Scale
 - **Verifies:** NR-SCAL-001 (PH-2), NR-SCAL-003, NR-SCAL-004, NR-SCAL-005
-- **Suite:** SUITE-DVM-BENCH · **Phase:** PH-3
+- **Suite:** SUITE-DVM-BENCH · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER (1 to 8 application nodes)
 - **Procedure:**
   1. Load 50,000,000 current objects and 500,000,000 versions; re-run NR-PERF-001 and -002.
@@ -471,10 +473,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** scale report.
 - **Supports:** EXIT-2-06
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the benchmarks at scale are deferred.
 
 ### VER-FAULT-2100 — HA fault matrix, split brain and rolling upgrade
 - **Verifies:** NR-AVAIL-002, NR-AVAIL-003, NR-AVAIL-006, FR-OPS-031, FR-OPS-061, FR-OPS-062, DSN-NOD-624, DSN-NOD-625, DSN-NOD-630, DSN-NOD-632
-- **Suite:** SUITE-NOD-OPS · **Phase:** PH-3
+- **Suite:** SUITE-NOD-OPS · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER (HA)
 - **Procedure:**
   1. Under WL-MIXED-OLTP kill application nodes, the database primary, and partition the primary from its standby.
@@ -483,10 +486,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** fault report.
 - **Supports:** EXIT-2-07
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### VER-FAULT-2101 — Disaster recovery drill
 - **Verifies:** NR-DUR-002, NR-DUR-003, FR-OPS-063, DSN-NOD-626, SCN-406
-- **Suite:** SUITE-NOD-OPS · **Phase:** PH-3
+- **Suite:** SUITE-NOD-OPS · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER with standby site
 - **Procedure:**
   1. Simulate loss of the primary site during load.
@@ -495,10 +499,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** DR drill report.
 - **Supports:** EXIT-2-07
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### VER-SEC-2900 — Penetration test and supply chain
 - **Verifies:** NR-SEC-001, NR-SEC-007 (SLSA L2), NR-SEC-011, CR-SOC2-004
-- **Suite:** SUITE-NOD-PEN · **Phase:** PH-3
+- **Suite:** SUITE-NOD-PEN · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER staging with production configuration
 - **Procedure:**
   1. External pen test of UBTP, REST, Workspace, SSO and SCIM endpoints, file upload and webhooks.
@@ -507,10 +512,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** pen-test report, supply-chain report.
 - **Supports:** EXIT-2-08
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the external verification (penetration test, accessibility audit, usability study) is deferred.
 
 ### VER-SCN-2200 — Privacy erasure and subject access
 - **Verifies:** SCN-016, NR-PRIV-001, NR-PRIV-002, NR-PRIV-005, CR-GDPR-002, CR-GDPR-004, CR-CCPA-002, DSN-DVM-830, DSN-DVM-831
-- **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3
+- **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER
 - **Procedure:**
   1. Create a sole-proprietor customer and a 1099 vendor with personal data (name, address, TIN) across versions, documents and ledger references.
@@ -520,10 +526,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** privacy report.
 - **Supports:** EXIT-2-09
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### VER-USE-2000 — Accountant and builder usability study
 - **Verifies:** NR-USE-001, NR-USE-002, NR-USE-004, NR-USE-006, NR-USE-007
-- **Suite:** SUITE-WSP-USE · **Phase:** PH-3
+- **Suite:** SUITE-WSP-USE · **Phase:** PH-4
 - **Environment:** ENV-REF-WAN with the HA Server
 - **Procedure:**
   1. Run moderated sessions: ≥ 8 accountants and clerks, ≥ 8 approvers (controllers), ≥ 6 business architects (ASM-013).
@@ -532,10 +539,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** study report.
 - **Supports:** EXIT-2-10
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the external verification (penetration test, accessibility audit, usability study) is deferred.
 
 ### VER-INSP-5000 — Accessibility audit
 - **Verifies:** NR-ACC-001, NR-ACC-002, CR-WCAG-001, CR-WCAG-002
-- **Suite:** SUITE-WSP-A11Y · **Phase:** PH-3
+- **Suite:** SUITE-WSP-A11Y · **Phase:** PH-4
 - **Environment:** ENV-REF-BROWSER plus screen readers
 - **Procedure:**
   1. Automated axe scans of all catalogue widgets and core screens.
@@ -545,6 +553,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** audit report, ACR.
 - **Supports:** EXIT-2-11
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the external verification and the benchmarks (steps 18 and 19 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the external verification (penetration test, accessibility audit, usability study) is deferred.
 
 ### VER-INSP-5001 — E-SIGN and UETA legal review
 - **Status:** Deferred (DEC-022). Moved with the e-signature ceremony to PH-5; see VER-SCN-5100.
@@ -556,7 +565,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 
 ### VER-SCN-2700 — Sample-company migration reconciliation
 - **Verifies:** FR-MIG-011, FR-MIG-031, FR-MIG-033, FR-MIG-051, FR-MIG-052, FR-MIG-053, SCN-015, SCN-501, MET-BIZ-002
-- **Suite:** SUITE-BRG-MIG · **Phase:** PH-3
+- **Suite:** SUITE-BRG-MIG · **Phase:** PH-4
 - **Environment:** ENV-REF-SERVER with the migration corpus
 - **Procedure:**
   1. Import the sample company's chart of accounts, customers, vendors, open invoices and bills, fixed-asset register, opening balances and one year of journal history from the spreadsheet and CSV extracts.
@@ -566,10 +575,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** sealed reconciliation report.
 - **Supports:** EXIT-2-17
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
 
 ### VER-SCN-2701 — Installation and upgrade operability
 - **Verifies:** NR-OPER-001, NR-OPER-002, NR-OPER-004
-- **Suite:** SUITE-NOD-OPS · **Phase:** PH-3
+- **Suite:** SUITE-NOD-OPS · **Phase:** PH-4
 - **Environment:** ENV-REF-SMALL, ENV-REF-SERVER
 - **Procedure:**
   1. A trained operator unfamiliar with the build installs a production-configured Server from the guide.
@@ -579,6 +589,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** operations report.
 - **Supports:** EXIT-2-14
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### VER-INSP-9501 — PH-2 traceability and regression
 - **Verifies:** all PH-2 Must FR, NR and CR; all PH-1 suites
@@ -593,7 +604,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 
 ### VER-USE-2001 — Finance workbench acceptance
 - **Verifies:** FR-OFFICE-041…046, DSN-WSP-116, DSN-WSP-117, DSN-WSP-118, DSN-WSP-119, DSN-WSP-120, DSN-WSP-401, MET-USE-004
-- **Suite:** SUITE-WSP-USE · **Phase:** PH-3
+- **Suite:** SUITE-WSP-USE · **Phase:** PH-4
 - **Environment:** ENV-REF-WAN with the HA Server and the sample company
 - **Procedure:**
   1. With the participants of VER-USE-2000, run keyboard-only journal entry of a 50-line journal in the Smart Grid, including paste from a spreadsheet and correction of validation errors.
@@ -603,10 +614,11 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** study report.
 - **Supports:** EXIT-2-10, EXIT-2-18
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the `finance` Buk is no longer built in PH-2.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) are deferred.
 
 ### VER-INSP-9506 — PH-2 comparison data set
 - **Verifies:** MET-BIZ-004
-- **Suite:** SUITE-REGRESSION · **Phase:** PH-3
+- **Suite:** SUITE-REGRESSION · **Phase:** PH-4
 - **Environment:** project records
 - **Procedure:**
   1. Check that every PH-2 finance work item has the records required by the DEC-026 comparison protocol (effort, size, defects, change lead time, requirement coverage).
@@ -615,3 +627,4 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** comparison data set.
 - **Supports:** EXIT-2-19
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the PH-2 part of the comparison (DEC-026) is dropped; the comparison data are recorded when the `finance` Buk is built.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) are deferred.

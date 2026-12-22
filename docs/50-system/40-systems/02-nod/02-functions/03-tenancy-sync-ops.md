@@ -46,13 +46,14 @@ Reading order:
 ### DSN-NOD-403 — Suspension, archive and deletion
 - **Statement:** Suspension MUST block sign-in and API access while keeping data and scheduled compliance jobs (FR-TEN-052). Archive MUST make the tenant read-only for export. Deletion MUST destroy the tenant KEK after the grace period and holds check, which renders all tenant data unreadable, and then physically purge rows and objects (FR-TEN-053).
 - **Rationale:** FR-TEN-052, FR-TEN-053.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a deleted tenant after the grace period, when its backup is restored elsewhere, then no data can be decrypted.
 - **Verification:** SEC
 - **Origin:** FR-TEN-052, FR-TEN-053
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### DSN-NOD-404 — Tenant configuration
 - **Statement:** Tenant configuration (FR-TEN-054) that affects business behaviour MUST be stored as business data in the tenant's VAE (AR-027); only platform settings (placement, plan, keys) live in the registry.
@@ -87,45 +88,49 @@ Reading order:
 ### DSN-NOD-407 — Overlay branches for customisation
 - **Statement:** Tenant customisation of installed Buks MUST live on an overlay branch that reads through the Buk release (FR-TEN-031); Buk upgrades MUST be merged into overlays by a change set with the upstream report (FR-TEN-032, DSN-DVM-263), respecting overlay policies (FR-TEN-033).
 - **Rationale:** FR-TEN-031, FR-TEN-032, FR-TEN-033.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a customised fund class and a Buk upgrade, when upgraded, then the customisation is kept, and conflicts are shown in a change set.
 - **Verification:** SCN
 - **Origin:** FR-TEN-031, FR-TEN-032, FR-TEN-033, FR-PKG-041
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### DSN-NOD-408 — Parent and child VAEs
 - **Statement:** The node MUST support VAE hierarchies (FR-TEN-041) where parents publish policies and templates that cascade (FR-TEN-042) and may run aggregated queries across children within granted scopes (FR-TEN-043), subject to child autonomy settings (FR-TEN-044).
 - **Rationale:** Group structures (fund families, subsidiaries).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-Executive
 - **Acceptance:**
   1. Given a parent with three children, when an aggregated AUM query runs, then it sums the children's authorised data.
 - **Verification:** SCN
 - **Origin:** FR-TEN-041, FR-TEN-042, FR-TEN-043, FR-TEN-044
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### DSN-NOD-409 — Full and scoped export
 - **Statement:** Tenant administrators MUST be able to export a full tenant (FR-TEN-061) or a scope (FR-TEN-063) in the portable archive format through DVM `export`, streamed to the object store with a signed manifest.
 - **Rationale:** FR-TEN-061, FR-TEN-063, FR-PKG-082.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a full export, when imported into a fresh node (FR-TEN-062), then roots and query results are equal.
 - **Verification:** CONF
 - **Origin:** FR-TEN-061, FR-TEN-062, FR-TEN-063
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### DSN-NOD-410 — Residency enforcement
 - **Statement:** The node MUST refuse to place tenant data, backups, indexes or model calls in regions outside the tenant's residency policy (FR-TEN-073, NR-PRIV-004).
 - **Rationale:** FR-TEN-073, NR-PRIV-004.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given an EU-resident tenant, when a backup target in the US is configured, then configuration is rejected.
 - **Verification:** SEC
 - **Origin:** FR-TEN-073, NR-PRIV-004
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### DSN-NOD-411 — Online tenant migration (node side)
 - **Statement:** For migration between Cells (FR-TEN-072) the node MUST support: export stream from the source, import on the target, catch-up of commits after the export snapshot, a write pause of at most NR-AVAIL-004, cut-over of routing, and source retirement. Each step MUST be idempotent and driven by CTL.
@@ -164,13 +169,14 @@ Reading order:
 ### DSN-NOD-421 — Genesis upgrades
 - **Statement:** A node upgrade carrying newer genesis Buks MUST propose upgrade change sets per VAE rather than changing `main` directly (FR-PKG-073).
 - **Rationale:** FR-PKG-073.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a node upgrade, when started, then each VAE has a pending genesis upgrade change set.
 - **Verification:** CONF
 - **Origin:** FR-PKG-073
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ### DSN-NOD-422 — Buk retrieval and verification
 - **Statement:** The node MUST fetch Buks from EXC (CTR-054) or local files, verify signatures and manifests (`PKG.SIGNATURE_INVALID`, `PKG.MANIFEST_INVALID`), and install them through a change set.
@@ -185,23 +191,25 @@ Reading order:
 ### DSN-NOD-423 — Air-gapped package import
 - **Statement:** Air-gapped nodes MUST import Buks, licences and upgrades from signed bundles on removable media (FR-OPS-013, FR-PKG-083).
 - **Rationale:** FR-OPS-013, FR-PKG-083.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given no network, when a bundle is imported, then its Buks install and its licence activates.
 - **Verification:** SCN
 - **Origin:** FR-OPS-013, FR-PKG-083
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
 ### DSN-NOD-424 — Ontology Buk
 - **Statement:** The genesis `ontology` Buk MUST provide the base business ontology (FR-MODEL-091): party, person, organisation, role, account, instrument, location, document, agreement, obligation and event classes, with the party–role model (FR-MODEL-092). Its evolution MUST follow Buk versioning and overlay rules (FR-MODEL-094); tenants extend it and never redefine it (FR-MODEL-093).
 - **Rationale:** A shared vocabulary for all Buks.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given the fund and contract Buks, when installed, then both extend the same party and role classes without redefining them.
 - **Verification:** CONF, SCN
 - **Origin:** FR-MODEL-091, FR-MODEL-092, FR-MODEL-093, FR-MODEL-094
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ## Usage metering and licences on the node
 
@@ -402,12 +410,13 @@ Reading order:
 ### DSN-NOD-606 — Air-gapped installation
 - **Statement:** Installation MUST work without internet access from an offline bundle containing binaries, images, genesis Buks and the time-zone database (FR-OPS-013).
 - **Rationale:** FR-OPS-013.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a host without network, when installed from the bundle, then it is operational.
 - **Verification:** SCN
 - **Origin:** FR-OPS-013
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
 ## Telemetry, health and diagnostics
 
@@ -532,81 +541,88 @@ Reading order:
 ### DSN-NOD-624 — Replication and failover
 - **Statement:** HA Servers MUST use a PostgreSQL synchronous standby in another zone and automatic failover (Patroni or managed service) (FR-OPS-061). Nodes MUST reconnect to the new primary and resume without lost acknowledged commits.
 - **Rationale:** FR-OPS-061, NR-AVAIL-002.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a primary crash under load, when failover completes, then every acknowledged commit is present.
 - **Verification:** FAULT
 - **Origin:** FR-OPS-061, NR-AVAIL-002, NR-DUR-001
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-625 — Split-brain protection
 - **Statement:** Writes MUST be possible only on the primary holding the current timeline; nodes MUST verify the database's primary status before each flush batch and refuse writes to a demoted primary (FR-OPS-062).
 - **Rationale:** FR-OPS-062.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a network partition creating two primaries, when nodes write, then only the legitimate primary accepts commits.
 - **Verification:** FAULT, FORM
 - **Origin:** FR-OPS-062
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-626 — Disaster recovery
 - **Statement:** DR MUST restore a Server or Cell in another region from backups and the asynchronous replica within NR-DUR-002 and NR-DUR-003, with documented and tested procedures (FR-OPS-063).
 - **Rationale:** FR-OPS-063.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a region loss drill, when executed, then service resumes within the targets.
 - **Verification:** SCN
 - **Origin:** FR-OPS-063, NR-DUR-002, NR-DUR-003
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-627 — Effect delivery after recovery
 - **Statement:** After restore or failover, the outbox MUST resume from its persisted state; effects released but not acknowledged before the failure MAY be re-delivered and MUST carry their original IDs (NR-DUR-006).
 - **Rationale:** NR-DUR-006.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a failover during webhook delivery, when resumed, then receivers see duplicates only with identical event IDs.
 - **Verification:** FAULT
 - **Origin:** NR-DUR-006
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ## Upgrades
 
 ### DSN-NOD-630 — Rolling upgrades
 - **Statement:** HA Servers and Cells MUST upgrade node by node with no downtime (FR-OPS-031, NR-AVAIL-003), with mixed versions supported for one minor step (NR-COMPAT-002).
 - **Rationale:** FR-OPS-031, NR-AVAIL-003.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given continuous load during an upgrade, when completed, then no request fails beyond retryable errors.
 - **Verification:** FAULT
 - **Origin:** FR-OPS-031, NR-AVAIL-003, NR-COMPAT-002
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-631 — Storage format evolution
 - **Statement:** Physical schema migrations MUST follow expand–migrate–contract across releases (FR-OPS-032, AR-030); the node MUST refuse to start against a schema newer than it supports.
 - **Rationale:** FR-OPS-032.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an old node and a contracted schema, when started, then it refuses with a clear message.
 - **Verification:** CONF
 - **Origin:** FR-OPS-032, AR-030
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-632 — Automatic rollback
 - **Statement:** An upgrade step whose health checks fail within the watch window MUST roll back the binary automatically while the schema is still in the expand state (FR-OPS-033).
 - **Rationale:** FR-OPS-033.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a faulty release, when deployed, then the nodes roll back without operator action.
 - **Verification:** FAULT
 - **Origin:** FR-OPS-033
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-633 — Upgrade effort
 - **Statement:** A single-node Server upgrade MUST be one command with automatic backup and verification (NR-OPER-002).
@@ -634,13 +650,14 @@ Reading order:
 ### DSN-NOD-640 — Cache invalidation
 - **Statement:** Node-level caches of mutable state (sessions, entitlements, registry) MUST be invalidated through pub/sub messages (CTR-008), and fully reset if a node misses messages (sequence gap).
 - **Rationale:** CTR-008, AR-028.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a dropped invalidation message, when the gap is detected, then the node resets the affected caches.
 - **Verification:** FAULT
 - **Origin:** CTR-008, AR-028
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### DSN-NOD-641 — Admin endpoint
 - **Statement:** The admin endpoint (CTR-050) MUST listen only in the management zone with mTLS for CTL's service identity, expose only operational operations (no business data) and audit every call (AR-006).
@@ -685,10 +702,11 @@ Reading order:
 ### DSN-NOD-645 — Quotas
 - **Statement:** The node MUST enforce per-tenant quotas (storage, objects, branches, API rate) (FR-OPS-073) with warnings at 80% and `OPS.QUOTA_EXCEEDED` at 100%.
 - **Rationale:** FR-OPS-073.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a branch quota reached, when a branch is created, then it is refused.
 - **Verification:** CONF
 - **Origin:** FR-OPS-073
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.

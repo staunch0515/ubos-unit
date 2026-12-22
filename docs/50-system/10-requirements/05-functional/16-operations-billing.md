@@ -40,13 +40,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 ### FR-OPS-013 — Air-gapped installation
 - **Statement:** The Server MUST install and upgrade without Internet access, from signed offline bundles.
 - **Rationale:** Regulated and sovereign deployments.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an isolated network, when installed from a bundle, then the installation completes and verifies signatures.
 - **Verification:** SCN
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
 ## CAP-OPS-02 — Backup and restore
 
@@ -87,35 +88,38 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 ### FR-OPS-031 — Rolling upgrades
 - **Statement:** Server clusters MUST upgrade node by node without downtime, within a compatibility window of adjacent minor versions (SCN-405).
 - **Rationale:** Availability.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given SCN-405, when executed, then no failed client requests remain after retries.
 - **Verification:** SCN, FAULT
 - **Origin:** L40:SPEC-31
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### FR-OPS-032 — Storage format evolution
 - **Statement:** Storage-format changes MUST be backward-readable by the new version and MUST be applied lazily or by online migration. Blocking data conversions are not allowed.
 - **Rationale:** No maintenance windows.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a new storage format, when upgraded, then old data remains readable immediately.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### FR-OPS-033 — Automatic rollback
 - **Statement:** Failed post-upgrade health checks MUST trigger automatic rollback of the affected node and halt the plan.
 - **Rationale:** SCN-405 A1.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an injected health failure, when upgrading, then the node rolls back.
 - **Verification:** FAULT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ## CAP-OPS-04 — Telemetry
 
@@ -165,13 +169,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 ### FR-OPS-052 — Self-checks
 - **Statement:** Nodes MUST run periodic self-checks: hash-chain samples, projection checksums, job-sweeper health, clock skew and WORM configuration.
 - **Rationale:** Early detection.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an injected projection drift, when the self-check runs, then an alert is raised.
 - **Verification:** FAULT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
 ### FR-OPS-053 — Diagnostic bundles
 - **Statement:** Operators MUST be able to produce diagnostic bundles (configuration, versions, metrics, logs) that exclude business data by construction.
@@ -188,35 +193,38 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 ### FR-OPS-061 — Replication and failover
 - **Statement:** The Server MUST support a standby site with streaming replication and a documented failover procedure that meets the NR-DUR RPO and RTO targets (SCN-406).
 - **Rationale:** Business continuity.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given SCN-406, when executed, then the measured RPO and RTO are within targets.
 - **Verification:** SCN, FAULT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### FR-OPS-062 — Split-brain protection
 - **Statement:** After failover, the former primary MUST be fenced. Any commits made there after the fork MUST be exported for review and MUST NOT merge automatically.
 - **Rationale:** SCN-406 A1.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a returning former primary, when detected, then it is fenced, and divergent commits are listed.
 - **Verification:** FAULT, SIM
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### FR-OPS-063 — DR documentation and tests
 - **Statement:** DR runbooks MUST exist per edition, and DR tests MUST run at least twice a year with reports.
 - **Rationale:** SOC 2 availability evidence.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given the DR test schedule, when a year passes, then two reports exist.
 - **Verification:** AUDIT, INSP
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ## CAP-OPS-07 — Capacity and tiering
 

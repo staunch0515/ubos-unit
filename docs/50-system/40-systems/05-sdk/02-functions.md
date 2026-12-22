@@ -81,24 +81,26 @@ depends_on: [UBS-SYS-SDK-01]
 ### DSN-SDK-008 — Client cache keyed by version
 - **Statement:** The SDK MAY cache objects keyed by version ID and invalidate entries on subscription updates; cached reads MUST declare their freshness (cursor) to the application and MUST NOT be used as CAS bases unless marked current by a subscription.
 - **Rationale:** AR-028.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** SDK
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** SDK
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a cached object updated elsewhere, when a subscription update arrives, then the cache entry is replaced before the next read.
 - **Verification:** PROP
 - **Origin:** AR-028
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
 
 ### DSN-SDK-009 — Optimistic UI support
 - **Statement:** The TypeScript SDK MUST offer pending-mutation tracking: local optimistic state that is confirmed or rolled back by the server response, with the base version recorded.
 - **Rationale:** Responsive UIs (NR-USE-001).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** SDK, WSP
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** SDK, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a rejected mutation, when the response arrives, then the optimistic state is rolled back, and the error is surfaced.
 - **Verification:** CONF
 - **Origin:** NR-USE-001
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
 
 ### DSN-SDK-010 — Authentication helpers
 - **Statement:** SDKs MUST implement browser sign-in (OIDC redirect through NOD, PKCE), OAuth client credentials, API keys and device-bound tokens, with token refresh.
@@ -155,12 +157,13 @@ depends_on: [UBS-SYS-SDK-01]
 ### DSN-SDK-015 — Additional languages
 - **Statement:** The Python SDK MUST follow in PH-3 (FR-DEV-062) with the same layers and conformance; further languages MUST pass the SDK protocol suite before being called official.
 - **Rationale:** FR-DEV-062.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** SDK
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** SDK
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given the Python SDK, when the protocol suite runs, then it passes.
 - **Verification:** CONF
 - **Origin:** FR-DEV-062
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
 
 ### DSN-SDK-016 — Telemetry propagation
 - **Statement:** SDKs MUST propagate W3C trace context in UBTP frames and MUST NOT send business values to any telemetry endpoint.
@@ -185,10 +188,11 @@ depends_on: [UBS-SYS-SDK-01]
 ### DSN-SDK-018 — Reference documentation completeness
 - **Statement:** Every public UBTP message, instruction, SDK API and CLI command MUST have generated reference documentation with at least one example, and a CI check MUST fail when any public item lacks it (NR-MAINT-005).
 - **Rationale:** NR-MAINT-005.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** SDK, FRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** SDK, FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a new SDK method without an example, when CI runs, then the documentation check fails.
 - **Verification:** CONF
 - **Origin:** NR-MAINT-005
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.

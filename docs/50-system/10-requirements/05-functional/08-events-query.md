@@ -216,13 +216,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-EVT-053 — Poison detection
 - **Statement:** The platform MUST detect items that repeatedly crash executors and isolate them without blocking other items.
 - **Rationale:** One bad message must not stop a queue.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a payload that crashes the handler process, when it has crashed 3 times, then it is isolated, and other items continue.
 - **Verification:** FAULT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the fault test of crashing handlers on the node needs the fault environment (DEC-108); the poison policy of workflows is verified in PH-2 (STD-TXN-093).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ## CAP-EVT-06 — Worker pool (enterprise-internal, DEC-002)
 
@@ -371,80 +372,87 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-QRY-021 — Text indexing and ranking
 - **Statement:** Classes MUST be able to declare text-indexed fields and documents. Search MUST return ranked results with highlights and support language-specific analysis for at least English.
 - **Rationale:** Users find records by words.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given contracts containing "limitation of liability", when searched, then the matching contracts are ranked with highlighted passages.
 - **Verification:** CONF, USE
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-QRY-022 — Permission-filtered search
 - **Statement:** Search results, counts, snippets and suggestions MUST respect the caller's permissions and masking.
 - **Rationale:** Search is a classic leakage path.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a hidden record matching the term, when searched, then it contributes neither a result nor a snippet nor a count.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-QRY-023 — Index freshness
 - **Statement:** Search responses MUST include the index watermark, and the index MUST catch up within the NR-PERF bound after a commit.
 - **Rationale:** Users know whether a just-created record is searchable yet.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a commit, when searching after the bound, then the record is found.
 - **Verification:** BENCH
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-QRY-03 — Semantic search
 
 ### FR-QRY-031 — Vector indexes
 - **Statement:** Classes and knowledge objects MUST be able to declare vector-indexed content. Embeddings are produced through the model gateway and stored as a rebuildable projection with the model version.
 - **Rationale:** Retrieval for agents and copilot (IMP-10).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, AGT
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, AGT
 - **Personas:** PER-AiAgent
 - **Acceptance:**
   1. Given a model change, when the projection is rebuilt, then all vectors carry the new model version.
 - **Verification:** CONF
 - **Origin:** IMP-10
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ### FR-QRY-032 — Hybrid search
 - **Statement:** Search MUST support combining vector similarity with text and criteria filters in one request.
 - **Rationale:** Precise retrieval.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-AiAgent, PER-BusinessUser
 - **Acceptance:**
   1. Given "clauses similar to X in active agreements", when searched, then only active agreements' clauses are ranked by similarity.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ### FR-QRY-033 — Classification-aware embedding
 - **Statement:** Content classified `sensitive_personal` MUST NOT be embedded, and `personal` content MUST be embedded only when the VAE policy allows it and the model gateway route keeps the data in approved regions.
 - **Rationale:** Privacy (DEC-003).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, AGT
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, AGT
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a sensitive field declared for vector indexing, when committed, then it fails with `QRY.CLASSIFICATION_NOT_EMBEDDABLE`.
 - **Verification:** CONF, SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ## CAP-QRY-04 — Aggregation
 
 ### FR-QRY-041 — Aggregate queries
 - **Statement:** Queries MUST support grouping and the aggregate functions `count`, `sum`, `avg`, `min`, `max` and `percentile`, with temporal parameters.
 - **Rationale:** Lists with totals, dashboards and reports.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given invoices, when grouped by customer with sum, then the totals match a full scan.
 - **Verification:** CONF, PROP
 - **Origin:** L40:SPEC-21
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-QRY-042 — Currency-safe aggregation
 - **Statement:** Aggregating `money` MUST group by currency unless an explicit conversion with FX-rate references is requested.
@@ -483,24 +491,26 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-QRY-061 — Saved queries
 - **Statement:** Users MUST be able to save parameterised queries as objects with an owner and sharing (private, role, VAE). Saved queries are versioned.
 - **Rationale:** Reusable lists.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a shared saved query, when a colleague opens it, then it runs with the colleague's permissions.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-QRY-062 — Reuse across surfaces
 - **Statement:** Saved queries MUST be usable by list views, reports, dashboards, agents (as tools) and exports.
 - **Rationale:** One definition, many uses.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given a saved query, when used in a report and as an agent tool, then both return the same rows for the same principal.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-QRY-07 — Consistent pagination
 

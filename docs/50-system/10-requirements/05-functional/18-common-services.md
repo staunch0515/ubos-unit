@@ -13,83 +13,90 @@ depends_on: [UBS-REQ-05]
 ### FR-NTF-011 — Rules from events and deadlines
 - **Statement:** Notification rules MUST create notifications from events, due dates and escalations. A rule declares recipients (principals, roles, relationships), template, channels and throttling.
 - **Rationale:** SCN-206.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a rule "30, 14 and 3 days before due", when the dates pass, then 3 notifications are sent.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-NTF-012 — Permission-aware content
 - **Statement:** Notification content MUST be rendered per recipient with that recipient's permissions and masking.
 - **Rationale:** Notifications are an output channel.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given two recipients with different clearances, when notified, then each sees only permitted fields.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-NTF-013 — Delivery records
 - **Statement:** Notifications MUST record delivery status per channel and recipient.
 - **Rationale:** Proof of notification (for example contractual notices).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-ContractManager
 - **Acceptance:**
   1. Given an e-mail notification, when delivered, then the delivery status is recorded.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-NTF-02 — Channels
 
 ### FR-NTF-021 — Supported channels
 - **Statement:** The platform MUST deliver notifications in-app, by e-mail and by mobile push. It SHOULD also deliver them to chat tools (FR-INT-062).
 - **Rationale:** Reach users where they work.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a user preferring push, when a task is assigned, then a push notification arrives.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-NTF-022 — Channel fallbacks
 - **Statement:** Rules MAY declare fallbacks (for example e-mail if push is unacknowledged after 1 hour).
 - **Rationale:** Critical notices must arrive.
-- **Priority:** Could · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Could · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-ContractManager
 - **Acceptance:**
   1. Given an unacknowledged push, when 1 hour passes, then an e-mail is sent.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-NTF-03 — Preferences and digests
 
 ### FR-NTF-031 — User preferences
 - **Statement:** Users MUST be able to set channel preferences, quiet hours and digests per notification type, within the limits of the tenant policy (mandatory notices cannot be disabled).
 - **Rationale:** Reduce noise.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given quiet hours, when a non-urgent notification arrives, then it is delivered after the quiet hours end.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-NTF-032 — Digests
 - **Statement:** The platform MUST combine notifications into daily or weekly digests per user preference.
 - **Rationale:** Summaries instead of floods.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given 30 notifications in a day, when a daily digest is chosen, then one digest is delivered.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-FILE-01 — Blob storage
 
@@ -130,71 +137,77 @@ depends_on: [UBS-REQ-05]
 ### FR-FILE-021 — Malware scanning
 - **Statement:** Uploaded files MUST be scanned for malware before they become available to other users. Infected files MUST be quarantined.
 - **Rationale:** Security.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given the EICAR test file, when uploaded, then it is quarantined, and the uploader is informed.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-FILE-022 — Type checks
 - **Statement:** Classes MUST be able to restrict allowed file types. Files MUST be validated by content sniffing, not by extension alone.
 - **Rationale:** Prevent disguised content.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an executable renamed to `.pdf`, when uploaded to a PDF-only field, then it is rejected.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-FILE-03 — Previews and extraction
 
 ### FR-FILE-031 — Previews
 - **Statement:** The platform MUST generate previews for common document and image types, in a sandbox.
 - **Rationale:** Usability without downloads.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, WSP
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a DOCX attachment, when viewed, then a preview renders.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-FILE-032 — Text extraction and indexing
 - **Statement:** Text MUST be extracted from supported files (including OCR for scanned PDFs, where enabled) for full-text and semantic search.
 - **Rationale:** Searchable documents.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a scanned PDF with OCR enabled, when searched for a phrase in it, then the file is found.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-FILE-04 — VFS paths
 
 ### FR-FILE-041 — Path aliases over objects
 - **Statement:** The platform MUST expose a virtual file system view with the roots `/data`, `/usr`, `/etc`, `/view` and `/lib`. The paths MUST be aliases resolving to canonical URIs (UBS-META-06 §6).
 - **Rationale:** Uniform, human-readable addressing (EXT-TRI "everything is a file").
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, SDK
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, SDK
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given `/usr/logic/calc_tax`, when resolved, then it returns the canonical URI of the logic asset.
 - **Verification:** CONF
 - **Origin:** EXT-TRI, EXT-RFC
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ### FR-FILE-042 — Mountable views
 - **Statement:** The VFS view SHOULD be mountable read-only through WebDAV for document access by external tools, with permissions applied.
 - **Rationale:** Interoperability with desktop tools.
-- **Priority:** Could · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Could · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a WebDAV mount, when browsing `/data/contracts`, then only permitted documents appear.
 - **Verification:** SEC
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## CAP-SIGN-01 — Electronic signatures
 
@@ -330,34 +343,37 @@ depends_on: [UBS-REQ-05]
 ### FR-LOC-011 — Translatable UI and model labels
 - **Statement:** UI texts, class and field labels, descriptions, enum labels and message templates MUST be translatable, with fallbacks per locale.
 - **Rationale:** International users.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** WSP, DVM
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a missing German label, when displayed in German, then the English fallback appears.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): localisation and locale formats are not part of the minimal generated Web UI.
 
 ### FR-LOC-012 — Translatable content fields
 - **Statement:** Classes MUST be able to declare multilingual text fields that store values per language.
 - **Rationale:** Multilingual master data (for example product names).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a multilingual name, when read in French, then the French value is returned.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): localisation and locale formats are not part of the minimal generated Web UI.
 
 ### FR-LOC-013 — Right-to-left support
 - **Statement:** Clients SHOULD support right-to-left scripts.
 - **Rationale:** Global readiness.
-- **Priority:** Could · **Phase:** PH-3 · **Systems:** WSP
+- **Priority:** Could · **Phase:** PH-4 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given Arabic locale, when forms render, then the layout mirrors correctly.
 - **Verification:** USE
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): localisation and locale formats are not part of the minimal generated Web UI.
 
 ## CAP-LOC-02 — Currencies and rates
 
@@ -430,21 +446,23 @@ depends_on: [UBS-REQ-05]
 ### FR-LOC-051 — Locale formats
 - **Statement:** Numbers, dates, money and addresses MUST be displayed and parsed according to the user's locale (CLDR data).
 - **Rationale:** Usability.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given the de-DE locale, when 1234.5 is shown, then it displays as "1.234,5".
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): localisation and locale formats are not part of the minimal generated Web UI.
 
 ### FR-LOC-052 — Canonical storage independent of locale
 - **Statement:** Stored values MUST be locale-independent canonical forms. Locale affects only presentation and parsing.
 - **Rationale:** Determinism and portability.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given input in de-DE and en-US, when stored, then the canonical values are identical.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-02
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): localisation and locale formats are not part of the minimal generated Web UI.

@@ -150,13 +150,14 @@ This file designs the crate `ubos-txn`. Reading order:
 ### DSN-DVM-514 — Hot-object mitigation
 - **Statement:** The DVM MUST expose per-object conflict counters. Objects whose conflict rate exceeds a threshold MUST be reported with a recommendation (use a ledger, a sum-of-deltas field, or a serial queue).
 - **Rationale:** Visible contention guides modelling.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a counter object updated by 100 concurrent processes, when observed, then it appears in the hot-object report.
 - **Verification:** BENCH
 - **Origin:** NR-OBS-002
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the benchmarks at scale are deferred.
 
 ### DSN-DVM-515 — Concurrency formal model
 - **Statement:** Base validation, read-set validation, head CAS and group commit MUST be modelled formally with the properties: linear history per branch; no lost update; serializability for serializable processes; dense `cseq`.
@@ -203,13 +204,14 @@ This file designs the crate `ubos-txn`. Reading order:
 ### DSN-DVM-522 — Co-signatures
 - **Statement:** A commit MAY carry additional signatures (approvers of a change set, parties of a shared BPU). They MUST be over the same commit ID and stored in a separate `commit_signature` table so they can be added after the commit without changing its ID.
 - **Rationale:** Multi-party attestations.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a merge commit, when two approvers co-sign, then both signatures verify, and the commit ID is unchanged.
 - **Verification:** CONF
 - **Origin:** STD-PROOF-010, STD-SYNC-011
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ## Idempotency, lineage and outbox
 
@@ -360,13 +362,14 @@ This file designs the crate `ubos-txn`. Reading order:
 ### DSN-DVM-561 — Bulk throughput and fairness
 - **Statement:** Bulk processes MUST run in the batch profile with a lower sequencer priority than interactive processes, so interactive p95 commit latency on the same branch rises by no more than 50%.
 - **Rationale:** Batch work does not starve users.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a bulk process and interactive load on one branch, when benchmarked, then interactive latency meets the bound.
 - **Verification:** BENCH
 - **Origin:** NR-PERF-022, STD-CTX-004
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the benchmarks at scale are deferred.
 
 ### DSN-DVM-564 — Sagas
 - **Statement:** A saga (STD-TXN-080) MUST be a System-kind object with steps, each a process on a possibly different branch or VAE, with a compensation per step. The saga coordinator MUST run in the host, persisting step state in the saga object through processes, so it survives restarts.

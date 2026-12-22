@@ -96,59 +96,64 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-808 — Break-glass
 - **Statement:** Break-glass access (AR-025) MUST be an explicit context flag granted by the host after step-up authentication, bounded in time, and it MUST force logging of every read and write in the session.
 - **Rationale:** AR-025.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a break-glass session, when it reads 10 objects, then 10 read-log records exist.
 - **Verification:** SEC
 - **Origin:** AR-025, FR-IAM-024
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## Relations
 
 ### DSN-DVM-810 — Relation tuples from the model
 - **Statement:** Authorization relations (FR-IAM-051) MUST be derived from declared relationships marked authorization-relevant (for example `fund.manager`, `contract.party`) and stored as tuples in `relationship_index`. No separate tuple store MUST exist.
 - **Rationale:** One source of truth for relations.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a new manager assignment, when committed, then relation checks see it in the next process.
 - **Verification:** CONF
 - **Origin:** FR-IAM-051, FR-IAM-053
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-811 — Relation-based rules
 - **Statement:** Policies MUST be able to use relation paths of bounded depth (default 4), for example `principal in resource.fund.team.members`. The engine MUST evaluate paths by index lookups at the process snapshot.
 - **Rationale:** FR-IAM-052.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a 3-hop path, when evaluated for 10,000 objects in a list query, then latency meets NR-PERF-008.
 - **Verification:** BENCH, CONF
 - **Origin:** FR-IAM-052, NR-PERF-008
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-812 — Consistent relation checks
 - **Statement:** Relation checks MUST use the same snapshot as the data being read (FR-IAM-053), so there is no "new enemy" window within one process.
 - **Rationale:** FR-IAM-053.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a removal of a user from a team and a document added afterwards, when the user reads at the later snapshot, then access is denied.
 - **Verification:** SIM, SEC
 - **Origin:** FR-IAM-053
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-813 — Group expansion cache
 - **Statement:** Group and role membership closures MUST be precomputed as a projection maintained in the flush, keyed by `(principal, cseq)`.
 - **Rationale:** Fast checks for nested groups.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given 5-level nested groups, when checked, then membership is resolved with one lookup.
 - **Verification:** BENCH, PROP
 - **Origin:** FR-IAM-073, AR-016
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## Row filters and masking
 
@@ -167,35 +172,38 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-821 — Field masking
 - **Statement:** After authorization, results MUST be passed through a masking step driven by field classification and policy (FR-IAM-061): full, partial (declared pattern), hashed or removed. Masking MUST apply to reads, query results, diffs, explanations, events (FR-IAM-063) and exports.
 - **Rationale:** FR-IAM-061, FR-IAM-063, FR-AUD-033.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a masked tax ID, when read through every output path, then the value never appears unmasked.
 - **Verification:** SEC, CONF
 - **Origin:** FR-IAM-061, FR-IAM-063, FR-AUD-033, AR-022
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-822 — Masked fields in expressions
 - **Statement:** Filters and sorts on fields the caller cannot see MUST be rejected (`QRY.INVALID_QUERY`) rather than allowing inference by probing.
 - **Rationale:** No side channels through queries.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a filter on a masked salary field, when submitted, then it is rejected.
 - **Verification:** SEC
 - **Origin:** FR-IAM-061
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-823 — Personal-data read logging
 - **Statement:** Reads of fields classified as personal or sensitive by principals other than the subject MUST emit read-log records (FR-AUD-051, NR-PRIV-005), batched per process.
 - **Rationale:** FR-AUD-051.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a list query returning 50 personal records, when completed, then one batched read-log record lists 50 IDs.
 - **Verification:** CONF
 - **Origin:** FR-AUD-051, NR-PRIV-005
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-824 — Privacy by default
 - **Statement:** New fields without an explicit classification MUST be classified `internal` by default; personal-data field types (name, email, tax ID) MUST default to `personal`.
@@ -213,66 +221,72 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-830 — Per-subject field encryption
 - **Statement:** Fields classified personal MUST be encrypted before hashing (STD-OBJ-010) with a per-subject data key (AES-256-GCM, key ID in the ciphertext envelope). Subject keys MUST be wrapped by the tenant key through the host key service (FR-IAM-092). The version stores ciphertext and a salted field commitment.
 - **Rationale:** FR-PROOF-071, FR-PROOF-072.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a personal field, when the stored version is inspected, then only ciphertext and a commitment are present.
 - **Verification:** SEC, CONF
 - **Origin:** FR-PROOF-071, FR-PROOF-072, FR-IAM-092, STD-OBJ-010, AR-020
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-831 — Erasure by key destruction
 - **Statement:** Erasure of a subject MUST destroy the subject key through the host key service, after checking holds and retention (FR-PROOF-075, `AUD.LEGAL_HOLD_ACTIVE`). Afterwards, reads MUST return the erased marker (`PROOF.VALUE_ERASED`, STD-OBJ-011), and proofs MUST still verify.
 - **Rationale:** FR-PROOF-073, NR-PRIV-001.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given an erased subject, when historical versions are read, then values are erased, and inclusion proofs of those versions verify.
   2. Given an active legal hold, when erasure is requested, then it is refused.
 - **Verification:** SEC, CONF
 - **Origin:** FR-PROOF-073, FR-PROOF-075, STD-OBJ-011, NR-PRIV-001
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-832 — Backups honour erasure
 - **Statement:** Subject keys MUST NOT be stored in business backups; they MUST live in the key service, whose own backups apply a tombstone list on restore (FR-PROOF-074).
 - **Rationale:** Erasure survives restores.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a restore from a backup older than an erasure, when reading, then the subject's values are still erased.
 - **Verification:** FAULT, SEC
 - **Origin:** FR-PROOF-074
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-833 — Equality lookups on encrypted keys
 - **Statement:** Fields used as keys MAY carry a deterministic HMAC lookup token (STD-OBJ-012, AR-021) with a per-tenant key. Tokens MUST be dropped on erasure.
 - **Rationale:** Lookups without exposing values.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given an encrypted email key, when looked up by value, then the object is found; after erasure it is not.
 - **Verification:** CONF, SEC
 - **Origin:** STD-OBJ-012, AR-021
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-834 — Key unavailability
 - **Statement:** When a key is temporarily unavailable, reads MUST fail with `IAM.KEY_UNAVAILABLE` (retryable), distinct from erased values.
 - **Rationale:** Distinguish outage from erasure.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given the key service down, when reading an encrypted field, then `IAM.KEY_UNAVAILABLE` is returned.
 - **Verification:** FAULT
 - **Origin:** FR-IAM-093
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-835 — Content disposal
 - **Statement:** Disposal of RawDocument content under retention (STD-PROOF-060) MUST delete chunks while keeping their IDs and a disposal certificate, so proofs over the IDs still verify.
 - **Rationale:** FR-AUD-072.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a disposed document, when its commit is verified, then verification succeeds, and the content read returns the disposal certificate.
 - **Verification:** CONF
 - **Origin:** FR-AUD-071, FR-AUD-072, STD-PROOF-060
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### DSN-DVM-836 — Rectification of personal data
 - **Statement:** Rectifying personal data MUST create a new version with a reason code `rectification`; earlier versions stay in history encrypted with the subject key, marked "rectified" so that business reads, exports and model calls use the rectified value, while audit reads with the audit right can see the history (CR-GDPR-003).
@@ -288,47 +302,51 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-837 — Subject access export
 - **Statement:** The DVM MUST produce a subject export: all objects, versions and ledger entries linked to a subject through declared subject relations, in JSON with a manifest, within NR-PRIV-002 after approval (CR-CCPA-001, CR-GDPR-002). The export MUST exclude other subjects' personal data by masking.
 - **Rationale:** CR-CCPA-001, CR-GDPR-002, NR-PRIV-002.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given an investor linked to 3 funds and 200 transactions, when exported, then all linked records are present, and co-investors' personal fields are masked.
 - **Verification:** CONF, SEC
 - **Origin:** CR-CCPA-001, CR-GDPR-002, NR-PRIV-002
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## Access analysis
 
 ### DSN-DVM-840 — Who-can and what-can
 - **Statement:** The engine MUST answer "who can do action A on resource R" and "what can principal P do" (FR-IAM-081) by combining policy analysis with the relation and membership projections.
 - **Rationale:** FR-IAM-081.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a fixture tenant, when who-can is asked for approving payments, then the answer equals the brute-force evaluation.
 - **Verification:** PROP
 - **Origin:** FR-IAM-081
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-DVM-841 — Policy change impact
 - **Statement:** Before a policy change is merged, the engine MUST report principals gaining or losing access per action class, computed by differential analysis of old and new policy sets.
 - **Rationale:** Safe policy change.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a policy that widens export rights, when previewed, then the new exporters are listed.
 - **Verification:** CONF
 - **Origin:** FR-IAM-044, FR-IAM-082
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-DVM-842 — Unused permission detection
 - **Statement:** The DVM MUST maintain per-principal, per-action last-use counters from decision logs to support unused-permission reports (FR-IAM-083).
 - **Rationale:** Least privilege over time.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a role unused for 90 days, when reported, then it appears.
 - **Verification:** CONF
 - **Origin:** FR-IAM-083
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## Query planner and execution
 
@@ -433,13 +451,14 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-910 — Text and vector search hooks
 - **Statement:** `search.text` and `search.vector` MUST be implemented by calling host index services (NOD or BRG adapters) with the authorization residual and classification constraints, and MUST re-check every returned hit against the snapshot and authorization before returning it (FR-QRY-022, FR-QRY-033).
 - **Rationale:** External indexes never widen access.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a stale text index containing a revoked document, when searched, then the hit is dropped.
 - **Verification:** SEC, CONF
 - **Origin:** FR-QRY-021, FR-QRY-022, FR-QRY-031, FR-QRY-032, FR-QRY-033, STD-ISA-083, STD-ISA-084
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## View resolution
 
@@ -510,18 +529,19 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-932 — Non-inclusion proofs
 - **Statement:** For absent keys the DVM MUST return a proof of the two neighbouring keys, showing absence at the commit.
 - **Rationale:** Prove that something did not exist.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given an absent key, when proven, then the verifier confirms absence.
 - **Verification:** CONF
 - **Origin:** STD-PROOF-020
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-933 — Consistency proofs
 - **Statement:** `prove_consistency(commit A, commit B)` MUST show that A is an ancestor of B on the first-parent chain by providing the chain of commit headers (STD-PROOF-021), compressed by skip links stored every 2^k commits.
 - **Rationale:** FR-PROOF-033.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given commits 1,000,000 apart, when proven, then the proof has O(log n) headers and verifies.
@@ -529,27 +549,30 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 - **Origin:** FR-PROOF-033, STD-PROOF-021
 - **Phase note:** BPA 1.0-rc1 (STD-PROOF-021) carries the plain first-parent chain; PH-1 step 6a (DEC-059) implements its verification (`verify_consistency` in `ubos-proof`) and part 6b the proof from the store. The skip links of this item stay in PH-2.
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-934 — Tenant root
 - **Statement:** The DVM MUST compute a tenant root (STD-PROOF-030) over the heads of all VAEs and protected branches of a tenant, on request and at the anchoring cadence, for NTY to anchor.
 - **Rationale:** FR-PROOF-034.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NTY
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NTY
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a tenant root and a commit on a protected branch, when proven, then a path from the commit to the tenant root verifies.
 - **Verification:** CONF
 - **Origin:** FR-PROOF-034, STD-PROOF-030
 - **Phase note:** The tenant root of BPA 1.0-rc1 (STD-PROOF-030) over the heads of the active main, release and overlay branches of one VAE is implemented in PH-1 step 6b (DEC-059, `tenant_root`, node-signed); the roots over all VAEs of a tenant, the anchoring cadence and NTY stay in PH-3.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-935 — Anchor receipts
 - **Statement:** The DVM MUST store anchor receipts (STD-PROOF-040) delivered by NTY and link them to the tenant roots they cover, so proofs can include the receipt.
 - **Rationale:** FR-PROOF-041, FR-PROOF-042.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NTY
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NTY
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given an anchored commit, when a proof is exported, then it includes the receipt, and the verifier checks it.
 - **Verification:** CONF
 - **Origin:** FR-PROOF-041, FR-PROOF-042, STD-PROOF-040
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-936 — Verification on receipt
 - **Statement:** Every commit received from another node or device (sync, import, federation) MUST be verified before acceptance: IDs, signatures, state root recomputation over transferred nodes (FR-PROOF-023). Failures MUST reject the transfer with `SYNC.INTEGRITY_FAILURE`.
@@ -575,70 +598,76 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
 ### DSN-DVM-938 — Verification reports
 - **Statement:** The verifier MUST produce a structured report (FR-PROOF-062): each check, pass or fail, and for failures the exact object and reason in plain language.
 - **Rationale:** Auditors understand the result.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given an evidence pack with an invalid signature, when verified, then the report names the commit and signer.
 - **Verification:** CONF, USE
 - **Origin:** FR-PROOF-062
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ## Evidence packs, redaction and seals
 
 ### DSN-DVM-940 — Evidence pack builder
 - **Statement:** The DVM MUST build evidence packs (STD-PROOF-050) scoped by a query and temporal coordinates (FR-PROOF-052), including objects, versions, commits, signatures, inclusion and consistency proofs, rule bindings, journals (optional) and anchor receipts, with an `EvidenceManifest`.
 - **Rationale:** FR-PROOF-051, FR-PROOF-052.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a pack for "all NAVs of fund F in Q1", when verified offline, then every item verifies.
 - **Verification:** CONF
 - **Origin:** FR-PROOF-051, FR-PROOF-052, STD-PROOF-050
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-941 — Reproducible packs
 - **Statement:** Building the same pack twice from the same inputs MUST produce byte-identical archives (sorted entries, fixed timestamps from the snapshot).
 - **Rationale:** FR-PROOF-054.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-RegulatorExaminer
 - **Acceptance:**
   1. Given two builds, when hashed, then the hashes are equal.
 - **Verification:** CONF
 - **Origin:** FR-PROOF-054
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-942 — Provable redaction
 - **Statement:** Redaction (STD-PROOF-051) MUST replace field values with their commitments so that the version ID still verifies, and MUST record the redaction reason in the manifest.
 - **Rationale:** FR-PROOF-053.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a pack with redacted personal fields, when verified, then verification succeeds, and redacted values are absent.
 - **Verification:** CONF, SEC
 - **Origin:** FR-PROOF-053, STD-PROOF-051
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-943 — Document seals
 - **Statement:** A seal (STD-PROOF-055) MUST bind a rendered document's hash to the source commit, the view version and the signer, stored as a `Seal` object.
 - **Rationale:** Rendered outputs are provable.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ContractManager
 - **Acceptance:**
   1. Given a sealed PDF, when verified, then the seal links it to the commit, and a modified PDF fails.
 - **Verification:** CONF
 - **Origin:** STD-PROOF-055
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the CPA audit drill with anchoring, evidence packs, the open verifier, legal holds, retention and WORM is deferred.
 
 ### DSN-DVM-944 — Export logging
 - **Statement:** Every evidence pack or export MUST be logged with the requester, scope and manifest hash (FR-AUD-052).
 - **Rationale:** FR-AUD-052.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given an export, when the audit log is read, then the record includes the manifest hash.
 - **Verification:** CONF
 - **Origin:** FR-AUD-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## Export, import and sync structures
 

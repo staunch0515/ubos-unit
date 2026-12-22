@@ -335,13 +335,14 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 ### DSN-DVM-422 — Generic projections
 - **Statement:** Besides balances, classes MAY declare projections as a fold of `(group key, aggregate: sum | count | min | max | last)` over entries or over Definition versions. The flush MUST maintain `sum` and `count` incrementally; `min`, `max` and `last` MUST be maintained incrementally for insert-only sources and recomputed per group otherwise.
 - **Rationale:** Common aggregates stay cheap without an external engine.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a count-by-status projection, when objects change status, then counts stay equal to a full recount.
 - **Verification:** PROP
 - **Origin:** FR-LEDG-031, AR-016
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### DSN-DVM-423 — Projection rebuild
 - **Statement:** Every projection MUST be rebuildable from its sources (`rebuild_projection {name, branch}`, STD-KIND-033); the rows and checkpoints of the projection on the branch MUST be replaced atomically, so that no read sees a partial state. The verifier (DSN-DVM-092) MUST cover projections.
@@ -378,13 +379,14 @@ This file designs the crates `ubos-time` and `ubos-ledger`; `ubos-txn` is in `03
 ### DSN-DVM-426 — Report definitions and reproducible runs
 - **Statement:** Report definitions (FR-ANL-031) MUST be Definition objects combining saved queries, projections and a layout. Each run MUST record `(report version, snapshot map, asof, parameters)` and a hash of the output, so that re-running with the same record yields the same output (FR-ANL-032). Scheduled distribution (FR-ANL-033) MUST use jobs and permission-aware delivery.
 - **Rationale:** FR-ANL-031, FR-ANL-032, CR-SOX-006.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a report run from last quarter, when re-run from its run record, then the output hash is identical.
 - **Verification:** CONF
 - **Origin:** FR-ANL-031, FR-ANL-032, FR-ANL-033, CR-SOX-006
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
 
 ## Periods, double entry and matching
 

@@ -124,13 +124,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-034 — Post-install configuration
 - **Statement:** Buks MUST be able to declare required configuration (for example connector credentials or calendars). The platform MUST guide administrators through it and MUST keep the affected features disabled until it is complete.
 - **Rationale:** Working installations.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** STU
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a missing credential, when a dependent action is invoked, then it fails with `PKG.CONFIGURATION_INCOMPLETE`.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ## CAP-PKG-04 — Upgrade
 
@@ -157,13 +158,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-043 — Staged rollout
 - **Statement:** Upgrades MUST support staged rollout across VAEs (for example `uat` before `prod`) with gates.
 - **Rationale:** Operational safety.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** CTL, STU
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** CTL, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a two-stage plan, when stage 1 fails its gate, then stage 2 does not start.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### FR-PKG-044 — Upgrade rollback
 - **Statement:** An upgrade MUST be revertible by reverting its merge. Data written after the upgrade under the new schema MUST be retained and readable through the lenses.
@@ -191,13 +193,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-052 — Deprecation notices
 - **Statement:** Publishers MUST be able to deprecate Buk versions with a message and an end-of-support date, shown to installers and administrators.
 - **Rationale:** Lifecycle communication.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** EXC, STU
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** EXC, STU
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a deprecated version, when installed, then a warning is shown.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ### FR-PKG-053 — Dependency protection
 - **Statement:** Removing a Buk that others depend on MUST be refused until the dependants are removed or upgraded.
@@ -275,13 +278,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-073 — Genesis upgrades
 - **Statement:** Genesis Buks MUST upgrade through the normal Buk upgrade process.
 - **Rationale:** No special paths.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given a new `system` Buk version, when a node upgrades, then it merges as an upgrade change set.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ## CAP-PKG-08 — Licence hooks
 
@@ -372,255 +376,278 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-INT-021 — Generated REST endpoints
 - **Statement:** The platform MUST generate REST endpoints per class (read, query, create where permitted) and per port (invoke), mapped to UBTP semantics.
 - **Rationale:** Integration with tools that expect REST.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a new port, when merged, then its endpoint is available without deployment.
 - **Verification:** CONF
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-022 — OpenAPI documentation
 - **Statement:** The REST facade MUST publish OpenAPI 3.1 documents per VAE (FR-MODEL-103) filtered by the caller's permissions.
 - **Rationale:** Self-describing APIs.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a caller, when fetching the document, then only permitted operations are described.
 - **Verification:** CONF
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-023 — Problem details
 - **Statement:** REST errors MUST use RFC 9457 problem details, carrying the platform error code and explanation.
 - **Rationale:** Standard error handling.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a validation failure, when returned, then the body is `application/problem+json` with the code.
 - **Verification:** CONF
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-03 — Webhooks
 
 ### FR-INT-031 — Signed outbound webhooks
 - **Statement:** Outbound webhooks MUST be signed with HMAC-SHA256 over timestamp and body, MUST include event IDs, and MUST retry with backoff.
 - **Rationale:** Secure integration.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a receiver verifying signatures, when a webhook arrives, then the signature validates, and replays older than the tolerance are rejectable.
 - **Verification:** CONF, SEC
 - **Origin:** L40:SPEC-20
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-032 — Verified inbound webhooks
 - **Statement:** Inbound webhook endpoints MUST verify signatures or tokens, map payloads to ports through declared mappings, and deduplicate by event ID.
 - **Rationale:** Safe ingestion.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given an unsigned request, when received, then it is rejected, and a security event is logged.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-033 — Webhook management
 - **Statement:** Administrators MUST be able to view webhook deliveries, failures and retries, and to re-drive failed deliveries.
 - **Rationale:** Operability.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** CTL, STU
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** CTL, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a failed delivery, when re-driven, then a new attempt is logged.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-04 — Connector framework
 
 ### FR-INT-041 — Connector types
 - **Statement:** The connector framework MUST support HTTP (REST and SOAP), SFTP, SMTP and IMAP, Kafka-compatible brokers and cloud queues, and read-only relational database access, each with typed operations.
 - **Rationale:** Real-world integration (SCN-108).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, DVM
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given an SFTP connector, when polled, then new files are ingested and recorded.
 - **Verification:** CONF, SCN
 - **Origin:** L40:SPEC-17
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-042 — Mapping definitions
 - **Statement:** Mappings between external payloads and classes MUST be versioned declarative objects with L1 transformations, and MUST be testable with samples.
 - **Rationale:** Maintainable integration.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a sample statement file, when the mapping test runs, then the expected lines are produced.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-043 — Rate limits and quotas
 - **Statement:** Connectors MUST respect declared rate limits and external quotas, queueing or failing predictably.
 - **Rationale:** Good citizenship with external APIs.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given 10 requests per second allowed, when 50 are issued, then the throughput stays at or below 10 per second.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-044 — Credential lifecycle
 - **Statement:** Connector credentials MUST be managed as secrets (FR-IAM-091), with rotation reminders and test-connection operations.
 - **Rationale:** Operability and security.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG, NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an expiring credential, when 14 days remain, then administrators are notified.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-05 — Event streaming out
 
 ### FR-INT-051 — Publish to external brokers
 - **Statement:** Subscriptions MUST be able to publish CloudEvents to Kafka-compatible brokers and major cloud queues, with the object ID as the partition key.
 - **Rationale:** Enterprise event backbones.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-DataAnalyst, PER-LogicDeveloper
 - **Acceptance:**
   1. Given a Kafka sink, when events flow, then per-object order is preserved in the partition.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-052 — Delivery guarantees
 - **Statement:** External publication MUST be at-least-once, with event IDs for consumer deduplication.
 - **Rationale:** Reliable streaming.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given a broker outage, when it recovers, then every event is delivered.
 - **Verification:** FAULT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-053 — Schema export
 - **Statement:** Event schemas MUST be exportable to schema registries (JSON Schema).
 - **Rationale:** Consumer contracts.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given an event type, when exported, then its schema validates the published events.
 - **Verification:** CONF
 - **Origin:** IMP-12
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-06 — E-mail and chat
 
 ### FR-INT-061 — Inbound e-mail to records
 - **Statement:** VAEs MUST be able to receive e-mail at configured addresses, parse it into objects or threads by rules, and store attachments as files.
 - **Rationale:** Business still runs on e-mail.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-InvestorServicesClerk
 - **Acceptance:**
   1. Given a dealing request e-mail, when received, then a draft order is created with the attachment linked.
 - **Verification:** SCN
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-062 — Chat integration
 - **Statement:** Action Messages and notifications MUST be deliverable to Slack and Microsoft Teams, with in-chat actions following FR-OFFICE-062.
 - **Rationale:** Work where people are.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG, WSP
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG, WSP
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given an approval in Teams, when approved in chat, then step-up authentication and governance apply.
 - **Verification:** SCN, SEC
 - **Origin:** EXT-WP
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-063 — Outbound e-mail templates
 - **Statement:** Outbound e-mail MUST use versioned templates with bindings, and MUST be sent through configured providers with delivery tracking.
 - **Rationale:** Consistent communication.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a template change, when merged, then the next e-mails use it.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-07 — Financial adapters
 
 ### FR-INT-071 — ISO 20022 statements
 - **Statement:** The Bridge MUST parse ISO 20022 `camt.053` and `camt.054` into statement ledger entries, with file hashes recorded.
 - **Rationale:** Custodian and bank reconciliation (SCN-108).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given sample camt.053 files, when ingested, then the lines match the file totals.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-072 — Legacy bank formats
 - **Statement:** The Bridge SHOULD parse SWIFT MT940 statements delivered as files.
 - **Rationale:** Still widely used.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given an MT940 sample, when ingested, then the balances reconcile to the file.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-073 — Generic fund-platform files
 - **Statement:** The Bridge MUST support configurable CSV and fixed-width file adapters with mapping definitions for transfer-agent, custodian and pricing feeds.
 - **Rationale:** Heterogeneous fund ecosystems.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a price-feed CSV mapping, when a file arrives, then prices are committed with the source recorded.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-074 — Outbound payment files
 - **Statement:** The Bridge SHOULD generate ISO 20022 `pain.001` payment initiation files from approved payment objects, with the file hash recorded against each payment.
 - **Rationale:** Straight-through settlement.
-- **Priority:** Could · **Phase:** PH-3 · **Systems:** BRG
+- **Priority:** Could · **Phase:** PH-4 · **Systems:** BRG
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given 20 approved payments, when a file is generated, then it validates against the schema and references each payment.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-INT-08 — API credentials
 
 ### FR-INT-081 — OAuth client credentials
 - **Statement:** Service integrations MUST authenticate with OAuth 2.1 client credentials or API keys bound to service principals.
 - **Rationale:** Standard machine authentication.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given client credentials, when a token is requested, then it carries the configured scopes.
 - **Verification:** CONF, SEC
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-082 — Scopes
 - **Statement:** Credentials MUST carry scopes that restrict the classes, ports and VAEs they can use, in addition to the principal's policies.
 - **Rationale:** Defence in depth.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a read-only scope, when a write is attempted, then it is denied.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-INT-083 — Rotation without downtime
 - **Statement:** Credentials MUST support overlapping validity for rotation.
 - **Rationale:** Zero-downtime rotation.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given two valid credentials during rotation, when either is used, then it succeeds until the old one expires.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.

@@ -46,13 +46,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-014 — Lifecycle evolution
 - **Statement:** When a lifecycle changes, existing objects MUST keep their current state. Removing or renaming a state that is in use MUST require a state mapping in the lens (FR-MODEL-082).
 - **Rationale:** Process changes must not orphan objects.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given 40 objects in `review` and a lifecycle that removes `review`, when committed without a mapping, then it fails with `MODEL.LENS_REQUIRED`.
 - **Verification:** CONF
 - **Origin:** IMP-04
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### FR-FLOW-015 — Lifecycle inheritance
 - **Statement:** A subclass MAY add states, transitions, guards and effects to an inherited lifecycle. It MUST NOT remove inherited states or transitions.
@@ -96,13 +97,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-023 — Batch invocation
 - **Statement:** A command port MUST be invocable on a set of objects. The caller chooses `atomic` (all or nothing) or `independent` mode, and the platform returns a per-item result.
 - **Rationale:** Bulk approvals and updates.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-Approver
 - **Acceptance:**
   1. Given 20 objects of which 2 fail guards, when invoked `independent`, then 18 succeed and 2 report errors. When invoked `atomic`, none succeed.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### FR-FLOW-024 — Available actions with reasons
 - **Statement:** For an object and a principal, the platform MUST list the ports that are available now, and for unavailable ports the reason (state, guard, permission, decision).
@@ -300,23 +302,25 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-071 — Actions that ask for input
 - **Statement:** An action MAY return `needs_input` with a typed request (a schema and a message) instead of completing. The caller supplies the input to continue the same action instance within a timeout. No state MUST be committed before completion.
 - **Rationale:** Interactive decisions such as "choose the account to credit" without splitting the action.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, WSP, SDK
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, WSP, SDK
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given an action that needs an account, when the user supplies it, then the action completes in one commit. On timeout nothing is committed.
 - **Verification:** CONF
 - **Origin:** L40:SPEC-19
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ### FR-FLOW-072 — Dialogues for agents
 - **Statement:** Dialogue requests MUST be machine-readable so that agents can answer them or escalate them to humans.
 - **Rationale:** Agents use the same interaction model.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, AGT
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, AGT
 - **Personas:** PER-AiAgent
 - **Acceptance:**
   1. Given an agent that receives `needs_input`, when it answers with a valid value, then the action completes.
 - **Verification:** CONF
 - **Origin:** IMP-10
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ## CAP-FLOW-08 — SLAs and escalation
 
@@ -343,13 +347,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-083 — SLA reporting
 - **Statement:** The platform MUST report SLA attainment per task type, queue and period.
 - **Rationale:** Operations management.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a month of tasks, when reported, then on-time percentages per queue are shown.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the SLA report is content of the Web Workspace, which is built in PH-3 (DEC-108); due and overdue data of tasks are verified in PH-2 (VER-CONF-8411).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
 
 ## CAP-FLOW-09 — Delegation
 

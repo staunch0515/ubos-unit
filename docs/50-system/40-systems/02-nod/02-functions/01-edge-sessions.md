@@ -32,13 +32,14 @@ Reading order:
 ### DSN-NOD-002 — Per-tenant fairness
 - **Statement:** The execution pool MUST schedule work by weighted fair queuing across tenants, with weights from the tenant plan and per-tenant concurrency caps. A tenant exceeding its cap MUST queue, not fail, until the queue wait exceeds the profile limit, then fail with `OPS.QUOTA_EXCEEDED`.
 - **Rationale:** FR-TEN-024, NR-PERF-022.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given one tenant sending 20× its fair share, when others run a standard workload, then their p95 latency rises by no more than NR-PERF-022 allows.
 - **Verification:** BENCH
 - **Origin:** FR-TEN-024, FR-EVT-034, NR-PERF-022
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the benchmarks at scale are deferred.
 
 ### DSN-NOD-003 — Stateless application nodes
 - **Statement:** Every piece of node state MUST be either authoritative (in the store), operational and recoverable from the store (leases, cursors), or a cache. Killing any application node MUST lose no acknowledged work (AR-012).
@@ -83,13 +84,14 @@ Reading order:
 ### DSN-NOD-007 — Rate limiting
 - **Statement:** The edge MUST apply token-bucket rate limits per principal, per API credential and per tenant, configured by plan, stored in the runtime store with local fallback buckets when it is unavailable. Rejections MUST carry a retry-after hint.
 - **Rationale:** FR-INT-043.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a credential limited to 10 requests per second, when it sends 50, then 40 are rejected with retry-after.
 - **Verification:** CONF
 - **Origin:** FR-INT-043, FR-OPS-073
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-008 — Tenant routing
 - **Statement:** The edge MUST resolve the tenant and VAE from the hostname, UBTP handshake or token claims, and MUST open the VAE through the tenancy registry. Requests for suspended tenants MUST fail with `TEN.SUSPENDED`.
@@ -209,90 +211,98 @@ Reading order:
 ### DSN-NOD-030 — Generated REST endpoints
 - **Statement:** The REST facade MUST generate resource endpoints per class (`GET/POST/PATCH /v1/{vae}/{class}`, `GET /…/{id}`, history and timeline sub-resources) and port endpoints (`POST /…/{id}/ports/{port}`) from the model reflection. Each call MUST map to the same DVM operation as the UBTP equivalent.
 - **Rationale:** FR-INT-021, CTR-004.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a fixture model, when the REST and UBTP conformance cases run, then results are equivalent.
 - **Verification:** CONF
 - **Origin:** FR-INT-021, FR-INT-015
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-031 — OpenAPI and problem details
 - **Statement:** The facade MUST serve an OpenAPI 3.1 document per VAE and API version (FR-INT-022), and map errors to RFC 9457 problem details carrying the platform code (FR-INT-023).
 - **Rationale:** FR-INT-022, FR-INT-023.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given the served OpenAPI document, when linted, then there are no errors.
 - **Verification:** CONF
 - **Origin:** FR-INT-022, FR-INT-023
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-032 — Idempotency and concurrency headers
 - **Statement:** The facade MUST accept `Idempotency-Key` on POST and PATCH, and `If-Match` with the version ID for updates (mapping to the base version).
 - **Rationale:** AR-010, STD-TXN-020.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a PATCH with a stale `If-Match`, when sent, then HTTP 412 with `TXN.HEAD_MOVED` is returned.
 - **Verification:** CONF
 - **Origin:** AR-010, STD-TXN-020
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-033 — Signed outbound webhooks
 - **Statement:** Outbound webhooks MUST be released from the outbox, signed with HMAC-SHA256 over `timestamp.body` using a per-endpoint secret (Standard Webhooks format), retried with exponential back-off for 24 hours, and dead-lettered afterwards.
 - **Rationale:** FR-INT-031.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given an endpoint down for 2 hours, when it recovers, then all events are delivered in order per aggregate.
 - **Verification:** FAULT, CONF
 - **Origin:** FR-INT-031, FR-INT-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-034 — Verified inbound webhooks
 - **Statement:** Inbound webhook endpoints MUST verify the sender's signature scheme declared on the connector, reject replays older than 5 minutes, and start a handler process with an idempotency key derived from the sender's event ID.
 - **Rationale:** FR-INT-032.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a replayed webhook, when received, then it is rejected, and no process starts.
 - **Verification:** SEC
 - **Origin:** FR-INT-032, AR-010
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-035 — Webhook management
 - **Statement:** Webhook subscriptions MUST be Definition objects (FR-INT-033) with endpoint, event filter, secret handle and state; the node MUST expose delivery history and manual redelivery.
 - **Rationale:** FR-INT-033.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, STU
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, STU
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a failed delivery, when redelivered manually, then it is sent with a new attempt number and the original event ID.
 - **Verification:** CONF
 - **Origin:** FR-INT-033
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-036 — External brokers
 - **Statement:** The node MUST publish events to external brokers (Kafka, AMQP, NATS) through broker connectors with at-least-once delivery and per-key ordering (FR-INT-051, FR-INT-052).
 - **Rationale:** FR-INT-051, FR-INT-052.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, BRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD, BRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a Kafka broker restart, when events continue, then none is lost, and order per key is kept.
 - **Verification:** FAULT
 - **Origin:** FR-INT-051, FR-INT-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-037 — CloudEvents representation
 - **Statement:** Events delivered externally MUST use the CloudEvents 1.0 JSON format with UBOS extension attributes (`ubosbranch`, `uboscommit`, `uboscseq`) (FR-EVT-013).
 - **Rationale:** Interoperability.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given an outbound event, when validated against the CloudEvents schema, then it passes.
 - **Verification:** CONF
 - **Origin:** FR-EVT-013
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## Authentication and sessions
 
@@ -321,24 +331,26 @@ Reading order:
 ### DSN-NOD-103 — OIDC and SAML federation
 - **Statement:** The node MUST support OIDC (authorization code with PKCE) and SAML 2.0 (SP-initiated, signed assertions) per tenant, map claims to principals and groups, and support just-in-time provisioning (FR-IAM-023).
 - **Rationale:** FR-IAM-021, FR-IAM-022, FR-IAM-023.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given Entra ID and Okta test tenants, when users sign in, then principals are created or matched, and groups are mapped.
 - **Verification:** SCN, SEC
 - **Origin:** FR-IAM-021, FR-IAM-022, FR-IAM-023, CTR-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-104 — Step-up authentication
 - **Statement:** When a DVM decision requires a stronger authentication level (for example for approvals above a threshold or break-glass), the node MUST challenge the user for step-up and record the level in the context (FR-IAM-024).
 - **Rationale:** FR-IAM-024, NR-SEC-011.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given an approval requiring WebAuthn, when approved with a password session, then a step-up challenge is issued first.
 - **Verification:** SEC
 - **Origin:** FR-IAM-024, NR-SEC-011
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-105 — Sessions
 - **Statement:** Sessions MUST be server-side records with an opaque token, idle and absolute timeouts per session policy (FR-IAM-101), device binding and authentication level. Tokens MUST be stored hashed.
@@ -414,58 +426,63 @@ Reading order:
 ### DSN-NOD-112 — Break-glass accounts
 - **Statement:** Each tenant MAY define break-glass local accounts usable when the IdP is unavailable; use MUST require step-up, raise an alert and grant a time-bounded break-glass context (DSN-DVM-808).
 - **Rationale:** AR-025, CTR-052 failure behaviour.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given the IdP down, when a break-glass account signs in, then an alert is raised, and access expires after the configured time.
 - **Verification:** SEC
 - **Origin:** AR-025
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## Provisioning
 
 ### DSN-NOD-120 — SCIM 2.0 server
 - **Statement:** The node MUST implement SCIM 2.0 Users and Groups endpoints per tenant, mapping to principals and group relations through DVM processes (FR-IAM-071).
 - **Rationale:** FR-IAM-071.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given the SCIM compliance test suite, when run, then all required tests pass.
 - **Verification:** CONF
 - **Origin:** FR-IAM-071, CTR-052
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-121 — Deprovisioning propagation
 - **Statement:** A SCIM deactivation MUST suspend the principal, revoke sessions and API credentials, and reassign or flag open tasks, within NR-SEC-005 (FR-IAM-072).
 - **Rationale:** FR-IAM-072.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a deactivated user with open sessions and tasks, when processed, then sessions end, and tasks are flagged.
 - **Verification:** SCN
 - **Origin:** FR-IAM-072
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-122 — Group-to-role mapping
 - **Statement:** IdP groups MUST map to roles through mapping objects per tenant (FR-IAM-073), evaluated at sign-in and on SCIM updates.
 - **Rationale:** FR-IAM-073.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a user added to an IdP group, when SCIM pushes the change, then the mapped role is effective in the next process.
 - **Verification:** CONF
 - **Origin:** FR-IAM-073
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-123 — Access review support
 - **Statement:** The node MUST run access review campaigns (FR-IAM-082) as workflows that list grants per reviewer from who-can analysis (IF-DVM-047) and apply revocations as processes.
 - **Rationale:** FR-IAM-082.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a campaign, when a reviewer revokes a grant, then the revocation is committed with the campaign as reason.
 - **Verification:** SCN
 - **Origin:** FR-IAM-082
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## Secrets and keys
 
@@ -494,24 +511,26 @@ Reading order:
 ### DSN-NOD-132 — KMS adapters and customer-managed keys
 - **Statement:** The key service MUST support AWS KMS, Azure Key Vault, Google Cloud KMS, HashiCorp Vault Transit, PKCS#11 HSMs and a local file-based KEK (development only). Customer-managed keys MUST be configurable per tenant (FR-IAM-093).
 - **Rationale:** FR-IAM-093.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a tenant with a customer-managed key that the customer disables, when data is read, then reads fail, and the Control Plane shows the tenant as key-locked.
 - **Verification:** SEC
 - **Origin:** FR-IAM-093
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-133 — Rotation
 - **Statement:** Tenant KEKs MUST be rotatable online by re-wrapping data keys; data keys MUST be rotatable by writing new chunks with the new key and lazily re-encrypting on read or by a background job (FR-IAM-094). Content IDs never change on rotation (DSN-DVM-002).
 - **Rationale:** FR-IAM-094.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a KEK rotation on a tenant with 10 M chunks, when completed, then all data is readable, and roots are unchanged.
 - **Verification:** SEC, CONF
 - **Origin:** FR-IAM-094, AR-020
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-134 — Signing service
 - **Statement:** The signing service (IF-DVM-055) MUST sign with custodial keys unwrapped in memory (at most 1 hour) or delegate to an HSM. Each signature operation MUST be counted per principal for anomaly detection.
@@ -527,12 +546,13 @@ Reading order:
 ### DSN-NOD-135 — Subject key destruction
 - **Statement:** Destroying a subject key MUST remove it from the key store, add a tombstone that key-store restores apply (DSN-DVM-832), and produce an erasure certificate.
 - **Rationale:** FR-PROOF-073, FR-PROOF-074.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a key-store restore from before a destruction, when completed, then the tombstone is re-applied.
 - **Verification:** FAULT, SEC
 - **Origin:** FR-PROOF-073, FR-PROOF-074
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## API credentials and delegated clients
 
@@ -549,24 +569,26 @@ Reading order:
 ### DSN-NOD-151 — OAuth client credentials
 - **Statement:** The node MUST act as an OAuth 2.1 authorization server for client credentials and authorization code with PKCE for delegated clients (FR-INT-081, FR-IAM-104), issuing short-lived access tokens (default 15 minutes) with scopes.
 - **Rationale:** FR-INT-081, FR-IAM-104.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given an expired token, when used, then HTTP 401 is returned with a clear error.
 - **Verification:** SEC, CONF
 - **Origin:** FR-INT-081, FR-IAM-104
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-152 — Rotation without downtime
 - **Statement:** Credentials MUST support two concurrently valid secrets during a rotation window (FR-INT-083, FR-INT-044).
 - **Rationale:** FR-INT-083.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a rotation, when both old and new secrets are used during the window, then both work; after it, only the new one.
 - **Verification:** CONF
 - **Origin:** FR-INT-083, FR-INT-044
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### DSN-NOD-153 — Scope enforcement
 - **Statement:** Credential scopes MUST be intersected with the principal's permissions in the DVM context, so a credential can never exceed its principal.

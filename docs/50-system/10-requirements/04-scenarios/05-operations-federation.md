@@ -79,7 +79,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** A Server cluster is upgraded to a new kernel minor version without downtime or data conversion stops.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD, DVM
-- **Phase:** PH-3
+- **Phase:** PH-4
 - **Preconditions:** 1. A 3-node Server cluster runs kernel 1.4.
 - **Main flow:**
   1. The operator runs the upgrade plan → the compatibility check confirms the storage format and ABI compatibility.
@@ -91,12 +91,13 @@ depends_on: [UBS-REQ-04]
 - **Business rules exercised:** FR-OPS-031, FR-STD-041, FR-OPS-051
 - **Verification:** SCN, FAULT
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### SCN-406 — Disaster recovery failover
 - **Goal:** A regional failure is survived within the RPO and RTO targets.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD
-- **Phase:** PH-3
+- **Phase:** PH-4
 - **Preconditions:** 1. A primary site and a standby site with streaming replication.
 - **Main flow:**
   1. The primary site is lost (simulated) → the operator initiates failover, or the automatic policy triggers it.
@@ -108,6 +109,7 @@ depends_on: [UBS-REQ-04]
 - **Business rules exercised:** FR-OPS-061, FR-OPS-021
 - **Verification:** SCN, FAULT
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
 
 ### SCN-407 — Certify a third-party BPA implementation
 - **Goal:** An independent implementation or embedding earns "BPU Compliant" certification.
@@ -193,7 +195,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** A leaver loses all access immediately, and quarterly reviews prove least privilege.
 - **Personas:** PER-TenantAdministrator, PER-SecurityOfficer, PER-InternalAuditor
 - **Systems:** CTL, DVM
-- **Phase:** PH-3
+- **Phase:** PH-4
 - **Preconditions:** 1. SCIM provisioning from the corporate identity provider.
 - **Main flow:**
   1. HR terminates employee E → SCIM deactivates E. Sessions are revoked, pending tasks are reassigned and E's delegations end.
@@ -204,3 +206,4 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. There is no successful request by E after deactivation plus the propagation limit.
 - **Business rules exercised:** FR-IAM-071, FR-IAM-081, FR-IAM-101, FR-FLOW-091
 - **Verification:** SCN, AUDIT
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.

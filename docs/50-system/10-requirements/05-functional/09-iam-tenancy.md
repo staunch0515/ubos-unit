@@ -56,46 +56,50 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-IAM-021 — OIDC federation
 - **Statement:** The platform MUST federate with OpenID Connect identity providers, including PKCE and discovery, and MUST map claims to principals and groups.
 - **Rationale:** Enterprise identity.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a configured provider, when a user signs in, then the principal is resolved, and the group claims map to roles.
 - **Verification:** CONF, SEC
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-022 — SAML federation
 - **Statement:** The platform MUST support SAML 2.0 service-provider-initiated login with signed assertions.
 - **Rationale:** Many enterprises and regulated firms still use SAML.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an unsigned assertion, when presented, then login fails.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-023 — Just-in-time provisioning
 - **Statement:** First SSO login MAY create the principal just in time, with roles derived from group mappings. Unmapped users MUST receive no roles.
 - **Rationale:** Low admin overhead with default deny.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an unmapped user, when logging in, then the user sees an empty workspace with "no access" guidance.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-024 — Step-up authentication
 - **Statement:** Policies MUST be able to require a stronger authentication level (for example a phishing-resistant factor within the last 5 minutes) for specific actions. The platform MUST trigger step-up and continue the action after success.
 - **Rationale:** Approvals and signatures need strong assurance.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, WSP
 - **Personas:** PER-Approver, PER-SecurityOfficer
 - **Acceptance:**
   1. Given a policy requiring passkey step-up for approvals over 1M, when approving with a password session, then step-up is requested before the approval commits.
 - **Verification:** SCN, SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-IAM-03 — Principals and keys
 
@@ -210,137 +214,149 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-IAM-051 — Authorization relations from the model
 - **Statement:** Classes MUST be able to declare authorization relations (for example `owner`, `member`, `manager_of`, `counterparty_of`) derived from model relationships. The platform MUST maintain them as a relationship graph.
 - **Rationale:** Most business permissions are relational (IMP-06).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect, PER-SecurityOfficer
 - **Acceptance:**
   1. Given `Agreement.owner → Person`, when the owner changes, then the relation graph reflects it at the same commit.
 - **Verification:** CONF
 - **Origin:** IMP-06
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### FR-IAM-052 — Relation-based rules
 - **Statement:** Policies MUST be able to reference relations and their composition (for example "approver ∈ manager_of(maker)" or "viewer ∈ member(team(owner))") with bounded depth.
 - **Rationale:** Expressive, maintainable permissions.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given the rule "managers of the owner can view", when a manager views, then it is allowed. A peer is denied.
 - **Verification:** CONF, PROP
 - **Origin:** IMP-06
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### FR-IAM-053 — Consistent relationship checks
 - **Statement:** Relationship checks MUST evaluate against the same snapshot as the operation, or against a snapshot no older than the operation's consistency token.
 - **Rationale:** The "new enemy" problem: revoked access must not be honoured.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a membership removal committed, when a subsequent request carries the new token, then access is denied.
 - **Verification:** SIM, SEC
 - **Origin:** IMP-06
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## CAP-IAM-06 — Masking and filtering
 
 ### FR-IAM-061 — Field masking
 - **Statement:** Policies MUST be able to mask fields by classification or by explicit rule, with the modes `hide`, `partial` (for example the last 4 characters) and `hash`. Masking MUST apply in every output: API, UI, exports, logs, events, AI prompts and diffs.
 - **Rationale:** Least exposure of personal and confidential data.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given `tax_id` masked `partial`, when read through the API, the export and an agent tool, then all three show the same masked form.
 - **Verification:** CONF, SEC
 - **Origin:** L40:SPEC-22
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### FR-IAM-062 — Row filtering
 - **Statement:** Policies MUST be able to restrict visible objects by conditions, and filters MUST be applied inside query execution, not after it.
 - **Rationale:** Correct counts and performance.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given "region = user.region", when a user lists customers, then only same-region rows are returned, and the counts agree.
 - **Verification:** CONF, SEC
 - **Origin:** L40:SPEC-22
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ### FR-IAM-063 — Masked event payloads
 - **Statement:** Event payloads delivered to subscribers whose owners lack clearance MUST be masked by the same rules.
 - **Rationale:** Events are an output channel.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a subscriber without `personal` clearance, when a `Person` update event is delivered, then the personal fields are masked.
 - **Verification:** SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
 
 ## CAP-IAM-07 — Provisioning
 
 ### FR-IAM-071 — SCIM 2.0
 - **Statement:** The platform MUST expose SCIM 2.0 endpoints for users and groups, including create, update, deactivate and group membership.
 - **Rationale:** Automated joiner–mover–leaver.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given the SCIM compliance test suite, when run, then the supported operations pass.
 - **Verification:** CONF
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-072 — Deprovisioning propagation
 - **Statement:** Deactivation MUST revoke sessions, tokens and delegations, and MUST reassign or re-route pending tasks and approvals within the NR-SEC propagation bound.
 - **Rationale:** SCN-412.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-TenantAdministrator, PER-SecurityOfficer
 - **Acceptance:**
   1. Given SCN-412, when E is deactivated, then no request by E succeeds after the bound.
 - **Verification:** SCN, SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-073 — Group-to-role mapping
 - **Statement:** Group-to-role mappings MUST be governed objects, and changes to them MUST be audited.
 - **Rationale:** Mappings are privilege grants.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a mapping change, when audited, then the actor and the before and after mappings are recorded.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-IAM-08 — Policy analysis and access review
 
 ### FR-IAM-081 — Who-can and what-can queries
 - **Statement:** The platform MUST answer "which principals can perform action A on resource R" and "what can principal P do in VAE V", using policy analysis over roles, relations and conditions. Conditional results MUST state their conditions.
 - **Rationale:** Least-privilege evidence (PER-SecurityOfficer success signal).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, CTL
 - **Personas:** PER-SecurityOfficer, PER-InternalAuditor
 - **Acceptance:**
   1. Given a fee schedule, when "who can approve" is asked, then every eligible principal is listed with the granting path.
 - **Verification:** CONF, PROP
 - **Origin:** IMP-06
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-082 — Access review campaigns
 - **Statement:** The platform MUST run access review campaigns in which reviewers confirm or revoke grants, and MUST produce a signed completion record.
 - **Rationale:** SOX and SOC 2 control evidence (SCN-412).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, WSP
 - **Personas:** PER-SecurityOfficer, PER-Approver
 - **Acceptance:**
   1. Given a campaign, when all items are decided, then the revocations are applied, and the record is signed.
 - **Verification:** SCN, AUDIT
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-083 — Unused permission detection
 - **Statement:** The platform SHOULD report grants not used within a configurable period.
 - **Rationale:** Privilege reduction.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a role unused for 90 days, when reported, then it is listed with its holders.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-IAM-09 — Secrets and keys
 
@@ -377,13 +393,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-IAM-094 — Rotation
 - **Statement:** Data keys, key-encryption keys and secrets MUST be rotatable without downtime, and rotation MUST be audited.
 - **Rationale:** Key hygiene.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a key-encryption-key rotation, when complete, then all data keys are rewrapped, and service was uninterrupted.
 - **Verification:** SEC, FAULT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-IAM-10 — Sessions and devices
 
@@ -401,13 +418,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-IAM-102 — Immediate revocation
 - **Statement:** Revoking a session or token MUST take effect across all nodes within the NR-SEC propagation bound.
 - **Rationale:** Incident containment.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a revoked session, when used on another node after the bound, then it is rejected.
 - **Verification:** SEC, SIM
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the integration and identity edge (step 12 of UBS-PH-2 §11) is deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ### FR-IAM-103 — Device registration and remote wipe
 - **Statement:** Devices that replicate data (Box, mobile) MUST be registered to principals. Administrators MUST be able to revoke a device. Revocation MUST destroy the device's local data keys at its next contact, and the replicated data MUST become unreadable.
@@ -423,12 +441,13 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-IAM-104 — Delegated client authorization
 - **Statement:** External clients, including MCP clients, MUST obtain OAuth 2.1 authorization with explicit scopes, expiry and a named delegating user. Their calls MUST be attributed as "client on behalf of user".
 - **Rationale:** SCN-305.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, AGT
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, AGT
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Acceptance:**
   1. Given SCN-305, when the delegation expires, then calls fail with `IAM.DELEGATION_EXPIRED`.
 - **Verification:** SEC, SCN
 - **Origin:** IMP-10, IMP-12
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
 
 ## CAP-TEN-01 — Tenants and VAEs
 
@@ -509,7 +528,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-TEN-031 — Overlay branches for customisation
 - **Statement:** A tenant's customisation of a vendor or platform line MUST live on an overlay branch that inherits from the vendor line (CAP-VER-08), holding only the tenant's changes.
 - **Rationale:** Solving the multi-tenant customisation dilemma (EXT-TRI).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an overlay with 3 changes, when its storage is measured, then only 3 object versions are held locally.
@@ -517,17 +536,19 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 - **Origin:** EXT-TRI
 - **Phase note:** PH-2 step 11 (DEC-087): moved from PH-1; its design item DSN-NOD-407 is PH-2. The kernel's overlay branches exist since PH-1 step 13.
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-032 — Upgrades merge into overlays
 - **Statement:** Vendor releases MUST be applied to overlays by merge or by pin update, with conflicts reported per overlay (SCN-013).
 - **Rationale:** Upgrades without lost customisations.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given SCN-013, when executed, then the outcomes match.
 - **Verification:** SCN
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-033 — Overlay policies
 - **Statement:** A vendor MUST be able to declare, per class and member, whether overlays may override it (`overridable`, `extend_only`, `locked`). The DVM MUST enforce these declarations.
@@ -544,92 +565,100 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-TEN-041 — Parent and child VAEs
 - **Statement:** A VAE MAY have a parent VAE in the same tenant. The child MUST inherit definitions, logic, sheets and views from the parent line. Business data MUST remain in each VAE unless it is explicitly published.
 - **Rationale:** Headquarters–subsidiary structures (EXT-TRI "parent–child hierarchy").
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given HQ logic updated, when the child resolves it without an override, then the child uses the new version, and HQ cannot read the child's records.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-TRI, EXT-WP
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-042 — Cascading policies
 - **Statement:** Sheets and policies at the parent MAY be declared `cascading` and then apply in child VAEs at the parent layer. Locked declarations cannot be overridden in children.
 - **Rationale:** Group-wide controls.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a cascading locked control at HQ, when a child tries to override it, then the child commit fails.
 - **Verification:** CONF
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-043 — Aggregated queries across children
 - **Statement:** A parent VAE MUST be able to run declared aggregate queries across child VAEs that return only aggregate results allowed by each child's publication policy.
 - **Rationale:** Group reporting without centralising raw data (SCN-408).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-Executive, PER-TenantAdministrator
 - **Acceptance:**
   1. Given a child publishing only monthly totals, when HQ queries raw rows, then it is denied. When HQ asks for totals, they are returned.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-044 — Child autonomy settings
 - **Statement:** Each child VAE MUST declare whether it follows the parent `live` or `pinned`, and which layers it may customise.
 - **Rationale:** Subsidiaries differ in autonomy.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a pinned child, when the parent publishes, then the child is unchanged until its pin is moved.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ## CAP-TEN-05 — Tenant lifecycle
 
 ### FR-TEN-051 — Tenant creation
 - **Statement:** Creating a tenant MUST provision keys, the default VAE, the administrator principal and the genesis Buks (SCN-001) in one idempotent operation.
 - **Rationale:** Repeatable onboarding.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a creation retried after a failure, when complete, then exactly one tenant exists.
 - **Verification:** CONF, FAULT
 - **Origin:** L40:SPEC-28
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-052 — Suspension
 - **Statement:** A tenant MUST be suspendable in two modes: `read_only` (reads and exports allowed) and `locked` (only administrator export allowed).
 - **Rationale:** Commercial or security holds without data loss.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given `read_only`, when a user commits, then it fails with `TEN.SUSPENDED`. Reads succeed.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-053 — Archive and deletion
 - **Statement:** Tenant deletion MUST honour retention and legal holds, MUST destroy the tenant's keys, and MUST issue a signed deletion certificate listing scope and time.
 - **Rationale:** Contractual and privacy obligations.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
 - **Personas:** PER-TenantAdministrator, PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a tenant under hold, when deletion is requested, then it is refused. After release it completes with a certificate.
 - **Verification:** CONF, AUDIT
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-054 — Tenant configuration
 - **Statement:** Tenant and VAE configuration (locale defaults, time zone, base currency, security settings, retention defaults) MUST be versioned objects under governance.
 - **Rationale:** Configuration is data.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a time-zone change, when inspected, then the change set and approval are recorded.
 - **Verification:** CONF
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ## CAP-TEN-06 — Portability
 
@@ -639,13 +668,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
   - files, signatures and proofs;
   - a manifest with a signature over the export root.
 - **Rationale:** Ownership and no lock-in (principle P6).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD, DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, DVM
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an export, when verified with the open verifier, then every object hash and signature checks out.
 - **Verification:** CONF
 - **Origin:** EXT-TRI (format trap), IMP-12
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ### FR-TEN-062 — Import into any conforming implementation
 - **Statement:** An export MUST be importable into another conforming BPA implementation, producing identical head roots.
@@ -660,13 +690,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-01]
 ### FR-TEN-063 — Scoped export
 - **Statement:** Exports MUST be restrictable by classes, branches, time ranges and valid-time ranges, with permission checks.
 - **Rationale:** Partial handovers and regulator requests.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a scope "Fund classes, 2026", when exported, then only those objects and versions are included.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
 
 ## CAP-TEN-07 — Placement and migration
 

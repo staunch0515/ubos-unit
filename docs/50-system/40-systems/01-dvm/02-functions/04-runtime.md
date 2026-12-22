@@ -148,23 +148,25 @@ Reading order:
 ### DSN-DVM-614 — WASM host (L3)
 - **Statement:** The L3 host MUST use wasmtime with the component model and the world of STD-CTX-021. It MUST enable fuel metering and epoch interruption, cap linear memory per profile, disable non-deterministic features (threads, relaxed SIMD) and canonicalise NaNs. Components MUST be pre-compiled per host CPU class and cached by `(component hash, engine version)`.
 - **Rationale:** Language-neutral, sandboxed, metered heavy logic.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given the L3 escape test suite, when run, then no escape is possible.
   2. Given the same component and inputs on x86-64 and ARM64, when executed, then outputs are identical.
 - **Verification:** SEC, CONF
 - **Origin:** FR-LOGIC-051, FR-LOGIC-052, FR-LOGIC-053, FR-LOGIC-055, STD-CTX-021, NR-SEC-002
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### DSN-DVM-615 — Component signature verification
 - **Statement:** Before instantiation, the host MUST verify the component's signature and its verification record (STD-CTX-023). Unsigned or unverified components MUST NOT run on protected branches (`LOGIC.UNVERIFIED_ASSET`).
 - **Rationale:** FR-LOGIC-054.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a component with one byte changed after signing, when loaded, then it is rejected.
 - **Verification:** SEC
 - **Origin:** FR-LOGIC-054, STD-CTX-023
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### DSN-DVM-616 — Tenant isolation in execution
 - **Statement:** Rhai engines and WASM stores MUST NOT be shared across tenants. Instance pools MUST be keyed by tenant; memory MUST be zeroed when an instance is returned to a pool.
@@ -241,13 +243,14 @@ Reading order:
 ### DSN-DVM-624 — Quarantine
 - **Statement:** Assets whose failure rate over a sliding window exceeds a threshold (default 50% of at least 20 runs) MUST be quarantined automatically (STD-CTX-031); calls MUST then fail with `LOGIC.ASSET_QUARANTINED` until a governed release.
 - **Rationale:** FR-LOGIC-064.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given an asset failing 15 of 20 runs, when the next call occurs, then it is rejected, and an event is emitted.
 - **Verification:** CONF
 - **Origin:** FR-LOGIC-064, STD-CTX-031
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### DSN-DVM-625 — Script complexity limits
 - **Statement:** The loader MUST reject scripts over the size and complexity limits (AST nodes, nesting depth, function count) with `LOGIC.SCRIPT_TOO_COMPLEX`.
@@ -296,24 +299,26 @@ Reading order:
 ### DSN-DVM-633 — Journal sampling for low-risk processes
 - **Statement:** Classes MAY declare a journal policy (always, on-derivation, sampled, never). Processes that write ledgers or derived values MUST always be journaled.
 - **Rationale:** Storage cost where replay is not needed (NR-COST-001).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a class with policy "never" that posts to a ledger, when committed, then a journal is stored anyway.
 - **Verification:** CONF
 - **Origin:** NR-COST-001, FR-LOGIC-072
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
 
 ### DSN-DVM-634 — Debug replay
 - **Statement:** Replay MUST support a debug mode that emits an instruction trace (instruction, arguments hash, result hash, metering) for Forge's time-travel debugger.
 - **Rationale:** Developer loop (NR-PERF-016).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, FRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a failed process, when replayed in debug mode, then the trace ends at the failing instruction.
 - **Verification:** CONF
 - **Origin:** NR-PERF-016, STD-CTX-012
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
 
 ## Logic assets and static analysis
 
@@ -360,13 +365,14 @@ Reading order:
 ### DSN-DVM-644 — Re-check on model change
 - **Statement:** When a model change is committed, active assets that reference changed classes MUST be re-type-checked; failures MUST block the model change on protected branches.
 - **Rationale:** Model and logic stay consistent.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a field removal used by an active script, when committed to `main`, then it fails listing the script.
 - **Verification:** CONF
 - **Origin:** FR-MODEL-027, FR-LOGIC-042
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### DSN-DVM-645 — Parameter validation
 - **Statement:** Asset parameters MUST be declared with types; forbidden parameter kinds (secrets, raw identities) MUST be rejected with `LOGIC.PARAMETER_FORBIDDEN`.
@@ -381,13 +387,14 @@ Reading order:
 ### DSN-DVM-646 — Deprecation warnings
 - **Statement:** Calls to deprecated assets MUST succeed but add a warning to the process result and a metric per caller.
 - **Rationale:** FR-LOGIC-084.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a deprecated asset, when called, then the result carries a deprecation warning.
 - **Verification:** CONF
 - **Origin:** FR-LOGIC-084
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 
 ## Connectors
 
@@ -436,29 +443,32 @@ Reading order:
 ### DSN-DVM-660 — Model call path
 - **Statement:** `ask.model` (STD-ISA-100) MUST check the classification of every input field against the provider allow-list (`AI.CLASSIFICATION_BLOCKED`), charge the AI budget (`AI.BUDGET_EXHAUSTED`), delegate the call to the host model gateway, and validate the output against the declared schema (`AI.OUTPUT_INVALID`).
 - **Rationale:** FR-AI-091, FR-AI-093, FR-AI-094, AR-029.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, AGT
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, AGT
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a restricted field in the prompt inputs, when called, then it fails before the provider is contacted.
 - **Verification:** SEC, CONF
 - **Origin:** FR-AI-091, FR-AI-093, FR-AI-094, FR-AI-013, STD-ISA-100, AR-029
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ### DSN-DVM-661 — Model calls in the journal
 - **Statement:** Model requests and responses MUST be journaled so replay uses the recorded response (FR-AI-092).
 - **Rationale:** Deterministic replay of AI-assisted processes.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a journaled process with a model call, when replayed with the provider offline, then it reproduces its outcome.
 - **Verification:** CONF
 - **Origin:** FR-AI-092, FR-AI-014
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
 
 ### DSN-DVM-662 — AI output never bypasses validation
 - **Statement:** Values derived from model output MUST pass through the same validation plans, sheets and decisions as any other write, and MUST carry a provenance marker `ai-generated` on the version.
 - **Rationale:** FR-AI-094, AR-029.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a model output that violates a constraint, when staged, then the process fails like any other invalid write.
 - **Verification:** CONF
 - **Origin:** FR-AI-094, FR-AI-073, AR-029
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.

@@ -244,52 +244,57 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-LOGIC-051 — WASM components through a standard interface
 - **Statement:** The platform MUST execute WASM components that import the instruction ABI through a published component interface (WIT) and export declared functions or ports.
 - **Rationale:** Polyglot, high-performance logic for heavy computation and ISVs (IMP-05, EXT-RFC).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-LogicDeveloper, PER-IsvDeveloper
 - **Acceptance:**
   1. Given a Rust-built component implementing a port, when invoked, then it runs, and its instructions are authorised and metered like L2.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-RFC, EXT-TRI, IMP-05
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### FR-LOGIC-052 — Language-agnostic toolchain support
 - **Statement:** Forge MUST support building components from Rust and at least one other language with component-model tooling, and MUST verify that the component imports only the ABI interface.
 - **Rationale:** The ABI, not the language, is the contract.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a component importing WASI sockets, when packaged, then it fails with `FRG.FORBIDDEN_IMPORT`.
 - **Verification:** CONF
 - **Origin:** IMP-05
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### FR-LOGIC-053 — Fuel and memory metering for components
 - **Statement:** Component execution MUST be metered in fuel units mapped to the profile's operation budget and MUST be limited in linear memory.
 - **Rationale:** Same safety envelope as L2.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an infinite loop in a component, when run, then it terminates with `LOGIC.LIMIT_EXCEEDED`.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-RFC
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### FR-LOGIC-054 — Signed and verified components
 - **Statement:** Components MUST be signed by their publisher. Only components in the `verified` state (CAP-LOGIC-08) MUST run on protected branches and on workers.
 - **Rationale:** Supply-chain integrity.
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM, FRG
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, FRG
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an unsigned component, when invoked on `main`, then it fails with `LOGIC.UNVERIFIED_ASSET`.
 - **Verification:** CONF, SEC
 - **Origin:** EXT-RFC
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ### FR-LOGIC-055 — Deterministic component subset
 - **Statement:** Components MUST run without threads, host clocks, host randomness or ambient I/O. Floating-point NaN results MUST be canonicalised.
 - **Rationale:** Determinism and replay (CAP-LOGIC-07).
-- **Priority:** Must · **Phase:** PH-3 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given the same component and inputs on two machines, when run, then the outputs are bit-identical.
 - **Verification:** CONF, PROP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
 
 ## CAP-LOGIC-06 — Sandbox and metering
 
@@ -330,13 +335,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-LOGIC-064 — Quarantine of failing assets
 - **Statement:** When an asset version exceeds a configured failure or limit-termination rate within a window, the platform MUST quarantine it for the VAE. Invocations then fail fast with `LOGIC.ASSET_QUARANTINED` until an authorised user releases it, and an alert is raised.
 - **Rationale:** Adaptive immunity (EXT-TRI Book II).
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-PlatformOperator, PER-LogicDeveloper
 - **Acceptance:**
   1. Given 20 limit terminations in 5 minutes with a threshold of 10, when the next invocation arrives, then it fails fast, and an alert exists.
 - **Verification:** CONF, FAULT
 - **Origin:** EXT-TRI
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
 
 ### FR-LOGIC-065 — Tenant isolation in execution
 - **Statement:** Executions of different tenants MUST NOT share mutable state, caches of business data or engine instances with residual state.
@@ -491,13 +497,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-LOGIC-093 — Complexity findings
 - **Statement:** Static analysis SHOULD report cyclomatic complexity, loop nesting and estimated worst-case operations as findings, with thresholds that can block verification by policy.
 - **Rationale:** It catches most runaway risks before run time.
-- **Priority:** Should · **Phase:** PH-3 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a policy threshold of 20 and an asset with complexity 35, when verified, then verification is blocked.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
+- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
 
 ### FR-LOGIC-094 — Findings are recorded
 - **Statement:** Analysis findings MUST be stored with the asset version and shown in Studio and in the verification record.
