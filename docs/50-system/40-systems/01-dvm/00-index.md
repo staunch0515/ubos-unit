@@ -75,6 +75,7 @@ indirectly through the systems built on it.
 | `01-context.md` | context and contracts |
 | `02-functions/` | DSN-DVM-* by sub-area |
 | `03-interfaces.md` | IF-DVM-* (host API and host-service interfaces) |
+| `03b-interfaces.md` | IF-DVM-060…072, -083 (durable work, models and packages; split from `03-interfaces.md`) |
 | `04-data.md` | physical storage layout (tables, keys, indexes, partitioning) |
 | `05-state-machines.md` | process, change set, pending change, logic asset, branch |
 | `06-configuration.md` | kernel configuration keys |

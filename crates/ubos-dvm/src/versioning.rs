@@ -1119,6 +1119,17 @@ impl Engine {
                     self.cs_void(&oid, &mut body)?;
                     return Err(problem);
                 }
+                // STD-PKG-020 (PH-2 step 7c): the merge of a Buk change set is one step;
+                // what it staged is tried first, so that a failure leaves the target as
+                // it was. A merge that conflicts fails as any other.
+                let staged = self.buk_staged(&oid)?;
+                if let Some(st) = &staged
+                    && self.merge_preview(&source, &target)?["conflicts"]
+                        .as_array()
+                        .is_some_and(Vec::is_empty)
+                {
+                    self.buk_merge_try(&oid, st)?;
+                }
                 let evidence = crate::approvals::evidence_of("change_set_id", &rec);
                 let res = self.merge_into(&source, &target, i, Some((&oid, evidence)))?;
                 let head = Repo::new(self.store.as_mut(), &self.registry).head(&target)?;
@@ -1128,6 +1139,9 @@ impl Engine {
                     .unwrap_or_else(|| json!({"target": target}));
                 cs["merge"] = json!(head);
                 self.store.put_change_set_rec(&oid, &cs)?;
+                if let Some(st) = &staged {
+                    self.buk_merged(&oid, st)?;
+                }
                 let merged_commit = match res.get("commit_id") {
                     Some(c) if !c.is_null() => c.clone(),
                     _ => json!(
@@ -1382,7 +1396,16 @@ impl Engine {
                     "the change set is not merged",
                 ));
             };
-            vec![(s(&rec, "target").unwrap_or_default().to_string(), m)]
+            // STD-PKG-031 (PH-2 step 7c): the commits that applied a Buk are reverted
+            // with the merge of its change set; a one-way lens forbids it
+            let target = s(&rec, "target").unwrap_or_default().to_string();
+            let mut targets: Vec<(String, u64)> = self
+                .buk_revert_commits(cs)?
+                .into_iter()
+                .map(|c| (target.clone(), c))
+                .collect();
+            targets.push((target, m));
+            targets
         } else {
             let branch = s(i, "branch").unwrap_or_default().to_string();
             let mut sel = json!({});

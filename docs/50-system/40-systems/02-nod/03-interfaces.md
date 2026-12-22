@@ -317,6 +317,17 @@ node behaviour.
 - **Authorization:** operator credential of the tenant; a replay is audited as `admin.events_replay`. The deliveries run as processes of the subscription's service principal with `replay: true` in the trigger; the kernel makes no connector call in them unless the policy of the subscription has `replay_effects: true`.
 - **Satisfies:** FR-EVT-071, FR-EVT-072, FR-EVT-073
 
+### IF-NOD-066 — Genesis Buks as installation records
+- **Kind:** library API
+- **Phase note:** Addition of PH-2 step 7c (DEC-107, DEC-108). BPA 1.0-rc11 defines the registry of installed Buks as objects of the genesis class `BukInstallation` (STD-PKG-004, -020); the platform class `Buk` of the PH-1 `system` Buk is withdrawn from its manifest (`system` 0.2.0).
+- **Caller → Callee:** NOD bootstrap → DVM
+- **Request:** `genesis::install(vae, buk)` for every embedded genesis Buk: verify the publisher's signature, declare the classes the VAE lacks, then `buk_genesis` (IF-DVM-072) with the content hash of the manifest as the archive root
+- **Response:** `{ buk, version, status }` with `installed` or `present`; the records answer the generic object routes and queries of the class `BukInstallation` (`GET /api/v1/{tenant}/BukInstallation`, UBTP `query { from: "BukInstallation" }`), the slugs are `buk-system` and `buk-ontology`
+- **Errors:** `PKG.SIGNATURE_INVALID` (nothing is written), `PKG.NAMESPACE_VIOLATION`, `PKG.MANIFEST_INVALID` (another version is recorded)
+- **Idempotency:** a record of the same content hash is left as it is; an interrupted bootstrap completes (FR-PKG-072). A VAE bootstrapped before this step keeps its `Buk` objects as history and receives the records at its next start.
+- **Authorization:** the platform; the genesis Buks keep their PH-1 form (a signed manifest of classes) until STD-PKG-032 makes them archives.
+- **Satisfies:** FR-PKG-071, FR-PKG-072
+
 ## Operator CLI (`ubos-node`)
 
 ### IF-NOD-070 — Operator commands

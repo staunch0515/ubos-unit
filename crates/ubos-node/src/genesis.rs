@@ -6,16 +6,24 @@
 //! signature over its content hash, both embedded in the binary (`genesis/*.json` and
 //! `genesis/*.sig`).
 //!
-//! * `system`: the platform classes `Subscription`, `Job`, `Schedule`, `Tenant` and `Buk`.
+//! * `system`: the platform classes `Subscription`, `Job`, `Schedule` and `Tenant`.
 //! * `ontology`: the party–role core `Party` (abstract), `Person`, `Organisation`, `Role`
 //!   and `PartyRole`; the full content of FR-MODEL-091 follows in PH-2.
 //!
 //! [`install`] verifies the signature before it writes anything (`PKG.SIGNATURE_INVALID`
 //! leaves the store as it was), declares the classes the VAE lacks, refuses a class of the
-//! same name in a foreign namespace (`PKG.NAMESPACE_VIOLATION`), and records the Buk as a
-//! `Buk` object on `main` by one signed platform commit. A Buk recorded with the same
-//! content hash is installed already: the second installation changes nothing, and an
-//! interrupted one completes (FR-PKG-072).
+//! same name in a foreign namespace (`PKG.NAMESPACE_VIOLATION`), and records the Buk on
+//! `main` by one signed platform commit. A Buk recorded with the same content hash is
+//! installed already: the second installation changes nothing, and an interrupted one
+//! completes (FR-PKG-072).
+//!
+//! Since PH-2 step 7c (DEC-107, DEC-108) the record is the installation record of BPA
+//! 1.0-rc11 (STD-PKG-004, -020): an object of the genesis class `BukInstallation` with
+//! `genesis: true`, the content hash as `archive_root` and the object identifier the
+//! standard derives from the name of the Buk; the kernel operation `buk_genesis` writes
+//! it. It replaces the platform class `Buk` of PH-1; a VAE bootstrapped before keeps its
+//! `Buk` objects as history and receives the records at its next start. The genesis Buks
+//! keep their PH-1 form until STD-PKG-032 (PH-3) makes them archives `ubos.buk.v1`.
 //!
 //! The PH-1 signatures are made with the development publisher key (its seed is derived
 //! from a public text, like the development root key); the platform publisher's production
@@ -208,18 +216,9 @@ pub fn system() -> Buk {
     Buk::parse(SYSTEM, SYSTEM_SIG).expect("the embedded system Buk parses")
 }
 
-/// The object identifier of a Buk's record on `main`.
+/// The object identifier of a Buk's record on `main` (STD-PKG-004): derived from the name.
 pub fn record_id(name: &str) -> Result<String, BpaError> {
-    let h = content_id("ubos.chunk.v1", &json!({"buk_record": name}))?;
-    let x: String = h.trim_start_matches("sha256:").chars().take(32).collect();
-    Ok(format!(
-        "{}-{}-8{}-8{}-{}",
-        &x[0..8],
-        &x[8..12],
-        &x[13..16],
-        &x[17..20],
-        &x[20..32]
-    ))
+    Ok(ubos_dvm::buk::record_id(name))
 }
 
 /// Install a Buk into a VAE (FR-PKG-071, -072): `{buk, version, status}` where `status`
@@ -229,12 +228,12 @@ pub fn install(vae: &mut Vae, buk: &Buk) -> Result<Value, BpaError> {
     let rid = record_id(buk.name())?;
     if let Ok(r) = vae.call("read", &json!({"branch": "main", "object_id": rid})) {
         let b = &r["body"];
-        if b["content_hash"] == json!(buk.hash) {
+        if b["archive_root"] == json!(buk.hash) {
             return Ok(json!({"buk": buk.name(), "version": buk.version(), "status": "present"}));
         }
         return Err(BpaError::with_details(
             "PKG.MANIFEST_INVALID",
-            json!({"buk": buk.name(), "reason": "another version is installed; genesis upgrades come in PH-2 (FR-PKG-073)",
+            json!({"buk": buk.name(), "reason": "another version is installed; genesis upgrades come in PH-3 (FR-PKG-073, STD-PKG-032)",
                 "installed": b["version"]}),
         ));
     }
@@ -257,11 +256,11 @@ pub fn install(vae: &mut Vae, buk: &Buk) -> Result<Value, BpaError> {
         vae.call("load_genesis", &json!({"classes": missing}))?;
     }
     vae.call(
-        "system_commit",
-        &json!({"branch": "main", "changes": [{"op": "create", "class": "Buk", "object_id": rid, "slug": format!("buk-{}", buk.name()),
-            "body": {"name": buk.name(), "version": buk.version(), "content_hash": buk.hash,
-                "publisher": buk.manifest["publisher"], "signature": buk.signature["sig"]}}],
-            "process": {"kind": "import", "message": format!("genesis Buk {} {}", buk.name(), buk.version())}}),
+        "buk_genesis",
+        &json!({"name": buk.name(), "version": buk.version(),
+            "publisher": buk.manifest["publisher"], "archive_root": buk.hash,
+            "description": buk.manifest["description"], "classes": buk.manifest["classes"],
+            "message": format!("genesis Buk {} {}", buk.name(), buk.version())}),
     )?;
     Ok(json!({"buk": buk.name(), "version": buk.version(), "status": "installed"}))
 }

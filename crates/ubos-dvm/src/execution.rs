@@ -2197,6 +2197,9 @@ impl Engine {
         let branch = s(i, "branch").unwrap_or("main").to_string();
         let now = self.now.clone();
         Repo::new(self.store.as_mut(), &self.registry).check_active(&branch, &now)?;
+        // STD-PKG-020 (PH-2 step 7c): a port of a class of a Buk is called where the Buk
+        // is installed
+        self.buk_gate_call(i)?;
         let mut next = self.next_process;
         let p = process(
             self.store.as_mut(),

@@ -358,7 +358,7 @@ def sign_in(env):
 
 
 def genesis(env):
-    st, r = env.http("GET", "/api/v1/acme/Buk", token=env.token)
+    st, r = env.http("GET", "/api/v1/acme/BukInstallation", token=env.token)
     names = sorted(x.get("body", {}).get("name", "") for x in (r.get("items", []) if isinstance(r, dict) else []))
     check("bootstrap: the genesis Buks system and ontology recorded once each (SCN-001)",
           st == 200 and names == ["ontology", "system"], r)

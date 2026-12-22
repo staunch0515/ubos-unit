@@ -103,6 +103,7 @@ depends_on: [UBS-IDX-00]
 | UBS-SYS-DVM-02-05 | DVM — Rules and Flow Design | draft | PH-1 | `40-systems/01-dvm/02-functions/05-rules-flow.md` |
 | UBS-SYS-DVM-02-06 | DVM — Authorization, Query and Proof Design | draft | PH-1 | `40-systems/01-dvm/02-functions/06-authz-query-proof.md` |
 | UBS-SYS-DVM-03 | DVM — Interfaces | draft | PH-1 | `40-systems/01-dvm/03-interfaces.md` |
+| UBS-SYS-DVM-03B | DVM — Interfaces, part 2 | draft | PH-2 | `40-systems/01-dvm/03b-interfaces.md` |
 | UBS-SYS-DVM-04 | DVM — Physical Data Design | draft | PH-1 | `40-systems/01-dvm/04-data.md` |
 | UBS-SYS-DVM-05 | DVM — State Machines | draft | PH-1 | `40-systems/01-dvm/05-state-machines.md` |
 | UBS-SYS-DVM-06 | DVM — Configuration | draft | PH-1 | `40-systems/01-dvm/06-configuration.md` |

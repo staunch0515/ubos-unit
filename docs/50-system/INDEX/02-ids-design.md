@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (134)
+## IF (142)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -790,16 +790,23 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-056 | `index.text` and `index.vector` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-057 | `telemetry.emit` | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-058 | `audit.emit` | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-060 | `run_saga`, `sagas`, `saga` and `saga_resolve` | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-061 | Workflow operations | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-062 | `released_events` | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-063 | `backfill_projection`, `backfill_status` and `projection_build` | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-064 | Connector calls of a process | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-065 | Class changes and lenses | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-060 | `run_saga`, `sagas`, `saga` and `saga_resolve` | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-061 | Workflow operations | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-062 | `released_events` | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-063 | `backfill_projection`, `backfill_status` and `projection_build` | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-064 | Connector calls of a process | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-065 | Class changes and lenses | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-066 | Buk manifest and archive | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-067 | Version ranges and dependency resolution | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-068 | Installed Buks of a branch | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-069 | Staging, merge and revert of a Buk | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-070 | Buk verification | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-071 | Buk configuration values | `40-systems/01-dvm/03b-interfaces.md` |
+| IF-DVM-072 | Record of a genesis Buk | `40-systems/01-dvm/03b-interfaces.md` |
 | IF-DVM-080 | `StoreTx` flush operations | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-081 | `StoreRead` snapshot reads | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-082 | Storage conformance suite | `40-systems/01-dvm/03-interfaces.md` |
-| IF-DVM-083 | `resume_workflow` and the due rules of waiting timers | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-083 | `resume_workflow` and the due rules of waiting timers | `40-systems/01-dvm/03b-interfaces.md` |
 | IF-EXC-001 | Publish API | `40-systems/09-exc/03-interfaces.md` |
 | IF-EXC-002 | Retrieval API | `40-systems/09-exc/03-interfaces.md` |
 | IF-EXC-003 | Billing integration | `40-systems/09-exc/03-interfaces.md` |
@@ -839,6 +846,7 @@ depends_on: [UBS-IDX-00]
 | IF-NOD-063 | `tenant.*` lifecycle and migration | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-064 | `usage.push` and heartbeat | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-065 | Replay and backfill operator routes | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-066 | Genesis Buks as installation records | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-070 | Operator commands | `40-systems/02-nod/03-interfaces.md` |
 | IF-NTY-001 | Evidence request | `40-systems/11-nty/03-interfaces.md` |
 | IF-NTY-002 | Verifier CLI and library | `40-systems/11-nty/03-interfaces.md` |
