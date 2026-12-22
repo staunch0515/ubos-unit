@@ -34,6 +34,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-108 | PH-2 re-planned: the Basic Finance Buk, the PH-2 comparison and steps 8–20 leave PH-2; a small leave-request Buk (`leave`, steps 21–23) validates the kernel; step 7 trimmed; EXIT-2-20 and -21 added, EXIT-2-01, -05…-11, -14 deferred to PH-3, EXIT-2-04, -16…-19 withdrawn; 169 FR, 54 NR, 16 CR, 167 DSN, 17 scenarios and 14 verification items moved to PH-3 | Accepted |
 | DEC-109 | PH-2 step 7 complete (2,349 claimed vectors of 1.0-rc11 pass in memory and on PostgreSQL); dispositions of LN-1, LN-3, PK-5, PK-12, FG-3, K11-1, K11-3, K11-5, K11-13 and the timing of the next release candidate | Accepted |
 | DEC-110 | PH-2 step 21 (leave requirements): the application domain `LEAVE` with CAP-LEAVE-01…05 and FR-LEAVE-011…052, scenarios SCN-601…608, the sample organisation Harbor Lane Studio with 45 requests of 2027 and independently computed expected results in `buks/leave/sample/`; the business rules and the choices made in writing them | Accepted (plan); requirements await the owner's confirmation |
+| DEC-111 | PH-2 step 22 in parts 22a–22d: the `leave` Buk 1.0 and 1.1 (22a); generic kernel and Server items — explicit signer of `buk_verify`, the stored trigger on PostgreSQL, Server package routes, the test clock for the demonstration (22b); the demonstration script over 2027 compared with the expected results on both backends (22c); report and records (22d) | Accepted |
 
 ---
 
@@ -539,3 +540,16 @@ DEC-090 on follow.
   - Escalating by notification only, leaving the step with the late approver, was rejected: the owner's rule moves the request to the next approver.
   - Timestamps in the sample data were rejected: whole days in UTC keep the expected results free of time-zone and clock questions (DEC-109, K11-5).
 - **Affects:** UBS-REQ-03, UBS-REQ-04, UBS-REQ-04-07, UBS-REQ-05, UBS-REQ-05-20, UBS-ARC-08, UBS-META-01, UBS-PH-2, UBS-VER-03, UBS-VER-04, UBS-VER-12, CAP-LEAVE-01, CAP-LEAVE-05, FR-LEAVE-011, FR-LEAVE-052, SCN-601, SCN-608, VER-SCN-2300, EXIT-2-21, MET-BIZ-005, MET-BIZ-006, RSK-028, DEC-108, DEC-109
+
+### DEC-111 — The leave Buk and its demonstration (PH-2 step 22)
+- **Date:** 2026-12-22 · **Status:** Accepted
+- **Context:** Step 21 (DEC-110) defined the leave requirements FR-LEAVE-011…052, the scenarios SCN-601…608 and the sample organisation with expected results in `buks/leave/sample/`. Step 22 builds the `leave` Buk and shows it working end to end (EXIT-2-21). The owner confirmed the plan with the default suggestions on 2026-12-22.
+- **Decision:**
+  1. **22a — the Buk.** `buks/leave/` is a Forge project: employees, leave types and policy, the leave request, the leave ledger in days, the approver ladder as a decision table, segregation of duties, the workflow with `due` timers for escalation after 2 business days, the annual grant and the year-end close as scheduled work, and the reversal on cancellation. Version 1.1 adds `reason_code` through a lens. Both versions pass `forge check`, `test`, `pack`, `sign` and `verify`.
+  2. **22b — generic kernel and Server items**, in parallel with 22a: the explicit signer of `buk_verify` (DEC-109 item 5); the whole trigger of a process stored on PostgreSQL (DEC-109 item 10); Server routes to verify, install and upgrade a Buk; the test clock of the node (DEC-079) usable by the demonstration. A kernel gap met by 22a is closed only by a generic feature and recorded as a finding; the kernel holds no leave-specific code (EXIT-2-21).
+  3. **22c — the demonstration.** `buks/leave/demo/` runs with one command: start a Server, verify and install 1.0, load the organisation and the calendar, advance the clock through 2027 and submit, decide and cancel the 45 requests, upgrade to 1.1 on 2027-07-01, close the year, and compare request outcomes, ledger entries and balances with `buks/leave/sample/expected-*.csv`; in memory and on PostgreSQL.
+  4. **22d — report and records**; findings go to the owner.
+  5. **Not built:** a page for the Buk (DEC-108 default); the protected-line check and Server-computed grants (PH-3, DEC-109).
+- **Consequences:** Step 23 (acceptance) reruns the demonstration and the conformance runs.
+- **Alternatives considered:** Driving the demonstration in-process without the Server was rejected: EXIT-2-21 requires the API.
+- **Affects:** FR-LEAVE-011, FR-LEAVE-051, SCN-601, SCN-608, EXIT-2-21, VER-SCN-2300, DEC-079, DEC-108, DEC-109, DEC-110
