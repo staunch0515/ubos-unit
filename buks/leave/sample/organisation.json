@@ -1,0 +1,39 @@
+{
+  "organisation": "Harbor Lane Studio",
+  "time_zone": "UTC",
+  "leave_year": 2027,
+  "policy": {
+    "two_level_above_days": 3,
+    "escalation_business_days": 2
+  },
+  "leave_types": [
+    {"id": "annual", "name": "Annual leave", "entitlement_days": 15, "carry_over_cap_days": 5},
+    {"id": "sick", "name": "Sick leave", "entitlement_days": 10, "carry_over_cap_days": 0}
+  ],
+  "departments": [
+    {"id": "ENG", "name": "Engineering", "head": "E01", "manager": "E02"},
+    {"id": "SAL", "name": "Sales", "head": "E05", "manager": "E06"},
+    {"id": "PPL", "name": "People", "head": "E09", "manager": "E10"}
+  ],
+  "hr_approver": "E10",
+  "employees": [
+    {"id": "E01", "name": "Alice Zhang", "department": "ENG", "manager": null},
+    {"id": "E02", "name": "Bruno Costa", "department": "ENG", "manager": "E01"},
+    {"id": "E03", "name": "Chen Wei", "department": "ENG", "manager": "E02"},
+    {"id": "E04", "name": "Dana Okafor", "department": "ENG", "manager": "E02"},
+    {"id": "E05", "name": "Elena Petrova", "department": "SAL", "manager": null},
+    {"id": "E06", "name": "Farid Haddad", "department": "SAL", "manager": "E05"},
+    {"id": "E07", "name": "Grace Kim", "department": "SAL", "manager": "E06"},
+    {"id": "E08", "name": "Hugo Martin", "department": "SAL", "manager": "E06"},
+    {"id": "E09", "name": "Ines Moreau", "department": "PPL", "manager": null},
+    {"id": "E10", "name": "Jonas Berg", "department": "PPL", "manager": "E09"},
+    {"id": "E11", "name": "Keiko Tanaka", "department": "PPL", "manager": "E10"},
+    {"id": "E12", "name": "Liam Novak", "department": "PPL", "manager": "E10"}
+  ],
+  "opening_balances": {
+    "as_of": "2027-01-01",
+    "note": "result of the carry-over at the end of 2026; sick leave does not carry over",
+    "annual": {"E01": 5, "E02": 3, "E03": 0, "E04": 5, "E05": 2, "E06": 0, "E07": 4, "E08": 1, "E09": 5, "E10": 0, "E11": 2, "E12": 3},
+    "sick": {"E01": 0, "E02": 0, "E03": 0, "E04": 0, "E05": 0, "E06": 0, "E07": 0, "E08": 0, "E09": 0, "E10": 0, "E11": 0, "E12": 0}
+  }
+}
