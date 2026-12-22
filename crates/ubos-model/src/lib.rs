@@ -575,6 +575,48 @@ fn genesis() -> BTreeMap<String, Value> {
                 field("one_way_reason", "text", false),
             ],
         ),
+        // STD-CLS-023 (BPA 1.0-rc8, DEC-095): views are Definition objects below ViewAsset.
+        // The class is declared since PH-2 step 7c, because a Buk ships views as assets
+        // (STD-PKG-003); the selection of a view is not part of the kernel yet.
+        g(
+            "View",
+            Some("definition"),
+            Some("ViewAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("mode", "text", false),
+                ext_json("layout"),
+                field("description", "text", true),
+            ],
+        ),
+        // STD-PKG-020 (BPA 1.0-rc11, DEC-107; PH-2 step 7c): the installation record of a
+        // Buk on a branch is a Definition object below ConfigAsset, written by the package
+        // operations only.
+        g(
+            BUK_INSTALLATION,
+            Some("definition"),
+            Some("ConfigAsset"),
+            false,
+            vec![
+                field("name", "text", true),
+                field("version", "text", true),
+                field("publisher", "text", true),
+                field("archive_root", "text", true),
+                enum_field("status", &["staged", "installed", "removed"]),
+                ext_json("namespaces"),
+                ext_json("dependencies"),
+                ext_json("lock"),
+                ext_json("classes"),
+                ext_json("items"),
+                ext_json("configuration"),
+                ext_json("history"),
+                field("genesis", "boolean", false),
+                field("description", "text", false),
+                ext_json("staged"),
+                ext_json("verification"),
+            ],
+        ),
         // STD-TXN-090 (BPA 1.0-rc8, DEC-092; PH-2 step 6d, DEC-105): workflow definitions
         // are Definition objects below ConfigAsset; instances are System objects advanced
         // by the workflow operations only.
@@ -652,6 +694,28 @@ fn genesis() -> BTreeMap<String, Value> {
         .collect()
 }
 
+/// The genesis class of the installation record of a Buk (STD-PKG-020).
+pub const BUK_INSTALLATION: &str = "BukInstallation";
+
+/// The Buks of a VAE as the kernel gates them (STD-PKG-020, -040): the registry carries
+/// the map to every commit, so that a class of a Buk is written only where the Buk is
+/// installed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Packages {
+    /// The Buk that declared a class, by class name. A class declared without a Buk is
+    /// not listed and not gated (STD-PKG-023).
+    pub classes: BTreeMap<String, String>,
+    /// Set while a package operation writes: its commits write installation records and
+    /// the content of a Buk before its record is in force.
+    pub writer: bool,
+    /// Set while the merge of a Buk change set applies what it staged: those commits are
+    /// part of the change set (STD-VER-012).
+    pub applying: bool,
+    /// Set while an installation is tried on sandbox branches: what the trial declares
+    /// is not persisted and is taken back when it ends.
+    pub trial: bool,
+}
+
 /// True for a genesis class name.
 pub fn is_genesis(name: &str) -> bool {
     matches!(
@@ -685,6 +749,8 @@ pub fn is_genesis(name: &str) -> bool {
             | "WorkflowInstance"
             | "Saga"
             | "Lens"
+            | "View"
+            | BUK_INSTALLATION
     )
 }
 
@@ -1430,6 +1496,9 @@ pub struct Registry {
     custom: Hook,
     /// Largest canonical body in bytes (STD-OBJ-009, adapter `set_limits`).
     pub max_body: usize,
+    /// The Buks that declared classes, and the marks of the package operations
+    /// (STD-PKG-020).
+    pub packages: Packages,
     /// Field indexes declared to the kernel by class (DSN-DVM-902, FR-ANL-014; PH-1 step
     /// 13a): an index of a class also serves its subclasses. The fields of the unique
     /// `keys` of a declaration are indexed without a declaration.
@@ -1491,6 +1560,7 @@ impl Registry {
             steps: BTreeMap::new(),
             lens_eval: LensHook(None),
             max_body: MAX_BODY,
+            packages: Packages::default(),
             indexes: BTreeMap::new(),
         };
         r.recompute(&[]).expect("genesis model");

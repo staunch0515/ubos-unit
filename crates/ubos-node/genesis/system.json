@@ -1,8 +1,8 @@
 {
  "name": "system",
- "version": "0.1.0",
+ "version": "0.2.0",
  "publisher": "ubos",
- "description": "The platform classes of the node: subscriptions, schedules, jobs, the tenant projection and the installed Buks (DEC-076, DEC-077)",
+ "description": "The platform classes of the node: subscriptions, schedules, jobs and the tenant projection (DEC-076, DEC-077); the installed Buks are recorded as BukInstallation objects since PH-2 step 7c (DEC-107)",
  "classes": [
   {
    "name": "Subscription",
@@ -318,52 +318,6 @@
      "description": "vaes",
      "type": "json",
      "required": false
-    }
-   ]
-  },
-  {
-   "name": "Buk",
-   "label": "Buk",
-   "namespace": "ubos.platform",
-   "description": "An installed Buk: name, version, content hash, publisher and signature (FR-PKG-071, DEC-077)",
-   "parent": "SystemObject",
-   "kind": "system",
-   "schema_version": 1,
-   "fields": [
-    {
-     "name": "name",
-     "label": "name",
-     "description": "name",
-     "type": "text",
-     "required": true
-    },
-    {
-     "name": "version",
-     "label": "version",
-     "description": "version",
-     "type": "text",
-     "required": true
-    },
-    {
-     "name": "content_hash",
-     "label": "content hash",
-     "description": "content hash",
-     "type": "text",
-     "required": true
-    },
-    {
-     "name": "publisher",
-     "label": "publisher",
-     "description": "publisher",
-     "type": "text",
-     "required": true
-    },
-    {
-     "name": "signature",
-     "label": "signature",
-     "description": "signature",
-     "type": "text",
-     "required": true
     }
    ]
   }

@@ -976,6 +976,44 @@ pub trait Store {
         });
         self.put_meta(SCHEMA_STEPS, &Value::Array(all))
     }
+    // ---- Buk packages (STD-PKG-002, -020; PH-2 step 7c, DEC-107). What a VAE keeps of
+    // its Buks beside the installation records: the DID documents it trusts (`trust`), the
+    // Buk that declared a class (`class`), the archives by root (`archive`) and what a
+    // change set stages (`staged`). The defaults keep one settings key per record; the
+    // PostgreSQL adapter keeps the table `buk_record`. ----
+
+    /// The record of a kind under a key.
+    fn buk_rec(&mut self, kind: &str, key: &str) -> Result<Option<Value>, BpaError> {
+        self.meta(&format!("buk:{kind}:{key}"))
+    }
+    /// Store the record of a kind under a key, replacing the one stored.
+    fn put_buk_rec(&mut self, kind: &str, key: &str, value: &Value) -> Result<(), BpaError> {
+        let index = format!("buk:{kind}");
+        let mut keys = self
+            .meta(&index)?
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default();
+        if !keys.iter().any(|k| k == key) {
+            keys.push(Value::String(key.to_string()));
+            keys.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
+            self.put_meta(&index, &Value::Array(keys))?;
+        }
+        self.put_meta(&format!("buk:{kind}:{key}"), value)
+    }
+    /// The records of a kind, `(key, record)` ordered by key.
+    fn buk_recs(&mut self, kind: &str) -> Result<Vec<(String, Value)>, BpaError> {
+        let keys = self
+            .meta(&format!("buk:{kind}"))?
+            .and_then(|v| v.as_array().cloned())
+            .unwrap_or_default();
+        let mut out = Vec::with_capacity(keys.len());
+        for k in keys.iter().filter_map(Value::as_str) {
+            if let Some(v) = self.meta(&format!("buk:{kind}:{k}"))? {
+                out.push((k.to_string(), v));
+            }
+        }
+        Ok(out)
+    }
     /// Add one to a counter of the VAE's settings and return it (1 the first time). The
     /// increment is atomic on a shared backend: two engines never get the same number
     /// (the epoch of generated process identifiers, finding S5-10).

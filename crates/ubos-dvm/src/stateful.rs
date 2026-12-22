@@ -172,6 +172,7 @@ impl Engine {
         };
         e.load_genesis(classes, None)?;
         e.load_schema_steps()?;
+        e.load_buk_classes()?;
         e.load_projections()?;
         Ok(e)
     }
@@ -359,6 +360,7 @@ impl Engine {
         }
         // the steps of the class changes (STD-CLS-061; PH-2 step 7b)
         e.load_schema_steps()?;
+        e.load_buk_classes()?;
         // the field indexes declared to the kernel (DSN-DVM-902, step 13a)
         if let Some(ix) = e.store.meta("indexes")? {
             e.registry.restore_indexes(&ix);
@@ -649,13 +651,16 @@ impl Engine {
             return Ok(json!({"state": "aborted"}));
         }
         let refs = self.refs_indexed(&branch)?;
+        // STD-PKG-020: a commit of the package operations is the applied part of a
+        // change set
+        let packaged = self.registry.packages.applying;
         let r = commit_on(
             self.store.as_mut(),
             &self.registry,
             &self.now,
             input,
             &p,
-            false,
+            packaged,
             &meta,
             self.max_inputs,
             idem,
@@ -1936,6 +1941,9 @@ pub(crate) fn commit_on(
         }
         sheets_bound = bound;
     }
+    // STD-PKG-020, -040 (PH-2 step 7c): installation records are written by the package
+    // operations, and a class of a Buk where the Buk is installed
+    crate::packages::gate_commit(&mut repo, &mut tx, reg, &written_classes, &classes)?;
     // STD-VER-012: write policy on protected branches.
     if !via_change_set && ubos_version::PROTECTED.contains(&meta.kind.as_str()) {
         for c in &classes {

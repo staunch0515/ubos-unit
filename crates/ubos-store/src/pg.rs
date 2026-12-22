@@ -33,7 +33,7 @@ const TABLES: &str = "kernel_meta, branch_ref, commit, commit_parent, chunk, obj
     blob, secret, node_key, event_log, job, balance_delta, balance_checkpoint, \
     pending_change, work_timer, delegation, \
     connector_call, connector_exchange, workflow_wait, workflow_event, saga_outcome, \
-    schema_step";
+    schema_step, buk_record";
 
 /// Canonical instant text of a `timestamptz` column (NULL stays NULL).
 fn instant_text(col: &str) -> String {
@@ -4652,6 +4652,73 @@ impl Store for PgStore {
             )
             .map_err(db)?;
         Ok(())
+    }
+    // ---- Buk packages (PH-2 step 7c; migration 0029) ----
+    fn buk_rec(&mut self, kind: &str, key: &str) -> Result<Option<Value>, BpaError> {
+        let row = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT record::text FROM buk_record \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND kind = $3 AND key = $4",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(kind)
+                .bind(key)
+                .fetch_optional(&self.backend.pool),
+            )
+            .map_err(db)?;
+        match row {
+            None => Ok(None),
+            Some(r) => {
+                let record: String = r.try_get(0).map_err(db)?;
+                Ok(Some(json(record.as_bytes())?))
+            }
+        }
+    }
+    fn put_buk_rec(&mut self, kind: &str, key: &str, value: &Value) -> Result<(), BpaError> {
+        let text = serde_json::to_string(value).map_err(db)?;
+        self.rt
+            .block_on(
+                sqlx::query(
+                    "INSERT INTO buk_record (tenant_id, vae_id, kind, key, record) \
+                     VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb) \
+                     ON CONFLICT (tenant_id, vae_id, kind, key) \
+                     DO UPDATE SET record = EXCLUDED.record",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(kind)
+                .bind(key)
+                .bind(text)
+                .execute(&self.backend.pool),
+            )
+            .map_err(db)?;
+        Ok(())
+    }
+    fn buk_recs(&mut self, kind: &str) -> Result<Vec<(String, Value)>, BpaError> {
+        let rows = self
+            .rt
+            .block_on(
+                sqlx::query(
+                    "SELECT key, record::text FROM buk_record \
+                     WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND kind = $3 \
+                     ORDER BY key",
+                )
+                .bind(&self.backend.scope.tenant)
+                .bind(&self.backend.scope.vae)
+                .bind(kind)
+                .fetch_all(&self.backend.pool),
+            )
+            .map_err(db)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for r in &rows {
+            let key: String = r.try_get(0).map_err(db)?;
+            let record: String = r.try_get(1).map_err(db)?;
+            out.push((key, json(record.as_bytes())?));
+        }
+        Ok(out)
     }
     fn next_counter(&mut self, key: &str) -> Result<u64, BpaError> {
         let row = self

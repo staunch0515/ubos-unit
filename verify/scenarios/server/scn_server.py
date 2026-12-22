@@ -112,27 +112,29 @@ def scn001_main(env):
     h = head(env)
     check("SCN-001 step 1: the tenant, the default VAE and its branch main answer over UBTP",
           h.get("branch") == "main" and h.get("commit_id", "").startswith("sha256:"), h)
-    bukq = query(env, {"query": {"from": "Buk"}})
+    bukq = query(env, {"query": {"from": "BukInstallation"}})
     items = bukq.get("items") or []
     names = sorted((x.get("body") or {}).get("name", "") for x in items)
     check("SCN-001 step 2: the genesis Buks system and ontology recorded once each (no duplicates)",
           names == PUBLISHER_BUKS, bukq)
     commits = []
     for x in items:
-        hist = query(env, {"history": {"target": "ubos://acme/Buk/" + x.get("slug", "")}})
+        hist = query(env, {"history": {"target": "ubos://acme/BukInstallation/" + x.get("slug", "")}})
         commits.append([c.get("commit_id") for c in hist.get("items") or []])
     flat = [c for cs in commits for c in cs]
     check("SCN-001 postcondition 1: the history of main shows exactly two genesis installations, one commit each",
           len(commits) == 2 and all(len(cs) == 1 for cs in commits) and len(set(flat)) == 2, commits)
-    # each installation commit records the Buk with its content hash and the publisher's
-    # signature; the node verifies those manifests against the publisher key
+    # each installation commit records the Buk with its content hash (the archive root of
+    # the installation record, STD-PKG-004) and its publisher; the node verifies the embedded
+    # manifests and their signatures against the publisher key
     v = env.run(env.bin, "genesis-verify")
     verified = {ln.split()[1]: ln.split()[3] for ln in v.stdout.splitlines() if ln.startswith("ok   ")}
     recorded = {(x.get("body") or {}).get("name"): x.get("body") or {} for x in items}
     check("SCN-001 postcondition 2: every genesis installation records a Buk that verifies against the publisher key",
           v.returncode == 0 and sorted(verified) == PUBLISHER_BUKS
-          and all(recorded.get(n, {}).get("content_hash") == verified[n] and recorded[n].get("signature")
-                  and recorded[n].get("publisher") for n in verified), (v.stdout, recorded))
+          and all(recorded.get(n, {}).get("archive_root") == verified[n] and recorded[n].get("genesis") is True
+                  and recorded[n].get("status") == "installed" and recorded[n].get("publisher")
+                  for n in verified), (v.stdout, recorded))
     cls = query(env, {"class": {"name": "Party"}})
     c = (cls.get("items") or [{}])[0]
     check("SCN-001 step 4: the class Party with its inheritance chain and fields over UBTP",

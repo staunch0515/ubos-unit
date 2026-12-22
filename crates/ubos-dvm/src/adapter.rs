@@ -129,6 +129,17 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "rule_tests",
     // BPA 1.0-rc8 (PH-2 step 7b, DEC-107): class changes (STD-CLS-050)
     "change_class",
+    // BPA 1.0-rc11 (PH-2 step 7c, DEC-107, DEC-108): Buk packages (STD-PKG-002, -004,
+    // -020…023, -030, -031, -040, -050)
+    "buk_trust",
+    "buk_genesis",
+    "buk_install",
+    "buk_remove",
+    "buk_configure",
+    "buk_verify",
+    "buks",
+    "buk_info",
+    "buk_origin",
 ];
 
 const ENVELOPE_REQUIRED: &[&str] = &[
@@ -516,6 +527,24 @@ impl Adapter {
             }
             "apply_lens" => ubos_model::lens::apply_lens(i, self.engine.registry.lens_eval()?)?,
             "check_lens" => ubos_model::lens::lens_check(i, self.engine.registry.lens_eval()?)?,
+            // STD-PKG-001…004, -010…012 (PH-2 step 7c, DEC-107): archives, ranges and the
+            // resolver are pure; the lifecycle of a Buk is `crate::packages`. Deferred to
+            // PH-3 (DEC-108) and not answered: `buk_bootstrap`, `buk_deprecate`.
+            "buk_manifest" => crate::buk::check_manifest(i.get("manifest").unwrap_or(&Value::Null))?,
+            "buk_pack" => crate::buk::pack(i)?,
+            "buk_sign" => crate::buk::sign(i)?,
+            "buk_check" => crate::buk::inspect(i)?,
+            "buk_range" => crate::buk::select(i)?,
+            "buk_resolve" => crate::buk::resolve(i)?,
+            "buk_genesis" => self.engine.buk_genesis(i)?,
+            "buk_trust" => self.engine.buk_trust(i)?,
+            "buk_install" => self.engine.buk_install(i)?,
+            "buk_remove" => self.engine.buk_remove(i)?,
+            "buk_configure" => self.engine.buk_configure(i)?,
+            "buk_verify" => self.engine.buk_verify(i)?,
+            "buks" => self.engine.buks(i)?,
+            "buk_info" => self.engine.buk_info(i)?,
+            "buk_origin" => self.engine.buk_origin(i)?,
             "eval_expr" => ubos_expr::eval_expr(i, None)?,
             "query" => self.engine.query(i)?,
             "execute" => self.engine.execute(i)?,
