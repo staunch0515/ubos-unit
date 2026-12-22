@@ -38,6 +38,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-112 | PH-2 step 22 complete (the `leave` Buk runs 2027 through the Server and equals the expected results on both backends); its 33 findings go to 1.0-rc12 or PH-3, nothing is fixed before the PH-2 acceptance | Accepted |
 | DEC-113 | PH-2 step 23 (acceptance) in parts 23a–23c: signed reruns with the release build on both backends, the purity inspection, the scenario table and the traceability report, the acceptance report for the owner's decision | Accepted |
 | DEC-114 | PH-2 closing round 23d before the acceptance: seven requirements state the verification method used in PH-2 (VER-CONF-8437, -8438), FR-ANL-023, FR-FLOW-054, FR-PKG-032 and six Should requirements move to PH-3, three small tests and the fixes of AC-1, AC-2 and AC-4 are built, CI runs on the working branches | Accepted |
+| DEC-115 | PH-2 accepted: EXIT-2-02, -15, -20 and -21 met; the limits of the demonstration and the open findings CL-1, CL-2 go to PH-3; PH-3 is re-baselined before it starts | Accepted |
 
 ---
 
@@ -604,3 +605,16 @@ DEC-090 on follow.
   - Accepting PH-2 with the 13 requirements listed as exceptions was rejected: EXIT-2-15 asks for an empty list, and each item has a disposition that closes it.
   - Moving the seven requirements of item 1 to PH-3 was rejected: their kernel parts are built in PH-2 and pass there.
 - **Affects:** EXIT-2-15, FR-LEDG-062, FR-LEDG-072, FR-TIME-042, FR-TIME-043, FR-TIME-044, FR-FILE-011, FR-FLOW-046, FR-ANL-023, FR-FLOW-054, FR-PKG-032, FR-EVT-053, FR-FLOW-083, FR-LEDG-063, FR-MODEL-087, FR-TIME-045, FR-TXN-064, FR-PKG-044, FR-TXN-061, FR-FLOW-062, VER-CONF-8416, VER-CONF-8437, VER-CONF-8438, VER-SCN-2000, VER-INSP-9501, SCN-004, SCN-608, UBS-PH-2, UBS-VER-12, DEC-108, DEC-112, DEC-113
+
+### DEC-115 — PH-2 accepted
+- **Date:** 2026-12-22 · **Status:** Accepted
+- **Context:** Step 23 (DEC-113) and its closing round 23d (DEC-114) are complete (`verify/reports/ph2-23/`, `docs/reports/ph2-acceptance-report-zh.md`). EXIT-2-02: the formal models of approvals and sagas checked with 0 violations (step 2; CI-bound re-check 8 of 8). EXIT-2-15: 103 of 103 PH-2 Must requirements have passing evidence by their stated method; the PH-1 regression passes (scenarios 40 of 40 in process and on both UBTP bindings, Server, operations, node, SDK and store suites). EXIT-2-20: the 2,349 claimed vectors of BPA 1.0-rc11 pass in memory and on PostgreSQL, and all 2,564 vector files give identical outcomes on the two backends. EXIT-2-21: the `leave` Buk is installed, upgraded with a lens and verified by Forge; SCN-601…608 pass on both backends; the balances equal the expected results; VER-INSP-0002 finds no leave-specific code in the kernel. 299 workspace tests pass on both backends. The owner accepted PH-2 with the default suggestion on 2026-12-22.
+- **Decision:**
+  1. **PH-2 is accepted.** UBS-PH-2 has the status `accepted`.
+  2. **Limits stated with the acceptance** (DEC-112): the approvals of the `leave` Buk are its own port logic, not the kernel's approval rules (LV-5); the `dev` preset does not restrict by policy (DM-7); the Buk keeps balance objects beside the ledger (LV-10); lists are not read through lenses (DM-5).
+  3. **Open findings to PH-3:** CL-1 (an upgrade that was reverted cannot be staged again; needs a design decision on objects whose timeline is empty) and CL-2 (the events-suite case `crash_recovery` fails in a debug build only; pre-existing). Every finding of steps 7 and 22 keeps the target of DEC-109 and DEC-112.
+  4. **Not done in PH-2:** BPA 1.0 final and the deferred exit criteria (EXIT-2-01, -05…-11, -14) move with PH-3 (DEC-108); the tags `bpa-v1.0.0-rc9`, `-rc10` and `-rc11` remain to be signed by the owner.
+  5. **Next.** PH-3 is re-baselined by a decision before it starts (DEC-108): its scope, exits and steps are proposed to the owner, including 1.0-rc12 (DEC-109 item 9).
+- **Consequences:** No further PH-2 work; fixes found later land as PH-3 work with a decision.
+- **Alternatives considered:** Accepting before the closing round was rejected (DEC-114).
+- **Affects:** UBS-PH-2, EXIT-2-02, EXIT-2-15, EXIT-2-20, EXIT-2-21, VER-INSP-9501, DEC-108, DEC-112, DEC-113, DEC-114

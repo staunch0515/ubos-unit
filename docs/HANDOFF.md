@@ -118,12 +118,12 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-22, DEC-111).** PH-2 steps 0–7, 21 and 22 are done. The owner
+**Current status (2026-12-22, DEC-115).** **PH-2 is accepted** (DEC-115). The owner
 re-planned PH-2 during step 7 (DEC-108): no Basic Finance Buk, no production server and no
-clients in PH-2; a small leave-request Buk validates the kernel. **Step 22 is complete; its
-33 findings await the owner's dispositions (owner item 14). Next: step 23, the acceptance of
-PH-2** (its plan goes to the owner first). What was done last and what remains of PH-2, in
-order:
+clients in PH-2; a small leave-request Buk validates the kernel. Steps 0–7, 21, 22 and 23
+(with the closing round 23d, DEC-114) are done; EXIT-2-02, -15, -20 and -21 are met
+(`docs/reports/ph2-acceptance-report-zh.md`). **Next: the re-baseline of PH-3** (DEC-108),
+proposed to the owner first. What was done in PH-2, in order:
 
 - **Step 7, done** (DEC-107, trimmed by DEC-108; report `verify/reports/ph2-7/README.md`,
   Chinese summary `docs/reports/ph2-step7-report-zh.md`): 7a BPA 1.0-rc11 (269 clauses, 81
@@ -352,12 +352,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    were decided with the default suggestions on 2026-12-22 (DEC-112): nothing is fixed before
    the acceptance of PH-2; every item goes to 1.0-rc12 or PH-3. The tag `bpa-v1.0.0-rc11` is
    still to be signed (item 10). Next: the plan of step 23.
-15. **Owner, PH-2 acceptance** (`docs/reports/ph2-acceptance-report-zh.md`, DEC-113, DEC-114):
-   the closing round 23d is complete. EXIT-2-02, -15, -20 and -21 are met: 103 of 103 PH-2 Must
-   requirements have passing evidence, the PH-1 regression passes again, 299 workspace tests
-   pass on both backends. Open: CL-1 (an upgrade reverted cannot be staged again) and CL-2
-   (a debug-build-only failure of `crash_recovery`, pre-existing). The owner decides the
-   acceptance; a decision record then closes PH-2 and PH-3 is re-baselined.
+15. **Owner, PH-2 acceptance**: PH-2 was accepted on 2026-12-22 (DEC-115). Next: the
+   re-baseline of PH-3 (DEC-108), proposed to the owner. The tags `bpa-v1.0.0-rc9`, `-rc10` and
+   `-rc11` remain to be signed (item 10).
 
 ## 5. Open items
 
