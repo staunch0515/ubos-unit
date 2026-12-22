@@ -19,6 +19,7 @@ pub mod flow;
 pub mod host;
 pub mod integration;
 pub mod keys;
+pub mod lenses;
 pub mod matching;
 pub mod money;
 pub mod pending;

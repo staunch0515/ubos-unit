@@ -2,7 +2,7 @@
 
 use crate::relations::{Checks, extensions_of, needs_full_state};
 use crate::transactions::{
-    add_derived, derivation_of, derived_entry, effects_of, pending_starts, segment,
+    add_derived, derivation_of, derived_entry, effects_of, pending_starts,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -173,6 +173,7 @@ impl Engine {
             workflow_tasks: false,
         };
         e.load_genesis(classes, None)?;
+        e.load_schema_steps()?;
         e.load_projections()?;
         Ok(e)
     }
@@ -262,7 +263,23 @@ impl Engine {
         classes: &Value,
         value_types: Option<&Value>,
     ) -> Result<Value, BpaError> {
-        let list = classes.as_array().cloned().unwrap_or_default();
+        // STD-CLS-061 (1.0-rc11): the schema version of a class is never lowered. A
+        // declaration at a schema version below the current one — an earlier version of
+        // a Buk installed after a revert — is not loaded: the class stays as it is.
+        let list: Vec<Value> = classes
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|d| {
+                let name = s(d, "name").unwrap_or_default();
+                let below = |cur: &Value| {
+                    d.get("schema_version").and_then(Value::as_i64).unwrap_or(1)
+                        < cur.get("schema_version").and_then(Value::as_i64).unwrap_or(1)
+                };
+                ubos_model::is_genesis(name) || !self.registry.decl(name).is_ok_and(below)
+            })
+            .cloned()
+            .collect();
         let vts = value_types.and_then(Value::as_array).cloned();
         let next = self.registry.load(&list, vts.as_deref())?;
         self.check_class_projections(&next)?;
@@ -339,6 +356,8 @@ impl Engine {
                 vts.and_then(Value::as_array).map(Vec::as_slice),
             )?;
         }
+        // the steps of the class changes (STD-CLS-061; PH-2 step 7b)
+        e.load_schema_steps()?;
         // the field indexes declared to the kernel (DSN-DVM-902, step 13a)
         if let Some(ix) = e.store.meta("indexes")? {
             e.registry.restore_indexes(&ix);
@@ -890,7 +909,11 @@ impl Engine {
         let mut repo = Repo::new(self.store.as_mut(), &self.registry);
         let seg = at(&o.timeline, &a)
             .ok_or_else(|| BpaError::new("QRY.NOT_FOUND_AT_TIME", "no segment at asof"))?;
-        let mut out = segment(&mut repo, &seg.from, seg.to.as_deref(), &seg.version)?;
+        let version = repo.version(&seg.version)?;
+        let mut out =
+            crate::transactions::segment_of(&version, &seg.from, seg.to.as_deref(), &seg.version);
+        // STD-CLS-061: the body in the schema version asked for (default: the current one)
+        crate::lenses::lens_read(&self.registry, &mut out, &version, input)?;
         out["evaluated_at"] = json!(ev);
         if input.get("provenance") == Some(&json!(true))
             && let Some((b, cid)) = prov
@@ -1304,7 +1327,8 @@ fn update(
         ));
     }
     let base = repo.version_in(tx, &o.head)?;
-    let base_body = base["body"].as_object().cloned().unwrap_or_default();
+    // STD-CLS-061: an update applies to its base in the current schema version
+    let base_body = repo.reg.current_body(&base)?;
     let valid = ch.get("valid").cloned().unwrap_or(json!({}));
     let dv = default_valid(&o.class);
     let mut obj = o.clone();
@@ -1582,6 +1606,9 @@ pub(crate) fn commit_on(
     // the versions of the creates with a closed period (their heads are the ends)
     let mut closed: Vec<(String, String)> = Vec::new();
     for ch in &changes {
+        // STD-CLS-061: a change made in an older schema version is lensed forward
+        let lensed = crate::lenses::lens_change(&mut repo, &mut tx, ch)?;
+        let ch = lensed.as_ref().unwrap_or(ch);
         let deriv = derivation_of(&mut repo, &tx, ch, &process.id, max_inputs)?;
         let rid = deriv.as_ref().map(|d| d.id.as_str());
         if let Some(d) = &deriv {
@@ -1845,6 +1872,8 @@ pub(crate) fn commit_on(
         crate::rule_tests::check_written(&mut repo, &mut tx, &written)?;
         // STD-ISA-090, -071 (PH-2 step 6b): the connectors and templates written
         crate::integration::check_written(&mut repo, &tx, &written)?;
+        // STD-CLS-060: the lenses the commit writes are well formed
+        crate::lenses::check_written(&mut repo, &tx, &written)?;
         // STD-TXN-090, DSN-DVM-751, -752 (PH-2 step 6d): workflow definitions, and the
         // timers and correlation keys of the work items written
         crate::timers::commit_hook(&mut repo, &mut tx, input, now_, &written)?;

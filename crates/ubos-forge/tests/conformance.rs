@@ -135,6 +135,12 @@ const RC2_CLAUSES: &[&str] = &[
     // closed period (`valid: {from, to}`, finding M-7)
     "STD-VER-012",
     "STD-TIME-011",
+    // BPA 1.0-rc8 (PH-2 step 7b, DEC-107): schema evolution — change classification,
+    // the lens language, lens application and the totality check
+    "STD-CLS-050",
+    "STD-CLS-060",
+    "STD-CLS-061",
+    "STD-CLS-062",
 ];
 
 /// The clauses a vector verifies.

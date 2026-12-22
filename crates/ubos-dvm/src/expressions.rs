@@ -34,7 +34,9 @@ pub struct ExprTypes;
 
 /// A registry with the expression evaluator installed.
 pub fn registry() -> Registry {
-    Registry::new().with_custom(Arc::new(ExprTypes))
+    Registry::new()
+        .with_custom(Arc::new(ExprTypes))
+        .with_lens_eval(Arc::new(crate::lenses::ExprLens))
 }
 
 impl CustomTypes for ExprTypes {
