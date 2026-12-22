@@ -86,6 +86,11 @@ pub struct EngineHost<'a> {
     /// decision result)`, collected instead of stopping the call when the request defers
     /// (STD-TXN-060, DSN-DVM-550); `None` when it does not.
     pub(crate) deferring: Option<Vec<crate::pending::Required>>,
+    /// The classes the process reads and writes in an earlier schema version than the
+    /// current one, with that version (STD-CLS-061 since 1.0-rc12): those the
+    /// installation record of their Buk states on the branch, after the revert of an
+    /// upgrade. Resolved on the first read or write once the snapshot is pinned.
+    logic_schemas: Option<BTreeMap<String, i64>>,
 }
 
 impl<'a> EngineHost<'a> {
@@ -101,6 +106,7 @@ impl<'a> EngineHost<'a> {
             decisions: BTreeMap::new(),
             reference: None,
             deferring: None,
+            logic_schemas: None,
         }
     }
 
@@ -625,8 +631,62 @@ impl<'a> EngineHost<'a> {
         }
     }
 
+    /// The schema version in which the process reads and writes a class, when it is not
+    /// the current one (STD-CLS-061 since 1.0-rc12, the open point of 1.0-rc11): the one
+    /// the installation record of the Buk that supplied the class states on the branch.
+    /// After the revert of an upgrade the record states the earlier version, so the logic
+    /// of the earlier version runs unchanged — its reads are lensed backward and its
+    /// writes forward, as those of a client of the earlier version.
+    fn logic_schema(&mut self, class: &str) -> Result<Option<i64>, BpaError> {
+        if self.e.registry.no_steps() || self.e.registry.packages.classes.is_empty() {
+            return Ok(None);
+        }
+        if self.logic_schemas.is_none() {
+            let Some((branch, _)) = self.coord.clone() else {
+                return Ok(None);
+            };
+            self.logic_schemas = Some(self.e.buk_schema_versions(&branch)?);
+        }
+        Ok(self
+            .logic_schemas
+            .as_ref()
+            .and_then(|m| m.get(class))
+            .copied())
+    }
+
+    /// A version as the process reads it: in the schema version of its logic
+    /// ([`Self::logic_schema`]), else in the current one as every read (STD-CLS-061).
     fn version(&mut self, vh: &str) -> Result<Value, BpaError> {
-        self.repo().version(vh)
+        if self.e.registry.no_steps() || self.e.registry.packages.classes.is_empty() {
+            return self.repo().version(vh);
+        }
+        let mut v = self.repo().stored_version(vh)?;
+        let class = s(&v, "class").unwrap_or_default().to_string();
+        match (
+            self.logic_schema(&class)?,
+            v.get("schema_version").and_then(Value::as_i64),
+        ) {
+            (Some(t), Some(stored)) => {
+                if stored != t {
+                    let body = v["body"].as_object().cloned().unwrap_or_default();
+                    v["body"] = Value::Object(self.e.registry.lens_body(&class, &body, stored, t)?);
+                    v["schema_version"] = json!(t);
+                }
+                Ok(v)
+            }
+            _ => self.e.registry.to_current(v),
+        }
+    }
+
+    /// A create or an update of the process names the schema version of its logic when
+    /// that is not the current one, so that the commit lenses it forward (STD-CLS-061).
+    fn stamp_schema(&mut self, ch: &mut Value, class: &str) -> Result<(), BpaError> {
+        if ch.get("schema_version").is_none()
+            && let Some(t) = self.logic_schema(class)?
+        {
+            ch["schema_version"] = json!(t);
+        }
+        Ok(())
     }
 
     /// The registry with the extensions in force on the snapshot.
@@ -935,6 +995,8 @@ impl<'a> EngineHost<'a> {
         if let Some(v) = a.get("valid").filter(|v| v.is_object()) {
             ch["valid"] = json!({"from": v.get("from").cloned().unwrap_or(Value::Null)});
         }
+        self.state(core)?;
+        self.stamp_schema(&mut ch, &cls)?;
         let idx = core.add(ch)?;
         core.pending.insert(
             oid.clone(),
@@ -1016,13 +1078,14 @@ impl<'a> EngineHost<'a> {
                 ch["valid"]["to"] = to.clone();
             }
         }
-        let idx = core.add(ch)?;
         let (class, old_slug) = {
             let o = self
                 .object(core, &oid)?
                 .ok_or_else(|| not_found("unknown object"))?;
             (o.class.clone(), o.slug.clone())
         };
+        self.stamp_schema(&mut ch, &class)?;
+        let idx = core.add(ch)?;
         let mut body = self.head_body(core, &oid)?;
         body.extend(sets);
         core.pending.insert(

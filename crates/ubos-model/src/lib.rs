@@ -1812,6 +1812,29 @@ impl Registry {
         }
     }
 
+    /// A stored version record as every read gives it (STD-CLS-061 since 1.0-rc12,
+    /// findings LN-3 and DM-5): the body in the current schema version of its class and
+    /// `schema_version` naming that version. A record of a class without steps, or one
+    /// stored in the current schema version, is returned as it is. The result is never
+    /// stored; a read that names a schema version starts from the stored record.
+    pub fn to_current(&self, mut version: Value) -> Result<Value, BpaError> {
+        if self.steps.is_empty() {
+            return Ok(version);
+        }
+        let Some(stored) = version.get("schema_version").and_then(Value::as_i64) else {
+            return Ok(version);
+        };
+        let Ok(cur) = self.schema_version(s(&version, "class").unwrap_or_default()) else {
+            return Ok(version);
+        };
+        if stored != cur {
+            let body = self.current_body(&version)?;
+            version["body"] = Value::Object(body);
+            version["schema_version"] = Value::from(cur);
+        }
+        Ok(version)
+    }
+
     /// Add or replace declarations (and custom value types) and recompute every
     /// effective class.
     pub fn load(

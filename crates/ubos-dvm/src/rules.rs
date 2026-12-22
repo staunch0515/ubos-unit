@@ -390,7 +390,9 @@ pub(crate) fn enforce(
                 continue;
             }
             let rule = inv["rule"].as_str().unwrap_or_default();
-            if !eval_rule(reg_ext, &class, rule, body, Some(&empty), None, None)? {
+            // STD-LGS-030 (1.0-rc12, finding LN-7): an invariant whose rule is null is
+            // not violated, as a validation
+            if eval_rule3(reg_ext, &class, rule, body, Some(&empty), None, None)? == Some(false) {
                 let it = item("RULE.INVARIANT_VIOLATED", oid, inv);
                 if inv["severity"] == json!("error") {
                     violations.push(it);

@@ -346,9 +346,12 @@ impl Adapter {
                 self.engine.workflow_timers()?;
                 Value::Bool(true)
             }
-            "load_genesis" => self
-                .engine
-                .load_genesis(field(i, "classes")?, i.get("value_types"))?,
+            "load_genesis" => {
+                // STD-CLS-050 (1.0-rc12, finding LN-9): a load never lowers a version
+                self.engine.check_not_lowered(field(i, "classes")?)?;
+                self.engine
+                    .load_genesis(field(i, "classes")?, i.get("value_types"))?
+            }
             "commit" => self.engine.commit(i)?,
             "system_commit" => self.engine.system_commit(i)?,
             "read" => self.engine.read(i)?,

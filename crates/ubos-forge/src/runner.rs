@@ -128,3 +128,62 @@ pub fn superseded(dir: &std::path::Path) -> std::collections::BTreeSet<String> {
         .filter_map(|l| l.split_whitespace().next().map(str::to_string))
         .collect()
 }
+
+/// The clauses of the optional parts of the newest release beside the vectors, with their
+/// part (STD-CONF-006, BPA 1.0-rc12; `parts` in `release/<version>/manifest.json`): a
+/// vector that names one of them among its `clauses` is a vector of the part, reported
+/// `not_applicable` unless the part is claimed. Empty when no release states parts.
+pub fn optional_parts(dir: &std::path::Path) -> std::collections::BTreeMap<String, String> {
+    // a release candidate sorts by its number, before the release it is a candidate of
+    let order = |name: &str| -> Vec<u64> {
+        let mut key: Vec<u64> = name
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        if !name.contains("rc") {
+            key.push(u64::MAX);
+        }
+        key
+    };
+    let mut newest: Option<(Vec<u64>, Value)> = None;
+    for e in std::fs::read_dir(dir.join("../release"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let Some(m) = std::fs::read_to_string(e.path().join("manifest.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        else {
+            continue;
+        };
+        let key = order(&e.file_name().to_string_lossy());
+        if newest.as_ref().is_none_or(|(k, _)| *k < key) {
+            newest = Some((key, m));
+        }
+    }
+    let mut out = std::collections::BTreeMap::new();
+    if let Some((_, m)) = newest {
+        for (part, p) in m["parts"].as_object().into_iter().flatten() {
+            for c in p["clauses"].as_array().into_iter().flatten() {
+                if let Some(c) = c.as_str() {
+                    out.insert(c.to_string(), part.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The optional part a vector belongs to, when it names a clause of one (STD-CONF-006).
+pub fn part_of<'a>(
+    parts: &'a std::collections::BTreeMap<String, String>,
+    vector: &Value,
+) -> Option<&'a str> {
+    vector["clauses"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .find_map(|c| parts.get(c).map(String::as_str))
+}

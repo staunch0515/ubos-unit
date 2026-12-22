@@ -523,13 +523,23 @@ fn generated(f: &Value) -> Vec<Value> {
         ],
         "boolean" => vec![json!(true), json!(false)],
         "date" => vec![json!("1970-01-01"), json!("2026-02-28")],
-        "instant" => vec![json!("2026-01-01T00:00:00Z")],
+        "instant" => vec![
+            json!("2026-01-01T00:00:00Z"),
+            json!("2026-01-01T00:00:00.000000Z"),
+        ],
         "money" => vec![
             json!({"amount": "0.00", "currency": "USD"}),
             json!({"amount": "12.34", "currency": "EUR"}),
             json!({"amount": "-5", "currency": "JPY"}),
         ],
         "json" => vec![json!({}), json!({"a": [1, "b"]})],
+        // 1.0-rc12 (finding LN-10): values of the remaining built-in types
+        "reference" => vec![json!("ubos://acme/DataObject/generated-1")],
+        "time" => vec![json!("12:30:00")],
+        "duration" => vec![json!("PT1H")],
+        "period" => vec![json!({"from": "2026-01-01", "to": "2026-02-01"})],
+        "list" => vec![json!([])],
+        "map" => vec![json!({})],
         _ => Vec::new(),
     };
     candidates
@@ -655,6 +665,11 @@ pub fn totality(
     if !ungenerated.is_empty() {
         out["ungenerated"] = json!(ungenerated);
     }
+    if generated.is_empty() && sample.is_empty() {
+        // 1.0-rc12 (finding LN-10): a lens that was checked on no value is not shown total
+        out["total"] = json!(false);
+        out["unchecked"] = json!(true);
+    }
     Ok(out)
 }
 
@@ -683,6 +698,46 @@ fn ports(d: &Value) -> BTreeMap<String, &Value> {
         .into_iter()
         .flatten()
         .map(|p| (text(p, "name").to_string(), p))
+        .collect()
+}
+
+/// The names of the parameters `new` adds to the port `old` when that is the only
+/// difference and each of them is optional or has a default; otherwise `None`
+/// (STD-CLS-050 since 1.0-rc12, finding LV-9).
+fn optional_params_added(old: &Value, new: &Value) -> Option<Vec<String>> {
+    if without(old, &["params"]) != without(new, &["params"]) {
+        return None;
+    }
+    let params = |p: &Value| -> Vec<Value> {
+        p.get("params")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let (op, np) = (params(old), params(new));
+    let names: Vec<&Value> = op.iter().map(|q| member(q, "name")).collect();
+    let kept: Vec<Value> = np
+        .iter()
+        .filter(|q| names.contains(&member(q, "name")))
+        .cloned()
+        .collect();
+    if kept != op {
+        return None;
+    }
+    let added: Vec<&Value> = np
+        .iter()
+        .filter(|q| !names.contains(&member(q, "name")))
+        .collect();
+    if added.is_empty()
+        || added
+            .iter()
+            .any(|q| truthy(q.get("required")) && member(q, "default").is_null())
+    {
+        return None;
+    }
+    added
+        .iter()
+        .map(|q| q.get("name").and_then(Value::as_str).map(str::to_string))
         .collect()
 }
 
@@ -768,7 +823,16 @@ pub fn classify(
         match (po.get(n), pn.get(n)) {
             (None, _) => add("port_added", "additive", json!({"port": n})),
             (_, None) => add("port_removed", "breaking", json!({"port": n})),
-            (Some(a), Some(b)) if a != b => add("port_changed", "breaking", json!({"port": n})),
+            // 1.0-rc12 (finding LV-9): parameters added to a port that a call may leave
+            // out are additive; every other change of a port is breaking
+            (Some(a), Some(b)) if a != b => match optional_params_added(a, b) {
+                Some(added) => add(
+                    "port_params_added",
+                    "additive",
+                    json!({"port": n, "params": added}),
+                ),
+                None => add("port_changed", "breaking", json!({"port": n})),
+            },
             _ => {}
         }
     }
