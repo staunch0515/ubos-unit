@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use ubos_model::types::BpaError;
 use ubos_model::types::decimal::{Decimal, Rounding};
 use ubos_model::types::time::{local_to_instant, parse_date, parse_instant};
-use ubos_model::types::values::{is_reference, minor_unit, validate_value};
+use ubos_model::types::values::{is_reference_form, minor_unit, validate_value};
 
 /// Operation budget of the strict profile (STD-CTX-004).
 pub const MAX_UNITS: u64 = 1_000_000;
@@ -1274,7 +1274,8 @@ impl<'a> Evaluator<'a> {
 
     fn lookup(&mut self, uri: &str) -> Result<Option<Val>, BpaError> {
         self.charge(REF_COST)?;
-        if !is_reference(uri) {
+        // the canonical form or the authority-relative one (STD-ADDR-001, 1.0-rc12)
+        if !is_reference_form(uri) {
             return Err(invalid("a reference is a canonical URI"));
         }
         match self.resolver {

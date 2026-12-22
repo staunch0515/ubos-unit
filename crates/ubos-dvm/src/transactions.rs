@@ -1086,7 +1086,7 @@ impl Engine {
     pub fn resolve(&mut self, uri: &Value) -> Result<Value, BpaError> {
         let p = ubos_types::addr::parse_uri(uri)?;
         let authority = self.store.authority();
-        if s(&p, "tenant") != Some(authority.as_str()) || p.get("vae").is_some() {
+        if !ubos_types::addr::is_own(&p, &authority) {
             return Err(not_found("unknown authority"));
         }
         let sel = p["selectors"].clone();

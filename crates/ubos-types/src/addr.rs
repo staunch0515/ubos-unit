@@ -20,6 +20,13 @@ fn conflicting(msg: &str) -> BpaError {
     BpaError::new("ADDR.CONFLICTING_SELECTORS", msg)
 }
 
+/// True when a parsed URI names an object of the VAE with this authority: its tenant is
+/// the authority, or it has the authority-relative form (STD-ADDR-001, 1.0-rc12).
+pub fn is_own(parsed: &Value, authority: &str) -> bool {
+    parsed.get("vae").is_none()
+        && (parsed["relative"] == json!(true) || parsed["tenant"].as_str() == Some(authority))
+}
+
 /// STD-ADDR-001: the parts of an object URI; STD-ADDR-002: selector precedence.
 pub fn parse_uri(uri: &Value) -> Result<Value, BpaError> {
     let Some(text) = uri.as_str() else {
@@ -38,12 +45,17 @@ pub fn parse_uri(uri: &Value) -> Result<Value, BpaError> {
         None => (path, None),
     };
     let parts: Vec<&str> = path.split('/').collect();
-    if parts.len() != 3 || parts.iter().any(|p| p.is_empty() || p.contains(['?', '@'])) {
+    if parts.len() != 3
+        || parts[1..].iter().any(|p| p.is_empty())
+        || parts.iter().any(|p| p.contains(['?', '@']))
+    {
         return Err(bad("not a ubos URI"));
     }
     let (authority, class, slug) = (parts[0], parts[1], parts[2]);
+    // 1.0-rc12 (finding LV-2): the authority-relative form `ubos:///Class/slug`
+    let relative = authority.is_empty();
     let auth: Vec<&str> = authority.split('.').collect();
-    if auth.len() > 2 || !auth.iter().all(|a| names::matches("slug", a)) {
+    if !relative && (auth.len() > 2 || !auth.iter().all(|a| names::matches("slug", a))) {
         return Err(bad("the authority is tenant[.vae]"));
     }
     if !names::matches("class-name", class) {
@@ -95,6 +107,10 @@ pub fn parse_uri(uri: &Value) -> Result<Value, BpaError> {
     }
     let mut out = json!({"tenant": auth[0], "class": class, "slug": slug, "selectors": sel,
         "canonical": format!("ubos://{authority}/{class}/{slug}")});
+    if relative {
+        out["tenant"] = Value::Null;
+        out["relative"] = json!(true);
+    }
     if auth.len() == 2 {
         out["vae"] = json!(auth[1]);
     }

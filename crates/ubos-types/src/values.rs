@@ -291,6 +291,34 @@ fn count_ok(n: usize, c: &Map<String, Value>, min: &str, max: &str) -> bool {
         && as_u32(c.get(max)).is_none_or(|m| n <= m as usize)
 }
 
+thread_local! {
+    /// The authority of the VAE that takes a write (STD-ADDR-001, 1.0-rc12).
+    static AUTHORITY: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Run `f` as a write of the VAE with this authority: a `reference` value written in the
+/// authority-relative form `ubos:///Class/slug` is validated to its canonical form, so a
+/// stored reference never has an empty authority (STD-ADDR-001, 1.0-rc12, finding LV-2).
+pub fn with_authority<T>(authority: &str, f: impl FnOnce() -> T) -> T {
+    let before = AUTHORITY.with(|a| a.replace(Some(authority.to_string())));
+    let out = f();
+    AUTHORITY.with(|a| *a.borrow_mut() = before);
+    out
+}
+
+/// The URI with the authority for the authority-relative form; every other text as it is.
+pub fn absolute<'a>(uri: &'a str, authority: &str) -> std::borrow::Cow<'a, str> {
+    match uri.strip_prefix("ubos:///") {
+        Some(rest) => std::borrow::Cow::Owned(format!("ubos://{authority}/{rest}")),
+        None => std::borrow::Cow::Borrowed(uri),
+    }
+}
+
+/// A reference in the canonical form or in the authority-relative form.
+pub fn is_reference_form(uri: &str) -> bool {
+    is_reference(&absolute(uri, "a"))
+}
+
 /// A canonical object URI without selectors or version suffix (STD-ADDR-001, STD-FND-020).
 pub fn is_reference(uri: &str) -> bool {
     static R: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
@@ -428,10 +456,15 @@ pub fn validate_value(
         }
         "reference" => {
             let u = value.as_str().ok_or_else(|| invalid("not a reference"))?;
-            if !is_reference(u) {
+            // the authority-relative form is stored with the authority of the VAE
+            let u = AUTHORITY.with(|a| match a.borrow().as_deref() {
+                Some(authority) => absolute(u, authority).into_owned(),
+                None => u.to_string(),
+            });
+            if !is_reference(&u) {
                 return Err(invalid("a reference is a canonical URI without selectors"));
             }
-            Ok(value.clone())
+            Ok(Value::String(u))
         }
         "composite" => {
             let members = c

@@ -1511,6 +1511,46 @@ pub(crate) fn commit_on(
     flow: Option<&ubos_flow::Flow>,
     refs_indexed: bool,
 ) -> Result<(Value, Vec<String>, u32), BpaError> {
+    // STD-ADDR-001 (1.0-rc12, finding LV-2): a reference written in the authority-relative
+    // form is stored with the authority of the VAE that takes the write
+    let authority = store.authority();
+    ubos_types::values::with_authority(&authority, || {
+        commit_changes(
+            store,
+            registry,
+            now_,
+            input,
+            process,
+            via_change_set,
+            meta,
+            max_inputs,
+            idempotency,
+            dry,
+            max_violations,
+            cache,
+            flow,
+            refs_indexed,
+        )
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_changes(
+    store: &mut dyn Store,
+    registry: &Registry,
+    now_: &str,
+    input: &Value,
+    process: &crate::versioning::Process,
+    via_change_set: bool,
+    meta: &ubos_version::BranchMeta,
+    max_inputs: u64,
+    idempotency: Option<(String, String, String)>,
+    dry: bool,
+    max_violations: u64,
+    cache: &mut ubos_rules::Cache,
+    flow: Option<&ubos_flow::Flow>,
+    refs_indexed: bool,
+) -> Result<(Value, Vec<String>, u32), BpaError> {
     let flow = flow.cloned().unwrap_or_default();
     // STD-LGS-040 (1.0-rc10): the table versions the checks of this commit consult
     cache.consulted.clear();

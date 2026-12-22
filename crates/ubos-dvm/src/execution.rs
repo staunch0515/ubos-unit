@@ -661,7 +661,7 @@ impl<'a> EngineHost<'a> {
             return Err(invalid("a target is a URI or an object id"));
         }
         let p = ubos_types::addr::parse_uri(t)?;
-        if s(&p, "tenant") != Some(self.e.store.authority().as_str()) || p.get("vae").is_some() {
+        if !ubos_types::addr::is_own(&p, &self.e.store.authority()) {
             return Err(not_found(
                 "objects of other VAEs are reached only as published objects",
             ));

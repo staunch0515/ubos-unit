@@ -743,7 +743,7 @@ impl Engine {
         let found = if text.starts_with("ubos://") {
             let p = ubos_types::addr::parse_uri(&json!(text))?;
             let member = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or_default();
-            if member("tenant") != self.store.authority() || p.get("vae").is_some() {
+            if !ubos_types::addr::is_own(&p, &self.store.authority()) {
                 return Err(unknown());
             }
             let (class, slug) = (member("class").to_string(), member("slug").to_string());

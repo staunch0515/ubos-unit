@@ -37,7 +37,8 @@ pub fn parse_uri<'u>(uri: &'u str, authority: &str) -> Option<(&'u str, &'u str)
     let rest = uri.strip_prefix("ubos://")?;
     let mut parts = rest.split('/');
     let (auth, class, slug) = (parts.next()?, parts.next()?, parts.next()?);
-    if parts.next().is_some() || auth != authority {
+    // the authority-relative form names an object of the reading VAE (1.0-rc12)
+    if parts.next().is_some() || !(auth == authority || auth.is_empty()) {
         return None;
     }
     Some((class, slug))
