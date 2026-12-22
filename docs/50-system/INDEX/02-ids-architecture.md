@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (108)
+## DEC (109)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -202,4 +202,5 @@ depends_on: [UBS-IDX-00]
 | DEC-106 | PH-2 step 6 complete and dispositions of its findings | `90-decisions/000-index.md` |
 | DEC-107 | Models and packages (PH-2 step 7) and BPA 1.0-rc11 | `90-decisions/000-index.md` |
 | DEC-108 | PH-2 re-planned around a leave-request system; finance and steps 8–20 move to PH-3 | `90-decisions/000-index.md` |
+| DEC-109 | PH-2 step 7 complete and dispositions of its findings | `90-decisions/000-index.md` |
 

@@ -168,3 +168,5 @@ Closed by the clauses of 7a and the kernel of 7e: F-2, F-6, SG-1, SG-2, SG-4, SG
 - **VER-CONF-8421.** Met for the claimed vectors (EXIT-2-20: 2,349 of 2,349 on both backends, identical). Its wider criterion — identical outcomes for every file — is missed by one unclaimed vector (VER-CONF-2841, item 10); the run is repeated at step 23.
 - **Kernel changes proposed for step 22**, all small: FG-3, FG-6, FG-11, FG-12, K11-3 (message), K11-4, K11-13.
 - **Next.** Step 21 (leave requirements, scenarios, the sample organisation and expected balances); its plan goes to the owner first.
+
+**Owner decision (2026-12-22, DEC-109).** The default suggestions of the step report were confirmed.

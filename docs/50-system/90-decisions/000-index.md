@@ -32,6 +32,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-106 | PH-2 step 6 complete (2,123 claimed vectors of 1.0-rc10 pass in memory and on PostgreSQL); dispositions WF-1, WF-2, WF-5, RP-3, RP-9, `ask.model` in replays, rc10 permission names, G-1 without opt-out, simulation at the recorded `now`, AL-8 | Accepted |
 | DEC-107 | PH-2 step 7 (models and packages) in parts 7a–7f: BPA 1.0-rc11 opened on 1.0-rc10 with the pending clause findings and the Buk package clauses (7a); schema evolution and lenses (7b); Buk lifecycle (7c); forge new, pack, sign, verify, ontology as a Buk, OpenAPI export (7d); kernel items of rc11 (7e); claims and records (7f); FR-MODEL-104 moved to PH-3 | Accepted |
 | DEC-108 | PH-2 re-planned: the Basic Finance Buk, the PH-2 comparison and steps 8–20 leave PH-2; a small leave-request Buk (`leave`, steps 21–23) validates the kernel; step 7 trimmed; EXIT-2-20 and -21 added, EXIT-2-01, -05…-11, -14 deferred to PH-3, EXIT-2-04, -16…-19 withdrawn; 169 FR, 54 NR, 16 CR, 167 DSN, 17 scenarios and 14 verification items moved to PH-3 | Accepted |
+| DEC-109 | PH-2 step 7 complete (2,349 claimed vectors of 1.0-rc11 pass in memory and on PostgreSQL); dispositions of LN-1, LN-3, PK-5, PK-12, FG-3, K11-1, K11-3, K11-5, K11-13 and the timing of the next release candidate | Accepted |
 
 ---
 
@@ -488,3 +489,22 @@ DEC-090 on follow.
   - Validating the kernel by vectors alone, without any Buk, was rejected: goal G2 needs an application that is installed, upgraded and run as a package.
   - Renumbering the remaining steps was rejected: decisions, reports and findings cite the step numbers.
 - **Affects:** UBS-PH-2, UBS-PH-3, UBS-PH-00, UBS-REQ-01, UBS-REQ-03, UBS-VER-04, UBS-VER-12, EXIT-2-01, EXIT-2-04, EXIT-2-05, EXIT-2-14, EXIT-2-15, EXIT-2-16, EXIT-2-19, EXIT-2-20, EXIT-2-21, SCN-012, SCN-014, SCN-501, SCN-510, FR-MODEL-094, FR-MODEL-103, FR-FLOW-071, FR-PKG-034, FR-PKG-073, STD-PKG-024, STD-PKG-032, STD-PKG-041, STD-PKG-051, STD-ISA-101, STD-TXN-052, STD-TXN-093, VER-CONF-8421, VER-SCN-2300, VER-INSP-0002, MET-BIZ-005, MET-BIZ-006, MET-QUAL-022, MET-QUAL-023, RSK-020, RSK-028, RSK-029, DEC-022, DEC-026, DEC-029, DEC-085, DEC-107
+
+### DEC-109 — PH-2 step 7 complete and dispositions of its findings
+- **Date:** 2026-12-22 · **Status:** Accepted
+- **Context:** Step 7 (DEC-107, trimmed by DEC-108) is complete: BPA 1.0-rc11 is released; the kernel builds schema evolution and lenses, the Buk lifecycle, `due` timers, the poison policy and the rc11 alignment; Forge builds `new`, `pack`, `sign` and `verify`. The conformance test claims 1.0-rc11; 2,349 claimed vectors pass in memory and on PostgreSQL (`verify/reports/ph2-7/`). The owner confirmed the default suggestions of the step report (`docs/reports/ph2-step7-report-zh.md` §4) on 2026-12-22.
+- **Decision:**
+  1. **LN-1, PK-7, FG-8.** Class declarations stay VAE-wide; the next release candidate states it in the clause.
+  2. **LN-3.** Lenses on `query`, `history` and the other reads: clause in the next release candidate, kernel in PH-3; the leave upgrade is shown through `read`.
+  3. **PK-5.** The merge check of verified Buks on protected lines (STD-PKG-051) is built in PH-3, as a precondition of any production `main`.
+  4. **PK-12.** The Server computes the grants of a package operation in PH-3, with its package routes.
+  5. **FG-3, PK-11.** `buk_verify` takes an explicit signer in step 22.
+  6. **K11-3.** The ABI catalogue is a vocabulary, not a claim of support; stated in the next release candidate.
+  7. **K11-5.** A business time zone in the next release candidate; the leave sample organisation uses UTC, stated in step 21.
+  8. **K11-1.** `<seq>` of a compensation key is the number of the call; stated in the next release candidate.
+  9. **Next release candidate.** 1.0-rc12 is not opened before step 22; it opens with PH-3 unless step 22 meets a gap it cannot work around (RSK-028).
+  10. **K11-13.** The whole trigger of a process is stored on PostgreSQL in step 22, so that the rerun of step 23 is identical for every vector file.
+  11. **Other findings** keep the targets of `verify/reports/ph2-7/README.md`.
+- **Consequences:** Step 21 (leave requirements) starts. The owner signs `bpa-v1.0.0-rc11`, which freezes it.
+- **Alternatives considered:** Opening rc12 now was rejected: none of the findings blocks the leave system.
+- **Affects:** STD-CLS-050, STD-PKG-051, STD-TXN-051, STD-TXN-052, STD-ISA-101, FR-PKG-061, DSN-FRG-305, EXIT-2-20, EXIT-2-21, DEC-107, DEC-108

@@ -296,18 +296,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 11. **Owner, PH-2 as re-planned (DEC-108)**: confirm the plan of step 21 (leave
    requirements, sample organisation, expected balances) when it is proposed; no external
    party is needed for PH-2.
-12. **Owner, after PH-2 step 7** (`docs/reports/ph2-step7-report-zh.md` §4): sign the tag
-   `bpa-v1.0.0-rc11` (item 10), and decide the ten items, each with a recommendation:
-   class declarations are VAE-wide (LN-1, PK-7, FG-8: keep and state in the clause); lenses
-   on `query`, `history` and the other reads (LN-3: clause in the next candidate, kernel in
-   PH-3); the merge check of verified Buks on protected lines (PK-5: PH-3, before any
-   production `main`); the Server computes the grants of a package operation (PK-12: PH-3);
-   an explicit signer for `buk_verify` (FG-3: step 22); the ABI catalogue is a vocabulary,
-   not a claim of support (K11-3); a business time zone (K11-5: next candidate, the leave
-   sample organisation uses UTC); `<seq>` of a compensation key is the number of the call
-   (K11-1); BPA 1.0-rc12 opens with PH-3, not before step 22; the trigger of a process
-   stored in full on PostgreSQL (K11-13: step 22, so that VER-CONF-8421 holds for every
-   file at step 23). The coordinating session then writes the decision record.
+12. **Owner, after PH-2 step 7**: sign the tag `bpa-v1.0.0-rc11` (item 10). The ten items of
+   `docs/reports/ph2-step7-report-zh.md` §4 were decided with the default suggestions on
+   2026-12-22 (DEC-109).
 
 ## 5. Open items
 
