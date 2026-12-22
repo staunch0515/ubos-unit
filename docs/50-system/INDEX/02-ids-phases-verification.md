@@ -307,7 +307,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (123)
+## VER (127)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -352,7 +352,9 @@ depends_on: [UBS-IDX-00]
 | VER-CONF-8426 | The process record on PostgreSQL | `60-verification/12-items-ph2.md` |
 | VER-CONF-8427 | Package routes of the Server | `60-verification/12-items-ph2.md` |
 | VER-CONF-8428 | Test clock and due work on request | `60-verification/12-items-ph2.md` |
+| VER-CONF-8429 | One became-effective event per segment start; an effect released once per identifier | `60-verification/12-items-ph2.md` |
 | VER-CONF-8430 | BPA 1.0-rc11 changes to durable work in the kernel | `60-verification/12-items-ph2.md` |
+| VER-CONF-8431 | Rollback of an upgrade: the kernel and the package routes of the Server | `60-verification/12-items-ph2.md` |
 | VER-CONF-8437 | Close artefacts, matching breaks, impact sets and restatement in the kernel | `60-verification/12-items-ph2.md` |
 | VER-CONF-8438 | File versions of a linking object on the Server | `60-verification/12-items-ph2.md` |
 | VER-CONF-8500 | Replay fidelity across platforms | `60-verification/10-items-ph0-ph1.md` |
@@ -361,6 +363,8 @@ depends_on: [UBS-IDX-00]
 | VER-FAULT-2000 | Installation, backup and point-in-time restore | `60-verification/10-items-ph0-ph1.md` |
 | VER-FAULT-2100 | HA fault matrix, split brain and rolling upgrade | `60-verification/12-items-ph2.md` |
 | VER-FAULT-2101 | Disaster recovery drill | `60-verification/12-items-ph2.md` |
+| VER-FAULT-2102 | A crash of the coordinator at every commit of a saga | `60-verification/12-items-ph2.md` |
+| VER-FAULT-2103 | A crash with workflow instances waiting on timers and between steps | `60-verification/12-items-ph2.md` |
 | VER-FAULT-4500 | SDK reconnection and idempotent retries | `60-verification/10-items-ph0-ph1.md` |
 | VER-FAULT-7500 | Online tenant migration | `60-verification/14-items-ph4.md` |
 | VER-FORM-0001 | Commit and compare-and-set model | `60-verification/10-items-ph0-ph1.md` |

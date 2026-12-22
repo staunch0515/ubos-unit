@@ -392,11 +392,13 @@ impl Engine {
                 .get(&oid)
                 .is_some_and(|o| o.timeline.iter().any(|x| x.from == from && x.version == vh))
             {
-                events.push(
-                    json!({"effect_id": format!("became-effective/{branch}/{oid}/{from}"),
-                    "type": "BecameEffective", "branch": branch, "object_id": oid,
-                    "payload": {"valid_from": from}}),
-                );
+                // one event per segment start, whatever the number of timers that name it
+                let id = json!(format!("became-effective/{branch}/{oid}/{from}"));
+                if !events.iter().any(|e: &Value| e["effect_id"] == id) {
+                    events.push(json!({"effect_id": id,
+                        "type": "BecameEffective", "branch": branch, "object_id": oid,
+                        "payload": {"valid_from": from}}));
+                }
             }
         }
         if !events.is_empty() {

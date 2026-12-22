@@ -352,15 +352,12 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    were decided with the default suggestions on 2026-12-22 (DEC-112): nothing is fixed before
    the acceptance of PH-2; every item goes to 1.0-rc12 or PH-3. The tag `bpa-v1.0.0-rc11` is
    still to be signed (item 10). Next: the plan of step 23.
-15. **Owner, PH-2 acceptance** (`docs/reports/ph2-acceptance-report-zh.md`, DEC-113): EXIT-2-02,
-   -20 and -21 are met; EXIT-2-15 is not yet met (AC-2: SCN-004 over UBTP; AC-5: 13 Must
-   requirements with incomplete evidence). The owner confirmed the closing round 23d with the
-   default suggestions on 2026-12-22 (**DEC-114**); it is **in progress**. Records part done:
-   seven requirements state the verification method used in PH-2 (VER-CONF-8437, -8438),
-   3 Must and 6 Should requirements moved to PH-3, CI also runs on `claude/**`; the
-   traceability report now lists 3 Must requirements (FR-PKG-044, FR-TXN-061, FR-FLOW-062),
-   whose tests are being built with the fixes of AC-1, AC-2 and AC-4. Then: the affected
-   reruns, the regenerated traceability report and the owner's acceptance decision.
+15. **Owner, PH-2 acceptance** (`docs/reports/ph2-acceptance-report-zh.md`, DEC-113, DEC-114):
+   the closing round 23d is complete. EXIT-2-02, -15, -20 and -21 are met: 103 of 103 PH-2 Must
+   requirements have passing evidence, the PH-1 regression passes again, 299 workspace tests
+   pass on both backends. Open: CL-1 (an upgrade reverted cannot be staged again) and CL-2
+   (a debug-build-only failure of `crash_recovery`, pre-existing). The owner decides the
+   acceptance; a decision record then closes PH-2 and PH-3 is re-baselined.
 
 ## 5. Open items
 

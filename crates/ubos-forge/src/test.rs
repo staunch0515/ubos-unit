@@ -15,6 +15,7 @@
 //!     - {advance: 30d}
 //!     - {op: released_effects, expect: {match: subset, result: {effects: [{type: BecameEffective}]}}}
 //!     - {concurrent: 100, op: commit, input: {…}, expect: {match: subset, result: {ok: 1}}}
+//!     - {op: change_set, as: <principal>, input: {action: approve, id: …}}   # the step of another principal
 //! - name: …
 //!   kind: unit         # a logic function
 //!   asset: acme.app, function: main, args: [], expect: {result: …} | {error: CODE}
@@ -401,6 +402,21 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                     let op = step.get("op").and_then(Value::as_str).unwrap_or("read");
                     let mut input = resolve(step.get("input").unwrap_or(&json!({})), &labels)
                         .map_err(|e| BpaError::new("MODEL.INVALID_VALUE", e))?;
+                    // a step names its principal with `as` (the UBTP runner opens a session
+                    // of that principal); without it the step runs as the context's
+                    if let Some(p) = step.get("as").and_then(Value::as_str)
+                        && input.is_object()
+                    {
+                        if WITH_PRINCIPAL.contains(&op) || op == "change_set" {
+                            input["principal"] = json!(p);
+                        }
+                        if op == "change_set"
+                            && matches!(input["action"].as_str(), Some("approve" | "reject"))
+                            && input.get("approver").is_none()
+                        {
+                            input["approver"] = json!(p);
+                        }
+                    }
                     if WITH_PRINCIPAL.contains(&op)
                         && input.get("principal").is_none()
                         && input.is_object()

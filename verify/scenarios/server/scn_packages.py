@@ -12,6 +12,13 @@ through a `dev`-preset Server over HTTP only, as a script of a demonstration doe
             Buk's class written and read; the upgrade to 0.2.0 read through its lens; a
             staged removal; the refusals (no administrator, a signer or a principal in the
             request, an unknown member)
+  rollback  a second Buk `acme.widgets` (VER-CONF-8431, FR-PKG-044): installed at 0.1.0 with
+            a record; upgraded to 0.2.0 with a lens, ten records written under the new
+            schema; the upgrade change set reverted over UBTP — the Buk record, its
+            content and the class are those of 0.1.0 again, the record of 0.1.0 is read
+            as it was written, and the ten records stay readable (the schema version of
+            the class is not lowered, STD-PKG-031); a third Buk `acme.gizmos` whose upgrade
+            ships a one-way lens is merged and its revert refused with `MODEL.LENS_REQUIRED`
   clock     the test clock set and advanced; the due work of the instant run before the
             answer: the due time and the escalation step of a task (work timers), a
             schedule slot and its job
@@ -307,6 +314,162 @@ def packages(node, files):
     return admin
 
 
+def build_upgrade(a, work, name, prefix, one_way):
+    """A Buk of the scaffold at 0.1.0 and at 0.2.0 with a required field filled by a lens,
+    which is declared one-way or not."""
+    short = name.split(".")[1]
+    forge(a, work, "new", name, "--publisher", PUBLISHER)
+    forge(a, work, "pack", name, "--out", prefix + "1.buk")
+    forge(a, work, "sign", prefix + "1.buk", "--key", "publisher.key")
+    project = os.path.join(work, name)
+    replace(os.path.join(project, "forge.toml"), 'version = "0.1.0"', 'version = "0.2.0"')
+    model = os.path.join(project, "model", short + ".yaml")
+    replace(model, "schema_version: 1", "schema_version: 2")
+    replace(model, "    validations:",
+            "      - {name: priority, label: Priority, description: How urgent, type: text, required: true}\n"
+            "    validations:")
+    with open(model, "a") as f:
+        f.write("lenses:\n  - class: %sItem\n    from: 1\n    to: 2\n" % short.capitalize())
+        if one_way:
+            f.write("    one_way: true\n    one_way_reason: priorities are set by hand after the upgrade\n")
+        f.write("    ops:\n      - {op: default, field: priority, value: normal}\n")
+    replace(os.path.join(project, "seed", "sample.yaml"), "quantity: 1}", "quantity: 1, priority: low}")
+    tests = os.path.join(project, "tests", short + ".yaml")
+    replace(tests, "quantity: 2}}", "quantity: 2, priority: high}}")
+    replace(tests, "quantity: 0}}", "quantity: 0, priority: high}}")
+    forge(a, work, "pack", name, "--out", prefix + "2.buk")
+    forge(a, work, "sign", prefix + "2.buk", "--key", "publisher.key")
+    return [json.load(open(os.path.join(work, prefix + n + ".buk"))) for n in "12"]
+
+
+def build_rollback(a, work):
+    """`acme.widgets` with a lens that can be taken backward, `acme.gizmos` with a one-way lens."""
+    w1, w2 = build_upgrade(a, work, "acme.widgets", "w", False)
+    z1, z2 = build_upgrade(a, work, "acme.gizmos", "z", True)
+    return {"w1": w1, "w2": w2, "z1": z1, "z2": z2}
+
+
+def rollback(node, files, admin):
+    """FR-PKG-044: an upgrade is reverted by reverting its merge; what was written under
+    the new schema stays readable; a one-way lens blocks the revert."""
+    A = lambda m, p, b=None: node.http(m, "/api/v1/admin/" + p, b, admin)[:2]
+    maker, second = Ubtp(node, admin), Ubtp(node, node.sign_in(*CHECKER))
+
+    def stage(archive, previous=None):
+        body = {"archive": archive}
+        if previous is not None:
+            body["previous"] = previous
+        st, r = A("POST", "buks/verify", body)
+        st, staged = A("POST", "buks/install", {"archive": archive, "verifications": [r.get("record")]})
+        if st != 200:
+            return staged, None, False, r
+        cs = staged.get("change_set")
+        steps = [maker.change_set("submit", cs), second.change_set("approve", cs), maker.change_set("merge", cs)]
+        return staged, cs, all(x["type"] == "result" for x in steps), steps
+
+    def item():
+        return A("GET", "buks/item?buk=acme.widgets")[1]
+
+    def read(slug):
+        r = maker.send("query", {"read": "ubos://acme/WidgetsItem/" + slug, "branch": "main"})
+        return r["body"]["items"][0] if r["type"] == "result" else r
+
+    def stored(slug):
+        """The version as it is stored: a list is not lensed (DM-5), so its items have the
+        body in the schema version they were written in."""
+        r = maker.send("query", {"query": {"from": "WidgetsItem"}, "branch": "main"})
+        items = r["body"]["items"] if r["type"] == "result" else []
+        return next((x for x in items if x.get("slug") == slug), {"missing": slug, "answer": r})
+
+    def klass():
+        r = maker.send("query", {"class": {"name": "WidgetsItem"}, "branch": "main"})
+        return sorted(r["body"]["items"][0]["fields"]) if r["type"] == "result" else r
+
+    def content(i):
+        return sorted((x["kind"], x["path"]) for x in i.get("items", []))
+
+    def create(slug, n, body, **kw):
+        oid = "01900000-0000-7000-8000-0000000b%04x" % n
+        return maker.mutate({"commit": {"changes": [dict({"op": "create", "class": "WidgetsItem", "object_id": oid,
+                                                          "slug": slug, "body": body}, **kw)]}})
+
+    staged, cs1, ok, steps = stage(files["w1"])
+    check("a second Buk is installed at 0.1.0", ok and staged.get("action") == "install", (staged, steps))
+    r = create("old", 1, {"title": "Old", "quantity": 3})
+    check("a record is written under 0.1.0", r["type"] == "result", r)
+    before = {"record": item(), "fields": klass(), "old": read("old"), "sample": read("sample")}
+    check("the Buk record, its content and the class at 0.1.0",
+          before["record"].get("version") == "0.1.0" and before["record"].get("classes") == {"WidgetsItem": 1}
+          and before["fields"] == ["quantity", "title"] and len(content(before["record"])) == 3
+          and before["old"].get("body") == {"title": "Old", "quantity": 3}, before)
+
+    staged, cs2, ok, steps = stage(files["w2"], files["w1"])
+    upgraded = item()
+    check("the upgrade to 0.2.0 with its lens is merged, reversible",
+          ok and staged.get("action") == "upgrade" and staged.get("plan", {}).get("reversible") is not False
+          and upgraded.get("version") == "0.2.0" and upgraded.get("classes") == {"WidgetsItem": 2}
+          and klass() == ["priority", "quantity", "title"] and len(content(upgraded)) == 5, (staged, steps, upgraded))
+    check("the record of 0.1.0 is read through the lens",
+          read("old").get("body") == {"title": "Old", "quantity": 3, "priority": "normal"}, read("old"))
+    made = [create("new-%d" % n, 100 + n, {"title": "New %d" % n, "quantity": n, "priority": "high"})
+            for n in range(1, 11)]
+    check("ten records are written under the new schema", all(x["type"] == "result" for x in made), made)
+
+    r = maker.mutate({"revert": {"change_set": cs2}})
+    check("the upgrade is reverted by reverting its change set, in one commit",
+          r["type"] == "result" and len(r["body"]["result"].get("commits", [])) == 1, r)
+    after = {"record": item(), "old": read("old"), "sample": read("sample")}
+    check("the Buk record names 0.1.0 and its schema versions again (STD-PKG-031)",
+          after["record"].get("version") == "0.1.0" and after["record"].get("status") == "installed"
+          and after["record"].get("classes") == {"WidgetsItem": 1}
+          and after["record"].get("archive_root") == before["record"].get("archive_root"),
+          (after["record"], before["record"]))
+    check("its content is that of 0.1.0 again: the lens and the migration are gone",
+          content(after["record"]) == content(before["record"]), (content(after["record"]), content(before["record"])))
+    check("the seed of 0.1.0 is back: the stored version is the one before the upgrade",
+          after["sample"].get("version_hash") == before["sample"].get("version_hash")
+          and stored("sample").get("body") == before["sample"]["body"], (after["sample"], before["sample"]))
+    check("the record of 0.1.0 is the same stored version, read in schema version 1 as it was written",
+          after["old"].get("version_hash") == before["old"].get("version_hash")
+          and stored("old").get("body") == before["old"]["body"], (after["old"], stored("old"), before["old"]))
+    check("the schema version of the class is not lowered: a read without a version is lensed (STD-PKG-031)",
+          klass() == ["priority", "quantity", "title"]
+          and after["old"].get("body") == {"title": "Old", "quantity": 3, "priority": "normal"}, (klass(), after["old"]))
+    news = [read("new-%d" % n) for n in range(1, 11)]
+    check("the ten records written after the upgrade remain readable (FR-PKG-044 acceptance 1)",
+          all(x.get("body") == {"title": "New %d" % n, "quantity": n, "priority": "high"}
+              for n, x in enumerate(news, 1)), news)
+    olds = [stored("new-%d" % n) for n in range(1, 11)]
+    check("and are stored as they were written",
+          all(x.get("body") == {"title": "New %d" % n, "quantity": n, "priority": "high"}
+              and x.get("version_hash") == news[n - 1].get("version_hash") for n, x in enumerate(olds, 1)), olds)
+    r = create("again", 2, {"title": "Again", "quantity": 4}, schema_version=1)
+    check("a client of 0.1.0 writes in its schema version, through the lens", r["type"] == "result"
+          and read("again").get("body") == {"title": "Again", "quantity": 4, "priority": "normal"}, (r, read("again")))
+
+    # an upgrade that ships a one-way lens is not reverted
+    def gizmo(slug):
+        r = maker.send("query", {"read": "ubos://acme/GizmosItem/" + slug, "branch": "main"})
+        return r["body"]["items"][0] if r["type"] == "result" else r
+
+    version = lambda: A("GET", "buks/item?buk=acme.gizmos")[1].get("version")
+    staged, cs3, ok, steps = stage(files["z1"])
+    r = maker.mutate({"commit": {"changes": [{"op": "create", "class": "GizmosItem", "slug": "old",
+                                             "object_id": "01900000-0000-7000-8000-0000000c0001",
+                                             "body": {"title": "Old", "quantity": 3}}]}})
+    check("a third Buk is installed at 0.1.0 with a record", ok and r["type"] == "result", (staged, steps, r))
+    staged, cs4, ok, steps = stage(files["z2"], files["z1"])
+    check("an upgrade that ships a one-way lens states reversible: false and is merged",
+          ok and staged.get("action") == "upgrade" and staged.get("plan", {}).get("reversible") is False
+          and version() == "0.2.0", (staged, steps))
+    r = maker.mutate({"revert": {"change_set": cs4}})
+    check("its revert is refused: MODEL.LENS_REQUIRED",
+          r["type"] == "error" and r["body"]["code"] == "MODEL.LENS_REQUIRED", r)
+    check("and the Buk stays at 0.2.0 with its data readable",
+          version() == "0.2.0"
+          and gizmo("old").get("body") == {"title": "Old", "quantity": 3, "priority": "normal"}, gizmo("old"))
+
+
 def clock(node, admin):
     A = lambda m, p, b=None: node.http(m, "/api/v1/admin/" + p, b, admin)[:2]
     W = lambda m, p, b=None: node.http(m, "/api/v1/work/acme/" + p, b, admin)[:2]
@@ -383,11 +546,16 @@ def main():
     work = a.work or tempfile.mkdtemp(prefix="scn-packages-")
     os.makedirs(work, exist_ok=True)
     shutil.rmtree(os.path.join(work, "acme.gadgets"), ignore_errors=True)
+    for name in ["acme.widgets", "acme.gizmos"]:
+        shutil.rmtree(os.path.join(work, name), ignore_errors=True)
     files = build(a, work)
+    widgets = build_rollback(a, work)
     node = Node(a, work)
     try:
         print("packages (%s)" % ("PostgreSQL" if a.database else "memory"), flush=True)
         admin = packages(node, files)
+        print("rollback", flush=True)
+        rollback(node, widgets, admin)
         print("clock", flush=True)
         clock(node, admin)
     finally:

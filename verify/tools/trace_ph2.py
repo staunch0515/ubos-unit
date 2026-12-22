@@ -74,21 +74,29 @@ def items():
 
 
 def test_runs():
-    """Test target → passed in every workspace run of step 23 (the logs of `cargo test`)."""
-    seen = collections.defaultdict(list)
-    for backend in ('memory', 'postgres'):
-        path = os.path.join(DIR, 'runs', 'workspace-tests-%s.txt' % backend)
-        target = None
-        for line in open(path, encoding='utf-8', errors='replace'):
-            m = re.match(r'\s+Running (\S+) \(', line)
-            if m:
-                target = m.group(1)
+    """Test target → passed on both backends in one set of workspace runs of step 23 (the logs
+    of `cargo test` of 23a, `workspace-tests-*.txt`, and of the closing round 23d,
+    `23d-workspace-tests-*.txt`)."""
+    passed = {}
+    for prefix in ('', '23d-'):
+        seen = collections.defaultdict(list)
+        for backend in ('memory', 'postgres'):
+            path = os.path.join(DIR, 'runs', '%sworkspace-tests-%s.txt' % (prefix, backend))
+            if not os.path.exists(path):
                 continue
-            m = re.match(r'test result: (\w+)\. (\d+) passed; (\d+) failed', line)
-            if m and target:
-                seen[target].append(m.group(1) == 'ok' and m.group(3) == '0' and int(m.group(2)) > 0)
-                target = None
-    return {t: len(v) == 2 and all(v) for t, v in seen.items()}
+            target = None
+            for line in open(path, encoding='utf-8', errors='replace'):
+                m = re.match(r'\s+Running (\S+) \(', line)
+                if m:
+                    target = m.group(1)
+                    continue
+                m = re.match(r'test result: (\w+)\. (\d+) passed; (\d+) failed', line)
+                if m and target:
+                    seen[target].append(m.group(1) == 'ok' and m.group(3) == '0' and int(m.group(2)) > 0)
+                    target = None
+        for t, v in seen.items():
+            passed[t] = passed.get(t, False) or (len(v) == 2 and all(v))
+    return passed
 
 
 def method(ver):

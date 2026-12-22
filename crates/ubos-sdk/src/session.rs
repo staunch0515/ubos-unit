@@ -34,6 +34,9 @@ pub enum Auth {
     Token(String),
     /// No credentials (a node in the `dev` preset).
     Dev,
+    /// No credentials, as the named principal (a node in the `dev` preset takes
+    /// `{kind: "dev", principal}`; test runners act as several principals with it).
+    DevAs(String),
 }
 
 impl std::fmt::Debug for Auth {
@@ -44,6 +47,7 @@ impl std::fmt::Debug for Auth {
             Auth::ApiKey(_) => "Auth::ApiKey(..)",
             Auth::Token(_) => "Auth::Token(..)",
             Auth::Dev => "Auth::Dev",
+            Auth::DevAs(_) => "Auth::DevAs(..)",
         })
     }
 }
@@ -195,7 +199,7 @@ impl Client {
             Auth::ApiKey(k) => Some(k.clone()),
             Auth::Token(t) => Some(t.clone()),
             Auth::Password { .. } => self.inner.token.lock().expect("token").clone(),
-            Auth::Dev => None,
+            Auth::Dev | Auth::DevAs(_) => None,
         }
     }
 
@@ -238,6 +242,7 @@ impl Client {
             Auth::ApiKey(k) => json!({"kind": "api_key", "key": k}),
             Auth::Token(t) => json!({"kind": "bearer", "token": t}),
             Auth::Dev => json!({"kind": "dev"}),
+            Auth::DevAs(p) => json!({"kind": "dev", "principal": p}),
         })
     }
 

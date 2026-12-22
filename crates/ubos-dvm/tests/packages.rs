@@ -466,3 +466,205 @@ fn a_verification_record_is_signed_by_the_signer_the_caller_names() {
         assert_eq!(staged["plan"]["action"], "install", "{backend} {staged}");
     }
 }
+
+// ---- VER-CONF-8431 (FR-PKG-044, STD-PKG-031): the rollback of an upgrade with a lens ----
+
+fn seed_item(body: Value) -> Value {
+    json!({"path": "seeds/one", "kind": "seed", "content": {"object_id": uuid(0x910),
+        "class": "Gadget", "slug": "g-one", "body": body, "valid": {"from": "2026-01-01"},
+        "branch_kinds": ["main", "feature"]}})
+}
+
+/// A lens of `Gadget` and the migration that names it.
+fn lens_items(to: u32, lens: Value) -> Vec<Value> {
+    let path = format!("lenses/gadget-{to}");
+    vec![
+        json!({"path": path, "kind": "object", "content": {"object_id": uuid(0x920 + to),
+            "class": "Lens", "slug": format!("gadget-{to}"), "body": lens}}),
+        json!({"path": format!("migrations/gadget-{to}"), "kind": "migration",
+            "content": {"class": "Gadget", "from": to - 1, "to": to, "lens": path}}),
+    ]
+}
+
+/// `acme.gadgets` with the class at schema version 1 (`name`) or 2, which adds the
+/// required `grade`; a lens fills it with `b` and is declared one-way or not.
+fn gadgets_at(a: &mut Adapter, version: &str, schema: u32, one_way: bool) -> Value {
+    let mut fields = vec![field("name", true)];
+    let mut body = json!({"name": "One"});
+    let mut items = Vec::new();
+    if schema >= 2 {
+        fields.push(field("grade", true));
+        body["grade"] = json!("a");
+        let mut lens = json!({"class": "Gadget", "from": 1, "to": 2,
+            "ops": [{"op": "default", "field": "grade", "value": "b"}]});
+        if one_way {
+            lens["one_way"] = json!(true);
+            lens["one_way_reason"] = json!("grades are given by hand after the upgrade");
+        }
+        items.extend(lens_items(2, lens));
+    }
+    let mut test = body.clone();
+    test["name"] = json!("T");
+    items.push(json!({"path": "classes/gadget", "kind": "class",
+        "content": class("Gadget", "acme.gadgets", schema, fields)}));
+    items.push(seed_item(body));
+    items.push(scenario(test));
+    archive(
+        a,
+        manifest("acme.gadgets", version, json!([])),
+        json!(items),
+    )
+}
+
+fn read_on(a: &mut Adapter, n: u32, schema: Option<u32>) -> Value {
+    let mut i = json!({"branch": BRANCH, "object_id": uuid(n)});
+    if let Some(v) = schema {
+        i["schema_version"] = json!(v);
+    }
+    ok(a, "read", i)
+}
+
+/// FR-PKG-044 (acceptance 1), STD-PKG-031: an upgrade that adds a required field with a
+/// lens and changes a seed is reverted by one revert of its change set. The record names
+/// the earlier version and its schema versions again; the seed and the record written
+/// under the earlier version are the stored versions they were; the schema version of the
+/// class is not lowered, so the ten records written under the new schema stay readable,
+/// in the new schema version as stored and in the earlier one through the lens. An
+/// upgrade that ships a one-way lens states `reversible: false` and its revert is refused.
+#[test]
+fn an_upgrade_with_a_lens_is_rolled_back_and_its_data_stays_readable() {
+    for (backend, mut a) in adapters("an_upgrade_with_a_lens_is_rolled_back") {
+        setup(&mut a);
+        let v1 = gadgets_at(&mut a, "1.0.0", 1, false);
+        install(&mut a, &v1, json!([]), 1);
+        ok(&mut a, "commit", gadget(0x800, BRANCH));
+        let rid = ubos_dvm::buk::record_id("acme.gadgets");
+        let before = (
+            read_on(&mut a, 0x800, None),
+            read_on(&mut a, 0x910, None),
+            ok(&mut a, "read", json!({"branch": BRANCH, "object_id": rid}))["body"].clone(),
+        );
+        assert_eq!(before.2["classes"], json!({"Gadget": 1}), "{backend}");
+
+        let v2 = gadgets_at(&mut a, "2.0.0", 2, false);
+        let staged = install(&mut a, &v2, json!([]), 2);
+        assert_eq!(staged["action"], "upgrade", "{backend}");
+        assert_ne!(staged["plan"]["reversible"], false, "{backend}");
+        assert_eq!(
+            read_on(&mut a, 0x800, None)["body"],
+            json!({"name": "x", "grade": "b"}),
+            "{backend}: read through the lens"
+        );
+        assert_eq!(
+            read_on(&mut a, 0x910, None)["body"],
+            json!({"name": "One", "grade": "a"}),
+            "{backend}: the seed of 2.0.0"
+        );
+        for n in 1..=10u32 {
+            ok(
+                &mut a,
+                "commit",
+                json!({"branch": BRANCH, "changes": [{"op": "create", "object_id": uuid(0x810 + n),
+                    "class": "Gadget", "slug": format!("new-{n}"),
+                    "body": {"name": format!("new {n}"), "grade": "c"}}]}),
+            );
+        }
+
+        // the rollback: one revert commit
+        let r = ok(&mut a, "revert", json!({"change_set": uuid(2)}));
+        assert_eq!(
+            r["commits"].as_array().map(Vec::len),
+            Some(1),
+            "{backend}: {r}"
+        );
+        assert_eq!(names(&mut a, BRANCH)[0].1, "1.0.0", "{backend}");
+        let rec = ok(&mut a, "read", json!({"branch": BRANCH, "object_id": rid}))["body"].clone();
+        assert_eq!(rec["classes"], json!({"Gadget": 1}), "{backend}");
+        assert_eq!(rec["archive_root"], before.2["archive_root"], "{backend}");
+        let info = ok(
+            &mut a,
+            "buk_info",
+            json!({"branch": BRANCH, "buk": "acme.gadgets"}),
+        );
+        let mut paths: Vec<&str> = info["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|x| x["path"].as_str())
+            .collect();
+        paths.sort_unstable();
+        assert_eq!(
+            paths,
+            ["classes/gadget", "scenarios/create", "seeds/one"],
+            "{backend}: the content of 1.0.0"
+        );
+        // the versions stored before the upgrade are the heads again
+        for (n, was) in [(0x800, &before.0), (0x910, &before.1)] {
+            let now = read_on(&mut a, n, Some(1));
+            assert_eq!(now["version_hash"], was["version_hash"], "{backend}");
+            assert_eq!(now["body"], was["body"], "{backend}: as it was written");
+        }
+        // the schema version of the class is not lowered (STD-PKG-031)
+        assert_eq!(
+            a.engine_mut().registry.schema_version("Gadget").ok(),
+            Some(2),
+            "{backend}"
+        );
+        assert_eq!(
+            read_on(&mut a, 0x910, None)["body"],
+            json!({"name": "One", "grade": "b"}),
+            "{backend}: the seed of 1.0.0 through the lens"
+        );
+        // FR-PKG-044 acceptance 1: the ten records remain readable
+        for n in 1..=10u32 {
+            let name = format!("new {n}");
+            assert_eq!(
+                read_on(&mut a, 0x810 + n, None)["body"],
+                json!({"name": name, "grade": "c"}),
+                "{backend}"
+            );
+            // … and in the schema version of 1.0.0 through the lens, backward: a value
+            // other than the default of the lens is kept (STD-CLS-060)
+            let old = read_on(&mut a, 0x810 + n, Some(1));
+            assert_eq!(old["schema_version"], 1, "{backend}");
+            assert_eq!(old["body"]["name"], json!(name), "{backend}");
+        }
+        // a client of 1.0.0 writes in its schema version
+        ok(
+            &mut a,
+            "commit",
+            json!({"branch": BRANCH, "changes": [{"op": "create", "object_id": uuid(0x801),
+                "class": "Gadget", "slug": "g-2049", "schema_version": 1,
+                "body": {"name": "y"}}]}),
+        );
+        assert_eq!(
+            read_on(&mut a, 0x801, None)["body"],
+            json!({"name": "y", "grade": "b"}),
+            "{backend}"
+        );
+        assert_eq!(
+            read_on(&mut a, 0x801, Some(1))["body"],
+            json!({"name": "y"}),
+            "{backend}: read back in its schema version"
+        );
+    }
+    // an upgrade that ships a one-way lens is not reverted
+    for (backend, mut a) in adapters("an_upgrade_with_a_one_way_lens_is_not_rolled_back") {
+        setup(&mut a);
+        let v1 = gadgets_at(&mut a, "1.0.0", 1, false);
+        install(&mut a, &v1, json!([]), 1);
+        ok(&mut a, "commit", gadget(0x800, BRANCH));
+        let v2 = gadgets_at(&mut a, "2.0.0", 2, true);
+        let staged = install(&mut a, &v2, json!([]), 2);
+        assert_eq!(staged["plan"]["reversible"], false, "{backend}");
+        assert_eq!(names(&mut a, BRANCH)[0].1, "2.0.0", "{backend}");
+        let e = fails(&mut a, "revert", json!({"change_set": uuid(2)}));
+        assert_eq!(e.code, "MODEL.LENS_REQUIRED", "{backend}");
+        assert_eq!(names(&mut a, BRANCH)[0].1, "2.0.0", "{backend}");
+        assert_eq!(
+            read_on(&mut a, 0x800, None)["body"],
+            json!({"name": "x", "grade": "b"}),
+            "{backend}: the data stays readable"
+        );
+    }
+}

@@ -7,6 +7,11 @@ gate 1b, since step 19b the privacy tests PRIV-1…PRIV-4 (`tests/privacy.yaml`,
 `server/scn_server.py` runs the operator scenarios SCN-001 and SCN-017 on an installed Server
 (EXIT-1-19, `verify/reports/exit-1-19/`).
 
+A step is the step of the principal of the test unless it names another with `as: <principal>`
+(PH-2 step 23d): in process the runner gives the operation that principal, over UBTP it runs
+the step over a session of that principal on the same Server. SCN-004 uses it, because the
+maker of a change set does not approve it (BPA 1.0-rc10).
+
 The project is written by `tools/gen_scenarios.py` (run it from the repository root after a
 change; the generated YAML is committed so that the tests read without the generator).
 `forge check verify/scenarios` checks it; `forge test verify/scenarios` runs it in memory,

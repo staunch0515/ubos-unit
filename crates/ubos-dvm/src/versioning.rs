@@ -377,7 +377,10 @@ impl Engine {
             let o = tx.state.objects[oid].clone();
             let v = repo.version_in(tx, &o.head)?;
             if v["tombstone"] != json!(true) {
-                reg.check_body(&o.class, &v["body"], false)?;
+                // a version stored in an earlier schema version (the result of a revert
+                // or of a merge) is checked as it is read: through its lenses (STD-CLS-061)
+                let body = Value::Object(reg.current_body(&v)?);
+                reg.check_body(&o.class, &body, false)?;
                 written.push((oid.clone(), o.head.clone()));
             }
         }

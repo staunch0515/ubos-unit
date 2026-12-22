@@ -279,7 +279,8 @@ tests_file('tests/scn-004.yaml', [
         step('merge_preview', {'source': 'draft/prices', 'target': 'main'}, subset({'conflicts': []}), label='preview'),
         step('change_set', {'action': 'open', 'id': uid(1, 9), 'source': 'draft/prices', 'target': 'main', 'title': 'price update'}, subset({'state': 'open'})),
         step('change_set', {'action': 'submit', 'id': uid(1, 9)}, subset({'state': 'submitted'})),
-        step('change_set', {'action': 'approve', 'id': uid(1, 9), 'approver': APPROVER}, subset({'state': 'approved'})),
+        # the maker of a change set cannot approve it (STD-VER-021): a second principal decides
+        step('change_set', {'action': 'approve', 'id': uid(1, 9)}, subset({'state': 'approved'}), **{'as': APPROVER}),
         step('change_set', {'action': 'merge', 'id': uid(1, 9)}, subset({'state': 'merged'}), label='m'),
         step('read', {'branch': 'main', 'object_id': prod(12)}, subset({'body': {'price': '22.5'}})),
         step('read', {'branch': 'main', 'object_id': uid(53, 2)}, subset({'body': {'price': '99'}})),

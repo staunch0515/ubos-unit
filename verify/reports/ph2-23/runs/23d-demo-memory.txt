@@ -1,0 +1,64 @@
+principals (memory)
+  ok   the test clock is set to 1 January 2027 before any data
+  ok   a principal and a session per employee (12), the HR approver E10 among them
+install (memory)
+  ok   before the trust the archive is refused: its publisher is unknown
+  ok   the publisher did:web:leave.ubos.example is trusted
+  ok   the verifier did:web:verifier.leave.ubos.example is trusted
+  ok   the verification record of 1.0.0 names the archive and passed its 10 checks
+  ok   the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 2 configuration objects
+  ok   installation: the maker submits the change set
+  ok   installation: the maker does not approve it (SV-7)
+  ok   installation: the second administrator approves
+  ok   installation: the merge takes effect
+  ok   leave 1.0.0 is installed, verified by did:web:verifier.leave.ubos.example
+organisation (memory)
+  ok   3 departments, 12 employees and the leave years 2027 and 2028 are committed
+  ok   the 8 holidays of 2027 are in the calendar of the Buk
+  ok   a department head is refused as the HR approver (hr_approver_is_head)
+  ok   the HR approver is E10
+  ok   the approver ladder of every employee follows the organisation
+  ok   the schedules leave-grant-2027, leave-close-2027 are committed
+  ok   the first evaluation of the schedules sets their cursor and fires nothing (SV-5)
+  ok   the opening balances of 1 January are posted (24 accounts)
+  ok   an opening balance is posted once (already_opened)
+  ok   the grant job of 2027 ran at its slot and posted 24 grants
+year (memory)
+  ok   2027-01-11 R003: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-02-09 R007: approve by E02 is refused with self_approval (FLOW.GUARD_FAILED)
+  ok   2027-05-04 R015: approve by E05 is refused with self_approval (FLOW.GUARD_FAILED)
+  ok   the node verifies 1.1.0 as the upgrade of 1.0.0 with its own key
+  ok   the upgrade to 1.1.0 is staged: Employee and LeaveRequest change, one lens
+  ok   upgrade: the maker submits the change set
+  ok   upgrade: the maker does not approve it (SV-7)
+  ok   upgrade: the second administrator approves
+  ok   upgrade: the merge takes effect
+  ok   leave 1.1.0 is installed, verified by did:web:verifier.leave.ubos.example
+  ok   the stored content of the 19 requests written under 1.0 (of R001 … R020) is byte-identical after the upgrade: the same stored body and version hash, no reason_code stored (SCN-608 postcondition 1)
+  ok   all balances are equal before and after the upgrade: the 24 balance objects and the entries of the 26 ledger accounts (SCN-608 postcondition 2)
+  ok   R001, written under 1.0, reads reason_code none through the lens (SV-1, FR-LEAVE-051)
+  ok   and the same over UBTP, in schema version 2
+  ok   2027-07-20 R025: the submission of E12 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-09-20 R033: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-09-27 R035: the submission of E07 is refused with no_business_days (RULE.VALIDATION_FAILED)
+  ok   2027-10-05 R037: the submission of E06 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-10-18 R034: cancel by E04 is refused with leave_started (FLOW.TRANSITION_NOT_ALLOWED)
+  ok   2027-11-17 R042: approve by E01 is refused with not_current_approver (IAM.DENIED)
+  ok   2027-12-06 R044: the submission of E09 is refused with invalid_period (MODEL.CONSTRAINT_VIOLATED)
+  ok   the year is replayed: 45 submissions, 53 actions, 10 refusals with their codes, 39 workflows, 44 timers
+close (memory)
+  ok   the grant of 2028 is refused before the close of 2027 (year_not_closed)
+  ok   the close job ran at the end of 31 December and posted 21 lapses
+  ok   the period 2027 of the leave ledger is closed
+  ok   the leave year 2027 is closed, dated 31 December
+  ok   the schedules leave-grant-2028 are committed
+  ok   on 1 January 2028 the grant job posts the new entitlement on the carry-over, and the job of 2027 posts nothing again
+comparison with buks/leave/sample (memory)
+  ok   the ledger of annual is double entry: 58 postings, the two sides sum to 0
+  ok   the ledger of sick is double entry: 32 postings, the two sides sum to 0
+  ok   expected-requests.csv: 45 of 45 rows equal
+  ok   expected-ledger.csv (per account): 90 of 90 rows equal
+  ok   expected-balances.csv: 24 of 24 rows equal
+55 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 42.7 s on memory
+leave demonstration: PASS
+exit 0

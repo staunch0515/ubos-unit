@@ -275,12 +275,51 @@
    "note": "0 findings in 176 hits; the 12 files of step 22b generic"
   },
   "VER-INSP-9501": {
-   "result": "not passed",
+   "result": "passed",
    "evidence": [
     "verify/reports/ph2-23/traceability.md",
-    "verify/reports/ph2-23/README.md"
+    "verify/reports/ph2-23/README.md",
+    "verify/reports/ph2-23/23d-closing.md",
+    "verify/reports/ph2-23/runs/23d-scenarios-ubtp-ws.json",
+    "verify/reports/ph2-23/runs/23d-scenarios-ubtp-http.json"
    ],
-   "note": "the list of §3 is not empty and one PH-1 scenario fails over UBTP (AC-2); see the step report"
+   "note": "after the closing round 23d (DEC-114): 103 of 103 PH-2 Must requirements have passing evidence by their stated method; SCN-004 passes over UBTP again (AC-2), the PH-1 scenarios are 40/40 in process and on both UBTP bindings"
+  },
+  "VER-CONF-8429": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/23d-workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/23d-workspace-tests-postgres.txt",
+    "verify/reports/ph2-23/runs/23d-events-suite.txt",
+    "verify/reports/ph2-23/runs/23d-jobs-suite.txt"
+   ],
+   "note": "added at 23d (DEC-114): `tests/became_effective.rs` (2 tests) on both backends; events 15/15 and jobs 13/13 with clean logs (AC-4)"
+  },
+  "VER-CONF-8431": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/23d-scn-packages-memory.json",
+    "verify/reports/ph2-23/runs/23d-scn-packages-postgres.json",
+    "verify/reports/ph2-23/runs/23d-workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/23d-workspace-tests-postgres.txt"
+   ],
+   "note": "added at 23d (DEC-114): part `rollback` of scn_packages.py, 65 checks each backend; `tests/packages.rs` rollback test (FR-PKG-044)"
+  },
+  "VER-FAULT-2102": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/23d-workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/23d-workspace-tests-postgres.txt"
+   ],
+   "note": "added at 23d (DEC-114): `tests/sagas.rs` fault_* tests, 19 crash points and compensations (FR-TXN-061); crash = dropped engine and reopen"
+  },
+  "VER-FAULT-2103": {
+   "result": "passed",
+   "evidence": [
+    "verify/reports/ph2-23/runs/23d-workspace-tests-memory.txt",
+    "verify/reports/ph2-23/runs/23d-workspace-tests-postgres.txt"
+   ],
+   "note": "added at 23d (DEC-114): `tests/workflows.rs` fault_instances_in_flight_continue_once_after_a_crash (FR-FLOW-062)"
   }
  },
  "programs": {
@@ -760,7 +799,7 @@
   "FR-LEDG-062": "The clause STD-KIND-026 passes 10 of 10 and the demonstration closes the period of the leave ledger. The scenario the requirement names (SCN-107, the report \"as closed\") is a fund scenario, deferred by DEC-022; the finance scenarios are in PH-3 (VER-SCN-2000). **Kernel part verified by CONF; SCN open.**",
   "FR-LEDG-072": "Breaks are part of matching: the 24 claimed vectors that return `breaks` (STD-KIND-027, -028) pass on both backends, and the case `matching` of `ubos-ledger-suite` passes on both. No clause, test or PH-2 item names the requirement, and breaks as tasks with age, owner and resolution code are shown by no test found. **Open; scenario in PH-3 (VER-SCN-2000).**",
   "FR-PKG-032": "The permission check of the package operations passes its vectors (STD-PKG-022) and the route tests (VER-CONF-8427). No security test: the `dev` preset is unrestricted and the Server computes no grants yet (PK-12, DM-7; PH-3 by DEC-109 and DEC-112). **Open: SEC — one of the four limits.**",
-  "FR-PKG-044": "Rollback passes its vectors (STD-PKG-031, 7 of 7) and `tests/packages.rs`. No scenario exercises it: the demonstration upgrades and does not roll back. **Open: SCN.**",
+  "FR-PKG-044": "Rollback passes its vectors (STD-PKG-031, 7 of 7), the part `rollback` of `scn_packages.py` on both backends (23d, VER-CONF-8431) and the kernel test in `tests/packages.rs`; the method is CONF by DEC-114.",
   "FR-TIME-042": "The clause STD-TIME-031 passes 5 of 5. The scenario SCN-104 is a fund scenario, deferred by DEC-022, and no property test exists. **Kernel part verified by CONF; SCN and PROP open.**",
   "FR-TIME-043": "The clause STD-TIME-042 passes 8 of 8 and the case `restatement` of `ubos-ledger-suite` passes on both backends. No scenario: SCN-104 is deferred (DEC-022). **Kernel part verified by CONF; SCN open.**",
   "FR-TIME-044": "Restatement is built (`ubos-ledger/src/periods.rs`, `ubos-dvm/src/periods.rs`) and the vectors of STD-TIME-042 pass, but that clause does not name the requirement in **Satisfies**, and no test or item names it. **A record gap; whether a vector reads the original version with `time=` after a restatement was not examined.**",

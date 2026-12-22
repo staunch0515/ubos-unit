@@ -172,8 +172,9 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an upgrade followed by 10 new records, when rolled back, then the 10 records remain readable.
-- **Verification:** SCN
+- **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** PH-2 closing round 23d (DEC-114): verified by VER-CONF-8431 — the part `rollback` of the Server script `verify/scenarios/server/scn_packages.py` (install, upgrade with a lens, ten records, revert, records readable) and the kernel test `an_upgrade_with_a_lens_is_rolled_back_and_its_data_stays_readable`, on both backends; no SCN-* scenario is defined for it in PH-2.
 
 ## CAP-PKG-05 — Removal and deprecation
 
