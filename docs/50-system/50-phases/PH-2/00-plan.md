@@ -1,7 +1,7 @@
 ---
 id: UBS-PH-2
 title: PH-2 — Governance Kernel and a First Small Business Package (Leave Requests)
-status: accepted
+status: complete
 phase: PH-2
 depends_on: [UBS-PH-00, UBS-PH-1]
 ---
