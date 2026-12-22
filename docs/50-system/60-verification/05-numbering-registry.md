@@ -36,7 +36,8 @@ inside a registered range of their method and owner.
 | VER-CONF-5700…5999 | SYNC sync and federation |
 | VER-CONF-6000…6199 | ERR errors |
 | VER-CONF-6200…6299 | CONF conformance |
-| VER-CONF-6300…6999 | reserved |
+| VER-CONF-6300…6599 | PKG packages (BPA 1.0-rc11, DEC-107) |
+| VER-CONF-6600…6999 | reserved |
 
 ## CONF — system-level conformance tests
 

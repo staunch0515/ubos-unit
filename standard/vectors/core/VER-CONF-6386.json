@@ -1,0 +1,1 @@
+{"clauses":["STD-PKG-010"],"description":"a version of the list is a semantic version","id":"VER-CONF-6386","polarity":"negative","profile":"Core","setup":[],"steps":[{"expect":{"error_code":"MODEL.INVALID_VALUE"},"input":{"range":"*","versions":["1.0"]},"op":"buk_range"}]}

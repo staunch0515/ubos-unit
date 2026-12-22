@@ -143,6 +143,16 @@ GENESIS = {
                                 'declarations', 'decision', 'validation', 'table']}),
                             _f('rules', 'json', True), _f('given', 'json', True), _f('expect', 'json', True),
                             _f('description', 'text')]},
+    # STD-PKG-020 (BPA 1.0-rc11, DEC-107): the installation record of a Buk on a branch
+    'BukInstallation': {'name': 'BukInstallation', 'kind': 'definition', 'parent': 'ConfigAsset', 'abstract': False,
+                        'fields': [_f('name', 'text', True), _f('version', 'text', True),
+                                   _f('publisher', 'text', True), _f('archive_root', 'text', True),
+                                   _f('status', 'enum', True, constraints={'allowed_values': [
+                                       'staged', 'installed', 'removed']}),
+                                   _f('namespaces', 'json'), _f('dependencies', 'json'), _f('lock', 'json'),
+                                   _f('classes', 'json'), _f('items', 'json'), _f('configuration', 'json'),
+                                   _f('history', 'json'), _f('genesis', 'boolean'), _f('description', 'text'),
+                                   _f('staged', 'json'), _f('verification', 'json')]},
     'SimulationRun': {'name': 'SimulationRun', 'kind': 'system', 'parent': 'SystemObject', 'abstract': False,
                       'fields': [_f('source', 'text', True), _f('target', 'text', True), _f('window', 'json', True),
                                  _f('budget', 'json', True), _f('rule_versions', 'json', True),

@@ -1178,6 +1178,7 @@ class Exec:
         """Run a logic function or a port as one process (STD-TXN-001) and commit its unit of work."""
         branch = i.get('branch', 'main')
         self._check_active(branch)
+        self._buk_gate_call(i)          # STD-PKG-024, -040 (1.0-rc11)
         p = self._process(i.get('process'))
         # STD-TXN-081 (1.0-rc10): a step process of a saga records its outcome once under its
         # key; an invocation under a key that has an outcome does nothing

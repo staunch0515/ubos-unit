@@ -37,6 +37,7 @@ from .protection import Protection, is_marker
 from .integration import Integration
 from .search import Search
 from .ledger import Ledger
+from .packages import Packages
 from . import classes as _classes
 from .values import GRAMMARS, check_name, validate_value, parse_decimal, fmt_decimal, MINOR_UNITS, REFERENCE
 
@@ -134,7 +135,7 @@ def tl_at(tl, asof):
 
 
 class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Tables, Attachments, RuleTests, Approvals, Workflows, Lenses, Protection, Integration,
-            Search, Ledger):
+            Search, Ledger, Packages):
     DEFAULT_PRINCIPAL = PRINCIPAL
     def __init__(self):
         self.reset()
@@ -177,6 +178,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         self._int_init()
         self._search_init()
         self._ledger_init()
+        self._pkg_init()
         root = self._new_commit('main', [], {'objects': {}, 'ledger': {}}, 0, tx=False)
         self.branches['main'] = {'head': root, 'kind': 'main', 'created_at': self.now, 'active_at': self.now,
                                  'parent_line': None, 'created_from': root}
@@ -249,7 +251,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                                 'CloseArtefact', 'MatchRecord', 'DecisionTable', 'SimulationRun',
                                 'WorkflowDefinition', 'WorkflowInstance', 'Saga', 'Quarantine', 'QuarantineRelease',
                                 'Lens', 'Connector', 'NotificationTemplate', 'View',
-                                'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment', 'RuleTest']:
+                                'FxRate', 'BusinessCalendar', 'LedgerNode', 'RuleAttachment', 'RuleTest',
+                                'BukInstallation']:
             eff[n] = effective_class(list(decls.values()), n)
         for n, e in eff.items():
             old = self.classes.get(n)
@@ -685,6 +688,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             self._check_rule_tests(st)                          # STD-LGS-047 (1.0-rc10)
             if warnings:
                 result['warnings'] = warnings
+            self._buk_gate_commit(st, result)                   # STD-PKG-020, -040 (1.0-rc11)
             self._write_policy(branch, st, result, via_change_set)
             binding = self._binding(st, result)
             if self._dry:
@@ -1682,6 +1686,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
         T = self.commits[t]['state']
         objs, entries = self._changed(T, st)
         self._check_merged_sheets(T, st)
+        self._buk_merge_check(target, T, st)        # STD-PKG-051 (1.0-rc11)
         self._begin(st, p)
         result = {'versions': {oid: st['objects'][oid]['head'] for oid in objs},
                   'entries': {e['entry_id']: {} for e in entries}}

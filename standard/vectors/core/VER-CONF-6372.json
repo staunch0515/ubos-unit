@@ -1,0 +1,1 @@
+{"clauses":["STD-PKG-010"],"description":"a caret range of a 0.0.x version admits that version only","id":"VER-CONF-6372","polarity":"positive","profile":"Core","setup":[],"steps":[{"expect":{"match":"exact","result":{"matching":["0.0.3"],"selected":"0.0.3"}},"input":{"range":"^0.0.3","versions":["0.0.2","0.0.3","0.0.4","0.1.0"]},"op":"buk_range"}]}

@@ -129,6 +129,12 @@ DAT-Error:
   | `PKG.MANIFEST_INVALID` | Buk manifest invalid | no | yes | 422 |
   | `PKG.NAMESPACE_VIOLATION` | Buk changes a foreign namespace | no | yes | 409 |
   | `PKG.CONFIGURATION_INCOMPLETE` | required configuration missing | no | yes | 409 |
+  | `PKG.ARCHIVE_INVALID` | a Buk archive is not sound: format, index, content or root (since 1.0-rc11) | no | yes | 422 |
+  | `PKG.RESOLUTION_FAILED` | the dependencies of a Buk cannot be resolved; the details list every conflict (since 1.0-rc11) | no | yes | 409 |
+  | `PKG.VALIDATION_FAILED` | the validation or a scenario of a Buk failed where it was to be installed (since 1.0-rc11) | no | yes | 422 |
+  | `PKG.NOT_INSTALLED` | a class of a Buk is used on a branch where the Buk is not installed (since 1.0-rc11) | no | yes | 409 |
+  | `PKG.DEPENDENTS_EXIST` | a Buk that installed Buks depend on cannot be removed (since 1.0-rc11) | no | yes | 409 |
+  | `PKG.NOT_VERIFIED` | a protected line admits only verified Buks, by their own change sets (since 1.0-rc11) | no | yes | 409 |
   | `PROOF.SIGNATURE_INVALID` | signature verification failed | no | no | 422 |
   | `PROOF.VALUE_ERASED` | value crypto-shredded | no | yes | 410 |
   | `PROOF.VERIFICATION_FAILED` | a proof, an archive or an authenticated ciphertext does not verify (since 1.0-rc1) | no | yes | 422 |

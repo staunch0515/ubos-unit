@@ -1,0 +1,1 @@
+{"clauses":["STD-PKG-010"],"description":"build metadata does not take part in precedence","id":"VER-CONF-6382","polarity":"positive","profile":"Core","setup":[],"steps":[{"expect":{"match":"exact","result":{"matching":["1.2.3+build.5"],"selected":"1.2.3+build.5"}},"input":{"range":"=1.2.3","versions":["1.2.3+build.5","1.2.4+build.1"]},"op":"buk_range"}]}

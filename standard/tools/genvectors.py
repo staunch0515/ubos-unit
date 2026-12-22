@@ -55,7 +55,9 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'rebuild_projection', 'verify_projections',                                           # 1.0-rc9 (DEC-101)
             'withdraw_pending_change', 'attach_rule', 'detach_rule', 'attachments', 'rule_scope',
             'rule_tests',                                                                         # 1.0-rc10 (DEC-105)
-            'resume_workflow', 'dialogue')                                                        # 1.0-rc11 (DEC-107)
+            'resume_workflow', 'dialogue',                                                        # 1.0-rc11 (DEC-107)
+            'buk_trust', 'buk_install', 'buk_remove', 'buk_bootstrap', 'buks', 'buk_info', 'buk_origin',
+            'buk_configure', 'buk_deprecate', 'buk_verify')                                       # 1.0-rc11: packages
 
 
 # Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and

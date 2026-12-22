@@ -10,7 +10,7 @@ import hmac
 
 from .classes import linearize, effective_class, public, dispatch, type_selector
 from .store import Store
-from . import crypto, proofs, expr, addr, isa, sheets
+from . import crypto, proofs, expr, addr, isa, sheets, packages
 from .lang import custom_value, check_value_type, parse_query as lang_parse_query
 from .tree import tree_root
 
@@ -69,6 +69,13 @@ PURE = {
     'content_id': lambda i: content_id(i['domain'], i['value']),
     'normalize_text': lambda i: nfc(i['text']),
     'check_name': lambda i: values.check_name(i['grammar'], i['text']),
+    # BPA 1.0-rc11 (DEC-107): Buk archives, version ranges and resolution (STD-PKG-001…-012)
+    'buk_manifest': lambda i: packages.check_manifest(i.get('manifest')),
+    'buk_pack': lambda i: packages.pack(i),
+    'buk_sign': lambda i: packages.sign_archive(i),
+    'buk_check': lambda i: packages.inspect(i),
+    'buk_range': lambda i: packages.select(i),
+    'buk_resolve': lambda i: packages.resolve(i),
     'validate_value': lambda i: _validate(i),
     'decimal': lambda i: values.decimal_op(i['op'], i['a'], i.get('b'), i.get('scale'), i.get('rounding')),
     'money': lambda i: values.money_op(i['op'], i['a'], i['b']),
@@ -140,6 +147,17 @@ STATEFUL = {
     'tree_diff': lambda s, i: s.tree_diff(i['from'], i['to']),
     'merge_preview': lambda s, i: s.merge_preview(i['source'], i['target']),
     'change_set': lambda s, i: s.change_set(i),
+    # BPA 1.0-rc11, PH-2 step 7a (DEC-107): Buk packages (STD-PKG-*)
+    'buk_trust': lambda s, i: s.buk_trust(i),
+    'buk_install': lambda s, i: s.buk_install(i),
+    'buk_remove': lambda s, i: s.buk_remove(i),
+    'buk_bootstrap': lambda s, i: s.buk_bootstrap(i),
+    'buks': lambda s, i: s.buks(i),
+    'buk_info': lambda s, i: s.buk_info(i),
+    'buk_origin': lambda s, i: s.buk_origin(i),
+    'buk_configure': lambda s, i: s.buk_configure(i),
+    'buk_deprecate': lambda s, i: s.buk_deprecate(i),
+    'buk_verify': lambda s, i: s.buk_verify(i),
     'tag': lambda s, i: s.tag(i['name'], i['branch'], i, i.get('signer')),
     'delete_tag': lambda s, i: s.delete_tag(i['name']),
     'tag_info': lambda s, i: s.tag_info(i['name']),

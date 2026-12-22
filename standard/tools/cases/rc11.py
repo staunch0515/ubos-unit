@@ -9,6 +9,7 @@ from .model import port
 from .sheets import op
 from .execution import asset, fn
 from . import workflows as wf
+from . import packages
 
 T1 = '2026-03-15T10:05:00.000000Z'
 OPERATOR = wf.OPERATOR
@@ -451,3 +452,4 @@ def cases(g):
     pending(g)
     sagas(g)
     attachments(g)
+    packages.cases(g)

@@ -341,6 +341,7 @@ class Workflow:
                 _, entries = self._changed(T, st)
                 self._validate(T, st, entries)
                 self._check_merged_sheets(T, st)
+                self._buk_merge_check(target, T, st)        # STD-PKG-051 (1.0-rc11)
             except BpaError as e:
                 validation.append({'code': e.code})
         changes = self._diff_states(T, st)
@@ -453,6 +454,8 @@ class Workflow:
 
     def change_set(self, i):
         action, oid = i.get('action'), i.get('id')
+        if action == 'merge' and oid in self.buk_staged and not getattr(self, '_buk_trying', False):
+            self._buk_try(i)                # STD-PKG-020 (1.0-rc11): the merge of a Buk is one step
         if action == 'open':
             source, target = i.get('source'), i.get('target')
             self._branch(source)
@@ -523,6 +526,7 @@ class Workflow:
             res = self.merge(body['source'], body['target'], i.get('resolutions'), _change_set=oid,
                              _evidence=evidence)
             self.change_sets[oid]['merge'] = self.branches[body['target']]['head']
+            self._buk_merged(oid)           # STD-PKG-020 (1.0-rc11)
             body.update(state='merged', merged_commit=res.get('commit_id') or
                         self.commits[self.branches[body['target']]['head']]['commit_id'])
             self._cs_write(oid, body)
@@ -544,7 +548,8 @@ class Workflow:
                 raise BpaError('IAM.NOT_FOUND', 'unknown change set')
             if cs['merge'] is None:
                 raise BpaError('FLOW.TRANSITION_NOT_ALLOWED', 'the change set is not merged')
-            targets = [(cs['target'], cs['merge'])]
+            self._buk_revert_check(i['change_set'])     # STD-PKG-031 (1.0-rc11)
+            targets = [(cs['target'], c) for c in cs.get('install') or []] + [(cs['target'], cs['merge'])]
         else:
             branch = i['branch']
             sel = {k: i[k] for k in ('time', 'commit', 'tag') if i.get(k) is not None}

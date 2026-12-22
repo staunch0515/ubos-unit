@@ -45,12 +45,13 @@ is one implementation among possible others (FR-STD-061).
 | SYNC | Sync protocol | `16-sync.md` |
 | ERR | Error registry | `17-errors.md` |
 | CONF | Profiles, vectors, certification | `18-conformance.md` |
+| PKG | Packages: Buk archives, dependencies, installation, upgrade, removal, verification (since 1.0-rc11) | `19-packages.md` |
 
 ## 3. Profiles (FR-STD-014)
 
 | Profile | Areas | First phase |
 |---|---|---|
-| Core | FND, OBJ, CLS, KIND (Definition, System, RawDocument), VER, TXN, ISA, CTX, EXPR, ADDR, ERR | PH-1a |
+| Core | FND, OBJ, CLS, KIND (Definition, System, RawDocument), VER, TXN, ISA, CTX, EXPR, ADDR, ERR, PKG (PH-2) | PH-1a |
 | Bitemporal | TIME | PH-1a |
 | Ledger | KIND (Ledger), ledger clauses of VER and ISA | PH-1a |
 | Governance | LGS, decisions and guards in ISA and CTX | PH-1b |
