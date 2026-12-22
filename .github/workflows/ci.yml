@@ -3,7 +3,8 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    # main and the working branches of the development sessions (DEC-114, finding AC-3)
+    branches: [main, 'claude/**']
   pull_request:
 
 permissions:
