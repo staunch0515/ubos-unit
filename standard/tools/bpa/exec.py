@@ -247,7 +247,7 @@ class Run:
             seg = self.segment(oid)
             if seg is None:
                 return None
-            body, cls = self.s.versions[seg[2]]['body'], self.state()['objects'][oid]['class']
+            body, cls = self.s._cur(seg[2]), self.state()['objects'][oid]['class']
         return expr.from_json(expr._class_type(list(self.s.decls.values()), cls, self.s.value_types), body)
 
     # ---- targets ----
@@ -517,7 +517,7 @@ class Run:
                 ch['valid']['to'] = tl['to']
         self.add(ch)
         o = self.state()['objects'][oid]
-        body = dict(self.s.versions[o['head']]['body'])
+        body = dict(self.s._cur(o['head']))
         body.update(sets)
         self.pending[oid] = {'class': o['class'], 'slug': slug or o['slug'], 'body': body, 'update': ch}
         return {'version': None}
@@ -583,7 +583,7 @@ class Run:
         tid = self.target_id(to)
         uri = 'ubos://%s/%s/%s' % (self.s.TENANT, self.class_of(tid),
                                     self.pending[tid]['slug'] if tid in self.pending else self.state()['objects'][tid]['slug'])
-        body = self.pending[oid]['body'] if oid in self.pending else self.s.versions[self.state()['objects'][oid]['head']]['body']
+        body = self.pending[oid]['body'] if oid in self.pending else self.s._cur(self.state()['objects'][oid]['head'])
         cur = body.get(a['relationship'])
         if f['type'] == 'list':
             vals = list(cur or [])
@@ -630,7 +630,7 @@ class Run:
                 if trip not in self.triples:
                     self.triples.append(trip)
                 out = {'object_id': oid, 'class': cls, 'version': seg[2],
-                       'fields': dict(self.s.versions[seg[2]]['body']), 'valid': {'from': seg[0], 'to': seg[1]},
+                       'fields': dict(self.s._cur(seg[2])), 'valid': {'from': seg[0], 'to': seg[1]},
                        'resolved_from': {'branch': self.branch, 'commit': self.pins[self.branch]}}
                 if self.s.versions[seg[2]].get('state') is not None:
                     out['state'] = self.s.versions[seg[2]]['state']
@@ -706,7 +706,7 @@ class Run:
             self.s._check_decision(self.state(), self.branch, oid, a['port'], a.get('params') or {},
                                    self.decision_ctx())
         found = dispatch(list(self.s.decls.values()), cls, a['port'], None, self.s._extensions(self.state()))
-        body = self.pending[oid]['body'] if oid in self.pending else self.s.versions[self.state()['objects'][oid]['head']]['body']
+        body = self.pending[oid]['body'] if oid in self.pending else self.s._cur(self.state()['objects'][oid]['head'])
         # STD-ISA-050 (1.0-rc3): the port's guards, L1 booleans over this, params and ctx
         ptypes = {q['name']: q for q in port.get('params') or []}
         with self.s._deciding(self.state(), self.context['asof'], self.tables, self.branch):
@@ -747,7 +747,7 @@ class Run:
         effects = lc[0].get('effects') or {}
         self.per_item(d, len(tr.get('guards') or []) + sum(len(v) for st_ in (current, tr['to'])
                                                            for v in (effects.get(st_) or {}).values()))
-        body = dict(self.pending[oid]['body']) if oid in self.pending else dict(self.s.versions[self.state()['objects'][oid]['head']]['body'])
+        body = dict(self.pending[oid]['body']) if oid in self.pending else dict(self.s._cur(self.state()['objects'][oid]['head']))
         classes = list(self.s.decls.values())
         ptypes = {q['name']: q for q in decl.get('params') or []}
         params, ctx = frame.args or {}, self.decision_ctx()

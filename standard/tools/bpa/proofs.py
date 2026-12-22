@@ -235,6 +235,10 @@ class Proofs:
                   'commits': len(commits), 'refs': len(refs), 'tags': len(tags)}
         manifest = {'format': ARCHIVE_FORMAT, 'vae': self.TENANT, 'counts': counts, 'heads': heads,
                     'classes': classes}
+        # 1.0-rc12 (finding LN-6): the schema steps of the classes travel with the declarations
+        steps = [dict(step, **{'class': c, 'to': n}) for (c, n), step in sorted(getattr(self, 'schema_steps', {}).items())]
+        if steps:
+            manifest['schema_steps'] = copy.deepcopy(steps)
         manifest['signature'] = self._node_sign(content_id('ubos.chunk.v1', manifest), 'signer')
         archive = {'manifest': manifest, 'chunks': chunks, 'versions': versions, 'entries': entries,
                    'commits': commits, 'refs': refs, 'tags': tags, 'dids': [self.node_did()]}
@@ -289,6 +293,9 @@ class Proofs:
         self.now = now
         self.subject_keys, self.erased_store, self.lookup = keys
         self.load_genesis([chunks[c] for c in m.get('classes') or []])
+        for step in m.get('schema_steps') or []:
+            self.schema_steps[(step['class'], step['to'])] = {k: copy.deepcopy(v) for k, v in step.items()
+                                                              if k not in ('class', 'to')}
         self.commits, self.branches = {}, {}
         for vh, env in versions.items():
             self.versions[vh] = {'object_id': env['object_id'], 'class': env['class'], 'slug': env['slug'],

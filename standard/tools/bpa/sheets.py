@@ -812,7 +812,7 @@ class Sheets:
         seg = tl_at(o['timeline'], asof)
         if seg is None:
             raise BpaError('QRY.NOT_FOUND_AT_TIME')
-        body = self.versions[seg[2]]['body']
+        body = self._cur(seg[2])
         out, bindings = self._cascade_in(st, branch, object_id, o, body, ctx, asof)
         return out, ev, o, seg[2], st, bindings
 
@@ -898,7 +898,7 @@ class Sheets:
         state = None
         if body is None:
             seg = tl_at(o['timeline'], asof)
-            body = self.versions[seg[2]]['body'] if seg else self.versions[o['head']]['body']
+            body = self._cur(seg[2]) if seg else self._cur(o['head'])
         elif not o.get('head'):
             lc = self._lifecycle(st, o['class'])
             state = lc[0]['initial'] if lc else None

@@ -19,8 +19,10 @@ class DryRun(Exception):
         self.result = result
 
 
-def _rule_ok(classes, cls, rule, body, old, params_types=None, params=None, ctx=None):
-    """`True` when an L1 rule holds; an evaluation failure counts as not holding."""
+def _rule_ok(classes, cls, rule, body, old, params_types=None, params=None, ctx=None, null_ok=False):
+    """`True` when an L1 rule holds; an evaluation failure counts as not holding. With
+    `null_ok` (validations and invariants, STD-EXPR-003; 1.0-rc12, finding LN-7) a rule whose
+    result is null holds."""
     # `old` is the base version; on a create its members are all null (DEC-067)
     i = {'expr': rule, 'classes': classes, 'class': cls, 'this': body, 'old': old if old is not None else {}}
     if params_types is not None:
@@ -28,7 +30,8 @@ def _rule_ok(classes, cls, rule, body, old, params_types=None, params=None, ctx=
     if ctx is not None:
         i['ctx'] = ctx
     try:
-        return _expr.eval_expr(i, typed_ref=lambda uri: None)['value'] is True
+        v = _expr.eval_expr(i, typed_ref=lambda uri: None)['value']
+        return v is True or (null_ok and v is None)
     except BpaError as e:
         if e.code in ('LOGIC.TYPE_ERROR', 'LOGIC.NULL_ACCESS'):
             return False
@@ -93,7 +96,7 @@ class Rules:
             cls = o['class']
             body = self.versions[vh]['body']
             existed = oid in view['objects']
-            old = self.versions[view['objects'][oid]['head']]['body'] if existed else None
+            old = self._cur(view['objects'][oid]['head']) if existed else None
             eff, bound = self._effective(st, branch, oid, ctx, self._default_valid(cls), body=body)
             self._sheets_bound |= set(bound)
             if eff.get('read_only') is True and existed:
@@ -110,7 +113,7 @@ class Rules:
                 raise BpaError('VER.CHANGE_SET_REQUIRED')
             rules = list(self._cls(cls).get('validations') or []) + list(eff.get('validations') or [])
             for r in rules:
-                if not _rule_ok(classes, cls, r['rule'], body, old):
+                if not _rule_ok(classes, cls, r['rule'], body, old, null_ok=True):
                     item = {'code': 'RULE.VALIDATION_FAILED', 'object_id': oid, 'name': r['name'],
                             'severity': r['severity'], 'message': r.get('message', r['name'])}
                     (violations if r['severity'] == 'error' else warnings).append(item)
@@ -122,7 +125,7 @@ class Rules:
                 cls = st['objects'][oid]['class']
                 if not set(inv['scope']) & set(self._cls(cls)['linearization']):
                     continue
-                if not _rule_ok(classes, cls, inv['rule'], self.versions[vh]['body'], None):
+                if not _rule_ok(classes, cls, inv['rule'], self.versions[vh]['body'], None, null_ok=True):
                     item = {'code': 'RULE.INVARIANT_VIOLATED', 'object_id': oid, 'name': name,
                             'severity': inv['severity'], 'message': inv.get('message', name)}
                     (violations if inv['severity'] == 'error' else warnings).append(item)
@@ -166,7 +169,7 @@ class Rules:
         decl = (eff_cls.get('_ports') or eff_cls.get('ports') or {}).get(port)
         if decl is None:
             raise BpaError('MODEL.PORT_NOT_IMPLEMENTED', 'no port %s' % port)
-        body = self.versions[o['head']]['body']
+        body = self._cur(o['head'])
         ctx = dict(ctx or {})
         ctx.setdefault('principal_kind', 'human')
         from .store import branch_kind

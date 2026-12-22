@@ -245,6 +245,13 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             self._load_value_types(value_types)
         decls = dict(self.decls)
         for d in classes:
+            # 1.0-rc12 (finding LN-9): a load never lowers the schema version of a class
+            old = self.decls.get(d['name'])
+            if old is not None and isinstance(d.get('schema_version'), int) and \
+                    d['schema_version'] < old.get('schema_version', 1):
+                raise BpaError('MODEL.INVALID_VALUE', {'class': d['name'], 'schema_version': d['schema_version'],
+                                                       'current': old.get('schema_version', 1),
+                                                       'reason': 'the schema version of a class is never lowered'})
             decls[d['name']] = d
         eff = {}
         for n in list(decls) + ['ChangeSet', 'Release', 'Logic', 'GovernanceSheet', 'PropertyDecl', 'Lifecycle', 'Policy',
@@ -916,7 +923,9 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
                     raise BpaError('FLOW.FIELD_RULE_VIOLATED', {'state': base['state'], 'field': f, 'rule': 'read_only'})
         if op == 'end':
             d = valid.get('from') or self._default_valid(o['class'])
-            vh = self._version(oid, o['class'], o['slug'], base['body'], {'from': d, 'to': None},
+            # 1.0-rc12 (finding LN-4): the tombstone is stored under the current schema
+            # version, so its body is the body of the base in that version
+            vh = self._version(oid, o['class'], o['slug'], self._current_body(base), {'from': d, 'to': None},
                                predecessor=o['head'], tombstone=True, state=state)
             o['timeline'] = tl_apply(o['timeline'], 'end', vh, d)
             self._ended.append((oid, d))
@@ -1218,7 +1227,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
     def _end_object(self, st, oid, d, result):
         o = st['objects'][oid]
         base = self.versions[o['head']]
-        vh = self._version(oid, o['class'], o['slug'], base['body'], {'from': d, 'to': None},
+        vh = self._version(oid, o['class'], o['slug'], self._current_body(base), {'from': d, 'to': None},
                            predecessor=o['head'], tombstone=True, state=base.get('state'))
         o['timeline'] = tl_apply(o['timeline'], 'end', vh, d)
         o['head'] = vh
@@ -1361,7 +1370,8 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
 
     def _segment(self, seg):
         v = self.versions[seg[2]]
-        out = {'version_hash': seg[2], 'body': v['body'], 'slug': v['slug'], 'valid': {'from': seg[0], 'to': seg[1]}}
+        # STD-CLS-061 since 1.0-rc12 (LN-3): every read gives the body in the current schema version
+        out = {'version_hash': seg[2], 'body': self._current_body(v), 'slug': v['slug'], 'valid': {'from': seg[0], 'to': seg[1]}}
         if v.get('provenance_ref'):
             out['provenance_ref'] = v['provenance_ref']
         if v.get('state') is not None:

@@ -125,9 +125,13 @@ class Gen:
         oracle is not consulted."""
         superseded = superseded or SUPERSEDED.get((clause, description))
         cl = self.catalogue[clause]
-        lo, hi = cl['range']
-        n = self.next.get(clause, lo)
-        if n > hi:
+        # since 1.0-rc12 (DEC-117) a clause whose range is full names further ranges, in ascending order
+        n = self.next.get(clause, cl['ranges'][0][0])
+        for lo, hi in cl['ranges']:
+            n = max(n, lo)
+            if n <= hi:
+                break
+        else:
             raise SystemExit('%s: VER-CONF range exhausted' % clause)
         self.next[clause] = n + 1
         store, results = Store(), {}

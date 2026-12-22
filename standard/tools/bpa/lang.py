@@ -172,7 +172,7 @@ class Lang:
                 raise BpaError('IAM.NOT_FOUND', 'the object has %d versions' % len(heads))
             vh = heads[p['version'] - 1]
             v = self.versions[vh]
-            out = {'version_hash': vh, 'body': v['body'], 'slug': v['slug'], 'valid': v['valid']}
+            out = {'version_hash': vh, 'body': self._current_body(v), 'slug': v['slug'], 'valid': v['valid']}
         else:
             a = sel.get('asof') or self._default_valid(o['class'])
             from .store import tl_at
@@ -209,7 +209,7 @@ class Lang:
             if seg is None:
                 return None
             return expr.from_json(expr._class_type(list(self.decls.values()), o['class'], self.value_types),
-                                  self.versions[seg[2]]['body'])
+                                  self._cur(seg[2]))
         return read
 
     def query(self, i):
@@ -272,7 +272,7 @@ class Lang:
                 continue
             if viewer is not None and not self._view_filter(st, branch, [oid], viewer, names, asof):
                 continue
-            this = expr.from_json(this_t, {k: v for k, v in self.versions[seg[2]]['body'].items()
+            this = expr.from_json(this_t, {k: v for k, v in self._cur(seg[2]).items()
                                            if k in this_t[1]})
             env = expr.Env(this=this_t)
             if where is not None:

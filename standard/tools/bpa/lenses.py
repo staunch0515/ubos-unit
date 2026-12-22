@@ -25,10 +25,13 @@ ANNOTATIONS = ('label', 'description')
 # Generated values per field type (STD-CLS-062); values a field's constraints refuse are skipped.
 GENERATED = {'text': ['', 'a', 'Zürich 1'], 'integer': [0, 1, -7, 9007199254740991],
              'decimal': ['0', '1.5', '-2.25', '1000000.01'], 'boolean': [True, False],
-             'date': ['1970-01-01', '2026-02-28'], 'instant': ['2026-01-01T00:00:00Z'],
+             'date': ['1970-01-01', '2026-02-28'], 'instant': ['2026-01-01T00:00:00Z', '2026-01-01T00:00:00.000000Z'],
              'money': [{'amount': '0.00', 'currency': 'USD'}, {'amount': '12.34', 'currency': 'EUR'},
                        {'amount': '-5', 'currency': 'JPY'}],
-             'json': [{}, {'a': [1, 'b']}]}
+             'json': [{}, {'a': [1, 'b']}],
+             # 1.0-rc12 (finding LN-10): values of the remaining built-in types
+             'reference': ['ubos://acme/DataObject/generated-1'], 'time': ['12:30:00'], 'duration': ['PT1H'],
+             'period': [{'from': '2026-01-01', 'to': '2026-02-01'}], 'list': [[]], 'map': [{}]}
 
 
 def _invalid(what):
@@ -297,6 +300,9 @@ def totality(lens, old_fields, new_fields, stored=()):
            'failures': failures}
     if ungenerated:
         out['ungenerated'] = ungenerated
+    if not gen and not out['stored']:
+        # 1.0-rc12 (finding LN-10): a lens that was checked on no value is not shown total
+        out['total'], out['unchecked'] = False, True
     return out
 
 
@@ -350,7 +356,13 @@ def classify(old, new, old_fields, new_fields, stored=(), lens=None):
         elif n not in pn:
             add('port_removed', 'breaking', port=n)
         elif po[n] != pn[n]:
-            add('port_changed', 'breaking', port=n)
+            # 1.0-rc12 (finding LV-9): parameters added to a port that a call may leave out
+            # are additive; every other change of a port is breaking
+            added = _optional_params_added(po[n], pn[n])
+            if added:
+                add('port_params_added', 'additive', port=n, params=added)
+            else:
+                add('port_changed', 'breaking', port=n)
     for m in ('kind', 'parent', 'namespace', 'abstract'):
         if old.get(m) != new.get(m):
             add('%s_changed' % m, 'breaking')
@@ -369,6 +381,21 @@ def classify(old, new, old_fields, new_fields, stored=(), lens=None):
         if not t['total']:
             out['classification'] = 'breaking'
     return out
+
+
+def _optional_params_added(old, new):
+    """The names of the parameters `new` adds to the port `old` when that is the only
+    difference and each of them is optional or has a default; otherwise None."""
+    if {k: v for k, v in old.items() if k != 'params'} != {k: v for k, v in new.items() if k != 'params'}:
+        return None
+    op, np_ = old.get('params') or [], new.get('params') or []
+    names = [q.get('name') for q in op]
+    if [q for q in np_ if q.get('name') in names] != op:
+        return None
+    added = [q for q in np_ if q.get('name') not in names]
+    if not added or any(q.get('required') and q.get('default') is None for q in added):
+        return None
+    return [q['name'] for q in added]
 
 
 def classify_change(i):
@@ -425,6 +452,25 @@ class Lenses:
                 break
         return out
 
+    def _class_states(self, branch):
+        """The states a class change is classified on (1.0-rc12, finding LN-1): the branch
+        named and every `main` and `release` branch."""
+        names = [branch] + sorted(b for b, x in self.branches.items()
+                                  if b != branch and x.get('kind') in ('main', 'release'))
+        return [self._state(b)[0] for b in names]
+
+    def _stored_in(self, states, cls):
+        out, seen = [], set()
+        for st in states:
+            for oid, o in sorted(st['objects'].items()):
+                if o['class'] != cls or o['head'] in seen:
+                    continue
+                seen.add(o['head'])
+                v = self.versions[o['head']]
+                if not v['tombstone'] and len(out) < SAMPLE:
+                    out.append(self._current_body(v))
+        return out
+
     def change_class(self, i):
         """STD-CLS-050: change a class declaration by one schema version. The change is
         classified by the implementation; a lens-required change needs a total lens, a
@@ -450,21 +496,51 @@ class Lenses:
         decls = dict(self.decls)
         decls[name] = new
         new_fields = effective_class(list(decls.values()), name)['fields']
-        stored = self._stored(st, name)
+        # 1.0-rc12 (finding LN-1): declarations are those of the VAE, so the change is
+        # classified on the branch named and on the protected lines
+        states = self._class_states(branch)
+        stored = self._stored_in(states, name)
         res = classify(old, new, old_fields, new_fields, stored, lens)
         out = {'class': name, 'from': s, 'to': s + 1, 'classification': res['classification'],
                'changes': res['changes']}
         if 'totality' in res:
             out['totality'] = res['totality']
-        if res['classification'] == 'breaking':
+        # 1.0-rc12 (finding LN-2): a subclass that inherits changed fields takes the step too
+        subs = []
+        for n in sorted(self.decls):
+            if n == name or name not in self._cls(n)['linearization']:
+                continue
+            of, nf = self._cls(n)['fields'], effective_class(list(decls.values()), n)['fields']
+            if of == nf:
+                continue
+            d = self.decls[n]
+            r = classify(d, d, of, nf, self._stored_in(states, n), lens)
+            sv = d.get('schema_version', 1)
+            item = {'class': n, 'from': sv, 'to': sv + 1, 'classification': r['classification']}
+            if 'totality' in r:
+                item['totality'] = r['totality']
+            subs.append((item, d, of, r))
+            if ORDER.index(r['classification']) > ORDER.index(out['classification']):
+                out['classification'] = r['classification']
+        if subs:
+            out['subclasses'] = [x[0] for x in subs]
+        if out['classification'] == 'breaking':
             raise BpaError('MODEL.MIGRATION_REQUIRED', out)
-        if res['classification'] == 'lens_required' and lens is None:
+        if out['classification'] == 'lens_required' and lens is None:
             raise BpaError('MODEL.LENS_REQUIRED', {'changes': [c for c in res['changes']
                                                                if c['classification'] == 'lens_required']})
-        self.load_genesis([new])
+        self._class_change = True
+        try:
+            self.load_genesis([new] + [dict(d, schema_version=item['to']) for item, d, _, _ in subs])
+        finally:
+            self._class_change = False
         self.schema_steps[(name, s + 1)] = {'classification': res['classification'], 'lens': copy.deepcopy(lens),
                                             'from_fields': copy.deepcopy(old_fields),
                                             'to_fields': copy.deepcopy(dict(self._cls(name)['fields']))}
+        for item, d, of, r in subs:
+            self.schema_steps[(item['class'], item['to'])] = {
+                'classification': r['classification'], 'lens': copy.deepcopy(lens), 'from_fields': copy.deepcopy(of),
+                'to_fields': copy.deepcopy(dict(self._cls(item['class'])['fields']))}
         return out
 
     # ---- lens application (STD-CLS-061) ----
@@ -491,10 +567,21 @@ class Lenses:
             v -= 1
         return b
 
+    def _schema_named(self, cls, s):
+        """1.0-rc12 (finding LN-5): a change names a schema version the class has had."""
+        if not isinstance(s, int) or isinstance(s, bool) or s < 1 or s > self._schema(cls):
+            raise BpaError('MODEL.INVALID_VALUE', {'schema_version': s, 'current': self._schema(cls),
+                                                   'reason': 'schema_version is a schema version of the class'})
+
     def _current_body(self, v):
         s = v['envelope']['schema_version']
         cur = self._schema(v['class'])
         return v['body'] if s == cur else self._lens_body(v['class'], v['body'], s, cur)
+
+    def _cur(self, vh):
+        """The body of a version as every read gives it: in the current schema version of
+        its class (STD-CLS-061 since 1.0-rc12, findings LN-3 and DM-5)."""
+        return self._current_body(self.versions[vh])
 
     def _lens_read(self, out, v, sel):
         """STD-CLS-061: a read in the schema version asked for (default: the current one);
@@ -503,8 +590,7 @@ class Lenses:
         t = sel.get('schema_version')
         if t is None:
             t = self._schema(v['class'])
-        if s != t:
-            out['body'] = self._lens_body(v['class'], v['body'], s, t)
+        out['body'] = v['body'] if s == t else self._lens_body(v['class'], v['body'], s, t)
         if s != t or sel.get('schema_version') is not None:
             out['schema_version'] = t
         return out
@@ -515,12 +601,14 @@ class Lenses:
         s = ch['schema_version']
         if ch.get('op') == 'create':
             cls = ch.get('class')
+            self._schema_named(cls, s)
             body = self._lens_body(cls, ch.get('body') or {}, s, self._schema(cls))
         else:
             o = st['objects'].get(ch.get('object_id'))
             if o is None:
                 raise BpaError('IAM.NOT_FOUND', 'unknown object')
             cls, cur = o['class'], self._schema(o['class'])
+            self._schema_named(cls, s)
             seen = self._lens_body(cls, self._current_body(self.versions[o['head']]), cur, s)
             seen.update(ch.get('body') or {})
             body = self._lens_body(cls, seen, s, cur)

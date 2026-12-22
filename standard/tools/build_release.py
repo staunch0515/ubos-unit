@@ -212,9 +212,9 @@ def main():
             for c in v['clauses']:
                 if c not in scope:
                     errors.append((where, '%s is not in release %s' % (c, version)))
-            rng = cat.get(first, {}).get('range')
+            rngs = cat.get(first, {}).get('ranges') or []
             num = int(v['id'].split('-')[-1])
-            if not rng or not rng[0] <= num <= rng[1]:
+            if not any(lo <= num <= hi for lo, hi in rngs):
                 errors.append((where, 'id outside the VER-CONF range of %s' % first))
             if cat.get(first, {}).get('profile') != v['profile']:
                 errors.append((where, 'profile differs from the clause profile'))

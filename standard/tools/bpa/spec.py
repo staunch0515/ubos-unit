@@ -36,10 +36,12 @@ def clauses():
                        or AREA_PROFILE.get(area, 'Core'))
             cv = re.search(r'\*\*Conformance vectors:\*\* (.*)', b)
             rng = RANGE.search(cv.group(1)) if cv else None
+            # since 1.0-rc12 (DEC-117) a clause whose range is full names further ranges
+            rngs = [(int(a), int(b)) for a, b in RANGE.findall(cv.group(1))] if cv else []
             clause = re.search(r'\*\*Clause:\*\*(.*?)(?=\n- \*\*Grammar|\Z)', b, re.S)
             ctext = clause.group(1) if clause else ''
             out[cid] = {'file': f, 'title': MARK.sub('', title).strip(), 'profile': profile,
                         'must': bool(re.search(r'\bMUST\b', ctext)),
-                        'range': (int(rng.group(1)), int(rng.group(2))) if rng else None,
+                        'range': (int(rng.group(1)), int(rng.group(2))) if rng else None, 'ranges': rngs,
                         'block': b.rstrip() + '\n'}
     return out
