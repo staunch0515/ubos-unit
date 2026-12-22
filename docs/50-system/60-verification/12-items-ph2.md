@@ -253,6 +253,18 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** PH-2 step 7b (DEC-107): the vectors that reach the clauses without the Buk operations pass in memory and on PostgreSQL — STD-CLS-050 13 of 13, STD-CLS-060 21 of 21, STD-CLS-061 11 of 11, STD-CLS-062 6 of 6 (`verify/reports/ph2-7/runs/7b-lens-memory.json`, `7b-lens-postgres.json`); `crates/ubos-dvm/tests/lenses.rs` (6 tests) on both backends in the workspace runs; notes `verify/reports/ph2-7/7b-lenses.md`. Open: the six vectors of BPA 1.0-rc11 that reach the clauses through a Buk upgrade (VER-CONF-6500…6503, -6521, -6525) wait for the Buk lifecycle of step 7c; DSN-DVM-108 (the impact report beyond the classification) and DSN-DVM-123 with FR-MODEL-087 (the migration process of a breaking change) are not built; findings LN-1…LN-10.
 - **Supports:** EXIT-2-20
 
+### VER-CONF-8430 — BPA 1.0-rc11 changes to durable work in the kernel
+- **Verifies:** STD-TXN-051, STD-TXN-060, STD-TXN-080, STD-TXN-081, STD-TXN-090, STD-TXN-091, STD-TXN-093, STD-CTX-012, FR-FLOW-063, FR-FLOW-064, FR-TXN-053, FR-TXN-061
+- **Suite:** SUITE-DVM-CONF · **Phase:** PH-2
+- **Environment:** CI, in memory and on PostgreSQL 16
+- **Procedure:**
+  1. Run every vector file of BPA 1.0-rc11 with `forge conform` on both backends and select the vectors of the clauses the kernel claims, with STD-TXN-093.
+  2. Check the vectors of the changes of the release: timers with `due` and their recomputation at a calendar commit (STD-TXN-090, -091); the poison policy with `resume_workflow` (STD-TXN-093); the compensation keys of later attempts and the compensation of the calls of a pending change that is not applied (STD-TXN-051, -060); `applying_process`; deferred step processes of a saga, the branch in the outcome key, `cseq` and `commit_id` of an outcome, classes below `Saga` (STD-TXN-080, -081); the trigger and the parent in every replay (STD-CTX-012).
+  3. Run `cargo test -p ubos-dvm --test workflows` on both backends: a poisoned step suspends its instance, the suspension is a task for the role `operations` and an event, and a resumption with a principal completes the task; a timer follows the business calendar of its branch.
+- **Pass criterion:** 100% of the selected vectors pass on both backends with identical outcomes; no vector that passed before the step fails.
+- **Evidence:** PH-2 step 7e (DEC-107, DEC-108): runner reports `verify/reports/ph2-7/runs/7e-before-memory.json`, `7e-after-memory.json` and `7e-after-postgres.json`; notes `verify/reports/ph2-7/7e-rc11-kernel.md` with the findings K11-1…. The conformance test itself moves to BPA 1.0-rc11 in step 7f (VER-CONF-8421).
+- **Supports:** EXIT-2-20
+
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness
 - **Verifies:** SCN-501, SCN-502, SCN-503, SCN-504, SCN-505, SCN-506, SCN-507, SCN-508, SCN-509, SCN-510, SCN-012, MET-BIZ-003; FR-LEDG-011, FR-LEDG-013, FR-LEDG-021, FR-LEDG-031, FR-LEDG-041, FR-LEDG-051, FR-LEDG-052, FR-LEDG-053, FR-LEDG-061, FR-LEDG-062, FR-LEDG-063, FR-LEDG-071, FR-LEDG-072, FR-LEDG-073, FR-LEDG-074, FR-TIME-021, FR-TIME-031, FR-TIME-034, FR-TIME-041, FR-TIME-042, FR-RULE-071, FR-RULE-072, FR-RULE-073, FR-FLOW-043, FR-FLOW-044, FR-FLOW-045, FR-ANL-031, FR-ANL-032
 - **Suite:** SUITE-PH2-FINANCE · **Phase:** PH-3

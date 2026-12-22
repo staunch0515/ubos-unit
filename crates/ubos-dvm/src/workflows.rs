@@ -252,7 +252,7 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
                     )));
                 }
                 (_, true) => {
-                    if !s(st, "due").is_some_and(|e| !e.trim().is_empty()) {
+                    if s(st, "due").is_none_or(|e| e.trim().is_empty()) {
                         return Err(invalid(format!("step {name}: due is an L1 expression")));
                     }
                 }
@@ -628,10 +628,10 @@ impl Engine {
         let mut body = body;
         if !empty(body.get("failure"))
             && body["status"] != "suspended"
-            && !body["log"]
+            && body["log"]
                 .as_array()
                 .and_then(|l| l.last())
-                .is_some_and(|e| !empty(e.get("failures")))
+                .is_none_or(|e| empty(e.get("failures")))
         {
             let mut b = body.clone();
             b["failure"] = Value::Null;

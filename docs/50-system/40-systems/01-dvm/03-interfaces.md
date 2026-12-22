@@ -12,9 +12,9 @@ The DVM has three interface groups:
 
 | Group | Range | Direction | Contract |
 |---|---|---|---|
-| Host API | IF-DVM-001…049, IF-DVM-060…079 | host → DVM | CTR-001 |
+| Host API | IF-DVM-001…049, IF-DVM-060…079, IF-DVM-083 | host → DVM | CTR-001 |
 | Host services | IF-DVM-050…059 | DVM → host | CTR-002 |
-| Storage adapter | IF-DVM-080…099 | DVM → store | CTR-005 |
+| Storage adapter | IF-DVM-080…099 without IF-DVM-083 | DVM → store | CTR-005 |
 
 All host API operations are Rust library APIs in the `ubos-dvm` facade crate. The same
 operations are exported through a C ABI (for other hosts) and through `wasm-bindgen`
@@ -627,6 +627,7 @@ continues at IF-DVM-060.
 - **Idempotency:** `run_saga` resumes: a step whose process recorded an outcome under `(branch, saga, step, attempt, phase)` is not run again, and every transition is a commit on the head of the saga, so concurrent calls make each transition once. `saga_resolve` is one commit on that head.
 - **Authorization:** `execute` on the ports of the steps for the principal of the saga; `saga.resolve` for a resolution, checked by the host.
 - **Satisfies:** FR-TXN-061, FR-TXN-062, FR-TXN-063, FR-TXN-064
+- **Phase note:** PH-2 step 7e (DEC-107): with BPA 1.0-rc11 a step process may declare `defer: true`; while its pending change has not ended `run_saga` returns `waiting: { pending_change_id }` with the saga in its state, and the outcome of the step is recorded when the pending change ends. An outcome `ok` whose process committed carries `cseq` and `commit_id`. Objects of a class below `Saga` are sagas.
 
 ### IF-DVM-061 — Workflow operations
 - **Kind:** library API
@@ -637,6 +638,7 @@ continues at IF-DVM-060.
 - **Idempotency:** a start is repeatable under its `instance_id`; an event under its `event_id`; a completion per `(instance, step, visit)`. Every step of an instance is one commit on the version read.
 - **Authorization:** `workflow.start`, `event.deliver` and `task.complete` when the request arrives as a `mutate` kind of UBTP (STD-PROTO-014); eligibility for the task of a human-task step (DSN-DVM-743); the migration and the two maintenance operations are host-internal.
 - **Satisfies:** FR-FLOW-061, FR-FLOW-062, FR-FLOW-063, FR-FLOW-064
+- **Phase note:** PH-2 step 7e (DEC-107): with BPA 1.0-rc11 a timer step has `after` or `due`; the view of an instance carries `failure` (`DAT-WorkflowFailure`) and the status `suspended`; `recompute_workflow_due` takes `branch` and `resume_workflow` is added (IF-DVM-083).
 
 ### IF-DVM-062 — `released_events`
 - **Kind:** library API
@@ -667,6 +669,7 @@ continues at IF-DVM-060.
 - **Idempotency:** the sweep and the compensations are compare-and-set on the revision of the record, so the calls of a process are compensated once whatever the number of nodes; a compensation carries the key `comp:<process>:<seq>` and a delivery the effect identifier.
 - **Authorization:** host-internal.
 - **Satisfies:** FR-TXN-053
+- **Phase note:** PH-2 step 7e (DEC-107): with BPA 1.0-rc11 the compensations of attempt `n` from the second on carry `comp:<process>:<seq>:<n>`. The calls of a process that ended with a pending change stay in its record, which is `settled` with `held`, and are compensated when the pending change ends rejected, expired, invalidated or withdrawn; the pending change then lists them as `compensations`.
 
 ### IF-DVM-065 — Class changes and lenses
 - **Kind:** library API
@@ -677,6 +680,17 @@ continues at IF-DVM-060.
 - **Idempotency:** a class change is one step of the class: repeated with the same declaration it fails with `MODEL.INVALID_VALUE`, because the schema version it states is no longer the current one plus one. The step is stored before the declaration, and a step above the schema version of its class is not read, so a change that stopped half-way left nothing in force. The other operations change nothing.
 - **Authorization:** host-internal: the host admits a class change through the Buk lifecycle or a change set of the model (DSN-DVM-123, -124); the pure operations need none.
 - **Satisfies:** FR-MODEL-081, FR-MODEL-082, FR-MODEL-083, FR-MODEL-084, FR-MODEL-085, FR-MODEL-086
+
+### IF-DVM-083 — `resume_workflow` and the due rules of waiting timers
+- **Kind:** library API
+- **Caller → Callee:** NOD → DVM
+- **Request:** `resume_workflow { branch?, instance, principal?, reason? }`; `recompute_workflow_due { branch? }`
+- **Response:** `resume_workflow`: the view of the instance `{ instance_id, status, definition_version, variables, waiting, failure?, error? }` after the step was tried again (STD-TXN-093); `recompute_workflow_due`: `{ moved }`, the timers whose due time changed, each logged with the instance as `due_changed` (STD-TXN-091)
+- **Errors:** `IAM.NOT_FOUND`, `MODEL.DECLARATION_INCOMPLETE` (a suspended instance resumed without a principal), `FLOW.TRANSITION_NOT_ALLOWED` (an instance that has ended)
+- **Idempotency:** a resumption is one commit on the version of the instance read; a resumption of an instance that runs tries the step of each token that waits for nothing once more. The recomputation commits only the instances whose due time changed, so repeating it changes nothing.
+- **Authorization:** host-internal: an operator action. The suspension of an instance is the effect `WorkflowInstanceSuspended` and, where the host keeps tasks for workflows, an open task of type `workflow_suspended` for the role `operations` (DEC-076), which the resumption completes.
+- **Satisfies:** FR-FLOW-063, FR-FLOW-064
+- **Phase note:** PH-2 step 7e (DEC-107, DEC-108): new with BPA 1.0-rc11. The identifier lies in the block IF-DVM-080…089 given to the step; IF-DVM-080…082 were already storage-adapter items and are not reused. The recomputation also runs after every commit that writes a business calendar, on the branch of that commit.
 
 ## Storage adapter
 

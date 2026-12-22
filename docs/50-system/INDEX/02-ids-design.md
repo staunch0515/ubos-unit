@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (133)
+## IF (134)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -799,6 +799,7 @@ depends_on: [UBS-IDX-00]
 | IF-DVM-080 | `StoreTx` flush operations | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-081 | `StoreRead` snapshot reads | `40-systems/01-dvm/03-interfaces.md` |
 | IF-DVM-082 | Storage conformance suite | `40-systems/01-dvm/03-interfaces.md` |
+| IF-DVM-083 | `resume_workflow` and the due rules of waiting timers | `40-systems/01-dvm/03-interfaces.md` |
 | IF-EXC-001 | Publish API | `40-systems/09-exc/03-interfaces.md` |
 | IF-EXC-002 | Retrieval API | `40-systems/09-exc/03-interfaces.md` |
 | IF-EXC-003 | Billing integration | `40-systems/09-exc/03-interfaces.md` |
