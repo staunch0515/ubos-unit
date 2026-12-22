@@ -447,6 +447,7 @@ DAT-RuleTest:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5310…5329
 - **Satisfies:** FR-IAM-051, DSN-DVM-810
+- **Part:** `Relations` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-093):
   - **Declarations.** `authz_relation` on another type fails with `MODEL.INVALID_VALUE`, and so does a `principal_field` that names no text field.
   - **Operation.** The adapter operation `relations {branch, object_id}` returns `{object_id, relations, principal}`, with the targets of each relation as object IDs in field and list order. It takes the snapshot selectors.
@@ -456,6 +457,7 @@ DAT-RuleTest:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5330…5354
 - **Satisfies:** FR-IAM-052, FR-IAM-053, FR-IAM-062, DSN-DVM-811, DSN-DVM-812
+- **Part:** `Relations` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-093):
   - **Actions.** The action of a read is `read`; the action of a port call is the port name.
   - **Combination.** `access` combines by union across the cascade, so a rule of any matching sheet can allow.
@@ -471,6 +473,7 @@ DAT-RuleTest:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5355…5384
 - **Satisfies:** FR-IAM-061, FR-IAM-063, DSN-DVM-821, DSN-DVM-822
+- **Part:** `Masking` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-093):
   - **Viewer.** A viewer is `{principal, clearances, ctx}`; clearances default to `internal`, and `ctx` selects masks with context qualifiers. A read without a viewer is the adapter's system read and is not masked.
   - **Modes.** `partial` on a value that is not a text hides it, and so does `hash` without a tenant lookup key (adapter operation `lookup_key`). An erased marker (STD-OBJ-011) is masked like a value.

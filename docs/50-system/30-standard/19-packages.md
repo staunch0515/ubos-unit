@@ -297,6 +297,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** `DAT-PkgConfigEntry`
 - **Conformance vectors:** VER-CONF-6490…6499
 - **Satisfies:** FR-PKG-034
+- **Part:** `PackageAdministration` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc11 (DEC-107). An entry without `classes` gates the ports of every class of the Buk. `buk_configure {branch, buk, values, principal}` sets values in one commit (null clears one); an entry the manifest does not declare is refused with `MODEL.INVALID_VALUE`. The record is a configuration asset, so on a protected branch the values arrive by a change set from a working branch (STD-VER-012). `buks` and `buk_info` show `configuration_missing` while required entries have no value. Secrets are not configuration values: a connector references its credentials as STD-ISA-090 says. An upgrade keeps the values of entries that the new version still declares.
 
 ## 4. Upgrade and rollback
@@ -325,6 +326,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** `DAT-PkgInstallation`
 - **Conformance vectors:** VER-CONF-6580…6589
 - **Satisfies:** FR-PKG-073
+- **Part:** `PackageAdministration` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc11 (DEC-107). The record of a genesis Buk has `genesis: true` and a history entry without a change set, staged by the node. Adapter operation `buk_bootstrap {archive}` installs an embedded Buk on `main` and returns `{buk, version, status}` with the status `installed` or `unchanged`; another version of an installed Buk is refused with `TXN.ALREADY_EXISTS`. Which Buks an implementation embeds, and what they contain, is its own matter.
 
 ## 5. Removal and deprecation
@@ -341,6 +343,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** `DAT-PkgNotice`
 - **Conformance vectors:** VER-CONF-6540…6549
 - **Satisfies:** FR-PKG-052
+- **Part:** `PackageAdministration` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc11 (DEC-107). The signature is over the content identifier of `{"buk_notice": {name, versions, message, end_of_support, publisher}}` in the domain `ubos.chunk.v1`; a notice with an unknown publisher, an invalid signature or a publisher other than that of the installed Buk is refused with `PKG.SIGNATURE_INVALID`. A later notice for the same name and range replaces the earlier one. A warning is `{kind: deprecated, buk, version, message, end_of_support}`. How notices reach a VAE is not part of BPA 1.0. Adapter operation `buk_deprecate {notice}`.
 
 ```yaml

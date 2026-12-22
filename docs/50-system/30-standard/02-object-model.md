@@ -99,6 +99,7 @@ DAT-ChunkingParams:
 - **Grammar / Schema:** `DAT-EncryptedField`
 - **Conformance vectors:** VER-CONF-0380…0399
 - **Satisfies:** FR-PROOF-071, FR-PROOF-072, FR-PROOF-053
+- **Part:** `Erasure` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** The commitment lets evidence packs prove a disclosed value without revealing undisclosed ones. Destroying the key leaves every hash valid.
 
   Since 1.0-rc8 (DEC-093):
@@ -122,6 +123,7 @@ DAT-EncryptedField:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-0400…0404
 - **Satisfies:** FR-PROOF-073, SCN-016
+- **Part:** `Erasure` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-093):
   - **Erasure.** The adapter operation `erase_subject {subject_id, reason}` destroys a subject key. The fields of every version encrypted under it read as markers, and hashes and proofs stay valid.
   - **Value required.** A disclosure and a new protected value for the subject fail with `PROOF.VALUE_ERASED`. An update of other fields keeps the erased fields as stored.

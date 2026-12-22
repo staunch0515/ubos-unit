@@ -284,6 +284,7 @@ DAT-VerificationRecord:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-4355…4364
 - **Satisfies:** FR-LOGIC-064
+- **Part:** `Quarantine` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Policy.** The threshold is configured per VAE as `{threshold, window, releasers}` (adapter operation `quarantine_policy`); without a policy nothing is quarantined. The rate is the number of failures and limit terminations of a process's entry asset version within the trailing `window`; reaching `threshold` quarantines the version. Cancellations, conflicts (`TXN.*`) and calls refused by a quarantine do not count.
   - **Quarantine.** It is a `Quarantine` object (System kind) on the branch of the failing process, with the counts, the window and the last error. Its commit releases an effect `AssetQuarantined` to the outbox (STD-TXN-050), which alerting consumes.

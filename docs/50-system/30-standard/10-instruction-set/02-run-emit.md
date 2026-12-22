@@ -140,6 +140,7 @@ depends_on: [UBS-STD-10]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3515…3524
 - **Satisfies:** FR-NTF-011, FR-OFFICE-061
+- **Part:** `Notifications` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-094):
   - **Templates.** A template is an object of the genesis class `NotificationTemplate` with `title` and `body`; `{{this.<field>}}` placeholders take the subject's values.
   - **Recipients.** Recipients are DIDs, `role:<name>` (the principals of the adapter's directory with that role, operation `principal`) or `relation:<name>` (the principals the subject's relation reaches, STD-LGS-050); other forms fail with `MODEL.INVALID_VALUE`.

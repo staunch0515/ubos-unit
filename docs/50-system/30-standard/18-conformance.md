@@ -58,7 +58,35 @@ DAT-ConformanceReport:
 - **Grammar / Schema:** —
 - **Conformance vectors:** —
 - **Satisfies:** FR-STD-014, FR-STD-051
-- **Notes:** —
+- **Notes:** Since 1.0-rc12 (DEC-117): the clauses and vectors of optional parts do not count (STD-CONF-006). The instruction catalogue of the ABI (STD-ISA-001) is the vocabulary of the ABI and not a claim of support (finding K11-3, DEC-109 item 6): it lists every instruction of the ABI version, including those of optional parts and of clauses an implementation does not claim. An instruction whose clause an implementation does not claim MUST be answered with `LOGIC.NOT_AVAILABLE`, the details naming the `instruction` and its `clause`; the catalogue itself is the same in every implementation of the ABI version.
+
+### STD-CONF-006 — Optional parts
+- **Clause:** A clause that carries a **Part** line belongs to the optional part the line names and is not part of BPA 1.0. An implementation conforms to a profile of BPA 1.0 (STD-CONF-004) without implementing the clauses of optional parts, and a vector that names a clause of an optional part among its `clauses` is a vector of that part: it MUST NOT be counted for or against the conformance to a profile, and the runner MUST report it as `not_applicable` unless the part is claimed. An implementation MAY claim an optional part in addition to a profile; it MUST then implement every MUST clause of the part and pass every vector of the part, and the claim MUST name the part. A release MUST list its optional parts with their clauses and their vectors in its manifest. Where a clause of BPA 1.0 refers to a clause of an optional part, the requirement applies only to an implementation that claims the part.
+- **Grammar / Schema:** —
+- **Conformance vectors:** —
+- **Satisfies:** FR-STD-014, FR-STD-011
+- **Notes:** Since 1.0-rc12 (DEC-117).
+  - **Why.** BPA 1.0 contains what the reference kernel implements when 1.0 is released, so that a claim of 1.0 can pass every vector of its profiles. Clauses written for capabilities of a later phase stay in the standard as optional parts; a later minor release may make a part a part of a profile, keep it optional or change it. Until then the text of a part is a draft that an implementation may claim.
+  - **The rule of a release** (`scope.json`, member `rule.parts`). A clause of the scope is an optional part when it is not in the scope of the release named by `kept`, it has a **Satisfies** line, and none of the requirements it satisfies is planned up to the phase the rule names; and when `decided` names it with its decision. The builder refuses a release whose **Part** lines, `scope.json` and rule disagree. For 1.0-rc12: `kept` is 1.0-rc7 (the clauses of the releases of PH-1, implemented in full by the accepted kernel), the phase is PH-3, and STD-TXN-052 and STD-ISA-081 are decided (DEC-117).
+  - **A vector of two parts** belongs to the first part its `clauses` name. A vector is never moved between the release and a part by editing it: the `clauses` of a released vector are fixed (STD-CONF-030).
+  - **Schemas and members.** A `DAT-*` block that only clauses of optional parts name is a schema of the parts. A member of a BPA 1.0 schema that only a part uses (for example `configuration` of `DAT-PkgManifest`, STD-PKG-024) stays in the schema; an implementation that does not claim the part accepts and stores it and gives it no effect, unless the clause of the member says otherwise.
+  - **Release files.** The clauses of a part are in `spec/parts/<part>.md`, its schemas in `spec/parts/schemas/`; `coverage.md` and the manifest (`parts: {name: {clauses, vectors}}`) list them apart from the release, whose counts (`clauses`, `vectors`, MUST coverage) are those of BPA 1.0 only.
+  - **Parts of 1.0-rc12:**
+
+    | Part | Clauses | Subject |
+    |---|---|---|
+    | `Erasure` | STD-OBJ-010, STD-OBJ-011 | encrypted fields under subject keys, erasure (crypto-shredding) |
+    | `Relations` | STD-LGS-050, STD-LGS-051 | authorization relations and relation-based access rules |
+    | `Masking` | STD-LGS-052 | field masking |
+    | `Dialogues` | STD-ISA-101 | `ask.input` and dialogues |
+    | `Replay` | STD-TXN-052 | replayed deliveries |
+    | `Quarantine` | STD-CTX-031 | quarantine of logic assets |
+    | `Overlays` | STD-VER-082 | upstream change detection |
+    | `Notifications` | STD-ISA-071 | `emit.notify` |
+    | `Search` | STD-ISA-081, STD-ISA-082, STD-ISA-083 | `search.aggregate`, `search.traverse`, `search.text` |
+    | `Paths` | STD-ADDR-003, STD-ADDR-004 | short forms and VFS alias mapping |
+    | `Rest` | STD-PROTO-021 | REST facade mapping |
+    | `PackageAdministration` | STD-PKG-024, STD-PKG-032, STD-PKG-041 | required configuration, genesis Buks as archives, deprecation notices |
 
 ### STD-CONF-005 — Adapter operations
 - **Clause:** Until the Protocol profile defines UBTP messages, vectors MUST use only the adapter operations below; an adapter MUST implement each operation of the profiles it claims. Inputs and results are canonical JSON. An operation fails with a registered error code (STD-ERR-002). `match: exact` compares the whole result, `subset` compares only the members present in the expected result (recursively for objects, element-wise for arrays of equal length).

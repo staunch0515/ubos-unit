@@ -178,6 +178,7 @@ DAT-Derivation:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-2840…2849
 - **Satisfies:** FR-EVT-071, FR-EVT-073
+- **Part:** `Replay` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc11 (DEC-107, findings RP-1 and RP-2 of PH-2 step 6):
   - **Trigger.** The trigger of a process (`DAT-Process.trigger`) MAY carry, besides `type` and `ref`, the members `replay` (boolean), `replay_id` (the identifier of the replay run) and `allow_effects` (boolean). They are set by the host that delivers the effect, never by the logic; `allow_effects` is set only when the subscription allows the effects of its replays explicitly.
   - **Suppressed calls.** The checks of STD-ISA-090 run as in any process. A suppressed call `when: now` answers `{suppressed: true, reason: "replay"}`, which is journaled like a response and counts toward the limit of connector calls of the profile; no exchange is recorded, and nothing is recorded for compensation. A suppressed call `when: after_commit` answers `{effect_id: null, suppressed: true, reason: "replay"}`.

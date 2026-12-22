@@ -24,13 +24,14 @@ from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
 OUT = os.path.join(REPO, 'standard', 'vectors')
-BASE_RELEASE = '1.0-rc10'   # the released version the release in development is opened on
+BASE_RELEASE = '1.0-rc11'   # the released version the release in development is opened on
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
          'protection', 'integration', 'search',
          'rc9',     # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
          'rc10',    # 1.0-rc10 (DEC-105)
-         'rc11']    # 1.0-rc11 (DEC-107)
+         'rc11',    # 1.0-rc11 (DEC-107)
+         'rc12']    # 1.0-rc12 (DEC-117)
 # Stateful operations whose expected results are stripped of implementation-dependent members
 # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
 # exact matching.

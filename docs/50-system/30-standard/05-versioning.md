@@ -418,6 +418,7 @@ DAT-Resolution:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-1650…1659
 - **Satisfies:** FR-VER-086
+- **Part:** `Overlays` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Override.** An object of the parent line becomes an override when X first commits its own version; the parent version it was based on is recorded.
   - **Mark.** `upstream_changes` lists the overrides whose parent-line head differs from the recorded version, with `before` and `after` (`after` is null when the parent line no longer has the object, for example when it hides it). A parent version that ends the object can only be acknowledged; a merge fails with `MODEL.CONSTRAINT_VIOLATED`.

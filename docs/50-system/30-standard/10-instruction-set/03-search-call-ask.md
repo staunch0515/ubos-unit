@@ -40,6 +40,7 @@ depends_on: [UBS-STD-10]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3640…3659
 - **Satisfies:** FR-QRY-041, FR-QRY-042
+- **Part:** `Search` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-095):
   - **Parameters.** They are declared in 1.0-rc8; the descriptor vector of 1.0-rc3 is superseded (STD-CONF-030).
   - **Aggregates.** `aggregates` are `{fn, field, as, p}`; `count` without `field` counts rows. `group_by` names fields of the queried class. Rows are all rows of the query, subclasses included, that the principal may read (STD-LGS-051).
@@ -67,6 +68,7 @@ depends_on: [UBS-STD-10]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3660…3669
 - **Satisfies:** FR-MODEL-065
+- **Part:** `Search` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-095):
   - **Walk.** The walk is breadth-first from `start` over live references; `fields` restricts the reference fields followed. Within a level, sources are taken in object order and their references in `(field, target)` order; each object is visited once.
   - **Nodes.** A node is `{object_id, uri, class, depth, via: {from, field, direction}}`. `classes` filters the nodes returned, not the walk. `limit` (default 100) sets `truncated`.
@@ -86,6 +88,7 @@ depends_on: [UBS-STD-10]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-3670…3679
 - **Satisfies:** FR-QRY-021, FR-QRY-022, FR-QRY-023
+- **Part:** `Search` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Journaling keeps replays deterministic even though indexes are asynchronous.
 
   Since 1.0-rc8 (DEC-095):
@@ -188,6 +191,7 @@ DAT-Connector:
 - **Grammar / Schema:** `DAT-InputRequest`, `DAT-FormField`
 - **Conformance vectors:** VER-CONF-3830…3869
 - **Satisfies:** FR-FLOW-071
+- **Part:** `Dialogues` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 2; finding WF-2 of PH-2 step 6). The instruction belongs to the family `ask`, which an asset names among its capabilities.
   - **Form.** `form` is a list of fields `{name, type, constraints, required, label, description}` (`DAT-FormField`) with distinct names; `type` is a value type of STD-FND-022 and `constraints` are its constraints. A form that is empty or malformed fails with `MODEL.DECLARATION_INCOMPLETE`, an unknown type with `MODEL.UNKNOWN_TYPE`.
   - **Request.** The process that ends with a request has the state `aborted`; its metering record and its journal have the outcome `needs_input`, and the journal's `outputs.needs_input` names the request. The caller receives `needs_input` (`DAT-InputRequest`): the `dialogue`, the `name`, `message` and `form` of the request, `expires_at` and the number of the `round`. This is a result, not an error.

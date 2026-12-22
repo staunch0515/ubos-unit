@@ -178,6 +178,7 @@ DAT-UbtpEnvelope:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5580…5599
 - **Satisfies:** FR-INT-021, FR-INT-023
+- **Part:** `Rest` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-094):
   - **Requests.** The adapter operation `rest {method, path, query, headers, body, principal}` maps a request onto the caller's UBTP session:
     - a GET of an object is a `read` and returns the item;

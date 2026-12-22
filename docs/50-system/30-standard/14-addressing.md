@@ -39,6 +39,7 @@ depends_on: [UBS-STD-01]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5255…5264
 - **Satisfies:** FR-FILE-041
+- **Part:** `Paths` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-094):
   - **Where.** `resolve` and `resolve_path {branch, path}` accept `Class/slug` (with URI selectors) and VFS paths, and `resolve_path` returns `{uri, object_id}`.
   - **Changes.** A reference value of a change stays canonical-only (`MODEL.INVALID_VALUE`, released behaviour).
@@ -57,6 +58,7 @@ depends_on: [UBS-STD-01]
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-5265…5279
 - **Satisfies:** FR-FILE-041, EXT-TRI
+- **Part:** `Paths` — optional part, not part of BPA 1.0 (STD-CONF-006, DEC-117)
 - **Notes:** Since 1.0-rc8 (DEC-094):
   - **Data paths.** A `/data` path needs a class of that namespace below `DataObject`.
   - **Asset paths.** The other roots name the live object below `LogicAsset` (`/usr/logic`, `/lib`), `ConfigAsset` (`/etc`) or `ViewAsset` (`/view`) whose `name` is `<namespace>.<name>`, the first in object order.
