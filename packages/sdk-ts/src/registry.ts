@@ -108,6 +108,7 @@ export type Code =
   | "FLOW.EFFECT_FAILED"
   | "FLOW.FIELD_RULE_VIOLATED"
   | "FLOW.STEP_TIMED_OUT"
+  | "FLOW.DIALOGUE_EXPIRED"
   | "EVT.UNKNOWN_EVENT_TYPE"
   | "QRY.SCAN_LIMIT"
   | "QRY.INVALID_QUERY"
@@ -124,6 +125,12 @@ export type Code =
   | "PKG.MANIFEST_INVALID"
   | "PKG.NAMESPACE_VIOLATION"
   | "PKG.CONFIGURATION_INCOMPLETE"
+  | "PKG.ARCHIVE_INVALID"
+  | "PKG.RESOLUTION_FAILED"
+  | "PKG.VALIDATION_FAILED"
+  | "PKG.NOT_INSTALLED"
+  | "PKG.DEPENDENTS_EXIST"
+  | "PKG.NOT_VERIFIED"
   | "PROOF.SIGNATURE_INVALID"
   | "PROOF.VALUE_ERASED"
   | "PROOF.VERIFICATION_FAILED"
@@ -225,6 +232,7 @@ export const REGISTRY: Readonly<Record<Code, readonly [boolean, boolean, number]
   "FLOW.EFFECT_FAILED": [false, true, 422],
   "FLOW.FIELD_RULE_VIOLATED": [false, true, 422],
   "FLOW.STEP_TIMED_OUT": [false, true, 409],
+  "FLOW.DIALOGUE_EXPIRED": [false, true, 409],
   "EVT.UNKNOWN_EVENT_TYPE": [false, true, 422],
   "QRY.SCAN_LIMIT": [false, true, 422],
   "QRY.INVALID_QUERY": [false, true, 400],
@@ -241,6 +249,12 @@ export const REGISTRY: Readonly<Record<Code, readonly [boolean, boolean, number]
   "PKG.MANIFEST_INVALID": [false, true, 422],
   "PKG.NAMESPACE_VIOLATION": [false, true, 409],
   "PKG.CONFIGURATION_INCOMPLETE": [false, true, 409],
+  "PKG.ARCHIVE_INVALID": [false, true, 422],
+  "PKG.RESOLUTION_FAILED": [false, true, 409],
+  "PKG.VALIDATION_FAILED": [false, true, 422],
+  "PKG.NOT_INSTALLED": [false, true, 409],
+  "PKG.DEPENDENTS_EXIST": [false, true, 409],
+  "PKG.NOT_VERIFIED": [false, true, 409],
   "PROOF.SIGNATURE_INVALID": [false, false, 422],
   "PROOF.VALUE_ERASED": [false, true, 410],
   "PROOF.VERIFICATION_FAILED": [false, true, 422],

@@ -1,0 +1,30 @@
+{
+  "$id": "DAT-PkgLockEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "archive_root": {
+      "description": "root of the archive of that version",
+      "type": "string"
+    },
+    "dependencies": {
+      "description": "name of each dependency to the version selected for it",
+      "type": "object"
+    },
+    "name": {
+      "description": "name of the Buk",
+      "type": "string"
+    },
+    "version": {
+      "description": "exact version selected",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "archive_root",
+    "dependencies"
+  ],
+  "title": "DAT-PkgLockEntry",
+  "type": "object"
+}

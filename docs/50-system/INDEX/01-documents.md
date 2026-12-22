@@ -90,6 +90,7 @@ depends_on: [UBS-IDX-00]
 | UBS-STD-16 | BPA Standard — Sync Protocol (SYNC) | draft | PH-0 | `30-standard/16-sync.md` |
 | UBS-STD-17 | BPA Standard — Error Registry (ERR) | draft | PH-0 | `30-standard/17-errors.md` |
 | UBS-STD-18 | BPA Standard — Conformance, Profiles, Extensions and Certification (CONF) | draft | PH-0 | `30-standard/18-conformance.md` |
+| UBS-STD-19 | BPA Standard — Packages (PKG) | draft | PH-2 | `30-standard/19-packages.md` |
 | UBS-SYS-00 | Systems Volume — Index | draft | ALL | `40-systems/00-index.md` |
 | UBS-SYS-DVM-00 | DVM Reference Kernel — Overview | draft | PH-1 | `40-systems/01-dvm/00-index.md` |
 | UBS-SYS-DVM-01 | DVM — Context and Contracts | draft | PH-1 | `40-systems/01-dvm/01-context.md` |

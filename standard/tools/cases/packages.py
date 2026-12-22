@@ -740,6 +740,11 @@ def rollback(g):
       install(A11, 2, FB) + [dict(rev(2), check=False),
                              stage(A11, 3, FB, check=True, strip=('lock', 'categories'), loader='loader/gadgets-again')]
       + approve(3) + [dict(buks(FB), strip=('lock',))])
+    S('an earlier version installed after a revert leaves the class at its schema version',
+      install(A2, 2, FB) + [dict(rev(2), check=False),
+                            stage(arch(man('1.0.1'), items()), 3, FB, check=True, strip=('lock', 'categories'))]
+      + approve(3) + [dict(buks(FB), strip=('lock', 'history')), op('class_at', branch=FB, **{'class': 'Gadget'}),
+                      commit([create_gadget(title='x')], FB), read(X1, FB, schema_version=1)], also=('STD-CLS-061',))
     S('the revert of a removal makes the Buk usable again',
       [dict(op('buk_remove', buk=NS, target=FB, change_set=u(2), principal=MAKER), check=False)] + approve(2)
       + [commit([create_gadget()], FB, error='PKG.NOT_INSTALLED'), dict(rev(2), check=False),

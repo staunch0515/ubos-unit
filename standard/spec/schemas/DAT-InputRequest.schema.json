@@ -1,0 +1,44 @@
+{
+  "$id": "DAT-InputRequest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "dialogue": {
+      "description": "identifier of the dialogue: the process identifier of the call that opened it",
+      "type": "string"
+    },
+    "expires_at": {
+      "description": "instant until which the dialogue can be continued",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    },
+    "form": {
+      "description": "fields of the form (DAT-FormField)",
+      "type": "array"
+    },
+    "message": {
+      "description": "message for the person asked",
+      "type": "string"
+    },
+    "name": {
+      "description": "name of the request",
+      "type": "string"
+    },
+    "round": {
+      "description": "number of the request within the dialogue, from 1",
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "dialogue",
+    "name",
+    "message",
+    "form",
+    "expires_at",
+    "round"
+  ],
+  "title": "DAT-InputRequest",
+  "type": "object"
+}

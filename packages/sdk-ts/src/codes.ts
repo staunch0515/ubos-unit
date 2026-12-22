@@ -319,6 +319,10 @@ export class FlowFieldRuleViolated extends UbosError {
 export class FlowStepTimedOut extends UbosError {
   static override readonly code = "FLOW.STEP_TIMED_OUT";
 }
+/** `FLOW.DIALOGUE_EXPIRED`: a dialogue was continued after the expiry of its request for input (since 1.0-rc11). */
+export class FlowDialogueExpired extends UbosError {
+  static override readonly code = "FLOW.DIALOGUE_EXPIRED";
+}
 /** `EVT.UNKNOWN_EVENT_TYPE`: undeclared event. */
 export class EvtUnknownEventType extends UbosError {
   static override readonly code = "EVT.UNKNOWN_EVENT_TYPE";
@@ -382,6 +386,30 @@ export class PkgNamespaceViolation extends UbosError {
 /** `PKG.CONFIGURATION_INCOMPLETE`: required configuration missing. */
 export class PkgConfigurationIncomplete extends UbosError {
   static override readonly code = "PKG.CONFIGURATION_INCOMPLETE";
+}
+/** `PKG.ARCHIVE_INVALID`: a Buk archive is not sound: format, index, content or root (since 1.0-rc11). */
+export class PkgArchiveInvalid extends UbosError {
+  static override readonly code = "PKG.ARCHIVE_INVALID";
+}
+/** `PKG.RESOLUTION_FAILED`: the dependencies of a Buk cannot be resolved; the details list every conflict (since 1.0-rc11). */
+export class PkgResolutionFailed extends UbosError {
+  static override readonly code = "PKG.RESOLUTION_FAILED";
+}
+/** `PKG.VALIDATION_FAILED`: the validation or a scenario of a Buk failed where it was to be installed (since 1.0-rc11). */
+export class PkgValidationFailed extends UbosError {
+  static override readonly code = "PKG.VALIDATION_FAILED";
+}
+/** `PKG.NOT_INSTALLED`: a class of a Buk is used on a branch where the Buk is not installed (since 1.0-rc11). */
+export class PkgNotInstalled extends UbosError {
+  static override readonly code = "PKG.NOT_INSTALLED";
+}
+/** `PKG.DEPENDENTS_EXIST`: a Buk that installed Buks depend on cannot be removed (since 1.0-rc11). */
+export class PkgDependentsExist extends UbosError {
+  static override readonly code = "PKG.DEPENDENTS_EXIST";
+}
+/** `PKG.NOT_VERIFIED`: a protected line admits only verified Buks, by their own change sets (since 1.0-rc11). */
+export class PkgNotVerified extends UbosError {
+  static override readonly code = "PKG.NOT_VERIFIED";
 }
 /** `PROOF.SIGNATURE_INVALID`: signature verification failed. */
 export class ProofSignatureInvalid extends UbosError {
@@ -541,6 +569,7 @@ export const CLASSES: Readonly<Record<string, typeof UbosError>> = {
   "FLOW.EFFECT_FAILED": FlowEffectFailed,
   "FLOW.FIELD_RULE_VIOLATED": FlowFieldRuleViolated,
   "FLOW.STEP_TIMED_OUT": FlowStepTimedOut,
+  "FLOW.DIALOGUE_EXPIRED": FlowDialogueExpired,
   "EVT.UNKNOWN_EVENT_TYPE": EvtUnknownEventType,
   "QRY.SCAN_LIMIT": QryScanLimit,
   "QRY.INVALID_QUERY": QryInvalidQuery,
@@ -557,6 +586,12 @@ export const CLASSES: Readonly<Record<string, typeof UbosError>> = {
   "PKG.MANIFEST_INVALID": PkgManifestInvalid,
   "PKG.NAMESPACE_VIOLATION": PkgNamespaceViolation,
   "PKG.CONFIGURATION_INCOMPLETE": PkgConfigurationIncomplete,
+  "PKG.ARCHIVE_INVALID": PkgArchiveInvalid,
+  "PKG.RESOLUTION_FAILED": PkgResolutionFailed,
+  "PKG.VALIDATION_FAILED": PkgValidationFailed,
+  "PKG.NOT_INSTALLED": PkgNotInstalled,
+  "PKG.DEPENDENTS_EXIST": PkgDependentsExist,
+  "PKG.NOT_VERIFIED": PkgNotVerified,
   "PROOF.SIGNATURE_INVALID": ProofSignatureInvalid,
   "PROOF.VALUE_ERASED": ProofValueErased,
   "PROOF.VERIFICATION_FAILED": ProofVerificationFailed,

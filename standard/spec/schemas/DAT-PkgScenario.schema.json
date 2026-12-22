@@ -1,0 +1,24 @@
+{
+  "$id": "DAT-PkgScenario",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "configuration": {
+      "description": "configuration values for the run",
+      "type": "object"
+    },
+    "name": {
+      "description": "name of the scenario",
+      "type": "string"
+    },
+    "steps": {
+      "description": "steps {do, \u2026, expect?, error?}",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "steps"
+  ],
+  "title": "DAT-PkgScenario",
+  "type": "object"
+}

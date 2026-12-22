@@ -93,7 +93,7 @@ DAT-PkgIndexEntry:
   - **Assets.** Governance sheets, decision tables, rule attachments, rule tests, logic assets, views, connectors, lenses, workflow definitions and every other object below the three asset roots are `object` items `{object_id, class, slug, body}`. A data object shipped as an `object` item is refused: data is seed.
   - **Seeds.** `{object_id, class, slug, body, valid: {from, to?}, branch_kinds}`. A seed is created with that valid time on a target whose branch kind is listed and skipped on any other (the installation record marks it `skipped`). Object identifiers are those of the archive, so that a seed is the same object in every VAE.
   - **Migrations.** `{class, from, to, lens?}` with `to = from + 1`; `lens` is the path of an `object` item of the class `Lens` (STD-CLS-060) in the same archive. A version of a Buk raises the schema version of a class by at most one step; a change that STD-CLS-050 classifies `additive` needs no lens.
-  - **Scenarios.** `{name, configuration?, steps}`; a step is `{do: commit, changes}`, `{do: call, target, port, params}` or `{do: read, object}` with an optional `expect` (compared as a subset of the result: the commit result, the result of the port, the body read) or `error` (the code the step must fail with). A scenario runs on its own sandbox branch of the staged installation (STD-PKG-020) and leaves nothing behind; `configuration` gives the values of configuration entries for the run.
+  - **Scenarios.** `{name, configuration?, steps}`; a step is `{do: commit, changes}`, `{do: call, target, port, params}` or `{do: read, object}` with an optional `expect` (compared as a subset of the result: the commit result, the result of the port, the body read) or `error` (the code the step must fail with). A scenario runs on its own sandbox branch of the staged installation (STD-PKG-020) and leaves nothing behind; `configuration` gives the values of configuration entries for the run. A scenario is written in the schema versions its Buk declares: where a class stands at a later schema version on the target (an earlier version installed after a revert), the commits and reads of the scenario are made in the declared schema version (STD-CLS-061).
   - Object identifiers are unique in an archive. Ledger opening entries as seed are not part of BPA 1.0-rc11.
 
 ```yaml
@@ -149,7 +149,7 @@ DAT-PkgItem:
 
 ### STD-PKG-011 — Deterministic resolution and lock
 - **Clause:** The versions installed together MUST be chosen by a deterministic resolution: the same requirements, the same available versions and the same installed versions MUST give the same selection in every implementation. The result MUST be recorded as a lock (`DAT-PkgLock`) that names each selected Buk with its exact version, the root of its archive and the versions selected for its dependencies, and the lock MUST be stored with the installation.
-- **Grammar / Schema:** `DAT-PkgLock`
+- **Grammar / Schema:** `DAT-PkgLock`, `DAT-PkgLockEntry`
 - **Conformance vectors:** VER-CONF-6390…6409
 - **Satisfies:** FR-PKG-022
 - **Notes:** Since 1.0-rc11 (DEC-107).
@@ -310,6 +310,7 @@ DAT-PkgPlanCategory:
   - **Objects.** A changed `object` or seed item updates its object with the fields that differ between the two versions of the item, so a field the administrator changed and the publisher did not stays. An `object` item the new version no longer ships is ended at the date of the merge; seed data it no longer ships stays.
   - **Classes.** A class whose declaration is unchanged is not touched. A changed declaration has the schema version of the installed one plus one. A class change without the lens it needs fails the staging with `PKG.VALIDATION_FAILED` and a finding with the code `MODEL.LENS_REQUIRED`; a lens that is not total for the stored data gives `MODEL.MIGRATION_REQUIRED`.
   - **Overlays.** Nothing is merged into an overlay: it inherits the upgraded parent line, its overrides stay in force, and `upstream_changes` of each overlay lists the overridden objects the upgrade changed, to be merged or acknowledged with `resolve_upstream`.
+  - **Dependents.** The dependencies of the installed Buks are requirements of the resolution of the upgrade (STD-PKG-011): a version that an installed Buk does not accept is refused with `PKG.RESOLUTION_FAILED`, naming that Buk.
   - A downgrade is not an upgrade: it is refused (STD-PKG-011); going back is a revert (STD-PKG-031).
 
 ### STD-PKG-031 — Rollback
@@ -317,7 +318,7 @@ DAT-PkgPlanCategory:
 - **Grammar / Schema:** —
 - **Conformance vectors:** VER-CONF-6520…6529
 - **Satisfies:** FR-PKG-044
-- **Notes:** Since 1.0-rc11 (DEC-107). After the revert of an upgrade the record names the earlier version again and `classes` its schema versions; the classes stay at their current schema versions, and the logic of the earlier version reads and writes through the lenses as any client of an older schema version does. After the revert of an installation the record is gone from the branch, so the classes of the Buk are not usable there (`PKG.NOT_INSTALLED`) and the data written meanwhile stays readable. The same version can be installed again; the class declarations then need no change.
+- **Notes:** Since 1.0-rc11 (DEC-107). After the revert of an upgrade the record names the earlier version again and `classes` its schema versions; the classes stay at their current schema versions, and clients of the earlier version read and write in its schema version through the lenses (STD-CLS-061). A version of the Buk that declares a class at a schema version below the current one can be installed; it does not change the class. Whether the logic assets of an earlier version run unchanged against the later schema is not defined by BPA 1.0-rc11; they run on the current schema version. After the revert of an installation the record is gone from the branch, so the classes of the Buk are not usable there (`PKG.NOT_INSTALLED`) and the data written meanwhile stays readable. The same version can be installed again; the class declarations then need no change.
 
 ### STD-PKG-032 — Genesis Buks
 - **Clause:** The Buks an implementation embeds and installs when a VAE is bootstrapped MUST be Buks of this chapter, with archives, signatures of the platform publisher and installation records on `main`. Bootstrap MUST be idempotent: installing an embedded Buk that is installed with the same root changes nothing. A later version of a genesis Buk MUST be installed by the upgrade of STD-PKG-030, with a loader branch, a plan and a change set, as for any other Buk.

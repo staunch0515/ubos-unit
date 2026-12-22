@@ -763,11 +763,14 @@ class Packages:
                 if name not in self.decls:
                     new_classes.append(c)
                     entries.append(('classes', {'path': x['path'], 'op': 'add', 'class': name}))
+                elif c.get('schema_version', 1) < self.decls[name].get('schema_version', 1):
+                    pass        # an earlier declaration (after a revert): the class stays at its schema version
                 elif self.decls[name] != c:
                     mig = migrations.get(name)
                     class_changes.append({'decl': c, 'lens': mig.get('lens') if mig else None, 'path': x['path']})
                     entries.append(('classes', {'path': x['path'], 'op': 'change', 'class': name}))
-                decls[name] = c
+                if name not in self.decls or c.get('schema_version', 1) >= self.decls[name].get('schema_version', 1):
+                    decls[name] = c
             elif x['kind'] in ('object', 'seed'):
                 it['object_id'], it['class'] = c['object_id'], c['class']
                 if x['kind'] == 'seed' and branch_kind not in c['branch_kinds']:
@@ -850,8 +853,8 @@ class Packages:
             recs = self._buk_records(st)
             rid = record_id(m['name'])
             old = recs.get(m['name'])
-            classes = {it['class']: self._cls(it['class'])['schema_version'] if 'schema_version' in self._cls(it['class'])
-                       else self.decls[it['class']].get('schema_version', 1) for it in prep['items'] if it['kind'] == 'class'}
+            classes = {x['path']: arch['content'][x['path']] for x in arch['items'] if x['kind'] == 'class'}
+            classes = {c['name']: c.get('schema_version', 1) for c in classes.values()}
             before = (old[2].get('configuration') or {}) if old else {}
             conf = {c['name']: before.get(c['name']) for c in m.get('configuration') or []}
             hist = list((old[2].get('history') or []) if old else [])
@@ -899,7 +902,7 @@ class Packages:
             for k, s in enumerate(sc['steps'], 1):
                 try:
                     if s['do'] == 'commit':
-                        got = self.commit(sb, copy.deepcopy(s.get('changes') or []))
+                        got = self.commit(sb, self._buk_declared(sb, arch, copy.deepcopy(s.get('changes') or [])))
                     elif s['do'] == 'call':
                         got = self.execute({'branch': sb, 'target': s.get('target'), 'port': s.get('port'),
                                             'params': copy.deepcopy(s.get('params') or {})}).get('result')
@@ -907,7 +910,9 @@ class Packages:
                         st = self._state(sb)[0]
                         oid = self._resolve(st, s['object']) if str(s.get('object')).startswith('ubos://') \
                             else s.get('object')
-                        got = self.read(sb, oid, s.get('asof')).get('body')
+                        o = st['objects'].get(oid)
+                        sv = self._buk_older(arch).get(o['class']) if o else None
+                        got = self.read(sb, oid, s.get('asof'), {'schema_version': sv} if sv else None).get('body')
                     if s.get('error') is not None:
                         findings.append({'scenario': sc['name'], 'step': k, 'expected': s['error'], 'got': 'ok'})
                         break
@@ -922,6 +927,28 @@ class Packages:
                         findings.append(f)
                         break
         return findings
+
+    def _buk_older(self, arch):
+        """Classes the archive declares at a schema version below the current one."""
+        out = {}
+        for x in arch['items']:
+            c = arch['content'][x['path']]
+            if x['kind'] == 'class' and c['name'] in self.decls and \
+                    c.get('schema_version', 1) < self.decls[c['name']].get('schema_version', 1):
+                out[c['name']] = c.get('schema_version', 1)
+        return out
+
+    def _buk_declared(self, branch, arch, changes):
+        """A scenario writes in the schema versions its Buk declares (STD-CLS-061)."""
+        older = self._buk_older(arch)
+        if older:
+            st = self._state(branch)[0]
+            for ch in changes:
+                o = st['objects'].get(ch.get('object_id'))
+                cls = ch.get('class') or (o['class'] if o else None)
+                if cls in older and 'schema_version' not in ch:
+                    ch['schema_version'] = older[cls]
+        return changes
 
     def _buk_plan(self, arch, prep, action, old_version, lock, extra):
         m = arch['manifest']

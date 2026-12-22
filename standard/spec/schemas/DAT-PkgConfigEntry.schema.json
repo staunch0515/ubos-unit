@@ -1,0 +1,37 @@
+{
+  "$id": "DAT-PkgConfigEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "classes": {
+      "description": "classes of the Buk whose ports wait for the entry; absent: all",
+      "type": "array"
+    },
+    "constraints": {
+      "description": "constraints of the value type",
+      "type": "object"
+    },
+    "description": {
+      "description": "what the administrator has to provide",
+      "type": "string"
+    },
+    "name": {
+      "description": "name of the configuration entry",
+      "type": "string"
+    },
+    "required": {
+      "description": "true when features stay disabled until a value is set",
+      "type": "boolean"
+    },
+    "type": {
+      "description": "value type of the entry (STD-FND-020)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "type",
+    "description"
+  ],
+  "title": "DAT-PkgConfigEntry",
+  "type": "object"
+}

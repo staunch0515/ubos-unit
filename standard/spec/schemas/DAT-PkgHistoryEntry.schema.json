@@ -1,0 +1,43 @@
+{
+  "$id": "DAT-PkgHistoryEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "action": {
+      "description": "install | upgrade | remove",
+      "enum": [
+        "install",
+        "upgrade",
+        "remove"
+      ],
+      "type": "string"
+    },
+    "at": {
+      "description": "time of the merge",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "type": "string"
+    },
+    "by": {
+      "description": "principal who staged the operation",
+      "type": "string"
+    },
+    "change_set": {
+      "description": "change set of the operation; absent at bootstrap"
+    },
+    "from_version": {
+      "description": "version before an upgrade",
+      "type": "string"
+    },
+    "version": {
+      "description": "version installed, or removed",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action",
+    "version",
+    "by",
+    "at"
+  ],
+  "title": "DAT-PkgHistoryEntry",
+  "type": "object"
+}

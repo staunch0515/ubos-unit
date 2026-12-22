@@ -1,0 +1,36 @@
+{
+  "$id": "DAT-FormField",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "constraints": {
+      "description": "constraints of the value type",
+      "type": "object"
+    },
+    "description": {
+      "description": "help text",
+      "type": "string"
+    },
+    "label": {
+      "description": "label shown with the field",
+      "type": "string"
+    },
+    "name": {
+      "description": "member name of the answer",
+      "type": "string"
+    },
+    "required": {
+      "description": "the field must be answered (default false)",
+      "type": "boolean"
+    },
+    "type": {
+      "description": "value type (STD-FND-022)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "type"
+  ],
+  "title": "DAT-FormField",
+  "type": "object"
+}

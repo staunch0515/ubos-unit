@@ -1,0 +1,79 @@
+{
+  "$id": "DAT-PkgPlan",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "action": {
+      "description": "install | upgrade | remove",
+      "enum": [
+        "install",
+        "upgrade",
+        "remove"
+      ],
+      "type": "string"
+    },
+    "also": {
+      "description": "{buk, version, action} of the Buks installed with it",
+      "type": "array"
+    },
+    "archive_root": {
+      "description": "root of the archive",
+      "type": "string"
+    },
+    "buk": {
+      "description": "name of the Buk",
+      "type": "string"
+    },
+    "capabilities": {
+      "description": "capabilities the Buk requests",
+      "type": "array"
+    },
+    "categories": {
+      "description": "category name to DAT-PkgPlanCategory",
+      "type": "object"
+    },
+    "class_changes": {
+      "description": "{class, from, to, classification, lens, one_way}",
+      "type": "array"
+    },
+    "from_version": {
+      "description": "installed version before an upgrade",
+      "type": "string"
+    },
+    "objects": {
+      "description": "{object_id, class, op} for every object the merge adds, changes or ends",
+      "type": "array"
+    },
+    "packages": {
+      "description": "{name, version} of the selection",
+      "type": "array"
+    },
+    "read_only": {
+      "description": "classes whose data stays read-only after a removal",
+      "type": "array"
+    },
+    "reversible": {
+      "description": "false when the operation cannot be reverted",
+      "type": "boolean"
+    },
+    "version": {
+      "description": "version installed, upgraded to, or removed",
+      "type": "string"
+    },
+    "warnings": {
+      "description": "deprecation warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "buk",
+    "version",
+    "action",
+    "archive_root",
+    "categories",
+    "objects",
+    "reversible",
+    "warnings"
+  ],
+  "title": "DAT-PkgPlan",
+  "type": "object"
+}

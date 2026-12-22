@@ -1,0 +1,84 @@
+{
+  "$id": "DAT-PkgInstallation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "archive_root": {
+      "description": "root of the archive of the version",
+      "type": "string"
+    },
+    "classes": {
+      "description": "class name to the schema version the installed version declares",
+      "type": "object"
+    },
+    "configuration": {
+      "description": "configuration entry to its value (null: not set)",
+      "type": "object"
+    },
+    "dependencies": {
+      "description": "DAT-PkgDependency items of the manifest",
+      "type": "array"
+    },
+    "description": {
+      "description": "description of the manifest",
+      "type": "string"
+    },
+    "genesis": {
+      "description": "true for a Buk installed at bootstrap",
+      "type": "boolean"
+    },
+    "history": {
+      "description": "DAT-PkgHistoryEntry items, oldest first",
+      "type": "array"
+    },
+    "items": {
+      "description": "DAT-PkgItem items",
+      "type": "array"
+    },
+    "lock": {
+      "description": "DAT-PkgLock of the resolution that installed the version",
+      "type": "object"
+    },
+    "name": {
+      "description": "name of the Buk",
+      "type": "string"
+    },
+    "namespaces": {
+      "description": "namespaces the Buk owns",
+      "type": "array"
+    },
+    "publisher": {
+      "description": "DID of the publisher",
+      "type": "string"
+    },
+    "staged": {
+      "description": "what a loader branch stages: {version, archive_root, action, plan, lock_id, by, at}",
+      "type": "object"
+    },
+    "status": {
+      "description": "staged | installed | removed",
+      "enum": [
+        "staged",
+        "installed",
+        "removed"
+      ],
+      "type": "string"
+    },
+    "verification": {
+      "description": "{status, verified_by} of the verification record the installation was admitted with",
+      "type": "object"
+    },
+    "version": {
+      "description": "installed (or, for status staged, staged) version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "publisher",
+    "archive_root",
+    "status"
+  ],
+  "title": "DAT-PkgInstallation",
+  "type": "object"
+}

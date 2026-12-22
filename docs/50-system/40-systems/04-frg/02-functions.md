@@ -196,6 +196,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given the same sources, when packed twice on different machines, then root hashes are equal.
 - **Verification:** CONF
 - **Origin:** FR-PKG-011, FR-PKG-012, NR-MAINT-004
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the archive as the canonical document `ubos.buk.v1` (STD-PKG-001…003, `DAT-PkgManifest`, `DAT-PkgArchive`): the manifest, the index of items sorted by path with the content identifier of each, the content and the root, the content identifier of `{"buk": {format, manifest, items}}` under the tag `ubos.chunk.v1` — the form of the PH-1 genesis Buk. The manifest of the standard has `publisher`, `namespaces` (a list), `configuration` and `documentation` and no `content_root` or `migrations` members (the root is a member of the archive; a migration is an item); `licence` is carried as an opaque member. `DAT-BukManifest` of this system is superseded by `DAT-PkgManifest` when `forge pack` is built (step 7c).
 
 ### DSN-FRG-302 — Seed data with temporal attributes
 - **Statement:** Seed data MUST support valid-time periods and ledger opening entries (FR-PKG-013), validated against the model at pack time.
@@ -206,6 +207,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given seed data with overlapping periods, when packed, then packing fails.
 - **Verification:** CONF
 - **Origin:** FR-PKG-013
+- **Phase note:** PH-2 step 7a (DEC-107): seed items of BPA 1.0-rc11 carry `valid` (STD-PKG-003) and are checked against the model when the installation is validated in its sandbox (STD-PKG-020). Ledger opening entries as seed data are not covered by the candidate; a Buk states them in a scenario or its installer posts them after the merge.
 
 ### DSN-FRG-303 — Dependency resolution and lock
 - **Statement:** Dependencies MUST use semantic version ranges (FR-PKG-021), resolved deterministically by a PubGrub-style solver into `forge.lock` with exact versions and root hashes (FR-PKG-022). Conflicts MUST be explained with the derivation (FR-PKG-023).
@@ -216,6 +218,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given two dependencies requiring incompatible versions of a third, when resolved, then the explanation names both paths.
 - **Verification:** CONF, PROP
 - **Origin:** FR-PKG-021, FR-PKG-022, FR-PKG-023
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines ranges, the resolution rule and the lock (STD-PKG-010…012, `DAT-PkgLock`, `DAT-PkgConflict`): the result is the defined one — the highest versions in the order of the names — whatever solver finds it, so that two implementations write the same lock; a failure lists every conflict with the requirement that caused it (`PKG.RESOLUTION_FAILED`). `forge.lock` is the `DAT-PkgLock` of the installation.
 
 ### DSN-FRG-304 — Signing
 - **Statement:** `forge sign` MUST sign the archive root with the publisher key (Ed25519, `did:ubos`) and optionally with Sigstore keyless signing for open-source Buks; signatures MUST be detached and listed in the archive trailer.
@@ -226,6 +229,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given a signed Buk, when verified offline, then the publisher identity is shown.
 - **Verification:** SEC
 - **Origin:** NR-SEC-007, FR-PKG-061, CR-NIST-003
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the publisher signature as an Ed25519 signature with the role `signer` over the archive root, listed in the member `signatures` of the archive and not part of the root (STD-PKG-002). Keyless (Sigstore) signing is outside the candidate.
 
 ### DSN-FRG-305 — Buk verification
 - **Statement:** `forge verify` MUST check signatures, manifest schema, namespace ownership, ABI compatibility, full checks, tests, coverage gates, capability requests versus inferred use, and migration presence for breaking changes, and produce a signed Buk verification record (FR-PKG-061), reproducible for the same inputs (FR-PKG-063).
@@ -236,6 +240,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given a Buk requesting fewer capabilities than it uses, when verified, then verification fails, listing the missing capability.
 - **Verification:** CONF, SEC
 - **Origin:** FR-PKG-061, FR-PKG-062, FR-PKG-063
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the verification record (STD-PKG-050, `DAT-PkgVerification`): ten checks in a fixed order (archive, signature, abi, capabilities, documentation, namespaces, dependencies, lenses, logic, scenarios), the scenarios of the Buk run in a clean VAE, and the record signed with the role `notary`; the record is the same for the same inputs apart from its signature and time. Coverage gates are a matter of Forge; FR-PKG-063 (independent rebuild) stays PH-4.
 
 ### DSN-FRG-306 — Install plan
 - **Statement:** `forge install` MUST compute an install plan (classes, sheets, assets, seed data, required configuration, permissions requested) (FR-PKG-033) and install through a loader branch and change set (FR-PKG-031).
@@ -246,6 +251,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given an install, when previewed, then the plan lists all objects and permissions before any commit.
 - **Verification:** CONF
 - **Origin:** FR-PKG-031, FR-PKG-033, FR-PKG-032
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the plan (STD-PKG-021, `DAT-PkgPlan`) and the installation through a loader branch and a change set (STD-PKG-020, -022): nothing of the target changes before the merge of the change set, and the merge makes the installation in one revertible unit.
 
 ### DSN-FRG-307 — Migrations shipped with Buks
 - **Statement:** Breaking changes between Buk versions MUST ship migration definitions (lenses or migration processes) (FR-PKG-042); Forge MUST test them against the previous version's seed and test fixtures.
@@ -256,6 +262,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given v1 fixtures, when migrated to v2, then v2 tests pass on migrated data.
 - **Verification:** CONF
 - **Origin:** FR-PKG-042, FR-PKG-044
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 ships a migration as an item `{class, from, to, lens}` that names a `Lens` object of the archive (STD-PKG-003, -030); the upgrade is refused at staging when a changed class has no total lens. Migration processes other than lenses are not in the candidate. A Buk version carries at most one schema step per class.
 
 ### DSN-FRG-308 — Publish
 - **Statement:** `forge publish` MUST upload the archive to EXC (CTR-015), request verification, and publish the version on success; deprecations MUST be publishable with notices (FR-PKG-052).
@@ -266,6 +273,7 @@ depends_on: [UBS-SYS-FRG-01]
   1. Given a failing verification on EXC, when publishing, then the findings are shown locally.
 - **Verification:** SCN
 - **Origin:** CTR-015, FR-PKG-052
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the deprecation notice and its effect on an installation (STD-PKG-041, `DAT-PkgNotice`): a notice signed by the publisher, shown as a warning in the plan and on the installed Buk; a withdrawn version is not installed. The upload to EXC is PH-4.
 
 ## Conformance runner
 

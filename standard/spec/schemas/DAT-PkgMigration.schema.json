@@ -1,0 +1,35 @@
+{
+  "$id": "DAT-PkgMigration",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "class": {
+      "description": "class whose schema version the Buk version raises",
+      "type": "string"
+    },
+    "from": {
+      "description": "schema version before",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "lens": {
+      "description": "path of the Lens item that maps the step",
+      "type": "string"
+    },
+    "to": {
+      "description": "schema version after: from + 1",
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "class",
+    "from",
+    "to"
+  ],
+  "title": "DAT-PkgMigration",
+  "type": "object"
+}

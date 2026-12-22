@@ -1,0 +1,32 @@
+{
+  "$id": "DAT-PkgIndexEntry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "content_id": {
+      "description": "content identifier of the item's content",
+      "type": "string"
+    },
+    "kind": {
+      "description": "class | object | seed | migration | scenario",
+      "enum": [
+        "class",
+        "object",
+        "seed",
+        "migration",
+        "scenario"
+      ],
+      "type": "string"
+    },
+    "path": {
+      "description": "path of the item in the archive",
+      "type": "string"
+    }
+  },
+  "required": [
+    "path",
+    "kind",
+    "content_id"
+  ],
+  "title": "DAT-PkgIndexEntry",
+  "type": "object"
+}

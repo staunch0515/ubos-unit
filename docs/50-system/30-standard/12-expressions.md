@@ -104,7 +104,7 @@ depends_on: [UBS-STD-01, UBS-STD-03]
 
   Since 1.0-rc10 (DEC-105; findings T-11 of PH-2 step 5, E-3 of step 4): `decide` evaluates a decision table where the state of an object is available (STD-LGS-045). The amount of `money(amount, cur)` is an integer or a decimal; text is a type error (`LOGIC.TYPE_ERROR`), also when it reads as a decimal — a decimal field of an object is a decimal, not text.
 
-  Since 1.0-rc11 (DEC-107, finding AL-9 of PH-2 step 6): the first argument of `money(amount, cur)` is a number. Where the type check knows the argument to be a text, as for a text literal, the expression fails with `LOGIC.TYPE_ERROR` before it is evaluated. Where the type of the argument is not known before the evaluation — a parameter of a program, a member of a `json` value — a text in the canonical form of a decimal (STD-TYPE-001) is taken as that decimal, because decimals travel as text; any other text, and a value that is neither a number nor such a text, fails with `LOGIC.TYPE_ERROR` at the evaluation.
+  Since 1.0-rc11 (DEC-107, finding AL-9 of PH-2 step 6): the first argument of `money(amount, cur)` is a number. Where the type check knows the argument to be a text, as for a text literal, the expression fails with `LOGIC.TYPE_ERROR` before it is evaluated. Where the type of the argument is not known before the evaluation — a parameter of a program, a member of a `json` value — a text in the canonical form of a decimal (STD-FND-022) is taken as that decimal, because decimals travel as text; any other text, and a value that is neither a number nor such a text, fails with `LOGIC.TYPE_ERROR` at the evaluation.
 
 ## 2. Query form
 

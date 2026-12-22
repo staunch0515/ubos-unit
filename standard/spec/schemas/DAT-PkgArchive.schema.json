@@ -1,0 +1,40 @@
+{
+  "$id": "DAT-PkgArchive",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "content": {
+      "description": "content of each item by path",
+      "type": "object"
+    },
+    "format": {
+      "description": "ubos.buk.v1",
+      "type": "string"
+    },
+    "items": {
+      "description": "DAT-PkgIndexEntry items ordered by path",
+      "type": "array"
+    },
+    "manifest": {
+      "description": "DAT-PkgManifest in canonical form",
+      "type": "object"
+    },
+    "root": {
+      "description": "content identifier over format, manifest and items",
+      "type": "string"
+    },
+    "signatures": {
+      "description": "DAT-Signature items of the publisher over the root",
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "manifest",
+    "items",
+    "content",
+    "root",
+    "signatures"
+  ],
+  "title": "DAT-PkgArchive",
+  "type": "object"
+}

@@ -422,7 +422,7 @@ DAT-WorkflowStep:
 - **Clause:** A step of a workflow instance that cannot be executed MUST be recorded with the instance as a failure, in one commit, without advancing its token and without failing the operation that advanced the instance. A step that fails three times in succession with the same error MUST suspend its instance: status `suspended`, with the error, and the event `WorkflowInstanceSuspended`. A suspended instance MUST NOT advance, fire a timer, consume an event or accept the completion of a task until it is resumed explicitly.
 - **Grammar / Schema:** `DAT-WorkflowFailure`
 - **Conformance vectors:** VER-CONF-2850…2869
-- **Satisfies:** FR-FLOW-061, FR-FLOW-065, FR-JOB-031
+- **Satisfies:** FR-FLOW-061, FR-FLOW-062, FR-EVT-053
 - **Notes:** Since 1.0-rc11 (DEC-107, DEC-106 item 3; finding WF-5 of PH-2 step 6). The rule follows that of poison jobs (DEC-076).
   - **Failures.** A step cannot be executed when executing it raises an error that is not the outcome of an action: an expression that cannot be evaluated, a decision table without a match, a value that does not fit its variable, a definition of a sub-workflow that is not found. The failure of an action's port is an outcome of the step, handled by `retries` and `on_error` (STD-TXN-090), and is not counted here.
   - **Record.** Each failure is one committed change of the instance: `failure: {step, visit, token, code, count}` (`DAT-WorkflowFailure`) and a log entry with the outcome `error`, the `code` and the number of `failures`. `count` counts the failures in succession of the same token at the same step and visit with the same error code; another code starts the count at 1, and a step that advances clears `failure`.

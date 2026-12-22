@@ -1,0 +1,47 @@
+{
+  "$id": "DAT-PkgPlanCategory",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "add": {
+      "description": "items added",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "change": {
+      "description": "items changed",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "count": {
+      "description": "add + change + remove",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "items": {
+      "description": "{path, op, object_id | class}; for configuration {name, type, required}",
+      "type": "array"
+    },
+    "remove": {
+      "description": "items removed",
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "add",
+    "change",
+    "remove",
+    "count",
+    "items"
+  ],
+  "title": "DAT-PkgPlanCategory",
+  "type": "object"
+}

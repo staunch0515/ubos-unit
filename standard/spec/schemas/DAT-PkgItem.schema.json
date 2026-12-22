@@ -1,0 +1,43 @@
+{
+  "$id": "DAT-PkgItem",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "class": {
+      "description": "class declared, or class of the object supplied",
+      "type": "string"
+    },
+    "content_id": {
+      "description": "content identifier of the item",
+      "type": "string"
+    },
+    "kind": {
+      "description": "class | object | seed | migration | scenario",
+      "enum": [
+        "class",
+        "object",
+        "seed",
+        "migration",
+        "scenario"
+      ],
+      "type": "string"
+    },
+    "object_id": {
+      "description": "object supplied by an object or seed item"
+    },
+    "path": {
+      "description": "path of the item in the archive",
+      "type": "string"
+    },
+    "skipped": {
+      "description": "true for a seed not installed on this branch kind",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "path",
+    "kind",
+    "content_id"
+  ],
+  "title": "DAT-PkgItem",
+  "type": "object"
+}

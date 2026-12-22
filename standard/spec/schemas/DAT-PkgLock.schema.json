@@ -1,0 +1,25 @@
+{
+  "$id": "DAT-PkgLock",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "abi": {
+      "description": "ABI version the resolution was made for",
+      "type": "string"
+    },
+    "lock_id": {
+      "description": "content identifier of the lock",
+      "type": "string"
+    },
+    "packages": {
+      "description": "DAT-PkgLockEntry items ordered by name",
+      "type": "array"
+    }
+  },
+  "required": [
+    "abi",
+    "packages",
+    "lock_id"
+  ],
+  "title": "DAT-PkgLock",
+  "type": "object"
+}

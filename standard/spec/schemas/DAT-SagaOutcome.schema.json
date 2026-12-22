@@ -9,9 +9,24 @@
         "string"
       ]
     },
+    "branch": {
+      "description": "branch of the saga execution (since 1.0-rc11)",
+      "type": "string"
+    },
     "code": {
       "description": "error code of a failed or timed-out attempt",
       "type": "string"
+    },
+    "commit_id": {
+      "description": "commit of the process, outcome ok (since 1.0-rc11)",
+      "type": "string"
+    },
+    "cseq": {
+      "description": "commit sequence number of the process, outcome ok (since 1.0-rc11)",
+      "type": [
+        "integer",
+        "string"
+      ]
     },
     "outcome": {
       "description": "ok | error | timed_out",

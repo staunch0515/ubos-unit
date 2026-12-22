@@ -1,0 +1,29 @@
+{
+  "$id": "DAT-PkgCheck",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "findings": {
+      "description": "findings of a failed check",
+      "type": "array"
+    },
+    "name": {
+      "description": "name of the check",
+      "type": "string"
+    },
+    "result": {
+      "description": "pass | fail",
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "result",
+    "findings"
+  ],
+  "title": "DAT-PkgCheck",
+  "type": "object"
+}

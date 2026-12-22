@@ -1,0 +1,37 @@
+{
+  "$id": "DAT-PkgObjectItem",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "body": {
+      "description": "body of the object",
+      "type": "object"
+    },
+    "branch_kinds": {
+      "description": "branch kinds a seed is installed on; required for a seed",
+      "type": "array"
+    },
+    "class": {
+      "description": "class of the object",
+      "type": "string"
+    },
+    "object_id": {
+      "description": "identifier of the object in every VAE"
+    },
+    "slug": {
+      "description": "slug of the object",
+      "type": "string"
+    },
+    "valid": {
+      "description": "{from, to}: valid time; required for a seed",
+      "type": "object"
+    }
+  },
+  "required": [
+    "object_id",
+    "class",
+    "slug",
+    "body"
+  ],
+  "title": "DAT-PkgObjectItem",
+  "type": "object"
+}

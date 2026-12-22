@@ -38,7 +38,7 @@
       "type": "string"
     },
     "steps": {
-      "description": "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params}; timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)",
+      "description": "{name, process, compensation, timeout, on_timeout} items; process and compensation are {target, port, params, defer} (defer since 1.0-rc11); timeout is a duration and on_timeout is fail (default) or escalate (both since 1.0-rc10, STD-TXN-081)",
       "type": "array"
     }
   },

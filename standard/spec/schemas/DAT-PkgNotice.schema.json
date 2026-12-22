@@ -1,0 +1,41 @@
+{
+  "$id": "DAT-PkgNotice",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "end_of_support": {
+      "description": "date after which the versions are not supported",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+    },
+    "message": {
+      "description": "what the publisher recommends",
+      "type": "string"
+    },
+    "name": {
+      "description": "name of the Buk",
+      "type": "string"
+    },
+    "publisher": {
+      "description": "DID of the publisher",
+      "type": "string"
+    },
+    "signature": {
+      "description": "DAT-Signature of the publisher over the notice",
+      "type": "object"
+    },
+    "versions": {
+      "description": "range of the deprecated versions",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "versions",
+    "message",
+    "end_of_support",
+    "publisher",
+    "signature"
+  ],
+  "title": "DAT-PkgNotice",
+  "type": "object"
+}

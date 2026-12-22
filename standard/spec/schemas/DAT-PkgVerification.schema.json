@@ -1,0 +1,64 @@
+{
+  "$id": "DAT-PkgVerification",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "abi": {
+      "description": "ABI the archive was verified against",
+      "type": "string"
+    },
+    "archive_root": {
+      "description": "root of the verified archive",
+      "type": "string"
+    },
+    "checks": {
+      "description": "DAT-PkgCheck items in the order of STD-PKG-050",
+      "type": "array"
+    },
+    "name": {
+      "description": "name of the Buk",
+      "type": "string"
+    },
+    "record_id": {
+      "description": "content identifier of the record body",
+      "type": "string"
+    },
+    "signature": {
+      "description": "DAT-Signature of the verifier over record_id",
+      "type": "object"
+    },
+    "status": {
+      "description": "verified | not_verified",
+      "enum": [
+        "verified",
+        "not_verified"
+      ],
+      "type": "string"
+    },
+    "verified_by": {
+      "description": "DID of the verifier",
+      "type": "string"
+    },
+    "verifier_version": {
+      "description": "version of the verifier",
+      "type": "string"
+    },
+    "version": {
+      "description": "version of the Buk",
+      "type": "string"
+    }
+  },
+  "required": [
+    "archive_root",
+    "name",
+    "version",
+    "verifier_version",
+    "abi",
+    "checks",
+    "status",
+    "verified_by",
+    "record_id",
+    "signature"
+  ],
+  "title": "DAT-PkgVerification",
+  "type": "object"
+}

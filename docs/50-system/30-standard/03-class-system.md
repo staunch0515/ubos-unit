@@ -313,6 +313,8 @@ DAT-ClassExtension:
   - **Outcome.** An `additive` change takes effect. A `lens_required` change takes effect with a total lens and fails with `MODEL.LENS_REQUIRED` without one. A `breaking` change fails with `MODEL.MIGRATION_REQUIRED`, reporting its items.
   - **Pure form.** `classify_change {from, to, stored, lens}` computes the classification over the classes' own fields.
 
+  Since 1.0-rc11 (DEC-107): when a class changes with the upgrade of a Buk, the change is classified against the installed declaration when the upgrade is staged, on the data of the target, and again when the change set is merged; it takes effect with that merge and not before (STD-PKG-030). The plan of the upgrade carries the classification of each change. A declaration that is the current one of the class is not a class change, and neither is a declaration at a schema version below the current one (an earlier version of the Buk installed after a revert, STD-PKG-031): the class stays at its schema version. A changed declaration states the current schema version plus one.
+
 ### STD-CLS-060 — Lens language
 - **Clause:** A lens MUST be an object of class `Lens` with a `from` and `to` schema version and an ordered list of operations from the table below, plus an optional L2 residual function for each direction. Each operation defines a forward and a backward mapping. Operations marked one-way make the lens one-way.
 
@@ -342,6 +344,8 @@ DAT-ClassExtension:
   - **Scope.** L2 residual functions are not available in 1.0-rc8 (`LOGIC.NOT_AVAILABLE`).
   - **Pure form.** `apply_lens {lens, from, to, body, direction}` applies one lens.
 
+  Since 1.0-rc11 (DEC-107): a Buk ships a lens as an `object` item of the class `Lens` and names it in the `migration` item of the step (STD-PKG-003). A one-way lens makes the upgrade that ships it irreversible: its plan states `reversible: false` and its revert is refused with `MODEL.LENS_REQUIRED` (STD-PKG-031).
+
 ```yaml
 DAT-Lens:
   class: { type: reference, required: true, description: "class URI" }
@@ -364,6 +368,8 @@ DAT-Lens:
   - **Writes.** A change with `schema_version` older than the current one is lensed forward before it is stored. An update's patch applies to its base seen in that version, which needs the backward lenses.
   - **Updates and merges.** An update applies to its base in the current version. A merge aligns base, source and target to the current version before it compares them.
 
+  Since 1.0-rc11 (DEC-107): the schema version of a class is never lowered, also not by the revert of the upgrade that raised it (STD-PKG-031): versions written after the step stay stored in the later schema version and are read in the earlier one through the lens, backward. Backward across a step without a lens (an `additive` step) the fields the step added are left out of the result. A lens stays in force for reading after the `Lens` object that declared it has ended on the branch: the step of a class keeps the lens it was made with.
+
 ### STD-CLS-062 — Lens totality check
 - **Clause:** Before a class change with a lens becomes effective on a protected branch, the implementation MUST verify round trips `backward(forward(x)) = x` for generated values of every affected field type, and for a sample of stored current versions (at least the lesser of 10,000 and all). It MUST report failures with sample values.
 - **Grammar / Schema:** —
@@ -374,3 +380,5 @@ DAT-Lens:
   - **Checks.** Each value must map forward to a body that conforms to the target version and, unless the lens is one-way, map back to itself.
   - **Report.** It has `total`, the numbers of generated and stored values, and up to ten failures with the value, the reason (`forward_invalid`, `round_trip` or `error`) and the mapped bodies. `change_class` runs the check for every change with a lens, whatever the branch, and a failure makes the change `breaking`.
   - **Pure form.** `check_lens {lens, from, to, stored}` runs the check.
+
+  Since 1.0-rc11 (DEC-107): for a class change shipped with a Buk the totality check runs when the upgrade is staged, in the sandbox copy of the target, and a lens that is not total refuses the staging (`PKG.VALIDATION_FAILED` with the finding `MODEL.MIGRATION_REQUIRED`). Verification of the Buk runs the same check in a clean VAE over the previous version (STD-PKG-050), where only the seed data of that version is stored; the check at staging is the one that sees the data of the installation.

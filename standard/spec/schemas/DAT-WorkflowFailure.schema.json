@@ -1,0 +1,41 @@
+{
+  "$id": "DAT-WorkflowFailure",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "code": {
+      "description": "error code of the failure",
+      "type": "string"
+    },
+    "count": {
+      "description": "failures in succession with this code",
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "step": {
+      "description": "name of the step that could not be executed",
+      "type": "string"
+    },
+    "token": {
+      "description": "token at the step",
+      "type": "string"
+    },
+    "visit": {
+      "description": "visit of the step",
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "step",
+    "visit",
+    "token",
+    "code",
+    "count"
+  ],
+  "title": "DAT-WorkflowFailure",
+  "type": "object"
+}

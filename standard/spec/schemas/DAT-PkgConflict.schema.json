@@ -1,0 +1,67 @@
+{
+  "$id": "DAT-PkgConflict",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "abi": {
+      "description": "ABI of the implementation",
+      "type": "string"
+    },
+    "available": {
+      "description": "available versions, in the order tried",
+      "type": "array"
+    },
+    "buk": {
+      "description": "Buk the conflict is about",
+      "type": "string"
+    },
+    "buks": {
+      "description": "the two Buks that own the namespace",
+      "type": "array"
+    },
+    "declared": {
+      "description": "ABI range of each version excluded by its ABI",
+      "type": "object"
+    },
+    "installed": {
+      "description": "installed version (downgrade)",
+      "type": "string"
+    },
+    "kind": {
+      "description": "missing | version | abi | namespace | cycle | downgrade",
+      "enum": [
+        "missing",
+        "version",
+        "abi",
+        "namespace",
+        "cycle",
+        "downgrade"
+      ],
+      "type": "string"
+    },
+    "namespace": {
+      "description": "namespace owned twice",
+      "type": "string"
+    },
+    "path": {
+      "description": "names along a dependency cycle",
+      "type": "array"
+    },
+    "requested": {
+      "description": "requested version (downgrade)",
+      "type": "string"
+    },
+    "requirements": {
+      "description": "{range, required_by} for each requirement on the Buk",
+      "type": "array"
+    },
+    "selected": {
+      "description": "version the report selected and a requirement excludes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "DAT-PkgConflict",
+  "type": "object"
+}

@@ -215,6 +215,8 @@ pub enum Code {
     FlowFieldRuleViolated,
     /// `FLOW.STEP_TIMED_OUT`: the timeout of a saga step attempt passed before its process recorded an outcome (since 1.0-rc10).
     FlowStepTimedOut,
+    /// `FLOW.DIALOGUE_EXPIRED`: a dialogue was continued after the expiry of its request for input (since 1.0-rc11).
+    FlowDialogueExpired,
     /// `EVT.UNKNOWN_EVENT_TYPE`: undeclared event.
     EvtUnknownEventType,
     /// `QRY.SCAN_LIMIT`: unindexed scan too large.
@@ -247,6 +249,18 @@ pub enum Code {
     PkgNamespaceViolation,
     /// `PKG.CONFIGURATION_INCOMPLETE`: required configuration missing.
     PkgConfigurationIncomplete,
+    /// `PKG.ARCHIVE_INVALID`: a Buk archive is not sound: format, index, content or root (since 1.0-rc11).
+    PkgArchiveInvalid,
+    /// `PKG.RESOLUTION_FAILED`: the dependencies of a Buk cannot be resolved; the details list every conflict (since 1.0-rc11).
+    PkgResolutionFailed,
+    /// `PKG.VALIDATION_FAILED`: the validation or a scenario of a Buk failed where it was to be installed (since 1.0-rc11).
+    PkgValidationFailed,
+    /// `PKG.NOT_INSTALLED`: a class of a Buk is used on a branch where the Buk is not installed (since 1.0-rc11).
+    PkgNotInstalled,
+    /// `PKG.DEPENDENTS_EXIST`: a Buk that installed Buks depend on cannot be removed (since 1.0-rc11).
+    PkgDependentsExist,
+    /// `PKG.NOT_VERIFIED`: a protected line admits only verified Buks, by their own change sets (since 1.0-rc11).
+    PkgNotVerified,
     /// `PROOF.SIGNATURE_INVALID`: signature verification failed.
     ProofSignatureInvalid,
     /// `PROOF.VALUE_ERASED`: value crypto-shredded.
@@ -922,6 +936,14 @@ pub const REGISTRY: &[(Code, &str, Area, bool, bool, u16)] = &[
         409,
     ),
     (
+        Code::FlowDialogueExpired,
+        "FLOW.DIALOGUE_EXPIRED",
+        Area::Flow,
+        false,
+        true,
+        409,
+    ),
+    (
         Code::EvtUnknownEventType,
         "EVT.UNKNOWN_EVENT_TYPE",
         Area::Evt,
@@ -1037,6 +1059,54 @@ pub const REGISTRY: &[(Code, &str, Area, bool, bool, u16)] = &[
     (
         Code::PkgConfigurationIncomplete,
         "PKG.CONFIGURATION_INCOMPLETE",
+        Area::Pkg,
+        false,
+        true,
+        409,
+    ),
+    (
+        Code::PkgArchiveInvalid,
+        "PKG.ARCHIVE_INVALID",
+        Area::Pkg,
+        false,
+        true,
+        422,
+    ),
+    (
+        Code::PkgResolutionFailed,
+        "PKG.RESOLUTION_FAILED",
+        Area::Pkg,
+        false,
+        true,
+        409,
+    ),
+    (
+        Code::PkgValidationFailed,
+        "PKG.VALIDATION_FAILED",
+        Area::Pkg,
+        false,
+        true,
+        422,
+    ),
+    (
+        Code::PkgNotInstalled,
+        "PKG.NOT_INSTALLED",
+        Area::Pkg,
+        false,
+        true,
+        409,
+    ),
+    (
+        Code::PkgDependentsExist,
+        "PKG.DEPENDENTS_EXIST",
+        Area::Pkg,
+        false,
+        true,
+        409,
+    ),
+    (
+        Code::PkgNotVerified,
+        "PKG.NOT_VERIFIED",
         Area::Pkg,
         false,
         true,

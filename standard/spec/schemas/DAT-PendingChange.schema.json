@@ -2,12 +2,20 @@
   "$id": "DAT-PendingChange",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
+    "applying_process": {
+      "description": "identifier of the process that applies the change, set when the application starts (since 1.0-rc11)",
+      "type": "string"
+    },
     "approvals": {
       "description": "DAT-Approval items",
       "type": "array"
     },
     "changes": {
       "description": "DAT-Change items with bases (versions stored as chunks)",
+      "type": "array"
+    },
+    "compensations": {
+      "description": "compensations of the calls the deferring process made, when the pending change ended without being applied (since 1.0-rc11)",
       "type": "array"
     },
     "effects": {

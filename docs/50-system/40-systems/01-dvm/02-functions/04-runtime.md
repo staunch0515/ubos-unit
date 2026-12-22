@@ -280,6 +280,7 @@ Reading order:
   1. Given 10,000 journaled processes, when replayed, then 100% reproduce their outcome hash.
 - **Verification:** CONF, PROP
 - **Origin:** FR-LOGIC-073, STD-CTX-012, NR-DET-001
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 adds STD-TXN-052 (findings RP-1, RP-2 of step 6): a delivery that is a replay is marked in the trigger of its process, its effects are suppressed unless the subscription allows them, and a replayed process restores the trigger and parent of the original (RP-3).
 
 ### DSN-DVM-632 — Cross-implementation determinism
 - **Statement:** Replay results MUST be identical across operating systems, CPU architectures and host editions (Server, Box, browser).

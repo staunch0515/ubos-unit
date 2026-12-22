@@ -1,0 +1,61 @@
+{
+  "$id": "DAT-PkgManifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "abi": {
+      "description": "range of ABI versions the Buk runs on",
+      "type": "string"
+    },
+    "capabilities": {
+      "description": "capabilities the logic of the Buk requests",
+      "type": "array"
+    },
+    "configuration": {
+      "description": "DAT-PkgConfigEntry items",
+      "type": "array"
+    },
+    "dependencies": {
+      "description": "DAT-PkgDependency items",
+      "type": "array"
+    },
+    "description": {
+      "description": "what the Buk provides",
+      "type": "string"
+    },
+    "genesis": {
+      "description": "true for a Buk installed at bootstrap",
+      "type": "boolean"
+    },
+    "licence": {
+      "description": "licence reference (an SPDX expression or a URI)",
+      "type": "string"
+    },
+    "name": {
+      "description": "name of the Buk: labels joined by dots",
+      "type": "string"
+    },
+    "namespaces": {
+      "description": "namespaces the Buk owns; each covers its sub-namespaces",
+      "type": "array"
+    },
+    "publisher": {
+      "description": "DID of the publisher",
+      "type": "string"
+    },
+    "version": {
+      "description": "semantic version MAJOR.MINOR.PATCH with optional pre-release and build",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "publisher",
+    "version",
+    "abi",
+    "namespaces",
+    "licence",
+    "description"
+  ],
+  "title": "DAT-PkgManifest",
+  "type": "object"
+}

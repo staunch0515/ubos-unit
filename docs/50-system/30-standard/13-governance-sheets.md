@@ -266,7 +266,7 @@ DAT-TableWarning:
   - **Cost.** `decide` is charged like a reference read plus one unit per row.
   - **Not available.** Qualifiers of selectors, validations, derived fields and the cells of decision tables do not consult tables in BPA 1.0.
 
-  Since 1.0-rc11 (DEC-107, finding AL-4 of PH-2 step 6): in a computed declaration the first argument of `decide` is a text literal, the canonical URI of the table, because the authoring checks of a sheet (STD-LGS-005) and the tables listed in a rule binding are established from the text of the declaration. An author MUST write it so; an implementation MAY refuse a sheet whose `decide` names its table by another expression (`MODEL.INVALID_VALUE`), and where it accepts one, the checks do not cover that table. In guards the table may be any expression that gives the URI.
+  Since 1.0-rc11 (DEC-107, finding AL-4 of PH-2 step 6): in a computed declaration the first argument of `decide` is a text literal, the canonical URI of the table, because the authoring checks of a sheet (STD-LGS-002) and the tables listed in a rule binding are established from the text of the declaration. An author MUST write it so; an implementation MAY refuse a sheet whose `decide` names its table by another expression (`MODEL.INVALID_VALUE`), and where it accepts one, the checks do not cover that table. In guards the table may be any expression that gives the URI.
 
 ### STD-LGS-041 — Approval requirements
 - **Clause:** The steps of a `require` outcome (STD-LGS-031) MUST become the requirements of the pending change (STD-TXN-060). The kernel property `approvals` specifies the approval step:

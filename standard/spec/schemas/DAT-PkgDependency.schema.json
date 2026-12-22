@@ -1,0 +1,20 @@
+{
+  "$id": "DAT-PkgDependency",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "name": {
+      "description": "name of the Buk depended on",
+      "type": "string"
+    },
+    "range": {
+      "description": "version range (STD-PKG-010)",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "range"
+  ],
+  "title": "DAT-PkgDependency",
+  "type": "object"
+}

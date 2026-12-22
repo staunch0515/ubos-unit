@@ -322,6 +322,7 @@ AI implementer:
   2. Given an uninstall with data retention, when completed, then the Buk's objects remain readable and exportable.
 - **Verification:** CONF
 - **Origin:** FR-PKG-051, FR-PKG-053, FR-PKG-031
+- **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the registry as objects of the genesis Definition class `BukInstallation` below `ConfigAsset`, one per Buk and branch, written only by the package operations (STD-PKG-004, `DAT-PkgInstallation`), and the removal with dependency protection (STD-PKG-040, `PKG.DEPENDENTS_EXIST`): removal ends the assets of the Buk, keeps its classes and data readable and makes them read-only. The platform class `Buk` of the PH-1 genesis (`crates/ubos-node/src/genesis.rs`) is replaced by this class in step 7d; "System-kind" of the statement reads as this class.
 
 ## Commits and branches
 

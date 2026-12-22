@@ -11,6 +11,7 @@
   "BILL.LICENCE_INACTIVE": true,
   "BILL.NOT_ENTITLED": true,
   "EVT.UNKNOWN_EVENT_TYPE": true,
+  "FLOW.DIALOGUE_EXPIRED": true,
   "FLOW.EFFECT_FAILED": true,
   "FLOW.FIELD_RULE_VIOLATED": true,
   "FLOW.GUARD_FAILED": true,
@@ -75,10 +76,16 @@
   "NOD.BLOB_UNAVAILABLE": true,
   "NOD.STORAGE_UNAVAILABLE": false,
   "OPS.QUOTA_EXCEEDED": true,
+  "PKG.ARCHIVE_INVALID": true,
   "PKG.CONFIGURATION_INCOMPLETE": true,
+  "PKG.DEPENDENTS_EXIST": true,
   "PKG.MANIFEST_INVALID": true,
   "PKG.NAMESPACE_VIOLATION": true,
+  "PKG.NOT_INSTALLED": true,
+  "PKG.NOT_VERIFIED": true,
+  "PKG.RESOLUTION_FAILED": true,
   "PKG.SIGNATURE_INVALID": true,
+  "PKG.VALIDATION_FAILED": true,
   "PROOF.SIGNATURE_INVALID": false,
   "PROOF.VALUE_ERASED": true,
   "PROOF.VERIFICATION_FAILED": true,
@@ -1493,6 +1500,53 @@
     "standard"
    ],
    "result": "a value conforming to output_schema, plus {model, template_version, usage}",
+   "since": "1.0"
+  },
+  {
+   "authorization": "none",
+   "clause": "STD-ISA-101",
+   "cost": {
+    "base": 10,
+    "per_item": 0
+   },
+   "determinism": "journaled",
+   "errors": [
+    "MODEL.DECLARATION_INCOMPLETE",
+    "MODEL.INVALID_VALUE",
+    "MODEL.CONSTRAINT_VIOLATED",
+    "MODEL.UNKNOWN_TYPE",
+    "LOGIC.NOT_AVAILABLE"
+   ],
+   "name": "ask.input",
+   "params": [
+    {
+     "name": "name",
+     "optional": false,
+     "type": "text"
+    },
+    {
+     "name": "message",
+     "optional": false,
+     "type": "text"
+    },
+    {
+     "name": "form",
+     "optional": false,
+     "type": "list"
+    },
+    {
+     "name": "expires_in",
+     "optional": true,
+     "type": "duration"
+    }
+   ],
+   "profiles": [
+    "agent",
+    "batch",
+    "simulation",
+    "standard"
+   ],
+   "result": "a map of the answers, one member per answered field of the form, in canonical form",
    "since": "1.0"
   }
  ],

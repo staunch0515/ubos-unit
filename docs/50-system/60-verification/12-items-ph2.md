@@ -49,6 +49,17 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Evidence:** coverage report and release manifest `standard/release/1.0-rc10/` (PH-2 step 6a, DEC-105: 209 of 209 MUST clauses, 2,305 vectors, 59 schemas); erratum F-1 of part 6b corrected in the open candidate (VER-CONF-2205, notes §Errata; counts unchanged). The kernel passes its claimed vectors of the candidate since PH-2 step 6f (VER-CONF-8405, `verify/reports/ph2-6/`); the owner sets the tag `bpa-v1.0.0-rc10` on the merge commit of step 6, which freezes the candidate.
 - **Supports:** EXIT-2-01
 
+
+### VER-INSP-9009 — BPA 1.0-rc11 coverage
+- **Verifies:** FR-STD-022, DSN-BPA-003
+- **Suite:** SUITE-BPA-COVERAGE · **Phase:** PH-2
+- **Environment:** release pipeline
+- **Procedure:**
+  1. Compute MUST-clause coverage per profile for the rc11 profiles (Core, Bitemporal, Ledger, Proof, Governance, Protocol), excluding the superseded vectors (STD-CONF-030).
+- **Pass criterion:** 100% coverage.
+- **Evidence:** coverage report and release manifest `standard/release/1.0-rc11/` (PH-2 step 7a, DEC-107: 231 of 231 MUST clauses, 2,547 vectors, 81 schemas; the area PKG with 19 clauses and 177 vectors). The kernel implements the candidate in parts 7b–7f; the owner sets the tag `bpa-v1.0.0-rc11` on the merge of part 7a (DEC-107 item 2).
+- **Supports:** EXIT-2-01
+
 ### VER-FORM-0100 — Approvals and deferred commits model
 - **Verifies:** STD-TXN-060, STD-VER-021, DSN-DVM-550, DSN-DVM-551, DSN-DVM-746, FR-FLOW-043, FR-FLOW-045
 - **Suite:** SUITE-DVM-FORM · **Phase:** PH-2
