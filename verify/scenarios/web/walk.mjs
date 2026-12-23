@@ -69,7 +69,8 @@ await page.getByLabel(/^Last day/).fill("2027-03-10");
 await page.getByLabel(/^Last day/).blur();
 await page.waitForTimeout(700);
 await page.getByRole("button", { name: "Request", exact: true }).click();
-await page.getByRole("alert").first().waitFor();
+// the refusal names the two days: its reason is shown below each of them (part 5c, DEC-123)
+await page.locator("form .field .error").first().waitFor();
 await snap(page, "request-form-errors");
 await page.getByLabel(/^First day/).fill("2027-03-10");
 await page.getByLabel(/^Last day/).fill("2027-03-11");

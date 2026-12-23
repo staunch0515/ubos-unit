@@ -3,7 +3,10 @@
 A check by hand with Playwright (Chromium, 1280 × 800, device scale factor 1) against a
 Server in the access mode `policy` with the leave Buk 2.0 and the sample organisation,
 started by `verify/scenarios/web/setup.py`; the steps are those of
-`verify/scenarios/web/walk.mjs`. It is not the acceptance scenario of the step (part 5c).
+`verify/scenarios/web/walk.mjs`. It is not the acceptance scenario of the step: that is
+VER-SCN-3510, run by `verify/scenarios/web/run.py` and reported in `scenarios.md` (part 5c,
+DEC-123). Since part 5c the organisation's read policies are those the Buk ships, and the
+refusal of screenshot `05` is shown at the two fields it names (that screenshot is of 5c).
 
 ```
 (cd clients/web && npm ci && npm run build)
