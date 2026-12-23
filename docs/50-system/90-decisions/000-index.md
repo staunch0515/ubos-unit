@@ -48,6 +48,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-122 | PH-3 part 4d closed and the step 5 plan: a minimal Web UI generated from the model in TypeScript and React (DEC-081) in `clients/web/`, served by the Server; parts 5a (Server views, inbox, history, sessions), 5b (web client), 5c (browser scenarios SCN-601…608 on both backends) | Accepted |
 | DEC-123 | PH-3 parts 5a and 5b closed and the plan of part 5c: the browser scenarios SCN-601…608 on both backends (VER-SCN-3510) and the four main 5b findings — read policies shipped with the `leave` Buk, a generic internal marker on ports, the approval evidence on the approved object, kernel refusals attached to fields | Accepted |
 | DEC-124 | PH-3 step 5 closed with four owner decisions, and the step 6 plan: single-node production deployment (6a) and the step 6 leftovers (6b), then the verification on a fresh host in the container (6c) | Accepted |
+| DEC-125 | PH-3 parts 6a–6c closed with thirteen owner decisions; part 6d (runbook link prefix, ownership after `upgrade`, `tls.certificate`, Phase note of FR-OPS-034) closes step 6; items for step 7 and step 8 fixed | Accepted |
 
 ---
 
@@ -736,3 +737,14 @@ DEC-090 on follow.
      6a and 6b are built by two sessions in parallel; 6c follows.
 - **Consequences:** EXIT-3-21 is the exit of step 6; it is met on the simulated host in step 6 and confirmed on the real host in step 8.
 - **Affects:** UBS-PH-3, EXIT-3-21, VER-SCN-3520, VER-FAULT-2110, VER-INSP-2600, DEC-121, DEC-123
+
+### DEC-125 — PH-3 parts 6a–6c closed and the decisions of the step 6 report
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Parts 6a–6c are done (DEC-124): `verify/ops/ph3-6/run.py` passes VER-SCN-3520, VER-FAULT-2110 and VER-INSP-2600 on a simulated fresh host (65 of 65 checks); 371 workspace tests, the leave demonstration (92 of 92) and the browser scenarios (82 of 82) pass in memory and on PostgreSQL. The step report `docs/reports/ph3-step6-report-zh.md` §4 asked thirteen decisions; the owner confirmed every recommendation with the default suggestion.
+- **Decision:**
+  1. **Accepted as built:** (a) in the `production` preset the sample year is shown with the requests moved to the current year; the full year with the test clock stays on the presets that have one; (b) the in-place upgrade verifies the heads before it starts the new version — FR-OPS-034 gets a Phase note; (c) no production container image in PH-3 (PH-4); (d) one role per principal; (e) the default policy `task-workers` stays; (f) claim, release and completion of a task are decided by the kernel's eligibility without a policy check — a clause need for 1.0-rc13.
+  2. **Part 6d** closes step 6: the runbook link of an alert rule takes a configurable `https` prefix; `ubos-server upgrade` returns the ownership of what it writes to the service account; the configuration key is `tls.certificate` everywhere (the row `tls.cert` of the configuration table is aligned); the Phase note of FR-OPS-034.
+  3. **To step 7:** the `leave` Buk ships its schedules as standard `Schedule` objects and `PlatformSchedule` is retired; a branch that is not protected is governed by the policy set of the line it merges into (with the clause); the edge benchmark at full scale under policy access compared with the PH-1 baseline; the clause needs of 6b (standard schedules fired by the node, `job_dead`, task work by assignment, `class`/`dispatch` as `read`, the role of a principal acted for, the atomic Buk merge, the compensation key) join the 1.0-rc13 list.
+  4. **To step 8** on the real production host: systemd running, the timed installation trial of NR-OPER-001 with operators, the monitoring stack loaded with an alert fired, a third-party TLS scan.
+- **Consequences:** EXIT-3-21 is met on the simulated host when 6d is done and is confirmed on the real host in step 8.
+- **Affects:** UBS-PH-3, EXIT-3-21, FR-OPS-034, DEC-124
