@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "from": "0.0.0",
+  "to": "0.0.1",
+  "binary": "/var/tmp/ubos-ph3-6-32578/build/v2/ubos-server",
+  "point": "pre-upgrade-1798043607",
+  "seconds": 11.086240527,
+  "steps": [
+    {
+      "step": "new version",
+      "ok": true,
+      "detail": "0.0.1"
+    },
+    {
+      "step": "configuration",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph3-6-32578/host/etc/ubos/ubos.toml: valid (sha256:4bfc653bd6c097d6a4e04d5c2b64409e7cee6d9e7451db8dc58ffabaafd58f9c)"
+    },
+    {
+      "step": "base backup",
+      "ok": true,
+      "detail": {
+        "id": "20261223T163327.876Z",
+        "start_wal": "000000010000000000000008",
+        "end_wal": "000000010000000000000008",
+        "bytes": 6400739,
+        "vaes": 4,
+        "pruned": {
+          "base_backups": [],
+          "wal_segments": 0,
+          "points": 0
+        }
+      }
+    },
+    {
+      "step": "node stopped",
+      "ok": true,
+      "detail": "ubos-server stopped"
+    },
+    {
+      "step": "restore point",
+      "ok": true,
+      "detail": {
+        "name": "pre-upgrade-1798043607",
+        "at": "2026-12-23T16:33:31.514115Z",
+        "lsn": "0/9000500",
+        "wal_file": "000000010000000000000009",
+        "vaes": 4,
+        "archived": true
+      }
+    },
+    {
+      "step": "migrations",
+      "ok": true,
+      "detail": "migrations applied"
+    },
+    {
+      "step": "install",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph3-6-32578/host/usr/local/bin/ubos-server (previous kept as /var/tmp/ubos-ph3-6-32578/host/usr/local/bin/ubos-server.previous)"
+    },
+    {
+      "step": "verification",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "heads_equal": true,
+        "vaes": 1,
+        "mismatches": [],
+        "failed": [],
+        "report": "/var/tmp/ubos-ph3-6-32578/host/var/backups/ubos/reports/verify-20261223T163338.312Z.json"
+      }
+    },
+    {
+      "step": "start",
+      "ok": true,
+      "detail": "ubos-server answers on 127.0.0.1:41259"
+    }
+  ],
+  "service": "ubos-server"
+}

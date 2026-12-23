@@ -72,3 +72,27 @@ python3 verify/ops/ph3-6/run.py --binary /tmp/v1 --next-binary /tmp/v2 --browser
   the fault cases, where it is injected by a wrapper around the new binary.
 - **One run.** The numbers are of one run on a machine with 4 cores; they are not a
   benchmark.
+
+## Part 6d (DEC-125)
+
+After part 6d — the configurable prefix `${RUNBOOK_BASE}` of the runbook links, the
+ownership returned by `ubos-server upgrade`, the key `tls.certificate` in the configuration
+table and the Phase note of FR-OPS-034 — the harness was run again on 2026-12-23 without
+the browser suite: **65 of 65 checks passed** in 202 s. Its results are under `6d/`
+(`ops-report.json`, `run.log`, `evidence/`); the files above are those of the run of parts
+6a–6c and are not changed.
+
+```
+python3 verify/ops/ph3-6/run.py --web clients/web/dist \
+    --report verify/reports/ph3-6/6d/ops-report.json --evidence verify/reports/ph3-6/6d/evidence
+```
+
+`6d/evidence/monitoring-check.json` holds the 17 checks of
+`crates/ubos-node/ops/monitoring_check.py` against the running node, with the two added by
+part 6d: every `runbook_url` is `${RUNBOOK_BASE}/runbooks.md#<anchor>` and, with the prefix
+set to an `https` address, an `https` URL that ends in an existing runbook anchor; the link
+of the dashboard takes the same prefix. The run is by root with every process of the host
+under one account, which also owns the backup directory, so the upgrade of the run had no
+ownership to return; that path is covered by the unit test
+`upgrade::tests::what_the_command_wrote_goes_back_to_the_owner_of_the_backup_directory`,
+which changes real owners when it runs as root.

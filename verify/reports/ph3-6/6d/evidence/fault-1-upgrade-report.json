@@ -1,0 +1,68 @@
+{
+  "ok": false,
+  "from": "0.0.1",
+  "to": "9.9.1-fault",
+  "binary": "/var/tmp/ubos-ph3-6-32578/fault-migration/ubos-server",
+  "point": "pre-upgrade-1798043665",
+  "seconds": 9.479896857,
+  "steps": [
+    {
+      "step": "new version",
+      "ok": true,
+      "detail": "9.9.1-fault"
+    },
+    {
+      "step": "configuration",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph3-6-32578/host/etc/ubos/ubos.toml: valid (sha256:4bfc653bd6c097d6a4e04d5c2b64409e7cee6d9e7451db8dc58ffabaafd58f9c)"
+    },
+    {
+      "step": "base backup",
+      "ok": true,
+      "detail": {
+        "id": "20261223T163425.805Z",
+        "start_wal": "00000001000000000000000B",
+        "end_wal": "00000001000000000000000B",
+        "bytes": 7067145,
+        "vaes": 4,
+        "pruned": {
+          "base_backups": [],
+          "wal_segments": 0,
+          "points": 0
+        }
+      }
+    },
+    {
+      "step": "node stopped",
+      "ok": true,
+      "detail": "ubos-server stopped"
+    },
+    {
+      "step": "restore point",
+      "ok": true,
+      "detail": {
+        "name": "pre-upgrade-1798043665",
+        "at": "2026-12-23T16:34:29.619420Z",
+        "lsn": "0/C000090",
+        "wal_file": "00000001000000000000000C",
+        "vaes": 4,
+        "archived": true
+      }
+    },
+    {
+      "step": "migrations",
+      "ok": false,
+      "detail": "migrations applied\nmigration 9001: injected failure after the schema was changed"
+    }
+  ],
+  "failed_step": "migrations",
+  "error": "migrations applied\nmigration 9001: injected failure after the schema was changed",
+  "recovery": {
+    "node": "stopped; it refuses to start until the marker is cleared",
+    "binary": "the earlier binary is still installed",
+    "restore_point": "pre-upgrade-1798043665",
+    "marker": "/var/tmp/ubos-ph3-6-32578/host/var/backups/ubos/upgrade.pending.json",
+    "runbook": "RB-12 (INSTALL.md): restore the database to the restore point, verify, `ubos-server upgrade --clear`, start the earlier version"
+  },
+  "service": "ubos-server"
+}
