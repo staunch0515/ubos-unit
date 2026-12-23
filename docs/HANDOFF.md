@@ -122,7 +122,7 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-23, DEC-123).** **PH-3 step 5 (the generated Web UI) is done** (EXIT-3-20): the Server routes IF-NOD-071…079 and the web client `clients/web/` render every page from the model with no leave-specific code; VER-SCN-3510 passes SCN-601…608 through the browser, 82 checks with 0 failed in memory and on PostgreSQL (`verify/reports/ph3-5/scenarios.md`); 328 workspace tests and the demonstration (92 of 92) pass on both backends. Report: `docs/reports/ph3-step5-report-zh.md` (four owner decisions, leftovers for steps 6 and 7, six clause needs for 1.0-rc13). **Next: step 6, single-node production deployment** (DEC-124, in progress: 6a and 6b in parallel, then 6c). Steps 1–4 are done (DEC-117…DEC-121; PK-3 moved to step 6).
+**Current status (2026-12-23, DEC-124).** **PH-3 step 6 (single-node production deployment): parts 6a–6c are done.** The `production` preset (TLS 1.3, policy access, no test clock), the installation guide `crates/ubos-node/packaging/INSTALL.md`, the restore drill, the in-place upgrade and monitoring with runbooks pass VER-SCN-3520, VER-FAULT-2110 and VER-INSP-2600 on a simulated fresh host (`verify/ops/ph3-6/run.py`, 65 of 65); the leftovers of steps 2, 3 and 5 are built (6b); 371 workspace tests, the demonstration (92 of 92) and the browser scenarios (82 of 82) pass on both backends. Report: `docs/reports/ph3-step6-report-zh.md` with thirteen owner decisions. **Next: the owner's decisions, then part 6d (runbook link prefix, ownership after `upgrade`, `tls.certificate`, the Phase note of FR-OPS-034) and the plan of step 7 (1.0-rc13 and BPA 1.0 final).** Steps 1–5 are done (DEC-117…DEC-124).
 The leftovers of step 3 are in PH3-3 of the progress log; the clause findings of steps 3 and
 4 go to 1.0-rc13 with BPA 1.0 final (step 7). PH-3 was re-baselined around usable small
 packages by DEC-116 (plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`).
@@ -377,6 +377,8 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 19. **Owner, after PH-3 parts 5a and 5b**: part 5c confirmed (DEC-123); step 5 done.
 20. **Owner, after PH-3 step 5**: the four decisions and the plan of step 6 confirmed (DEC-124);
    the real production host for the acceptance (step 8) is to be provided.
+21. **Owner, after PH-3 parts 6a–6c**: decide the thirteen points of §4 of
+   `docs/reports/ph3-step6-report-zh.md` (6d and the plan of step 7 follow).
 
 ## 5. Open items
 
