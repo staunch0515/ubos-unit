@@ -44,6 +44,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-118 | PH-3 step 2 plan: the kernel implements BPA 1.0-rc12 (the 30-item work list of DEC-117) in three parallel parts; the remaining PH-3-target findings are dispositioned; STD-TXN-052 and STD-ISA-081 stay optional parts | Accepted |
 | DEC-119 | PH-3 step 2 dispositions and step 3 plan: the remaining PH-3-target findings are placed in steps 3, 4 and 6 or moved to PH-4; the node's platform class is renamed `PlatformSchedule`; step 3 builds security by policy and the protected-line check | Accepted |
 | DEC-120 | PH-3 step 3 closed without PK-3, which moves to step 6 with the other leftovers of step 3; step 4 plan: the `leave` Buk 2.0 on the kernel's approvals and ledger reads, its upgrade from 1.1, `forge test` on an installed package (FG-2, LV-3, FG-7) and K11-4, K11-10, K11-11 | Accepted |
+| DEC-121 | PH-3 step 4 dispositions: part 4d fixes LV-23 (balance reads in the commit conflict check), LV-21, LV-22 and explains the timer count before step 5; LV-16, LV-18 and ten clause findings go to 1.0-rc13 with step 7; LV-17, LV-19, LV-20 move to PH-4 | Accepted |
 
 ---
 
@@ -688,3 +689,13 @@ DEC-090 on follow.
   3. **Kernel and Forge in step 4:** `forge test` runs a `kind: buk` test on a fixture made by installing the packed archive, and `forge check` checks `views/` and `sheets/` by that trial (FG-2, LV-3, FG-7); the due rules of tasks read the calendars of the task's branch (K11-4); no resume timer while a saga waits for a pending change (K11-10); an action step that writes a business calendar no longer meets its own `due` recomputation (K11-11). No leave-specific kernel code (MET-BIZ-005).
 - **Consequences:** EXIT-3-19 is the exit of step 4. Findings of the step go to the owner with its report.
 - **Affects:** UBS-PH-3, EXIT-3-18, EXIT-3-19, DEC-119, FR-LEAVE-011…052
+
+### DEC-121 — PH-3 step 4 dispositions and part 4d
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Step 4 is done (DEC-120, EXIT-3-19): the `leave` Buk 2.0 runs on the kernel's approvals and ledger reads; the demonstration equals the expected results in memory and on PostgreSQL (92 of 92 checks); 311 workspace tests pass on both backends. The step reported findings LV-16…LV-23 (`buks/leave/README.md`) and clause findings for the next release candidate (`docs/reports/ph3-step4-report-zh.md`). The owner confirmed the dispositions with the default suggestion.
+- **Decision:**
+  1. **Part 4d, before step 5:** (a) LV-23 — reproduce by a test that two concurrent submissions of one employee can both pass a balance check made with `read.balance` and a query; if reproduced, fix generically so that such reads take part in the commit conflict check; (b) LV-21 — a decision on an ended pending change is refused with an error naming its state; (c) LV-22 — the branch of a clocked scenario does not expire during the scenario; (d) explain the difference of the demonstration's fired-timer count between memory (46) and PostgreSQL (40), and fix it if it is a defect.
+  2. **To 1.0-rc13 with BPA 1.0 final (step 7):** LV-16 (compatible port changes in an upgrade), LV-18 (a scenario step that decides a pending change); the clause findings of step 3 (STD-PKG-003, STD-PKG-022 with STD-ISA-005, STD-LGS-020, STD-TXN-090, STD-PKG-051) and of part 4c (`defer` in `DAT-WorkflowStep` with STD-TXN-090, the deferred case of STD-ISA-056, the role of a `run.workflow` instance, the branch of a clocked scenario in STD-PKG-003, a UBTP `reassign` request kind); LV-21 is written into rc13 as built in 4d.
+  3. **Moved to PH-4:** LV-17 (port selector in sheets), LV-19 (pending changes with values at decision time), LV-20 (reading and reassigning a pending change from logic); the Buk keeps its workarounds until then.
+- **Consequences:** Step 5 (the generated Web UI) starts after part 4d.
+- **Affects:** UBS-PH-3, EXIT-3-19, DEC-120
