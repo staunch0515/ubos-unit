@@ -496,7 +496,8 @@ impl Engine {
         })
     }
 
-    /// `fire_schedule {branch, schedule, slot}`: run the target for one slot, once.
+    /// `fire_schedule {branch, schedule, slot, ctx?, grants?}`: run the target for one
+    /// slot, once. `ctx` and `grants` are a host's: the principal context of `run_as`.
     pub fn fire_schedule(&mut self, i: &Value) -> Result<Value, BpaError> {
         use chrono::Datelike;
         let branch = s(i, "branch").unwrap_or("main").to_string();
@@ -544,17 +545,47 @@ impl Engine {
         }
         let t = self.schedule_value(&members, &env)?;
         let pid = derived_uuid(&json!(["ubos.schedule.v1", oid, slot]))?;
-        let process = json!({"process_id": pid, "kind": "schedule", "initiator": b["run_as"],
+        let mut process = json!({"process_id": pid, "kind": "schedule", "initiator": b["run_as"],
             "trigger": {"type": "schedule", "schedule": oid, "slot": slot}});
+        // a host that drives the schedules states what its directory of identities says
+        // of the principal the firing runs as (`ctx`: its kind, its role; `grants` of a
+        // scoped credential): the target is then authorized as that principal, as a
+        // request of it would be. The principal is the schedule's, never the host's.
+        let host = i.get("ctx").filter(|c| c.is_object()).cloned();
+        if let Some(c) = &host {
+            if s(c, "principal").is_some_and(|p| Some(p) != s(&b, "run_as")) {
+                return Err(BpaError::with_details(
+                    "MODEL.INVALID_VALUE",
+                    json!({"reason": "a firing runs as the principal of the schedule",
+                        "field": "ctx"}),
+                ));
+            }
+            for k in ["principal_kind", "role", "channel"] {
+                if let Some(v) = present(c, k) {
+                    process[k] = v.clone();
+                }
+            }
+        }
+        let grants = i.get("grants").filter(|g| g.is_array()).cloned();
+        let as_principal = |mut input: Value| {
+            if let Some(c) = &host {
+                input["ctx"] = c.clone();
+                input["ctx"]["principal"] = b["run_as"].clone();
+            }
+            if let Some(g) = &grants {
+                input["grants"] = g.clone();
+            }
+            input
+        };
         let or = |v: &Value, d: Value| if v.is_null() { d } else { v.clone() };
         let result = match kind.as_str() {
-            "port" => self.execute(&json!({"branch": target, "target": t["target"],
-                "port": t["port"], "params": or(&t["params"], json!({})), "process": process}))?
-                ["result"]
+            "port" => self.execute(&as_principal(json!({"branch": target,
+                "target": t["target"], "port": t["port"],
+                "params": or(&t["params"], json!({})), "process": process})))?["result"]
                 .clone(),
-            "logic" => self.execute(&json!({"branch": target, "asset": t["asset"],
-                "function": t["function"], "args": or(&t["args"], json!([])),
-                "process": process}))?["result"]
+            "logic" => self.execute(&as_principal(json!({"branch": target,
+                "asset": t["asset"], "function": t["function"],
+                "args": or(&t["args"], json!([])), "process": process})))?["result"]
                 .clone(),
             "workflow" => {
                 let iid = derived_uuid(&json!(["ubos.schedule.instance.v1", oid, slot]))?;

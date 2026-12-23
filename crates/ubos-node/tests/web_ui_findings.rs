@@ -12,6 +12,11 @@
 //! - a policy reads a list of texts as a set, so the people a record lists read it
 //!   (DSN-DVM-802);
 //! - the people a pending change can be passed on to (IF-NOD-079).
+//!
+//! And the three items of PH-3 step 6b (DEC-124; findings O-3, O-6, O-9 of the scenarios):
+//! an object made through the form of a class with a key is named by the key, an error
+//! carries what the refusal states, and the assignee of a task claims it without a policy
+//! of the organisation.
 
 use serde_json::{Value, json};
 use std::io::{Read, Write};
@@ -28,6 +33,7 @@ const RELEASE: &str = "01890a5d-ac9f-7011-8000-000000000003";
 const LOGIC: &str = "01890a5d-ac9f-7012-8000-000000000001";
 const SHEET: &str = "01890a5d-ac9f-7013-8000-000000000001";
 const FLOW: &str = "01890a5d-ac9f-7014-8000-000000000001";
+const TASK: &str = "01890a5d-ac9f-7016-8000-000000000001";
 
 fn field(name: &str, type_: &str, label: &str) -> Value {
     json!({"name": name, "type": type_, "label": label, "description": label})
@@ -74,6 +80,12 @@ fn classes() -> Value {
             field("approver", "text", "Approver"), field("granted", "boolean", "Granted")],
         "ports": [{"name": "grant", "kind": "command", "description": "Grant the release",
             "params": [], "permission": "release.grant", "impl": "acme.desk#grant"}],
+    }, {
+        // a class with a key: an object made through its form is named by the key
+        "name": "Topic", "namespace": "acme.desk", "kind": "definition", "parent": "DataObject",
+        "label": "Topic", "description": "A topic of cases", "schema_version": 1,
+        "keys": [["code"]],
+        "fields": [required(field("code", "text", "Code")), required(field("name", "text", "Name"))],
     }])
 }
 
@@ -243,6 +255,11 @@ fn node() -> Node {
             "source": "Permit { approvals: {count: 1, approvers: \"this.approver\"}; }"});
         vae.call("commit", &json!({"branch": BRANCH, "changes": [{"op": "create", "object_id": SHEET,
             "class": "GovernanceSheet", "slug": "releases", "body": sheet}]}))?;
+        // a task of one person (O-9)
+        vae.engine_mut().ensure_work_classes()?;
+        vae.engine_mut().task_create(&json!({"task_id": TASK, "task_type": "review",
+            "assignee": {"principal": bob}, "title": "Review the first case",
+            "process": {"kind": "kernel"}}))?;
         Ok(vae)
     })
     .expect("VAE");
@@ -427,6 +444,13 @@ fn a_refusal_is_reported_at_the_fields_it_names() {
         "{r}"
     );
     assert_eq!(r["explanation"]["limit"], json!(3), "the details stay: {r}");
+    // what the refusal states besides its fields and its message is with the error, for
+    // the page to show (O-6)
+    assert_eq!(
+        r["errors"][0]["details"],
+        json!({"limit": 3}),
+        "the error carries what the refusal states: {r}"
+    );
     // the validation of the class refuses the commit of the port: its rule reads two
     // fields, the form of the port holds one of them
     let (st, r) = n.ui(
@@ -595,4 +619,124 @@ fn the_approvals_of_a_pending_change_reach_the_history_of_what_its_workflow_chan
         items[0].get("approvals").is_none(),
         "the creation of the case was approved by nobody: {h}"
     );
+}
+
+#[test]
+fn an_object_made_through_a_form_is_named_by_the_key_of_its_class() {
+    let n = node();
+    let (st, r) = n.ui(
+        &n.ann,
+        "POST",
+        "save",
+        json!({"class": "Topic", "staged": {"code": "Water Damage / 2027", "name": "Water damage"}}),
+    );
+    assert_eq!((st, r["saved"].as_bool()), (200, Some(true)), "{r}");
+    let id = r["object_id"].as_str().expect("the new object").to_string();
+    // the URI of the object names it by its code, as a slug
+    let (st, d) = n.ui(
+        &n.ann,
+        "POST",
+        "view",
+        json!({"object": "ubos://acme/Topic/water-damage-2027"}),
+    );
+    assert_eq!(
+        (st, d["object_id"].as_str()),
+        (200, Some(id.as_str())),
+        "{d}"
+    );
+    // a slug the request gives is kept; a class without a key names by the identifier
+    let (st, r) = n.ui(
+        &n.ann,
+        "POST",
+        "save",
+        json!({"class": "Topic", "slug": "t-2", "staged": {"code": "fire", "name": "Fire"}}),
+    );
+    assert_eq!((st, r["saved"].as_bool()), (200, Some(true)), "{r}");
+    let (st, d) = n.ui(
+        &n.ann,
+        "POST",
+        "view",
+        json!({"object": "ubos://acme/Topic/t-2"}),
+    );
+    assert_eq!(st, 200, "{d}");
+    let (st, r) = n.ui(
+        &n.ann,
+        "POST",
+        "save",
+        json!({"class": "Case", "staged": {"name": "Fourth", "status": "open"}}),
+    );
+    assert_eq!((st, r["saved"].as_bool()), (200, Some(true)), "{r}");
+    let fourth = r["object_id"].as_str().expect("the new object").to_string();
+    let (st, d) = n.ui(
+        &n.ann,
+        "POST",
+        "view",
+        json!({"object": format!("ubos://acme/Case/{fourth}")}),
+    );
+    assert_eq!(
+        (st, d["object_id"].as_str()),
+        (200, Some(fourth.as_str())),
+        "{d}"
+    );
+    // the key is unique: a second object of the code is refused at the field
+    let (st, r) = n.ui(
+        &n.ann,
+        "POST",
+        "save",
+        json!({"class": "Topic", "staged": {"code": "fire", "name": "Fire again"}}),
+    );
+    assert_eq!(st, 422, "{r}");
+    assert_eq!(
+        errors(&r),
+        [("code".to_string(), "MODEL.KEY_CONFLICT".to_string())],
+        "{r}"
+    );
+}
+
+#[test]
+fn the_assignee_of_a_task_claims_it_without_a_policy_of_the_organisation() {
+    let n = node();
+    let claim = |who: &str| {
+        n.http(
+            "POST",
+            "/api/v1/work/acme/tasks/claim",
+            Some(who),
+            json!({"task_id": TASK}),
+        )
+    };
+    // the policy opens the route to everybody; the kernel admits the assignee only
+    let (st, r) = claim(&n.cy);
+    assert_eq!((st, r["code"].as_str()), (403, Some("IAM.DENIED")), "{r}");
+    assert_eq!(r["explanation"]["task"], json!("not_eligible"), "{r}");
+    let (st, r) = claim(&n.bob);
+    assert_eq!(
+        (st, r["owner"].as_str()),
+        (200, Some(n.dids[1].as_str())),
+        "{r}"
+    );
+    // and completes it
+    let (st, r) = n.http(
+        "POST",
+        "/api/v1/work/acme/tasks/complete",
+        Some(&n.bob),
+        json!({"task_id": TASK, "outcome": "done"}),
+    );
+    assert_eq!((st, r["state"].as_str()), (200, Some("completed")), "{r}");
+    // reading the tasks of others and the other permissions of the work routes stay the
+    // organisation's to grant
+    let (st, r) = n.http(
+        "GET",
+        &format!("/api/v1/work/acme/tasks/item?task_id={TASK}"),
+        Some(&n.cy),
+        Value::Null,
+    );
+    assert_eq!(st, 403, "{r}");
+    let (st, r) = n.http(
+        "POST",
+        "/api/v1/work/acme/tasks",
+        Some(&n.bob),
+        json!({"task_type": "review", "assignee": {"principal": n.dids[0]}}),
+    );
+    assert_eq!((st, r["code"].as_str()), (403, Some("IAM.DENIED")), "{r}");
+    assert_eq!(r["explanation"]["permission"], json!("task.create"), "{r}");
 }

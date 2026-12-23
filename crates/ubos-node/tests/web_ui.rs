@@ -774,3 +774,43 @@ fn the_built_client_is_served_from_the_configured_directory() {
     assert_eq!((st, r["access"].as_str()), (200, Some("policy")), "{r}");
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// PH-3 step 6b (DEC-124): a node answers for the tenants of `server.tenants` only; an
+/// empty list is every tenant.
+#[test]
+fn a_node_serves_only_its_tenants() {
+    // the list is read when the node starts (the key is not reloadable)
+    let started = |tenants: Value| {
+        let n = node();
+        let cfg = ubos_node::config::Config::parse(&format!(
+            "version = 1\n[server]\ntenants = {tenants}\n"
+        ))
+        .expect("configuration");
+        n.server.configure(cfg, None, "test").expect("configure");
+        n
+    };
+    // the tenant of the request is not one of this node's: unknown here
+    let n = started(json!(["other", "third"]));
+    let (st, r) = n.ui(&n.ann, "GET", "session", Value::Null);
+    assert_eq!(
+        (st, r["code"].as_str()),
+        (404, Some("IAM.NOT_FOUND")),
+        "{r}"
+    );
+    let n = started(json!(["other", "acme"]));
+    let (st, r) = n.ui(&n.ann, "GET", "session", Value::Null);
+    assert_eq!(st, 200, "{r}");
+    let n = started(json!([]));
+    let (st, r) = n.ui(&n.ann, "GET", "session", Value::Null);
+    assert_eq!(st, 200, "{r}");
+    // a slug is a name
+    for bad in [
+        "tenants = [\"Acme\"]",
+        "tenants = \"acme\"",
+        "tenants = [1]",
+    ] {
+        let e = ubos_node::config::Config::parse(&format!("version = 1\n[server]\n{bad}\n"))
+            .expect_err("refused");
+        assert_eq!(e.code, "MODEL.INVALID_VALUE", "{bad}: {e:?}");
+    }
+}

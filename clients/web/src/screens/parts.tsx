@@ -48,6 +48,12 @@ export function Fields({ fields, data, names }: { fields: Field[]; data: Values;
   );
 }
 
+/** An error as a page says it: its message and what the refusal states besides. */
+export function said(e: FieldError): string {
+  const stated = Object.entries(e.details ?? {}).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v)}`);
+  return stated.length === 0 ? e.message : `${e.message} (${stated.join(", ")})`;
+}
+
 /** The errors of a form that belong to no field of it. */
 export function FormErrors({ errors, fields }: { errors: FieldError[]; fields: Field[] }): ReactNode {
   const known = new Set(fields.map((f) => f.name));
@@ -55,7 +61,7 @@ export function FormErrors({ errors, fields }: { errors: FieldError[]; fields: F
   if (general.length === 0) return null;
   return (
     <div className="error banner" role="alert">
-      {general.map((e, i) => <p key={i}>{e.message}</p>)}
+      {general.map((e, i) => <p key={i}>{said(e)}</p>)}
     </div>
   );
 }
@@ -64,7 +70,7 @@ export function FormErrors({ errors, fields }: { errors: FieldError[]; fields: F
 export function byField(errors: FieldError[] | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   for (const e of errors ?? []) {
-    if (e.field && e.severity !== "warning" && !(e.field in out)) out[e.field] = e.message;
+    if (e.field && e.severity !== "warning" && !(e.field in out)) out[e.field] = said(e);
   }
   return out;
 }

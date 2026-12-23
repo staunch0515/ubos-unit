@@ -546,6 +546,28 @@ impl Engine {
         self.system_commit(&commit)
     }
 
+    /// The update of a task by the principal the kernel found eligible for it — the
+    /// assignee who claims, the owner who releases or completes (finding O-9; PH-3 step
+    /// 6b, DEC-124). The assignment is the grant: where the grants come from the policy
+    /// set, the policies are not asked whether this principal may read and update the
+    /// record of the task, which no policy could say per task. Only this one commit.
+    #[allow(clippy::too_many_arguments)]
+    fn task_worked(
+        &mut self,
+        input: &Value,
+        id: &str,
+        head: &str,
+        body: &Value,
+        set: Value,
+        extra: Vec<Value>,
+        event: (&str, Value),
+    ) -> Result<Value, BpaError> {
+        self.work_decided = true;
+        let r = self.task_update(input, id, head, body, set, extra, event);
+        self.work_decided = false;
+        r
+    }
+
     /// Commit an update of one task and set its timers; the task as returned.
     #[allow(clippy::too_many_arguments)]
     fn task_update(
@@ -1059,7 +1081,7 @@ impl Engine {
         let set =
             json!({"state": CLAIMED, "owner": actor, "on_behalf_of": obo, "claimed_at": self.now});
         let payload = json!({"owner": actor, "on_behalf_of": obo});
-        self.task_update(i, &id, &head, &task, set, vec![], ("TaskClaimed", payload))
+        self.task_worked(i, &id, &head, &task, set, vec![], ("TaskClaimed", payload))
     }
 
     /// `task_release {task_id, base?}` (FR-FLOW-053): the owner, or a supervisor of the
@@ -1088,7 +1110,7 @@ impl Engine {
         let set = json!({"state": OPEN, "owner": null, "on_behalf_of": null, "claimed_at": null,
             "assignee": assignee});
         let payload = json!({"released_by": who.principal, "owner": task["owner"]});
-        self.task_update(i, &id, &head, &task, set, vec![], ("TaskReleased", payload))
+        self.task_worked(i, &id, &head, &task, set, vec![], ("TaskReleased", payload))
     }
 
     /// `task_reassign {task_id, assignee, reason?, base?}` (FR-FLOW-053): a supervisor of
@@ -1185,7 +1207,7 @@ impl Engine {
         // the task of a waiting workflow step (PH-2 step 6d): the step is checked before
         // the task changes and completed after it, as the principal who is counted
         let step = self.workflow_task_step(&task, &counted.principal, i.get("data"))?;
-        let done = self.task_update(
+        let done = self.task_worked(
             i,
             &id,
             &head,

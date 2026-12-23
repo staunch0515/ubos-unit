@@ -23,6 +23,10 @@ pub struct Engine {
     pub registry: Registry,
     /// Set by `system_commit` for the one commit it makes.
     pub(crate) system_write: bool,
+    /// Set for the one commit by which the kernel records the work of a task it has
+    /// decided the caller may do ([`Engine::task_claim`] and the like): the assignment
+    /// is the grant, so the policy set is not asked about the task record (O-9).
+    pub(crate) work_decided: bool,
     /// The re-evaluation mode of the process a restatement re-runs (STD-TIME-041).
     pub(crate) logic_mode: Option<crate::periods::LogicMode>,
     /// The recorded journal of the historical process a simulation re-runs (STD-LGS-044):
@@ -139,6 +143,7 @@ impl Engine {
     pub fn new(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -179,6 +184,7 @@ impl Engine {
     pub fn attach(store: Box<dyn Store>, classes: &Value) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -358,6 +364,7 @@ impl Engine {
     pub fn open_existing(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -659,6 +666,7 @@ impl Engine {
     /// `commit` (STD-TXN-001…024, STD-KIND-020…025, STD-TIME-011, -030).
     pub fn commit(&mut self, input: &Value) -> Result<Value, BpaError> {
         let platform = std::mem::take(&mut self.system_write);
+        let decided = std::mem::take(&mut self.work_decided);
         if !platform
             && input["changes"]
                 .as_array()
@@ -700,7 +708,9 @@ impl Engine {
             return Err(BpaError::new("VER.BRANCH_ARCHIVED", branch));
         }
         // DSN-DVM-801, -807 (step 13b): a host commit with a principal is authorized
-        self.enforce_commit(input, &branch)?;
+        if !(platform && decided) {
+            self.enforce_commit(input, &branch)?;
+        }
         if p.p.get("abort") == Some(&json!(true)) {
             crate::versioning::record(self.store.as_mut(), &p, "aborted", None, 0)?;
             return Ok(json!({"state": "aborted"}));

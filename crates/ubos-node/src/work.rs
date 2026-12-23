@@ -228,6 +228,11 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         "queue" | "queues" | "queue_define" => {
             caller.permit(vae, BRANCH, "read", &Resource::Class(QUEUE_CLASS.into()))?;
         }
+        // working a task is the assignee's (finding O-9; PH-3 step 6b, DEC-124): the
+        // kernel admits the assignee, a member of the queue, the owner and refuses
+        // everybody else (`not_eligible`), so the assignment is what lets a principal
+        // see and work the one task; reading the tasks of others stays a policy's
+        "task_claim" | "task_release" | "task_complete" => {}
         _ => caller.permit(vae, BRANCH, "read", &Resource::Class(TASK_CLASS.into()))?,
     }
     caller.onto(&mut input);

@@ -772,6 +772,147 @@ pub fn run_schedule(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Val
     )
 }
 
+// ---- the standard schedules (STD-TXN-095; PH-3 step 6b, DEC-124) ----
+
+/// The objects of the genesis class `Schedule` and of the classes below it on `main` —
+/// the schedules of the standard (STD-TXN-095), which a Buk ships and an organisation
+/// commits — and main's head; `unchanged` when the head is `known`.
+pub fn standard_schedules(vae: &mut Vae, known: Option<&str>) -> Result<Value, BpaError> {
+    let head = vae.call("branch_info", &json!({"branch": "main"}))?["head"].clone();
+    if known.is_some_and(|k| head == json!(k)) {
+        return Ok(json!({"head": head, "unchanged": true}));
+    }
+    let base = ubos_dvm::schedules::SCHEDULE_CLASS;
+    let classes: Vec<String> = {
+        let reg = &vae.engine_mut().registry;
+        reg.classes()
+            .filter(|k| k.linearization.iter().any(|x| x == base))
+            .map(|k| k.name.clone())
+            .collect()
+    };
+    let mut items = Vec::new();
+    for class in classes {
+        let ids = match vae.call("list_objects", &json!({"class": class, "branch": "main"})) {
+            Ok(v) => v["objects"].as_array().cloned().unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        items.extend(ids);
+    }
+    Ok(json!({"head": head, "items": items}))
+}
+
+/// How long the cursor of a standard schedule stays where it is while no slot falls due:
+/// the range one evaluation reads is at most this long, and the store is written once
+/// per interval and schedule, not once per second.
+const STANDARD_CURSOR_SECS: i64 = 900;
+
+fn standard_cursor(schedule: &str) -> String {
+    format!("node:schedule:cursor:{schedule}")
+}
+
+/// The job identifier of a slot of a standard schedule.
+pub fn standard_job_id(schedule: &str, slot: &str) -> Result<String, BpaError> {
+    derived_uuid("standard-schedule", &format!("{schedule}@{slot}"))
+}
+
+/// Evaluate the standard schedules `ids` of `main` at the node's clock (the node drives
+/// the schedules of the standard, STD-TXN-095): for each, the slots due since its cursor
+/// after the misfire policy (`schedule_due`) become jobs of the kind `schedule` — one per
+/// `(schedule, slot)`, run by the job worker with its retries, its dead letters and the
+/// task of a dead job — and the cursor moves to now. A schedule seen for the first time
+/// has its cursor set and fires nothing: its slots count from then on, as those of a
+/// platform schedule do (SV-5). The slots are enqueued before the cursor moves; a crash
+/// between the two enqueues the same jobs again, which is no second job, and the kernel
+/// fires a slot once whoever asks (`fire_schedule`). Returns `{enqueued, failed}`; a
+/// schedule that cannot be evaluated is listed in `failed` and does not stop the others.
+pub fn standard_due(vae: &mut Vae, ids: &[Value]) -> Result<Value, BpaError> {
+    // the clock is read by the first kernel call
+    vae.call("branch_info", &json!({"branch": "main"}))?;
+    let now = vae.engine_mut().now.clone();
+    let mut specs = Vec::new();
+    let mut moved = Vec::new();
+    let mut failed = Vec::new();
+    for id in ids {
+        let Some(oid) = id.as_str() else { continue };
+        let key = standard_cursor(oid);
+        let cursor = vae
+            .engine_mut()
+            .store
+            .meta(&key)?
+            .and_then(|c| c.as_str().map(str::to_string));
+        let Some(cursor) = cursor else {
+            moved.push(key);
+            continue;
+        };
+        // a clock set back: nothing is due until it passes the cursor again
+        if cursor >= now {
+            continue;
+        }
+        let due = match vae.call(
+            "schedule_due",
+            &json!({"branch": "main", "schedule": oid, "after": cursor}),
+        ) {
+            Ok(d) => d,
+            Err(e) => {
+                failed.push(json!({"schedule": oid, "error": e.to_string()}));
+                continue;
+            }
+        };
+        let fire = due["fire"].as_array().cloned().unwrap_or_default();
+        let skipped = due["skipped"].as_array().map_or(0, Vec::len);
+        if !fire.is_empty() {
+            let body =
+                vae.call("read", &json!({"branch": "main", "object_id": oid}))?["body"].clone();
+            for slot in &fire {
+                let slot = slot.as_str().unwrap_or_default();
+                specs.push(
+                    json!({"job_id": standard_job_id(oid, slot)?, "kind": "schedule",
+                    "queue": "schedules", "max_attempts": 3,
+                    "dedupe_key": format!("standard-schedule:{oid}@{slot}"),
+                    "payload": {"standard": true, "schedule": oid, "slot": slot,
+                        "run_as": body["run_as"]}}),
+                );
+            }
+        }
+        let old = ubos_dvm::types::time::parse_instant(&cursor)
+            .and_then(|c| Ok((ubos_dvm::types::time::parse_instant(&now)? - c).num_seconds()))
+            .unwrap_or(i64::MAX);
+        if !fire.is_empty() || skipped > 0 || old >= STANDARD_CURSOR_SECS {
+            moved.push(key);
+        }
+    }
+    let enqueued = if specs.is_empty() {
+        0
+    } else {
+        create_jobs(vae, &specs)?
+    };
+    for key in moved {
+        vae.engine_mut().store.put_meta(&key, &json!(now))?;
+    }
+    Ok(json!({"enqueued": enqueued, "failed": failed}))
+}
+
+/// Run the job of a slot of a standard schedule: the kernel fires the slot
+/// (`fire_schedule`: the target as one process of the schedule's principal, once per
+/// schedule and slot) with the principal context the tenant's identity gives for
+/// `run_as`. A slot fired before answers `duplicate`, which is done.
+pub fn fire_standard(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, BpaError> {
+    let p = &job["payload"];
+    let mut ctx = json!({"principal": principal["did"],
+        "principal_kind": principal["kind"].as_str().unwrap_or("service"),
+        "channel": "schedule"});
+    if let Some(r) = principal["role"].as_str() {
+        ctx["role"] = json!(r);
+    }
+    let mut input = json!({"branch": "main", "schedule": p["schedule"], "slot": p["slot"],
+        "ctx": ctx});
+    if let Some(g) = principal.get("grants").filter(|g| g.is_array()) {
+        input["grants"] = g.clone();
+    }
+    let r = vae.call("fire_schedule", &input)?;
+    Ok(json!({"status": r["status"], "process_id": r["process_id"], "result": r.get("result")}))
+}
+
 /// Commit a schedule's `paused` flag on `main` as an operator (FR-EVT-044).
 pub fn set_paused(
     vae: &mut Vae,
