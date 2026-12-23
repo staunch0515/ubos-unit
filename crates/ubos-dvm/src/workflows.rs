@@ -239,6 +239,9 @@ pub fn check_definition(d: &Value) -> Result<(), BpaError> {
                         "step {name}: retries is a non-negative integer"
                     )));
                 }
+                if st.get("defer").is_some_and(|d| !d.is_boolean()) {
+                    return Err(invalid(format!("step {name}: defer is a boolean")));
+                }
                 succ(st, "on_error", false)?;
             }
             "wait_event" => {
@@ -691,12 +694,31 @@ impl Engine {
                 who.insert(k.to_string(), json!(v));
             }
         }
-        if !who.is_empty() {
-            self.store
-                .put_meta(&Self::wf_who_key(&branch, &iid), &Value::Object(who))?;
-        }
+        self.wf_started_by(&branch, &iid, &Value::Object(who))?;
         self.wf_run(&branch, &iid)?;
         self.workflow(&json!({"branch": branch, "instance": iid}))
+    }
+
+    /// Keep the role and the kind of the principal who started an instance beside it
+    /// (`{principal_kind?, role?}`; nothing when both are absent): its action steps run in
+    /// them. Used by `start_workflow` and for the instances `run.workflow` creates.
+    pub(crate) fn wf_started_by(
+        &mut self,
+        branch: &str,
+        iid: &str,
+        who: &Value,
+    ) -> Result<(), BpaError> {
+        let mut kept = Map::new();
+        for k in ["principal_kind", "role"] {
+            if let Some(v) = s(who, k) {
+                kept.insert(k.to_string(), json!(v));
+            }
+        }
+        if kept.is_empty() {
+            return Ok(());
+        }
+        self.store
+            .put_meta(&Self::wf_who_key(branch, iid), &Value::Object(kept))
     }
 
     /// The key of the principal context an instance was started with.
@@ -831,6 +853,13 @@ impl Engine {
             "port": st["port"], "params": params, "process": process});
         if let Some(who) = self.store.meta(&Self::wf_who_key(branch, iid))? {
             input["ctx"] = who;
+        }
+        if st["defer"] == json!(true) {
+            // PH-3 step 4: an action step may run as a deferring request, as a step
+            // process of a saga may (STD-TXN-080 since 1.0-rc11) — a decision that requires
+            // steps then stores a pending change (STD-TXN-060) and the step is done; without
+            // `defer` such a decision is the failure RULE.DECISION_REQUIRES of the step
+            input["defer"] = json!(true);
         }
         match self.execute(&input) {
             Ok(out) => Ok(Ok(out["result"].clone())),

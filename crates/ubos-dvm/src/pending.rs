@@ -521,6 +521,18 @@ impl Engine {
         if !core.origins.is_empty() {
             rec["origins"] = json!(core.origins);
         }
+        // STD-ISA-056 (1.0-rc12): the workflow instances the process created with
+        // `run.workflow` are created by the applying commit and run after it, in the role
+        // and the kind of the principal of the deferring process (PH-3 step 4)
+        if !core.starts.is_empty() {
+            let mut who = Map::new();
+            for k in ["principal_kind", "role"] {
+                if let Some(v) = s(&core.context, k) {
+                    who.insert(k.to_string(), json!(v));
+                }
+            }
+            rec["starts"] = json!({"instances": core.starts, "who": who});
+        }
         // STD-ISA-053: the table versions the process evaluated go to the rule binding of
         // the applied commit
         if !flow.tables.is_empty() {
@@ -1341,7 +1353,19 @@ impl Engine {
                 if let Some(m) = rec.as_object_mut() {
                     m.remove("applying_until");
                 }
-                self.end_application(rec, "PendingChangeApplied")
+                let starts = rec.get("starts").cloned();
+                let rec = self.end_application(rec, "PendingChangeApplied")?;
+                // STD-ISA-056: the instances the applied changes created run now, as those
+                // of a process that committed at once do (an instance that already
+                // advanced is only advanced again, which changes nothing)
+                if let Some(st) = starts {
+                    for iid in st["instances"].as_array().into_iter().flatten() {
+                        let Some(iid) = iid.as_str() else { continue };
+                        self.wf_started_by(&branch, iid, &st["who"])?;
+                        self.wf_run(&branch, iid)?;
+                    }
+                }
+                Ok(rec)
             }
             // the storage is unavailable: the application is resumed after its lease
             Err(e) if e.code.starts_with("NOD.") => Err(e),

@@ -2875,7 +2875,10 @@ impl Engine {
                     }
                     if cseq.is_some() && !held {
                         // STD-ISA-056 (1.0-rc12): the instances the commit created run
+                        // in the role and the kind of the principal of the process
+                        // (PH-3 step 4), as an instance of `start_workflow` runs
                         for iid in &core.starts {
+                            self.wf_started_by(&branch, iid, &core.context)?;
                             self.wf_run(&branch, iid)?;
                         }
                     }
