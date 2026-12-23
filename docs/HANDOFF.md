@@ -122,18 +122,17 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-22, DEC-117).** **PH-3 step 1 is done: BPA 1.0-rc12** (DEC-117;
-`standard/release/1.0-rc12/`, 255 clauses, 80 schemas, 2,555 vectors, 217 of 217 MUST clauses
-covered; 12 optional parts with 19 clauses and 177 vectors outside BPA 1.0). The kernel still
-implements 1.0-rc11 (`NEXT_RELEASE` in `crates/ubos-forge/tests/conformance.rs`); the kernel
-work of step 2 is the list of changes in the release notes of the candidate. **Next: the owner
-signs `bpa-v1.0.0-rc12` on the merge of step 1; then the plan of PH-3 step 2 (kernel
-expressiveness) to the owner.** PH-3 was re-baselined around usable small packages by DEC-116
-(plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`). Open for later step plans: the
-role and policy requirements of the `leave` Buk 2.0 (step 4), and how the sample year runs on
-a production preset without a test clock (step 8, RSK-039). The findings of PH-2 steps 7 and
-22 with the target PH-3 are dispositioned in the plan of step 2 (built where the scope needs
-them, otherwise PH-4).
+**Current status (2026-12-23, DEC-119).** **PH-3 step 3 (security by policy) is done**,
+except PK-3 (the upgrade merge in one store transaction), which goes to step 6. Grants are
+computed from the policy set (`authz.policy_access`); the kernel claims STD-PKG-051; the
+`server` preset runs with access mode `policy` and the bootstrap policy `administrators`; the
+`leave` demonstration runs under policy grants, each actor in its own role, with 16 refusal
+checks (73 of 73). Steps 1 and 2 are done (DEC-117, DEC-118): BPA 1.0-rc12 and the kernel on
+it. **Next: the plan of PH-3 step 4 (the `leave` Buk 2.0 on kernel approvals and ledger
+reads, with FG-2, LV-3, FG-7, K11-4, -10, -11 per DEC-119) to the owner.** The leftovers of
+step 3 and the findings for 1.0-rc13 are listed in PH3-3 of the progress log. PH-3 was
+re-baselined around usable small packages by DEC-116 (plan UBS-PH-3, status table
+`docs/reports/ph3-plan-zh.md`).
 
 **Status before the re-baseline (DEC-115).** **PH-2 is accepted** (DEC-115). The owner
 re-planned PH-2 during step 7 (DEC-108): no Basic Finance Buk, no production server and no
@@ -378,6 +377,8 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 16. **Owner, after PH-3 step 1**: sign the tag `bpa-v1.0.0-rc12` on the merge commit of
    step 1 (DEC-117 item 6); the candidate is frozen once tagged. Then confirm the plan of
    step 2, which also dispositions the findings of PH-2 steps 7 and 22 with the target PH-3.
+17. **Owner, after PH-3 step 3**: confirm the plan of step 4 (the `leave` Buk 2.0). The tags
+   `bpa-v1.0.0-rc9` to `bpa-v1.0.0-rc12` are still to be signed.
 
 ## 5. Open items
 
