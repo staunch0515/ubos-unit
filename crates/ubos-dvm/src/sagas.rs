@@ -31,6 +31,11 @@
 //!   host (`timers_run`, DSN-NOD-227) claims due timers under leases and resumes the saga
 //!   (`Engine::saga_timer`): after a node failure another node continues it. The lease is
 //!   an optimisation; safety rests on the base of the transitions and on the outcome keys.
+//!   A saga that waits for the pending change of its current attempt keeps no resume
+//!   timer that is due (finding K11-10 of PH-2 step 7): the timer stands at the expiry of
+//!   the pending change, and the end of the pending change makes it due at once. An end
+//!   that only a read discovers — a pending change invalidated by a moved base — resumes
+//!   the saga at that read, at the latest at the expiry or at the timeout of the attempt.
 //! - **Monitoring (FR-TXN-064).** `sagas` lists the sagas of a branch by status, age and
 //!   failing step with a `stuck` mark; `saga_resolve` retries, skips or cancels the step a
 //!   saga failed or escalated on, as a recorded transition with principal and reason.
@@ -475,6 +480,59 @@ impl Engine {
             .and_then(|t| s(&t, "due_at").map(str::to_string)))
     }
 
+    /// DSN-NOD-230 (finding K11-10 of PH-2 step 7): a saga that waits for the pending
+    /// change of its current attempt keeps no resume timer that is due — the timer job
+    /// would claim it in every run and find nothing to do. Its resume timer moves to the
+    /// instant the pending change expires, which nobody else reports; the end of the
+    /// pending change makes it due at once ([`Engine::saga_wake`]). The timeout of the
+    /// attempt keeps its own timer.
+    fn saga_park(&mut self, branch: &str, sid: &str, pending: &str) -> Result<(), BpaError> {
+        let expires = self
+            .store
+            .pending_change_rec(pending)?
+            .and_then(|r| s(&r, "expires_at").map(str::to_string));
+        match expires {
+            Some(at) => self.store.set_work_timer_on(branch, sid, RESUME_STEP, &at),
+            None => self
+                .store
+                .remove_work_timer_on(branch, sid, RESUME_STEP)
+                .map(|_| ()),
+        }
+    }
+
+    /// The pending change of the attempt under `key` ended: the saga that waits for it is
+    /// resumed by the timer job at once (finding K11-10). Nothing is done for a saga that
+    /// moved on or ended, or whose resume timer is already due.
+    pub(crate) fn saga_wake(&mut self, key: &Value) -> Result<(), BpaError> {
+        let (Some(branch), Some(sid)) = (s(key, "branch"), s(key, "saga")) else {
+            return Ok(());
+        };
+        let body = match self.saga_body(branch, sid) {
+            Ok((_, b)) => b,
+            Err(e) if e.code.starts_with("NOD.") => return Err(e),
+            // the saga or its branch is gone
+            Err(_) => return Ok(()),
+        };
+        let cur = &body["current"];
+        if !matches!(status_of(&body), "running" | "compensating")
+            || ["step", "attempt", "phase"]
+                .iter()
+                .any(|k| cur[*k] != key[*k])
+        {
+            return Ok(());
+        }
+        let now = self.now.clone();
+        let due = self.store.work_timers(sid)?.into_iter().any(|t| {
+            s(&t, "branch").unwrap_or("main") == branch
+                && t["step"].as_u64() == Some(u64::from(RESUME_STEP))
+                && s(&t, "due_at").is_some_and(|d| d <= now.as_str())
+        });
+        if due {
+            return Ok(());
+        }
+        self.store.set_work_timer_on(branch, sid, RESUME_STEP, &now)
+    }
+
     /// The recorded outcome `(kind, code or result)` of the process under the key of the
     /// current attempt. Without one the process is invoked, unless the timeout of the
     /// attempt has passed: then `timed_out` is recorded under the key first, which fences
@@ -506,8 +564,9 @@ impl Engine {
                     // with the timeout
                     self.saga_timeout_voids(&key)?;
                 }
-            } else if self.saga_waiting(&key)?.is_some() {
+            } else if let Some(id) = self.saga_waiting(&key)? {
                 // the pending change of the attempt has not ended
+                self.saga_park(branch, sid, &id)?;
                 return Ok(Called::Waiting);
             } else if self.store.saga_outcome(&key)?.is_none() {
                 let mut process = json!({"kind": "job", "saga": sid,
@@ -529,6 +588,9 @@ impl Engine {
                             return Ok(Called::Interrupted);
                         }
                         if out.get("pending").is_some_and(|p| !p.is_null()) {
+                            if let Some(id) = self.saga_waiting(&key)? {
+                                self.saga_park(branch, sid, &id)?;
+                            }
                             return Ok(Called::Waiting);
                         }
                     }

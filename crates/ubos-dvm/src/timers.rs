@@ -18,7 +18,10 @@
 //! - **Calendars (W-4; STD-TXN-091 since 1.0-rc11, WF-1).** The commit of a business
 //!   calendar evaluates again the due rules that may read it
 //!   ([`Engine::calendar_changed`]): those of the waiting timer steps on the branch of
-//!   the commit and, on `main`, those of the active tasks.
+//!   the commit and those of the active tasks of that branch (a task belongs to the
+//!   branch its subject names, to `main` without one). A calendar written by an action
+//!   step of a workflow is followed after the commit of the step
+//!   ([`Engine::wf_step_held`]; finding K11-11 of PH-2 step 7).
 
 use crate::stateful::{Engine, SYSTEM_MARK};
 use crate::tasks::{NAMESPACE, TASK_CLASS};
@@ -300,10 +303,18 @@ impl Engine {
 
     /// After a commit that wrote a business calendar, evaluate again the due rules of the
     /// work items with timers: those of the waiting timer steps of the workflow instances
-    /// on the branch of the commit (STD-TXN-091 since 1.0-rc11, finding WF-1), and, for a
-    /// commit on `main`, those of the active tasks (finding W-4 of step 4). A rule that
-    /// fails now keeps its due time: the commit of the calendar has been made.
+    /// on the branch of the commit (STD-TXN-091 since 1.0-rc11, finding WF-1), and those
+    /// of the active tasks of that branch (finding W-4 of step 4; finding K11-4). A rule
+    /// that fails now keeps its due time: the commit of the calendar has been made.
+    ///
+    /// While a workflow step runs, the evaluation waits for the commit of the step
+    /// (finding K11-11 of PH-2 step 7): the step writes its instance on the version it
+    /// read, and a recomputation in between would move that version.
     pub(crate) fn calendar_changed(&mut self, branch: &str) -> Result<(), BpaError> {
+        if let Some(held) = self.calendar_hold.as_mut() {
+            held.insert(branch.to_string());
+            return Ok(());
+        }
         if self
             .store
             .due_work_timers("9999-12-31T23:59:59.999999Z", 1)?
@@ -311,13 +322,12 @@ impl Engine {
         {
             return Ok(());
         }
-        if branch == crate::tasks::BRANCH
-            && self
-                .registry
-                .decl(TASK_CLASS)
-                .is_ok_and(|c| c["namespace"] == json!(NAMESPACE))
+        if self
+            .registry
+            .decl(TASK_CLASS)
+            .is_ok_and(|c| c["namespace"] == json!(NAMESPACE))
         {
-            storage_only(self.recompute_due(&json!({})))?;
+            storage_only(self.recompute_due_on(&json!({}), Some(branch)))?;
         }
         storage_only(self.recompute_workflow_due(&json!({"branch": branch})))
     }

@@ -2,6 +2,14 @@
 //! type checks → static analysis → lenses and views → seed data, every stage reported in one
 //! run with file, line, rule and severity. The checks are the engine's own (DSN-FRG-004):
 //! the class registry of `ubos-model` and the analyser of the verification gate.
+//!
+//! A project with the table `[buk]` is checked as the Buk it packs (PH-3 step 4, DEC-120;
+//! findings FG-2, FG-7 and LV-3): after the stages that need no VAE, the archive is
+//! packed and installed in a clean in-memory VAE, the trial of an installation
+//! ([`install_vae`]). The objects of `views/` and `sheets/` and the seed are checked by
+//! that trial — by the kernel that will apply them — and a finding names the source file.
+//! A project without `[buk]` (the PH-1 form) keeps the seed load on `main` and the
+//! warning `later_gate` for the files of `sheets/` and `views/`.
 
 use crate::project::{Finding, Project};
 use serde_json::{Value, json};
@@ -75,13 +83,24 @@ pub fn check(project: &Project) -> Vec<Finding> {
             base.load(&good, vts_opt).ok()
         }
     };
-    // sheets, decision tables, lenses, views: gate 1b
+    // sheets and views: the objects of a Buk are checked below by the trial of its
+    // installation (finding FG-7). A project without `[buk]` is not packed, and L3
+    // components are no item of an archive: those files are not checked
+    let is_buk = project.manifest.buk.is_some();
     for (file, what) in &project.later {
+        if is_buk && !file.starts_with("components/") {
+            continue;
+        }
+        let why = if is_buk {
+            "are no item of a Buk yet"
+        } else {
+            "are checked by the trial of an installation, which needs the table [buk]"
+        };
         out.push(finding(
             file,
             "later_gate",
             "warning",
-            format!("{what} are compiled from gate 1b; the file is not checked"),
+            format!("{what} {why}; the file is not checked"),
             "sheets",
         ));
     }
@@ -174,8 +193,11 @@ pub fn check(project: &Project) -> Vec<Finding> {
         }
     }
     // seed data: loaded into an in-memory VAE with the deterministic services (the
-    // declarations that load, when some do not)
-    if let Some(reg) = &registry {
+    // declarations that load, when some do not). The seed of a Buk is checked with its
+    // other items by the trial of its installation, below
+    if let Some(reg) = &registry
+        && !is_buk
+    {
         match seed_vae_with(project, &reg.declarations(), &Backend::default()) {
             Ok((_, findings, _)) => out.extend(findings),
             Err(e) => out.push(finding("seed/", e.code, "error", e.message, "seed")),
@@ -188,26 +210,146 @@ pub fn check(project: &Project) -> Vec<Finding> {
             out.push(finding(&l.file, e.code, "error", e.message, "model"));
         }
     }
-    if project.manifest.buk.is_some()
-        && !out.iter().any(|f| f.severity == "error")
-        && let Err(e) = crate::pack::pack(project)
-    {
-        let file = e
-            .details
-            .as_ref()
-            .and_then(|d| d.get("file"))
-            .and_then(Value::as_str)
-            .unwrap_or("forge.toml")
-            .to_string();
-        out.push(finding(
-            &file,
-            e.code,
-            "error",
-            crate::pack::explain(&e),
-            "package",
-        ));
+    if is_buk && !out.iter().any(|f| f.severity == "error") {
+        match crate::pack::pack(project) {
+            Err(e) => {
+                let file = e
+                    .details
+                    .as_ref()
+                    .and_then(|d| d.get("file"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("forge.toml")
+                    .to_string();
+                out.push(finding(
+                    &file,
+                    e.code,
+                    "error",
+                    crate::pack::explain(&e),
+                    "package",
+                ));
+            }
+            // the trial of the installation (DSN-FRG-101; findings FG-2, FG-7): the
+            // classes, the logic, the objects of `views/` and `sheets/` and the seed
+            // are applied to a clean VAE as an installation applies them
+            Ok(archive) => {
+                if let Err(e) = install_vae(&archive, &Backend::default(), CLOCK) {
+                    let file = blame(project, &e);
+                    let stage = match file.as_deref().and_then(|f| f.split('/').next()) {
+                        Some("sheets") => "sheets",
+                        Some("views") => "views",
+                        Some("seed") => "seed",
+                        Some("logic") => "scripts",
+                        Some("model") => "model",
+                        _ => "package",
+                    };
+                    out.push(finding(
+                        file.as_deref().unwrap_or("forge.toml"),
+                        e.code,
+                        "error",
+                        format!(
+                            "the installation of the Buk fails: {}",
+                            crate::pack::explain(&e)
+                        ),
+                        stage,
+                    ));
+                }
+            }
+        }
     }
     out
+}
+
+/// The source file an error of the trial of an installation is about: the file of an
+/// item or of an object its details name, or else the one file of `sheets/`, `views/` or
+/// `seed/` without which the installation succeeds.
+fn blame(project: &Project, e: &ubos_dvm::BpaError) -> Option<String> {
+    fn texts<'a>(v: &'a Value, out: &mut Vec<(&'a str, &'a str)>) {
+        match v {
+            Value::Object(m) => {
+                for (k, x) in m {
+                    match x {
+                        Value::String(t) => out.push((k.as_str(), t.as_str())),
+                        _ => texts(x, out),
+                    }
+                }
+            }
+            Value::Array(l) => l.iter().for_each(|x| texts(x, out)),
+            _ => {}
+        }
+    }
+    let mut named = Vec::new();
+    if let Some(d) = &e.details {
+        texts(d, &mut named);
+    }
+    let objects: Vec<(String, Value)> = ["views", "sheets"]
+        .iter()
+        .filter_map(|f| crate::pack::folder_objects(project, f).ok())
+        .flatten()
+        .chain(
+            project
+                .seed
+                .iter()
+                .map(|i| (i.file.clone(), i.value.clone())),
+        )
+        .collect();
+    for (k, t) in named {
+        let file = match k {
+            "path" => crate::pack::source_of(project, t),
+            "object_id" | "target" => objects
+                .iter()
+                .find(|(_, o)| o["object_id"] == json!(t))
+                .map(|(f, _)| f.clone()),
+            _ => None,
+        };
+        if file.is_some() {
+            return file;
+        }
+    }
+    let mut files: Vec<String> = objects.into_iter().map(|(f, _)| f).collect();
+    files.dedup();
+    let mut found = None;
+    for file in files {
+        let mut without = project.clone();
+        without.later.retain(|(f, _)| *f != file);
+        without.seed.retain(|i| i.file != file);
+        let passes = crate::pack::pack(&without)
+            .and_then(|a| install_vae(&a, &Backend::default(), CLOCK))
+            .is_ok();
+        if passes {
+            if found.is_some() {
+                // more than one file alone explains the failure: none is named
+                return None;
+            }
+            found = Some(file);
+        }
+    }
+    found
+}
+
+/// The fixture of a Buk (DSN-FRG-203; findings FG-2 and LV-3): a fresh VAE — in memory,
+/// or of a PostgreSQL database — under the deterministic services, at the instant
+/// `clock`, with the packed archive installed the way an installation installs it
+/// ([`ubos_dvm::stateful::Engine::buk_try`]): the classes are those of the Buk and are
+/// gated by its installation record, the objects of `views/` and `sheets/` are applied,
+/// the seed is loaded where its `branch_kinds` name `main`, and a seed of a
+/// configuration class needs no change set of its own. The L2 host is on.
+pub fn install_vae(
+    archive: &Value,
+    backend: &Backend,
+    clock: &str,
+) -> Result<(Vae, std::sync::Arc<ubos_dvm::host::Recorder>), ubos_dvm::BpaError> {
+    let (services, recorder) = Services::deterministic(clock, [1u8; 32]);
+    let adapter = match &backend.database {
+        Some(url) => Adapter::postgres(url)?,
+        None => Adapter::new()?,
+    };
+    let mut engine = adapter.into_engine();
+    engine.l2 = true;
+    let mut vae = Vae::open(engine, services);
+    vae.call("load_genesis", &json!({"classes": []}))?;
+    vae.engine_mut().buk_try(archive, &[])?;
+    vae.release_outbox()?;
+    Ok((vae, recorder))
 }
 
 /// The store a fixture is built on: in memory, or a fresh VAE of a PostgreSQL database.

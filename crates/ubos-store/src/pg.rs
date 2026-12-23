@@ -4691,6 +4691,27 @@ impl Store for PgStore {
             .rows_affected();
         Ok(n > 0)
     }
+    fn set_work_timer_on(
+        &mut self,
+        branch: &str,
+        target: &str,
+        step: u32,
+        due_at: &str,
+    ) -> Result<(), BpaError> {
+        self.rt
+            .block_on(
+                sqlx::query("INSERT INTO work_timer (tenant_id, vae_id, branch, target, step, due_at) VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6) ON CONFLICT (tenant_id, vae_id, branch, target, step) DO UPDATE SET lease_holder = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_holder END, lease_until = CASE WHEN work_timer.due_at = EXCLUDED.due_at THEN work_timer.lease_until END, due_at = EXCLUDED.due_at")
+                    .bind(&self.backend.scope.tenant)
+                    .bind(&self.backend.scope.vae)
+                    .bind(branch)
+                    .bind(target)
+                    .bind(i32::try_from(step).unwrap_or(i32::MAX))
+                    .bind(due_at)
+                    .execute(&self.backend.pool),
+            )
+            .map_err(db)?;
+        Ok(())
+    }
     fn put_work(&mut self, branch: &str, write: &crate::WorkWrite) -> Result<(), BpaError> {
         let (events, chunks) = event_rows(&self.chunks, &write.events)?;
         let (outcomes, outcome_chunks) = outcome_rows(&self.chunks, &write.outcomes)?;

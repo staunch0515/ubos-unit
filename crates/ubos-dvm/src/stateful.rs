@@ -87,6 +87,11 @@ pub struct Engine {
     /// Whether a waiting human-task step of a workflow has a task (DSN-DVM-750, PH-2 step
     /// 6d). Tasks are commits of the platform on `main`; a host that serves inboxes sets it.
     pub workflow_tasks: bool,
+    /// Set while a workflow step runs (STD-TXN-091; finding K11-11 of PH-2 step 7): the
+    /// branches on which a business calendar was written meanwhile. Their due rules are
+    /// evaluated again after the commit of the step, so that an action step does not
+    /// meet the recomputation of its own instance.
+    pub(crate) calendar_hold: Option<BTreeSet<String>>,
 }
 
 /// `(class, row name)` of the implicit rows of the field index.
@@ -139,6 +144,7 @@ impl Engine {
             approval_tasks: false,
             rule_test_trial: false,
             workflow_tasks: false,
+            calendar_hold: None,
         };
         e.reset()?;
         Ok(e)
@@ -176,6 +182,7 @@ impl Engine {
             approval_tasks: false,
             rule_test_trial: false,
             workflow_tasks: false,
+            calendar_hold: None,
         };
         e.load_genesis(classes, None)?;
         e.load_schema_steps()?;
@@ -352,6 +359,7 @@ impl Engine {
             approval_tasks: false,
             rule_test_trial: false,
             workflow_tasks: false,
+            calendar_hold: None,
         };
         if e.store.branch("main")?.is_none() {
             Repo::new(e.store.as_mut(), &e.registry).init()?;

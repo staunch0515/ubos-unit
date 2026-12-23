@@ -85,7 +85,9 @@ fn start(a: &mut Adapter) {
             "schema_version": 1, "fields": [f("name", "text"), f("count", "decimal")],
             "ports": [port("add", json!([{"name": "amount", "label": "amount",
                 "description": "amount", "type": "decimal", "required": true}])),
-                port("fail", json!([]))]}]}),
+                port("fail", json!([])),
+                port("close", json!([{"name": "calendar", "label": "calendar",
+                    "description": "calendar", "type": "text", "required": true}]))]}]}),
     );
     ok(a, "create_branch", json!({"name": WORK, "from": "main"}));
     ok(
@@ -94,7 +96,7 @@ fn start(a: &mut Adapter) {
         json!({"branch": WORK, "changes": [
             {"op": "create", "class": "Logic", "object_id": uuid(50), "slug": "t-wf",
              "body": {"abi": "1.0", "capabilities": ["commit", "read", "run", "emit"],
-                "exports": ["add", "fail"], "name": "t.wf", "profile": "standard",
+                "exports": ["add", "fail", "close"], "name": "t.wf", "profile": "standard",
                 "state": "committed", "tier": "host",
                 "source": {"functions": {
                     "add": {"params": ["amount"], "body": [
@@ -102,7 +104,13 @@ fn start(a: &mut Adapter) {
                         {"do": "commit.update", "args": {"target": "self_id",
                             "set": {"count": "this.count + params.amount"}}},
                         {"return": "this.count + params.amount"}]},
-                    "fail": {"params": [], "body": [{"fail": "RULE.INVARIANT_VIOLATED"}]}}}}},
+                    "fail": {"params": [], "body": [{"fail": "RULE.INVARIANT_VIOLATED"}]},
+                    // Tuesday 17 March becomes a holiday of the calendar
+                    "close": {"params": ["calendar"], "body": [
+                        {"do": "read.get", "args": {"target": "params.calendar"}},
+                        {"do": "commit.update", "args": {"target": "params.calendar",
+                            "set": {"holidays": "[date(\"2026-03-16\"), date(\"2026-03-17\")]"}}},
+                        {"return": "1"}]}}}}},
             {"op": "create", "class": "Counter", "object_id": uuid(COUNTER), "slug": "c-1",
              "body": {"name": "one", "count": "0"}}]}),
     );
@@ -455,6 +463,120 @@ fn a_timer_follows_the_business_calendar() {
             "{backend}: the timer row follows the instance"
         );
         // nothing fires at the old due time; the timer fires at the new one
+        ok(
+            &mut a,
+            "set_now",
+            json!({"now": "2026-03-19T00:00:00.000000Z"}),
+        );
+        assert_eq!(instance(&mut a, &iid)["status"], "running", "{backend}");
+        ok(
+            &mut a,
+            "set_now",
+            json!({"now": "2026-03-20T00:00:00.000000Z"}),
+        );
+        assert_eq!(instance(&mut a, &iid)["status"], "completed", "{backend}");
+    }
+}
+
+/// STD-TXN-091 (finding K11-11 of PH-2 step 7): an action step that writes a business
+/// calendar while a `due` timer of its own instance waits does not meet the recomputation
+/// of that timer — the timer follows the calendar after the commit of the step, and the
+/// step is no failure of the instance.
+#[test]
+fn an_action_that_writes_a_calendar_moves_the_timer_of_its_own_instance() {
+    for (backend, mut a) in adapters("an_action_writes_a_calendar") {
+        start(&mut a);
+        let authority = a.engine_mut().store.authority();
+        let cal = format!("ubos://{authority}/BusinessCalendar/desk");
+        on(
+            &mut a,
+            "commit",
+            json!({"changes": [{"op": "create", "class": "BusinessCalendar",
+                "object_id": uuid(7), "slug": "desk",
+                "body": {"name": "desk", "weekend": [6, 7], "holidays": ["2026-03-16"]}}]}),
+        );
+        let def = define(
+            &mut a,
+            66,
+            "close-day",
+            json!([
+                var("day", "date"),
+                var("go", "json"),
+                var("closed", "integer")
+            ]),
+            "fork",
+            json!({
+                "fork": {"type": "parallel", "branches": ["sleep", "wait"], "join": "meet"},
+                "sleep": {"type": "timer", "next": "meet",
+                    "due": format!("add_business_days(params.day, 2, \"{cal}\")")},
+                "wait": {"type": "wait_event", "event_type": "Go", "correlation": "\"k\"",
+                    "result": "go", "next": "close"},
+                "close": {"type": "action", "target": uuid(COUNTER), "port": "close",
+                    "params": {"calendar": format!("\"{}\"", uuid(7))}, "result": "closed",
+                    "next": "meet"},
+                "meet": {"type": "join", "next": "done"},
+                "done": {"type": "end"}}),
+        );
+        let iid = uuid(107);
+        on(
+            &mut a,
+            "start_workflow",
+            json!({"definition": def, "instance_id": iid, "variables": {"day": "2026-03-13"}}),
+        );
+        let due = |a: &mut Adapter| {
+            instance(a, &iid)["tokens"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find_map(|t| t["wait"]["due"].as_str().map(str::to_string))
+        };
+        // Friday 13 March plus two business days, Monday being a holiday: Wednesday
+        assert_eq!(
+            due(&mut a).as_deref(),
+            Some("2026-03-19T00:00:00.000000Z"),
+            "{backend}"
+        );
+        // the event wakes the action step, whose port makes Tuesday a holiday
+        on(
+            &mut a,
+            "deliver_event",
+            json!({"event_id": "e-go", "event_type": "Go", "key": "k", "payload": {}}),
+        );
+        let body = instance(&mut a, &iid);
+        assert_eq!(body["status"], "running", "{backend}: {body}");
+        assert!(
+            body["failure"].is_null(),
+            "{backend}: the step did not fail: {}",
+            body["failure"]
+        );
+        assert_eq!(body["variables"]["closed"], 1, "{backend}: {body}");
+        let outcomes: Vec<(&str, &str)> = body["log"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|e| Some((e["step"].as_str()?, e["outcome"].as_str()?)))
+            .collect();
+        assert!(
+            outcomes.contains(&("close", "ok")) && !outcomes.iter().any(|o| o.1 == "error"),
+            "{backend}: {outcomes:?}"
+        );
+        // the timer of the instance followed the calendar, after the step: Thursday
+        assert!(
+            outcomes.contains(&("sleep", "due_changed")),
+            "{backend}: {outcomes:?}"
+        );
+        assert_eq!(
+            due(&mut a).as_deref(),
+            Some("2026-03-20T00:00:00.000000Z"),
+            "{backend}"
+        );
+        let rows = timers(&mut a, &iid);
+        assert_eq!(rows.len(), 1, "{backend}: {rows:?}");
+        assert_eq!(
+            rows[0]["due_at"], "2026-03-20T00:00:00.000000Z",
+            "{backend}"
+        );
+        // the instance ends at the new due time
         ok(
             &mut a,
             "set_now",

@@ -751,8 +751,9 @@ impl Engine {
             return Ok(());
         }
         let id = s(rec, "pending_change_id").unwrap_or_default().to_string();
+        let saga_key = rec.get("saga_key").filter(|k| k.is_object()).cloned();
         if state != State::Applied
-            && let Some(k) = rec.get("saga_key").filter(|k| k.is_object()).cloned()
+            && let Some(k) = saga_key.clone()
             && self.store.saga_outcome(&k)?.is_none()
         {
             let code = match state {
@@ -764,6 +765,10 @@ impl Engine {
             o["recorded_at"] = json!(self.now);
             // the first outcome under the key stands
             self.store.put_saga_outcome(&o)?;
+        }
+        if let Some(k) = &saga_key {
+            // DSN-NOD-230 (finding K11-10): the saga that waited is resumed at once
+            self.saga_wake(k)?;
         }
         if rec["calls_held"] != json!(true) {
             return Ok(());

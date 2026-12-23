@@ -824,6 +824,12 @@ pub fn run(project: &Project, o: &Options) -> Result<Outcome, BpaError> {
                 ),
             ));
             None
+        } else if s(t, "fixture") == Some("installed") {
+            in_process_only.push((
+                name.clone(),
+                "the installed fixture is a VAE of the test with the Buk installed, built in process".into(),
+            ));
+            None
         } else if audit {
             in_process_only.push((
                 name.clone(),

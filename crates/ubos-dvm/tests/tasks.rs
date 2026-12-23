@@ -651,6 +651,109 @@ fn due_dates_follow_the_business_calendar() {
     }
 }
 
+/// STD-TXN-090, DSN-DVM-744 (finding K11-4 of PH-2 step 7): the due rule of a task reads
+/// the business calendars of the branch of the task — the branch its subject names — and
+/// the commit of a calendar on a branch moves the tasks of that branch only.
+#[test]
+fn a_due_rule_reads_the_calendars_of_the_branch_of_its_task() {
+    for (backend, mut a) in adapters("due_rule_branch") {
+        start(&mut a);
+        let authority = a.engine_mut().store.authority();
+        let cal = format!("ubos://{authority}/BusinessCalendar/exchange");
+        ok(
+            &mut a,
+            "commit",
+            json!({"changes": [{"op": "create", "class": "BusinessCalendar", "object_id": uuid(7),
+                "slug": "exchange", "body": {"name": "exchange", "weekend": [6, 7], "holidays": []}}]}),
+        );
+        // on the sandbox Monday 16 March is a holiday; on `main` it is not
+        let sb = "sandbox/trial";
+        ok(&mut a, "create_branch", json!({"name": sb, "from": "main"}));
+        let head = |a: &mut Adapter, branch: &str| {
+            ok(a, "read", json!({"branch": branch, "object_id": uuid(7)}))["version_hash"].clone()
+        };
+        let base = head(&mut a, sb);
+        ok(
+            &mut a,
+            "commit",
+            json!({"branch": sb, "changes": [{"op": "update", "object_id": uuid(7), "base": base,
+                "body": {"holidays": ["2026-03-16"]}}]}),
+        );
+        let rule = json!({"expr": format!("add_business_days(params.created, 2, \"{cal}\")")});
+        // Friday 13 March plus two business days: Tuesday on `main`, Wednesday on the sandbox
+        let on_main = ok(&mut a, "due_date", json!({"due": rule}));
+        assert_eq!(on_main["due"]["value"], "2026-03-17", "{backend}");
+        let on_sb = ok(&mut a, "due_date", json!({"due": rule, "branch": sb}));
+        assert_eq!(on_sb["due"]["value"], "2026-03-18", "{backend}");
+        let task = |a: &mut Adapter, subject: Value| {
+            ok(
+                a,
+                "task_create",
+                json!({"task_type": "check", "assignee": {"principal": ANN},
+                    "subject": subject, "due": rule}),
+            )
+        };
+        let t_main = task(&mut a, json!({"kind": "review", "id": "r-1"}));
+        let t_sb = task(&mut a, json!({"kind": "review", "id": "r-2", "branch": sb}));
+        assert_eq!(t_main["due_at"], "2026-03-18T00:00:00.000000Z", "{backend}");
+        assert_eq!(t_sb["due_at"], "2026-03-19T00:00:00.000000Z", "{backend}");
+        assert_ne!(
+            t_main["due"]["versions"], t_sb["due"]["versions"],
+            "{backend}: each task keeps the calendar version of its branch"
+        );
+        let due = |a: &mut Adapter, t: &Value| {
+            ok(a, "task", json!({"task_id": t["task_id"]}))["due_at"].clone()
+        };
+        // a holiday on `main` moves the task of `main`, not the task of the sandbox
+        let base = head(&mut a, "main");
+        ok(
+            &mut a,
+            "commit",
+            json!({"changes": [{"op": "update", "object_id": uuid(7), "base": base,
+                "body": {"holidays": ["2026-03-17"]}}]}),
+        );
+        assert_eq!(
+            due(&mut a, &t_main),
+            "2026-03-19T00:00:00.000000Z",
+            "{backend}"
+        );
+        assert_eq!(
+            due(&mut a, &t_sb),
+            "2026-03-19T00:00:00.000000Z",
+            "{backend}"
+        );
+        // a second holiday on the sandbox moves the task of the sandbox only
+        let base = head(&mut a, sb);
+        ok(
+            &mut a,
+            "commit",
+            json!({"branch": sb, "changes": [{"op": "update", "object_id": uuid(7), "base": base,
+                "body": {"holidays": ["2026-03-16", "2026-03-17"]}}]}),
+        );
+        assert_eq!(
+            due(&mut a, &t_main),
+            "2026-03-19T00:00:00.000000Z",
+            "{backend}"
+        );
+        assert_eq!(
+            due(&mut a, &t_sb),
+            "2026-03-20T00:00:00.000000Z",
+            "{backend}"
+        );
+        let timers = a
+            .engine_mut()
+            .store
+            .work_timers(t_sb["task_id"].as_str().expect("id"))
+            .expect("timers");
+        assert_eq!(
+            timers[0]["due_at"], "2026-03-20T00:00:00.000000Z",
+            "{backend}: the timer follows the task"
+        );
+        // every rule was evaluated on its branch: nothing is left to move
+        assert_eq!(ok(&mut a, "recompute_due", json!({}))["moved"], json!([]));
+    }
+}
+
 /// FR-FLOW-082 acceptance 1: 1 day overdue the manager is notified, after 3 days the item
 /// is reassigned; DSN-NOD-231 acceptance 1: a step is applied once.
 #[test]
