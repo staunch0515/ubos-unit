@@ -957,6 +957,17 @@ pub trait Store {
     ) -> Result<bool, BpaError> {
         work::remove_timer(self, branch, target, step)
     }
+    /// Set one timer of a work item on a branch and leave its other timers as they are:
+    /// a timer whose due time moves loses its lease and keeps its token.
+    fn set_work_timer_on(
+        &mut self,
+        branch: &str,
+        target: &str,
+        step: u32,
+        due_at: &str,
+    ) -> Result<(), BpaError> {
+        work::set_timer(self, branch, target, step, due_at)
+    }
     // ---- recorded outcomes of saga attempts (STD-TXN-081; PH-2 step 6c, DEC-105). The
     // defaults keep them under settings keys; the PostgreSQL adapter keeps the table
     // `saga_outcome`. ----

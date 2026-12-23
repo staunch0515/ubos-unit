@@ -21,7 +21,7 @@
 //! | `GET queues` | `queues` | read | `task.read` | — |
 //! | `GET queues/item` | `queue` | read | `task.read` | query `name` |
 //! | `POST queues` | `queue_define` | mutation | `queue.define` | `{name, members?, roles?, supervisors?, assignment?, attribute?, skills?, due?, escalation?}` |
-//! | `POST due-date` | `due_date` | read | `task.read` | `{due}` |
+//! | `POST due-date` | `due_date` | read | `task.read` | `{due, branch?}` |
 //! | `GET sla` | `sla_report` | read | `task.read` | query `from?`, `to?` |
 //! | `GET delegations` | `delegations` | read | `delegation.read` | query `delegator?`, `delegate?`, `history?` |
 //! | `POST delegations` | `delegation` | mutation | `delegation.write` | `{delegate, from?, until?, scope?, delegator?}` |

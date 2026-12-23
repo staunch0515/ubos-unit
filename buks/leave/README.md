@@ -476,9 +476,9 @@ installation and upgrade (STD-PKG-003 of 1.0-rc12; LV-1 of 1.x).
 | `leave-year` | SCN-607, FR-LEAVE-022, -023: the grant once, `year_not_closed`, `year_not_ended`, a pending request rejected with `year_end`, the lapse, the grant of the next year |
 
 A step of a scenario cannot decide a pending change (LV-18), so the approvals themselves —
-SCN-601, SCN-603 and the deductions — run in the demonstration. `build.sh` does not run
-`forge test` for 2.0: the scenarios need the Buk installed, which the fixture of `forge
-test` does not do (LV-3).
+SCN-601, SCN-603 and the deductions — run in the demonstration. `forge test` runs the five
+scenarios on a VAE in which the packed archive is installed (5 of 5), `forge verify` runs
+them again.
 
 ### The demonstration with 2.0
 
@@ -499,7 +499,7 @@ single reads; every approval under 2.0 proven by the kernel's evidence.
 |---|---|
 | LV-1 | resolved: scenarios with a clock, a principal per step and step references (1.0-rc12), after the kernel fix K-3 below |
 | LV-2 | remains: the Buk is built for the authority `acme` |
-| LV-3 | remains until `forge test` installs the packed archive (FG-2, step 4a): 2.0 has no test that needs the fixture, and the port `setup` does nothing |
+| LV-3 | resolved by step 4a: `forge test` installs the packed archive, so the tests of 2.0 are its shipped scenarios; no duplicate lifecycle or workflow, and the port `setup` does nothing |
 | LV-4 | remains: links written by the logic are object identifiers in text fields |
 | LV-5 | resolved: approval rule with approvers derived from the object, reassignment, `ctx.principal` in guards; what the rules cannot state is LV-17 … LV-21 |
 | LV-6 | resolved: `target_expr` of a workflow action, `run.workflow` in the logic, the steps run as the requester |
@@ -518,7 +518,7 @@ None names leave; each is a separate commit.
 |---|---|---|
 | K-1 | A workflow `action` step may carry `defer: true` and then runs as a deferring request, as a saga step may since 1.0-rc11 (`crates/ubos-dvm/src/workflows.rs`) | a workflow could not ask for an approval: its action failed with `RULE.DECISION_REQUIRES` |
 | K-2 | The workflow instances a deferred process creates with `run.workflow` run after the commit that applies its pending change, and an instance created by `run.workflow` runs in the role of the principal who created it, as one of `start_workflow` does (`execution.rs`, `pending.rs`) | STD-ISA-056 instances of a deferred process were created by the applying commit and never advanced; under policy access their actions had no role |
-| K-3 | A scenario with a clock runs on a feature branch of its isolated VAE, not on its `main` (`packages.rs`); `forge pack` ships the `clock` of a scenario (`crates/ubos-forge/src/pack.rs`) | on `main` every port of a Buk failed with `LOGIC.UNVERIFIED_ASSET` (the isolated VAE holds no verification record), and Forge dropped the member |
+| K-3 | A scenario with a clock runs on a feature branch of its isolated VAE, not on its `main` (`packages.rs`), at an installation and in `forge test` | on `main` every port of a Buk failed with `LOGIC.UNVERIFIED_ASSET`: the isolated VAE holds no verification record |
 | K-4 | Route `POST /api/v1/pending/{vae}/changes/{id}/reassign {to, comment?}` of the Server (`crates/ubos-node/src/pending.rs`) | `reassign_pending_change` was reachable through the conformance adapter only |
 
 ## Findings

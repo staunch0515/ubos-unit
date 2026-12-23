@@ -3,6 +3,20 @@
 //! clock, seeded entropy, mocked connectors: DSN-FRG-202, -203), in memory or on a fresh
 //! VAE of a PostgreSQL database; reports as JSON and JUnit XML (DSN-FRG-204).
 //!
+//! Two fixtures (PH-3 step 4, DEC-120; findings FG-2 and LV-3):
+//!
+//! - **the installed fixture** of a test of `kind: buk`: a fresh VAE with the packed
+//!   archive of the project installed the way an installation installs it
+//!   ([`crate::check::install_vae`]) — installation record, objects of `views/` and
+//!   `sheets/`, seed by `branch_kinds`. The scenario is run by the kernel as `forge
+//!   verify` and every installation run it (STD-PKG-003): with its configuration values,
+//!   its labels and principals, on a sandbox branch, or with its `clock` in an isolated
+//!   sandbox whose `advance` steps fire the timers that fall due. A test of
+//!   `kind: scenario` asks for the same fixture with `fixture: installed`; its steps are
+//!   adapter operations on that VAE;
+//! - **the model fixture** of every other test, unchanged since PH-1: the classes loaded
+//!   as genesis classes, the seed committed on `main` and the logic on `feature/forge`.
+//!
 //! Test shapes (one list under `tests:`):
 //!
 //! ```yaml
@@ -28,20 +42,23 @@
 //!   invariant: "params.result >= 0"
 //! - name: …
 //!   kind: buk          # a scenario of the Buk (STD-PKG-003): `forge pack` ships it as an item
+//!   configuration: {…} # optional configuration values of the Buk
+//!   clock: 2026-03-15T10:00:00.000000Z   # optional: an isolated sandbox at this instant
 //!   steps:
-//!     - {do: commit, changes: […], error: CODE}
-//!     - {do: call, target: <object id>, port: …, params: {}, expect: …}
-//!     - {do: read, object: <object id>, expect: {…}}   # `expect` is a subset of the body
+//!     - {do: commit, changes: […], error: CODE, as: <DID>, label: c1}
+//!     - {do: call, target: <object id or URI>, port: …, params: {}, expect: …}
+//!     - {do: read, object: <object id or URI>, expect: {…}}   # `expect` is a subset of the body
+//!     - {do: advance, to: 2026-03-17T10:00:00.000000Z}       # with a clock
 //! ```
 
-use crate::check::{Backend, CLOCK, seed_vae_with};
+use crate::check::{Backend, CLOCK, install_vae, seed_vae_with};
 use crate::project::{Finding, Project};
 use crate::runner::{resolve, strip, subset};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use ubos_dvm::host::{Connectors, Context, FixedClock, Services, Vae};
+use ubos_dvm::host::{Clock, Connectors, Context, FixedClock, Services, Vae};
 use ubos_dvm::{BpaError, canonical};
 
 /// Mocked connectors of a test (DSN-FRG-202): `connectors: {name: {operation: response}}`
@@ -330,8 +347,7 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
     let decls = project.declarations();
     let clock: Arc<FixedClock> = Arc::new(FixedClock::new(CLOCK));
     let mocks: Arc<MockConnectors> = Arc::new(MockConnectors::default());
-    let fixture = |clock: &Arc<FixedClock>, mocks: &Arc<MockConnectors>| -> Result<_, BpaError> {
-        let (mut vae, findings, recorder) = seed_vae_with(project, &decls, backend)?;
+    let attach = |mut vae: Vae, clock: &Arc<FixedClock>, mocks: &Arc<MockConnectors>| {
         let s = vae.services().clone();
         vae.set_services(Services {
             clock: clock.clone(),
@@ -339,17 +355,47 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
             ..s
         });
         let scope = vae.engine_mut().store.scope();
+        (vae, scope)
+    };
+    let fixture = |clock: &Arc<FixedClock>, mocks: &Arc<MockConnectors>| -> Result<_, BpaError> {
+        let (vae, findings, recorder) = seed_vae_with(project, &decls, backend)?;
+        let (vae, scope) = attach(vae, clock, mocks);
         Ok((vae, findings, recorder, scope))
     };
-    let (mut vae, findings, mut recorder, mut scope) = fixture(&clock, &mocks)?;
-    let genesis_root =
-        vae.call("export_state", &json!({"branch": "main", "time": 0}))?["root"].clone();
-    let seed_root = vae.call("export_state", &json!({"branch": "main"}))?["root"].clone();
-    let roots = json!({"genesis": genesis_root, "seed": seed_root});
+    // the installed fixture: the archive is packed once, and installed for every test
+    let mut archive: Option<Result<Value, BpaError>> = None;
+    let on_installed = |t: &Value| {
+        t.get("kind").and_then(Value::as_str) == Some(crate::pack::SCENARIO_KIND)
+            || t.get("fixture").and_then(Value::as_str) == Some("installed")
+    };
+    let roots_of = |vae: &mut Vae| -> Result<Value, BpaError> {
+        let genesis =
+            vae.call("export_state", &json!({"branch": "main", "time": 0}))?["root"].clone();
+        let seed = vae.call("export_state", &json!({"branch": "main"}))?["root"].clone();
+        Ok(json!({"genesis": genesis, "seed": seed}))
+    };
+    // the roots of the report (DSN-FRG-203) are those of the model fixture; a project
+    // whose tests all run on the installed fixture reports the roots of that one, and
+    // the model fixture is not built
+    let all_installed =
+        !project.tests.is_empty() && project.tests.iter().all(|i| on_installed(&i.value));
+    let (roots, findings, mut spare) = if all_installed {
+        let arch = archive.get_or_insert_with(|| crate::pack::pack(project));
+        let roots = arch
+            .clone()
+            .and_then(|a| install_vae(&a, backend, CLOCK))
+            .and_then(|(mut v, _)| roots_of(&mut v))
+            // a Buk that cannot be installed fails each of its tests with the reason
+            .unwrap_or_else(|_| json!({"genesis": null, "seed": null}));
+        (roots, Vec::new(), None)
+    } else {
+        let (mut vae, findings, recorder, scope) = fixture(&clock, &mocks)?;
+        let roots = roots_of(&mut vae)?;
+        (roots, findings, Some((vae, recorder, scope)))
+    };
     let mut results = Vec::new();
     let mut invoked: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let c = ctx();
-    let mut first = true;
     for item in &project.tests {
         let t = &item.value;
         let name = t
@@ -363,18 +409,52 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
             .unwrap_or("scenario")
             .to_string();
         let started = Instant::now();
-        if !first {
-            let (v, _, r, sc) = fixture(&clock, &mocks)?;
-            vae = v;
-            recorder = r;
-            scope = sc;
-        }
-        first = false;
         let start_clock = t
             .get("clock")
             .and_then(Value::as_str)
             .unwrap_or(CLOCK)
             .to_string();
+        let is_buk = kind == crate::pack::SCENARIO_KIND;
+        let installed = on_installed(t);
+        let built = if installed {
+            // a scenario with a clock runs in a sandbox of its own: the VAE it is
+            // installed in stands at the instant of the fixture
+            let at = if is_buk { CLOCK } else { &start_clock };
+            let arch = archive.get_or_insert_with(|| crate::pack::pack(project));
+            arch.clone()
+                .and_then(|a| install_vae(&a, backend, at))
+                .map(|(v, r)| {
+                    let (v, sc) = attach(v, &clock, &mocks);
+                    (v, r, sc)
+                })
+                .map_err(|e| {
+                    json!({"step": 0, "reason": "the installation of the Buk fails",
+                        "actual": {"error": e.code, "message": e.message, "details": e.details}})
+                })
+        } else {
+            // the first test of the model fixture runs on the one built for the roots
+            match spare.take() {
+                Some(f) => Ok(f),
+                None => fixture(&clock, &mocks)
+                    .map(|(v, _, r, sc)| (v, r, sc))
+                    .map_err(|e| json!({"error": e.code, "message": e.message})),
+            }
+        };
+        let (mut vae, recorder, scope) = match built {
+            Ok(f) => f,
+            Err(failure) => {
+                results.push(TestResult {
+                    name,
+                    kind,
+                    file: item.file.clone(),
+                    pass: false,
+                    failure: Some(failure),
+                    ms: started.elapsed().as_millis(),
+                    steps: 0,
+                });
+                continue;
+            }
+        };
         clock.set(&start_clock);
         mocks.set(t.get("connectors"));
         if let Ok(mut g) = recorder.effects.lock() {
@@ -524,70 +604,33 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                 Ok(None)
             }
             k if k == crate::pack::SCENARIO_KIND => {
-                // a scenario of the Buk (STD-PKG-003) on a sandbox branch of the fixture
-                let from = if project.logic.is_empty() {
-                    "main"
-                } else {
-                    "feature/forge"
+                // a scenario of the Buk (STD-PKG-003), run by the kernel on the installed
+                // fixture as an installation runs it
+                let arch = match &archive {
+                    Some(Ok(a)) => a.clone(),
+                    _ => return Err(BpaError::new("PKG.ARCHIVE_INVALID", "no archive")),
                 };
-                let sb = "sandbox/forge-buk";
-                vae.call("create_branch", &json!({"name": sb, "from": from}))?;
-                if t.get("configuration")
-                    .is_some_and(|c| c.as_object().is_some_and(|o| !o.is_empty()))
-                {
-                    return Ok(Some(json!({"step": 0, "reason":
-                        "configuration values belong to an installation; forge verify runs this scenario"})));
-                }
-                for step in t
-                    .get("steps")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                {
-                    steps += 1;
-                    let out = match step.get("do").and_then(Value::as_str) {
-                        Some("commit") => vae.call(
-                            "commit",
-                            &json!({"branch": sb, "changes": step.get("changes"),
-                                    "principal": c.principal}),
-                        ),
-                        Some("call") => vae
-                            .call(
-                                "execute",
-                                &json!({"branch": sb, "target": step.get("target"),
-                                    "port": step.get("port"), "principal": c.principal,
-                                    "params": step.get("params").cloned().unwrap_or(json!({}))}),
-                            )
-                            .map(|r| r["result"].clone()),
-                        Some("read") => {
-                            let mut input = json!({"branch": sb, "object_id": step.get("object"),
-                                                   "principal": c.principal});
-                            if let Some(a) = step.get("asof").filter(|a| !a.is_null()) {
-                                input["asof"] = a.clone();
-                            }
-                            vae.call("read", &input).map(|r| r["body"].clone())
-                        }
-                        _ => Err(BpaError::new(
-                            "MODEL.INVALID_VALUE",
-                            "a step of a Buk scenario is do: commit, call or read",
-                        )),
-                    };
-                    let want = step.get("error").and_then(Value::as_str);
-                    let failure = match (&out, want) {
-                        (Err(e), Some(code)) if e.code == code => None,
-                        (Err(e), _) => Some(json!({"error": e.code, "message": e.message})),
-                        (Ok(v), Some(_)) => Some(v.clone()),
-                        (Ok(v), None) => step
-                            .get("expect")
-                            .filter(|x| !subset(x, v))
-                            .map(|_| v.clone()),
-                    };
-                    if let Some(actual) = failure {
-                        return Ok(Some(json!({"step": steps, "actual": actual,
-                            "expected": {"error": want, "result": step.get("expect")}})));
+                let sc = crate::pack::scenario(t);
+                let list = sc["steps"].as_array().cloned().unwrap_or_default();
+                steps = list.len();
+                vae.engine_mut().now = clock.now();
+                let Some(found) = vae.engine_mut().buk_try_scenario(&arch, &sc)? else {
+                    return Ok(None);
+                };
+                let k = found["finding"]["step"].as_u64().unwrap_or_default() as usize;
+                steps = k;
+                let mut detail = json!({"step": k, "actual": found["actual"],
+                    "finding": found["finding"]});
+                match k.checked_sub(1).and_then(|n| list.get(n)) {
+                    Some(st) => {
+                        detail["expected"] =
+                            json!({"error": st.get("error"), "result": st.get("expect")});
+                    }
+                    None => {
+                        detail["reason"] = json!("the configuration values are refused");
                     }
                 }
-                Ok(None)
+                Ok(Some(detail))
             }
             other => Err(BpaError::new(
                 "MODEL.INVALID_VALUE",

@@ -1196,17 +1196,8 @@ impl Engine {
         for (n, sc) in scenarios.iter().enumerate() {
             if let Some(clock) = s(sc, "clock") {
                 match self.buk_isolated(branch, arch, clock) {
-                    // on a branch of the isolated VAE, as a scenario without a
-                    // clock runs on a sandbox branch of the target: the logic of a Buk that is
-                    // installed without a verification record runs there, and a feature branch
-                    // does not expire while the clock of the scenario moves (PH-3 step 4)
                     Ok(mut iso) => {
-                        let sb = "feature/scenario";
-                        match iso.other("create_branch", &json!({"name": sb, "from": "main"})) {
-                            Ok(_) => iso.buk_scenario(sb, arch, sc, &mut findings),
-                            Err(e) => findings
-                                .push(json!({"scenario": sc["name"], "step": 0, "got": e.code})),
-                        }
+                        iso.buk_scenario_isolated(arch, sc, &mut findings);
                     }
                     Err(e) => {
                         findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}))
@@ -1223,6 +1214,27 @@ impl Engine {
             self.buk_drop_branch(&sb)?;
         }
         Ok(findings)
+    }
+
+    /// One scenario with a clock on this VAE, the isolated sandbox of
+    /// [`Engine::buk_isolated`]: on a branch of it, as a scenario without a clock runs on a
+    /// sandbox branch of the target — the logic of a Buk that is installed without a
+    /// verification record runs there, and a feature branch outlives a sandbox while the
+    /// clock moves (PH-3 step 4). What the failing step gave, as [`Engine::buk_scenario`].
+    fn buk_scenario_isolated(
+        &mut self,
+        arch: &Value,
+        sc: &Value,
+        findings: &mut Vec<Value>,
+    ) -> Option<Value> {
+        let sb = "feature/scenario";
+        match self.other("create_branch", &json!({"name": sb, "from": "main"})) {
+            Ok(_) => self.buk_scenario(sb, arch, sc, findings),
+            Err(e) => {
+                findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}));
+                None
+            }
+        }
     }
 
     /// Remove a branch a trial made (STD-PKG-020 since 1.0-rc12, finding PK-2): with what
@@ -1246,10 +1258,20 @@ impl Engine {
     /// The steps run without access control (PH-3 step 3): a step names at most the DID
     /// it runs as (`as`), never a role, so the policies of the sandbox — those of the
     /// target and those the Buk ships — could not grant it anything.
-    fn buk_scenario(&mut self, sb: &str, arch: &Value, sc: &Value, findings: &mut Vec<Value>) {
+    ///
+    /// Returns what the failing step gave, for a developer (`forge test`): the finding of
+    /// a record states the step and the code only.
+    fn buk_scenario(
+        &mut self,
+        sb: &str,
+        arch: &Value,
+        sc: &Value,
+        findings: &mut Vec<Value>,
+    ) -> Option<Value> {
         let before = std::mem::replace(&mut self.authz.suspended, true);
-        self.buk_scenario_steps(sb, arch, sc, findings);
+        let actual = self.buk_scenario_steps(sb, arch, sc, findings);
         self.authz.suspended = before;
+        actual
     }
 
     fn buk_scenario_steps(
@@ -1258,7 +1280,7 @@ impl Engine {
         arch: &Value,
         sc: &Value,
         findings: &mut Vec<Value>,
-    ) {
+    ) -> Option<Value> {
         let name = s(&arch["manifest"], "name").unwrap_or_default();
         if sc
             .get("configuration")
@@ -1267,7 +1289,7 @@ impl Engine {
                 .buk_configure(&json!({"branch": sb, "buk": name, "values": sc["configuration"]}))
         {
             findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}));
-            return;
+            return Some(json!({"error": e.code, "message": e.message, "details": e.details}));
         }
         let mut results: BTreeMap<String, Value> = BTreeMap::new();
         for (k, st) in list(&sc["steps"]).enumerate() {
@@ -1284,14 +1306,14 @@ impl Engine {
                     if let Some(e) = st.get("error").filter(|e| !e.is_null()) {
                         findings.push(json!({"scenario": sc["name"], "step": k,
                                              "expected": e, "got": "ok"}));
-                        break;
+                        return Some(got);
                     }
                     if let Some(x) = st.get("expect")
                         && !crate::vectors::subset(x, &got)
                     {
                         findings.push(json!({"scenario": sc["name"], "step": k,
                             "reason": "the result is not the expected one"}));
-                        break;
+                        return Some(got);
                     }
                 }
                 Err(e) => {
@@ -1301,11 +1323,14 @@ impl Engine {
                             f["expected"] = x.clone();
                         }
                         findings.push(f);
-                        break;
+                        return Some(
+                            json!({"error": e.code, "message": e.message, "details": e.details}),
+                        );
                     }
                 }
             }
         }
+        None
     }
 
     /// One step of a scenario: a commit, a call, a read or an advance of the clock; what
@@ -2324,6 +2349,59 @@ impl Engine {
         let who = s(&self.node_did()?, "id").unwrap_or_default().to_string();
         self.buk_apply("main", arch, &prep, &lock, "install", None, &who, None)?;
         Ok(())
+    }
+
+    // ---- the trial of a developer (DSN-FRG-101, -203) ----
+
+    /// The trial of an installation for the developer of a Buk (`forge check`, `forge
+    /// test`; findings FG-2, FG-7 and LV-3 of PH-2 steps 7 and 22): install the archive on
+    /// `main` of this VAE as at bootstrap — the classes declared and held by the Buk, the
+    /// lenses, the logic and the objects of `views/` and `sheets/` applied, the seed of
+    /// the branch kind `main` loaded, all by commits of the package operations (so a
+    /// seed of a configuration class needs no change set), and the installation record
+    /// written, which gates the classes of the Buk. The archive is checked as
+    /// `buk_install` checks it; its signature and its verification record are not asked
+    /// for: a developer tries sources that are not signed yet. `dependencies` are the
+    /// archives of the Buks it depends on, installed first. The VAE is one made for the
+    /// trial: nothing is staged and nothing is taken back.
+    pub fn buk_try(&mut self, arch: &Value, dependencies: &[Value]) -> Result<(), BpaError> {
+        buk::check_archive(arch)?;
+        for d in dependencies {
+            buk::check_archive(d)?;
+            self.buk_place(d)?;
+        }
+        self.buk_place(arch)
+    }
+
+    /// One scenario of a Buk on the VAE of [`Engine::buk_try`], run as an installation
+    /// runs it (STD-PKG-003): with a clock in an isolated sandbox, without one on a
+    /// sandbox branch of `main`, which is removed after the run. `None` when every step
+    /// gave what the scenario expects; else `{finding, actual}` — the finding as a
+    /// verification record states it, and what the failing step gave.
+    pub fn buk_try_scenario(
+        &mut self,
+        arch: &Value,
+        sc: &Value,
+    ) -> Result<Option<Value>, BpaError> {
+        let mut findings = Vec::new();
+        let actual = match s(sc, "clock") {
+            Some(clock) => {
+                let mut iso = self.buk_isolated("main", arch, clock)?;
+                iso.buk_scenario_isolated(arch, sc, &mut findings)
+            }
+            None => {
+                let n = self.store.next_counter("buk:trial")?;
+                let sb = format!("sandbox/try-{n}");
+                self.other("create_branch", &json!({"name": sb, "from": "main"}))?;
+                let actual = self.buk_scenario(&sb, arch, sc, &mut findings);
+                self.buk_drop_branch(&sb)?;
+                actual
+            }
+        };
+        Ok(findings
+            .into_iter()
+            .next()
+            .map(|f| json!({"finding": f, "actual": actual})))
     }
 
     /// `buk_verify {archive, previous?, dependencies?, publishers?, signer?}`: the signed

@@ -789,6 +789,105 @@ fn the_timer_job_resumes_a_saga_whose_execution_stopped() {
     }
 }
 
+/// DSN-NOD-230 (finding K11-10 of PH-2 step 7): a saga that waits for the pending change
+/// of its current attempt keeps no resume timer that is due; the end of the pending
+/// change makes the timer due, and the timer job continues the saga.
+#[test]
+fn a_waiting_saga_has_no_due_resume_timer_and_is_woken_by_its_pending_change() {
+    const ALICE: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000020";
+    const BOB: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000021";
+    for (backend, mut a) in adapters("a_waiting_saga_has_no_due") {
+        start(&mut a);
+        // every port of a counter needs one approval
+        on(
+            &mut a,
+            "commit",
+            json!({"changes": [{"op": "create", "object_id": uuid(60),
+                "class": "GovernanceSheet", "slug": "sheet-60",
+                "body": {"name": "t.s60", "description": "rules", "layer": "tenant",
+                    "source": "Counter { approvals: 1; }"}}]}),
+        );
+        let deferred = |a: &mut Adapter, amount: i64| {
+            let mut c = call(a, C1, "add", Some(amount));
+            c["defer"] = json!(true);
+            json!([{"name": "s1", "process": c}])
+        };
+        let resume = |a: &mut Adapter, sid: &str| {
+            timers(a, sid)
+                .into_iter()
+                .find(|t| t["step"] == 0)
+                .map(|t| t["due_at"].clone())
+        };
+        let claimed = |a: &mut Adapter, sid: &str| {
+            ok(a, "timers_claim", json!({"holder": "n2", "lease_ms": 1}))["timers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|t| t["target"] == json!(sid))
+                .count()
+        };
+        for (n, approved) in [(160, true), (161, false)] {
+            a.engine_mut().now = NOW.into();
+            let steps = deferred(&mut a, 5);
+            let sid = saga(&mut a, n, steps, json!({}));
+            let r = on(
+                &mut a,
+                "run_saga",
+                json!({"saga": sid, "process": {"initiator": ALICE}}),
+            );
+            assert_eq!(r["status"], "running", "{backend}: {r}");
+            let pc = r["waiting"]["pending_change_id"].clone();
+            assert!(pc.is_string(), "{backend}: {r}");
+            let expires =
+                ok(&mut a, "pending_change", json!({"pending_change_id": pc}))["expires_at"]
+                    .clone();
+            // the resume timer stands at the expiry of the pending change
+            assert_eq!(resume(&mut a, &sid), Some(expires), "{backend}");
+            // long after the resume interval the timer job finds nothing to claim, run
+            // after run
+            a.engine_mut().now = "2026-03-13T10:00:00.000000Z".into();
+            for _ in 0..3 {
+                assert_eq!(claimed(&mut a, &sid), 0, "{backend}");
+                let run = ok(&mut a, "timers_run", json!({}));
+                assert_eq!(run["fired"], json!([]), "{backend}: {run}");
+            }
+            assert_eq!(body(&mut a, &sid)["status"], "running", "{backend}");
+            // the end of the pending change makes the resume timer due at once
+            let decision = if approved { "approve" } else { "reject" };
+            ok(
+                &mut a,
+                "approve",
+                json!({"pending_change_id": pc, "approver": BOB, "decision": decision}),
+            );
+            assert_eq!(
+                resume(&mut a, &sid),
+                Some(json!("2026-03-13T10:00:00.000000Z")),
+                "{backend}"
+            );
+            let run = ok(&mut a, "timers_run", json!({}));
+            assert_eq!(
+                run["fired"].as_array().map(Vec::len),
+                Some(1),
+                "{backend}: {run}"
+            );
+            let b = body(&mut a, &sid);
+            if approved {
+                assert_eq!(b["status"], "completed", "{backend}: {b}");
+                assert_eq!(count(&mut a, C1), "5", "{backend}");
+            } else {
+                assert_eq!(b["status"], "compensated", "{backend}: {b}");
+                assert_eq!(b["error"]["code"], "RULE.DECISION_DENIED", "{backend}");
+                assert_eq!(count(&mut a, C1), "5", "{backend}: nothing was added");
+            }
+            // a saga that ended has no timer, and reading its pending change again
+            // leaves none
+            assert!(timers(&mut a, &sid).is_empty(), "{backend}");
+            ok(&mut a, "pending_change", json!({"pending_change_id": pc}));
+            assert!(timers(&mut a, &sid).is_empty(), "{backend}");
+        }
+    }
+}
+
 // ---- two engines over one VAE (PostgreSQL) ----
 
 /// The connection of a second engine to the VAE of a test: `(url, tenant, vae, authority)`.

@@ -75,6 +75,7 @@ depends_on: [UBS-SYS-FRG-01]
 - **Verification:** CONF
 - **Origin:** FR-LOGIC-042, FR-LOGIC-091, FR-RULE-042, FR-MODEL-086
 - **Phase note:** PH-1 step 7b (DEC-060): parse → model → sheets and tables (warning: gate 1b) → scripts and static analysis → port implementations → seed data, every stage in one run; a project with one error per stage reports all of them (`verify/reports/forge-7b/`). Lens totality and view resolution follow with their gates.
+- **Phase note:** PH-3 step 4 (DEC-120, findings FG-2, FG-7, LV-3): a project with the table `[buk]` is checked as the Buk it packs. After the stages that need no VAE, the archive is packed and installed in a clean in-memory VAE (the trial of an installation), so the objects of `sheets/` and `views/` and the seed are checked by the kernel that will apply them, and a finding names the source file. The warning `later_gate` remains for the files of `components/`, which are no item of an archive, and for a project without `[buk]`.
 
 ### DSN-FRG-102 — Type generation
 - **Statement:** `forge types` MUST generate TypeScript and Rust types (and Python from PH-3) for classes, value types, ports, events and queries from a snapshot (FR-DEV-031), versioned per branch and model hash (FR-DEV-032).
@@ -154,6 +155,7 @@ depends_on: [UBS-SYS-FRG-01]
 - **Verification:** CONF
 - **Origin:** FR-DEV-022
 - **Phase note:** PH-1 step 7b (DEC-060): the fixture is built from the model and seed into an in-memory VAE; the report carries the genesis and seed roots, which repeat run after run.
+- **Phase note:** PH-3 step 4 (DEC-120, findings FG-2, LV-3): a test of `kind: buk` runs on an installed fixture — a fresh VAE in which the packed archive is installed as an installation installs it (installation record, objects of `sheets/` and `views/`, seed by `branch_kinds`, a seed of a configuration class without a change set of its own) — and the kernel runs the scenario as `forge verify` and every installation run it (configuration values, labels and principals, a clock in an isolated sandbox). A test of `kind: scenario` asks for the same fixture with `fixture: installed`. The other tests keep the fixture of PH-1. A project whose tests all run on the installed fixture reports the roots of that fixture.
 
 ### DSN-FRG-204 — Test reports
 - **Statement:** Test runs MUST produce JUnit XML and a JSON report with timings, coverage and failure diffs (FR-DEV-053).

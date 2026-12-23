@@ -6,10 +6,8 @@
 #   then forge verify --previous for 1.1 (the upgrade from 1.0) and for 2.0 (the upgrade
 #   from 1.1): lenses and scenarios.
 #
-# The tests of 2.0 are the scenarios the Buk ships (tests/shipped.yaml). They need the
-# Buk installed — its approval sheet, its workflows — a clock and a principal per step,
-# so they run where `forge verify` installs the archive, not on the fixture of
-# `forge test` (finding LV-3).
+# The tests of 2.0 are the scenarios the Buk ships (tests/shipped.yaml): `forge test`
+# runs them on a VAE in which the packed archive is installed, `forge verify` again.
 #
 # The archives, the publisher document and the verification records are written to
 # dist/ (not committed). The build is reproducible: the same sources give the same
@@ -39,7 +37,7 @@ rm -f dist/leave-*.buk dist/leave-*.verification.json dist/publisher.json dist/v
 for v in 1.0 1.1 2.0; do
   echo "== leave $v =="
   "$FORGE" check "v$v"
-  if [ "$v" != 2.0 ]; then "$FORGE" test "v$v"; fi
+  "$FORGE" test "v$v"
   "$FORGE" pack "v$v" --out "dist/leave-$v.0.buk"
   "$FORGE" sign "dist/leave-$v.0.buk" --key keys/demo-publisher.key --publisher dist/publisher.json
   "$FORGE" verify "dist/leave-$v.0.buk" --publishers dist/publisher.json \
