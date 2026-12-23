@@ -4,7 +4,7 @@
 // every request from it.
 
 import type {
-  Executed, FieldError, History, Inbox, ListPayload, NavClass, PortForm, Session, Values, ViewPayload,
+  Candidates, Executed, FieldError, History, Inbox, ListPayload, NavClass, PortForm, Session, Values, ViewPayload,
 } from "./types";
 
 /** A refusal of the Server: an RFC 9457 problem with the registered code. */
@@ -175,6 +175,11 @@ export class Api {
 
   history(object: string): Promise<History> {
     return this.ui("GET", `history?object=${encodeURIComponent(object)}`);
+  }
+
+  /** The people a pending change can be passed on to. */
+  candidates(id: string): Promise<Candidates> {
+    return this.ui("GET", `candidates?pending_change=${encodeURIComponent(id)}`);
   }
 
   /** A decision on a pending change (IF-DVM-028 through the Server). */

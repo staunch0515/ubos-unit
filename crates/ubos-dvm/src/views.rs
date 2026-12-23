@@ -120,6 +120,87 @@ fn variant<'a>(body: &'a Value, input: &Value) -> Option<&'a Value> {
         })
 }
 
+/// Whether a port is kept out of generated user interfaces (PH-3 part 5c, DEC-123): its
+/// declaration says `ui: {hidden: true}`. Such a port is one that people do not call —
+/// a step of a workflow, a port that another port passes a call on to, a port kept for
+/// callers of an earlier version. It is a port like every other for the kernel: its
+/// permission, its guards and its rules decide every call; only the navigation and the
+/// actions of a view payload omit it (IF-DVM-014).
+pub fn port_hidden(decl: &Value) -> bool {
+    decl["ui"]["hidden"] == json!(true)
+}
+
+/// The label of a port for a user interface: `ui.label` of its declaration, else its name.
+pub fn port_label(decl: &Value, name: &str) -> String {
+    decl["ui"]["label"]
+        .as_str()
+        .filter(|l| !l.is_empty())
+        .unwrap_or(name)
+        .to_string()
+}
+
+/// The fields a rule reads of the object it checks: every `this.<name>` of its text, in
+/// the order of their first appearance.
+pub fn rule_fields(rule: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let b = rule.as_bytes();
+    let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let mut i = 0;
+    while let Some(at) = rule[i..].find("this.") {
+        let start = i + at;
+        i = start + 5;
+        // `this` is a word of its own, not the end of another name
+        if start > 0 && (word(b[start - 1]) || b[start - 1] == b'.') {
+            continue;
+        }
+        let end = i + b[i..].iter().take_while(|c| word(**c)).count();
+        let name = &rule[i..end];
+        if !name.is_empty() && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+        i = end;
+    }
+    out
+}
+
+/// The field a member of a refusal names: `name`, `this.name` or the path `/name/…`.
+fn named_field(v: &Value) -> Option<String> {
+    let t = v
+        .as_str()?
+        .trim_start_matches("this.")
+        .trim_start_matches('/');
+    let name = t.split(['/', '.']).next().unwrap_or_default();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The fields a violation or a refusal names itself, in its own members or in those of its
+/// details: `field`, `parameter` and `path` (one field each) and `fields` (a list).
+pub fn stated_fields(v: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |name: Option<String>| {
+        if let Some(n) = name
+            && !out.contains(&n)
+        {
+            out.push(n);
+        }
+    };
+    let details = v.get("details").or_else(|| v.get("explanation"));
+    for src in [Some(v), details].into_iter().flatten() {
+        for k in ["field", "parameter", "path"] {
+            add(src.get(k).and_then(named_field));
+        }
+        for f in src
+            .get("fields")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            add(named_field(f));
+        }
+    }
+    out
+}
+
 /// What the snapshot resolves for a view: the registry with the extensions in force, the
 /// lifecycle, the state, the view (declared or generated) and the effective sheet values.
 type Resolved = (
@@ -131,9 +212,70 @@ type Resolved = (
 );
 
 impl Engine {
+    /// The fields a violation or a refusal is about (PH-3 part 5c, DEC-123; DSN-WSP-104):
+    /// those it states itself ([`stated_fields`] — the details of a `fail` of a port's
+    /// logic name them as `field` or `fields`), else the fields the rule of the validation
+    /// it names reads — a validation of `class`, or the only validation of that name
+    /// among the classes of the registry. Empty when the refusal is about no field in
+    /// particular. A client shows the refusal at those of the fields that its form holds.
+    pub fn refusal_fields(&self, class: &str, v: &Value) -> Vec<String> {
+        let stated = stated_fields(v);
+        if !stated.is_empty() {
+            return stated;
+        }
+        // a refusal that lists violations is about the fields of each of them
+        let details = v.get("details").or_else(|| v.get("explanation"));
+        if let Some(list) = details
+            .and_then(|d| d.get("violations"))
+            .and_then(Value::as_array)
+        {
+            let mut out: Vec<String> = Vec::new();
+            for f in list.iter().flat_map(|x| self.refusal_fields(class, x)) {
+                if !out.contains(&f) {
+                    out.push(f);
+                }
+            }
+            return out;
+        }
+        let Some(name) = s(v, "name") else {
+            return Vec::new();
+        };
+        let rule_in = |c: &ubos_model::Class| -> Option<String> {
+            c.validations
+                .iter()
+                .find(|r| s(r, "name") == Some(name))
+                .and_then(|r| s(r, "rule"))
+                .map(str::to_string)
+        };
+        let rule = match self.registry.class(class).ok().and_then(rule_in) {
+            Some(r) => Some(r),
+            None => {
+                let mut found: Vec<String> = self.registry.classes().filter_map(rule_in).collect();
+                found.dedup();
+                match found.as_slice() {
+                    [one] => Some(one.clone()),
+                    _ => None,
+                }
+            }
+        };
+        rule.map(|r| rule_fields(&r)).unwrap_or_default()
+    }
+
     /// The violations of a validation preview: those it reports, or the error the flush
-    /// would fail with (a constraint, a field rule, a declaration) as one violation.
-    fn staged_violations(&mut self, input: &Value) -> Result<Value, BpaError> {
+    /// would fail with (a constraint, a field rule, a declaration) as one violation. Each
+    /// names the `fields` it is about, where known ([`Engine::refusal_fields`]).
+    fn staged_violations(&mut self, class: &str, input: &Value) -> Result<Value, BpaError> {
+        let mut violations = self.staged_violations_raw(input)?;
+        for v in violations.as_array_mut().into_iter().flatten() {
+            let fields = self.refusal_fields(class, v);
+            if !fields.is_empty() {
+                v["fields"] = json!(fields);
+            }
+        }
+        Ok(violations)
+    }
+
+    fn staged_violations_raw(&mut self, input: &Value) -> Result<Value, BpaError> {
         match self.validate(input) {
             Ok(r) => Ok(r["violations"].clone()),
             Err(e)
@@ -420,7 +562,29 @@ impl Engine {
                     actx.insert("principal".into(), json!(pr.id));
                 }
                 let a = self.actions_in(&st, &branch, oid, &actx, Some(p), None)?;
-                a["actions"].clone()
+                // a port kept out of generated user interfaces is no action of the view
+                let ports = &self.registry.class(&class)?.ports;
+                let shown: Vec<Value> = a["actions"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|x| {
+                        s(x, "port")
+                            .and_then(|n| ports.get(n))
+                            .is_none_or(|p| !port_hidden(&p.decl))
+                    })
+                    .map(|x| {
+                        // the label of the port, where its declaration gives one
+                        let mut x = x.clone();
+                        if let Some(n) = s(&x, "port").map(str::to_string)
+                            && let Some(p) = ports.get(&n)
+                        {
+                            x["label"] = json!(port_label(&p.decl, &n));
+                        }
+                        x
+                    })
+                    .collect();
+                json!(shown)
             }
             _ => json!([]),
         };
@@ -431,10 +595,11 @@ impl Engine {
             (Some(_), Some((o, _))) => {
                 let process =
                     json!({"channel": ctx["channel"], "principal_kind": ctx["principal_kind"]});
-                Some(
-                    self.staged_violations(&json!({"branch": branch, "changes": [{"op": "update",
-                    "object_id": oid, "base": o.head, "body": body}], "process": process}))?,
-                )
+                Some(self.staged_violations(
+                    &class,
+                    &json!({"branch": branch, "changes": [{"op": "update",
+                    "object_id": oid, "base": o.head, "body": body}], "process": process}),
+                )?)
             }
             (Some(_), None) => {
                 let new_id =
@@ -442,7 +607,7 @@ impl Engine {
                 let process =
                     json!({"channel": ctx["channel"], "principal_kind": ctx["principal_kind"]});
                 let slug = s(input, "slug").unwrap_or("staged");
-                Some(self.staged_violations(&json!({"branch": branch, "changes": [{"op": "create",
+                Some(self.staged_violations(&class, &json!({"branch": branch, "changes": [{"op": "create",
                     "object_id": new_id, "class": class, "slug": slug, "body": body}], "process": process}))?)
             }
             _ => None,
@@ -483,7 +648,8 @@ impl Engine {
     /// the principal may use on a branch, each with the ports it is permitted — what a
     /// client builds its navigation from. A class is listed when the principal may read
     /// it (the class, or at least one of its objects) or create an object of it; a port
-    /// when its permission is granted on the class. Whether a port is available on one
+    /// when its permission is granted on the class and its declaration does not keep it
+    /// out of generated user interfaces ([`port_hidden`]). Whether a port is available on one
     /// object — its states, its guards and the policies that name the object — is the
     /// answer of the view of that object (`actions`). Abstract classes are not listed.
     /// Nothing is written: the probes are not denials, so they are not in the security log.
@@ -522,12 +688,15 @@ impl Engine {
             let create = may("create")? && c.kind.as_deref() != Some("ledger");
             let mut ports = Vec::new();
             for (name, p) in &c.ports {
+                if port_hidden(&p.decl) {
+                    continue;
+                }
                 let permission = s(&p.decl, "permission").unwrap_or("none");
                 if permission != "none" && !may(permission)? {
                     continue;
                 }
                 let mut port = json!({"name": name,
-                    "label": p.decl.get("label").cloned().unwrap_or_else(|| json!(name)),
+                    "label": port_label(&p.decl, name),
                     "kind": p.decl.get("kind").cloned().unwrap_or_else(|| json!("command")),
                     "params": p.decl.get("params").cloned().unwrap_or_else(|| json!([]))});
                 if let Some(d) = p.decl.get("description").filter(|d| !d.is_null()) {

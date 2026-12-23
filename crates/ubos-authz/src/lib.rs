@@ -8,7 +8,7 @@
 //! Entity model (namespace `UBOS`): `User` (the principal, in its `Role`s), `VAE`, `Branch`
 //! (kind), `Class` (name) and one entity type per business class under `UBOS::Model`,
 //! whose attributes are the policy-visible fields (classification `public` or `internal`,
-//! scalar types) with `class`, `slug`, `branch` and the lifecycle `state`. Actions are the
+//! scalar types and, since PH-3 part 5c, lists of texts as sets) with `class`, `slug`, `branch` and the lifecycle `state`. Actions are the
 //! authorization actions of the instruction catalogue (STD-ISA-005), the port
 //! permissions declared in the model, and `query`, `merge`, `approve` and `export`. The
 //! context carries `principal_kind`, `channel`, `vae`, `branch_kind` and, when given,
@@ -123,8 +123,27 @@ fn cedar_type(t: &str) -> Option<&'static str> {
         "boolean" => "Bool",
         "text" | "enum" | "reference" | "date" | "instant" | "time" | "decimal" => "String",
         "money" => "{ amount: String, currency: String }",
+        TEXT_LIST => "Set<String>",
         _ => return None,
     })
+}
+
+/// The type name under which a list of texts is policy-visible (PH-3 part 5c, DEC-123):
+/// a `list` field whose items are of the type `text`, `enum`, `reference` or `date` is the
+/// Cedar set of its items, so that a policy asks whether the list names the principal
+/// (`resource.readers.contains(context.principal)`).
+const TEXT_LIST: &str = "list<text>";
+
+/// The policy-visible type of a field declaration: its type, or [`TEXT_LIST`] for a list
+/// of texts.
+fn visible_type(f: &Value) -> Option<&str> {
+    let t = s(f, "type")?;
+    if t != "list" {
+        return Some(t);
+    }
+    let item = f.get("constraints").and_then(|c| c.get("item_type"))?;
+    let item = item.as_str().or_else(|| s(item, "type"))?;
+    matches!(item, "text" | "enum" | "reference" | "date").then_some(TEXT_LIST)
 }
 
 /// The entity model of a registry: the Cedar schema, its hash and the policy-visible
@@ -161,7 +180,7 @@ fn visible_fields(reg: &Registry, class: &str) -> Vec<(String, String)> {
         if !VISIBLE.contains(&level) {
             continue;
         }
-        let Some(t) = s(f, "type") else {
+        let Some(t) = visible_type(f) else {
             continue;
         };
         if cedar_type(t).is_none() {
@@ -382,6 +401,13 @@ fn attr_of(t: &str, v: &Value) -> Option<Value> {
         },
         "boolean" => json!(v.as_bool()?),
         "money" => json!({"amount": s(v, "amount")?, "currency": s(v, "currency")?}),
+        // the texts of the list; an item that is not a text is left out
+        TEXT_LIST => json!(
+            v.as_array()?
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+        ),
         _ => json!(v.as_str()?),
     })
 }

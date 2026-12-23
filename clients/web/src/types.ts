@@ -31,6 +31,8 @@ export interface Related {
 
 export interface Action {
   port: string;
+  /** The label of the port, where its declaration gives one; else its name. */
+  label?: string;
   kind: string;
   available: boolean;
   /** Available, or stored as a pending change until it is approved. */
@@ -98,6 +100,7 @@ export interface PortForm extends Named {
   label: string;
   title?: string;
   port: string;
+  port_label?: string;
   kind: string;
   description?: string;
   fields: Field[];
@@ -141,7 +144,15 @@ export interface Approval {
   initiator?: string;
   requested_at?: string;
   expires_at?: string;
-  subjects: { port?: string; object_id?: string; card?: Card }[];
+  subjects: { port?: string; port_label?: string; object_id?: string; card?: Card }[];
+  /** The principal is an approver the change names and may pass it on. */
+  reassignable?: boolean;
+}
+
+/** The people a pending change can be passed on to. */
+export interface Candidates {
+  pending_change_id: string;
+  items: { principal: string; name?: string }[];
 }
 
 export interface Task {

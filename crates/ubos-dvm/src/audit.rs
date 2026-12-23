@@ -480,12 +480,17 @@ impl Engine {
             input,
             Some(&oid),
             |_, _| true,
-            |e, ch, c| e.audit_record(ch, c),
+            |e, ch, c| e.audit_record(&branch, ch, c),
         )
     }
 
     /// One audit record (FR-AUD-011).
-    fn audit_record(&mut self, ch: &Change, c: &CommitRecord) -> Result<Value, BpaError> {
+    fn audit_record(
+        &mut self,
+        branch: &str,
+        ch: &Change,
+        c: &CommitRecord,
+    ) -> Result<Value, BpaError> {
         let x = |k: &str| c.extra.get(k).cloned().filter(|v| !v.is_null());
         let mut who = json!({"principal": x("author")});
         if let Some(b) = x("on_behalf_of") {
@@ -535,6 +540,15 @@ impl Engine {
                     && !why.contains_key("approvals")
                 {
                     why.insert("approvals".into(), a.clone());
+                }
+                // a commit of a step of a workflow instance that the application of a
+                // pending change created: the approvals of that pending change, named
+                // with the instance (PH-3 part 5c, DEC-123)
+                if !why.contains_key("approvals")
+                    && let Some(iid) = rec["workflow"]["instance"].as_str()
+                    && let Some(a) = self.wf_approvals(branch, iid)?
+                {
+                    why.insert("approvals".into(), a);
                 }
             }
         }

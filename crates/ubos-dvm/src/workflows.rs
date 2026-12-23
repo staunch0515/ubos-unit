@@ -721,6 +721,50 @@ impl Engine {
             .put_meta(&Self::wf_who_key(branch, iid), &Value::Object(kept))
     }
 
+    /// Keep the approval evidence of the pending change whose application created an
+    /// instance beside it (PH-3 part 5c, DEC-123; STD-LGS-043, STD-ISA-056): the commits of
+    /// the steps of the instance are made because of those approvals, and the audit trail
+    /// of the objects they change names them ([`Engine::wf_approvals`]). The commit
+    /// records of the steps are not changed.
+    pub(crate) fn wf_approved_by(
+        &mut self,
+        branch: &str,
+        iid: &str,
+        evidence: &Value,
+    ) -> Result<(), BpaError> {
+        if evidence.as_array().is_none_or(Vec::is_empty) {
+            return Ok(());
+        }
+        self.store
+            .put_meta(&Self::wf_approvals_key(branch, iid), evidence)
+    }
+
+    /// The approval evidence an instance was started on, each item with the member
+    /// `workflow`: the instance through which the approvals reached the commit.
+    pub(crate) fn wf_approvals(
+        &mut self,
+        branch: &str,
+        iid: &str,
+    ) -> Result<Option<Value>, BpaError> {
+        let Some(Value::Array(items)) = self.store.meta(&Self::wf_approvals_key(branch, iid))?
+        else {
+            return Ok(None);
+        };
+        let items: Vec<Value> = items
+            .into_iter()
+            .map(|mut item| {
+                item["workflow"] = json!(iid);
+                item
+            })
+            .collect();
+        Ok((!items.is_empty()).then_some(Value::Array(items)))
+    }
+
+    /// The key of the approval evidence an instance was started on.
+    fn wf_approvals_key(branch: &str, iid: &str) -> String {
+        format!("workflow:approvals:{branch}:{iid}")
+    }
+
     /// The key of the principal context an instance was started with.
     fn wf_who_key(branch: &str, iid: &str) -> String {
         format!("workflow:who:{branch}:{iid}")

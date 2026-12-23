@@ -1,13 +1,14 @@
 // The inbox: what waits for the principal — approvals and tasks — and what the principal
 // asked for and is still open (DSN-WSP-112). An approval is decided here: approve,
-// reject with a reason, or pass on to another person.
+// reject with a reason, or pass on to another person, chosen among those the Server
+// reports as able to decide it.
 
 import { useState, type ReactNode } from "react";
-import { Button, Input, Label, TextField } from "react-aria-components";
+import { Button, Input, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextField } from "react-aria-components";
 import { useApi } from "../context";
 import { DECIDED, useLoad } from "../hooks";
 import { instant, short, words } from "../format";
-import type { Approval, Inbox, Task, Values } from "../types";
+import type { Approval, Candidates, Inbox, Task, Values } from "../types";
 import { valueText } from "../widgets/show";
 import { StatusBadge } from "../widgets/status";
 import { Failure, Fields, Loading, PageHead } from "./parts";
@@ -23,7 +24,19 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
   const id = item.pending_change_id;
   const subject = item.subjects.find((s) => s.card) ?? item.subjects[0];
   const card = subject?.card;
-  const what = subject?.port ? words(subject.port) : "Change";
+  const what = subject?.port ? words(subject.port_label ?? subject.port) : "Change";
+  const [people, setPeople] = useState<Candidates["items"]>();
+
+  const passOn = () => {
+    setText("");
+    setError(undefined);
+    setMode("reassign");
+    setPeople(undefined);
+    api.candidates(id).then((c) => setPeople(c.items), (e: Error) => {
+      setMode(null);
+      setError(e.message);
+    });
+  };
 
   const decide = (action: "approve" | "reject" | "withdraw" | "reassign", said: string) => {
     setBusy(true);
@@ -58,17 +71,48 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
             <>
               <Button className="button primary" isDisabled={busy} onPress={() => decide("approve", "Approved.")}>Approve</Button>
               <Button className="button" isDisabled={busy} onPress={() => { setText(""); setMode("reject"); }}>Reject</Button>
-              <Button className="button quiet" isDisabled={busy} onPress={() => { setText(""); setMode("reassign"); }}>Reassign</Button>
+              {item.reassignable && <Button className="button quiet" isDisabled={busy} onPress={passOn}>Reassign</Button>}
             </>
           )}
           {card && <a className="button quiet" href={`#/o/${card.object_id}/history`}>History</a>}
         </div>
       ) : (
         <div className="decide">
-          <TextField className="field" value={text} onChange={setText} autoFocus isRequired validationBehavior="aria">
-            <Label>{mode === "reject" ? "Reason of the rejection" : "Pass on to (identifier of the person)"}</Label>
-            <Input />
-          </TextField>
+          {mode === "reject" ? (
+            <TextField className="field" value={text} onChange={setText} autoFocus isRequired validationBehavior="aria">
+              <Label>Reason of the rejection</Label>
+              <Input />
+            </TextField>
+          ) : people === undefined ? (
+            <p className="hint" role="status">Loading…</p>
+          ) : people.length === 0 ? (
+            <p className="hint">Nobody else can decide this.</p>
+          ) : (
+            <Select
+              className="field"
+              selectedKey={text === "" ? null : text}
+              onSelectionChange={(k) => setText(k === null ? "" : String(k))}
+              placeholder="Choose a person"
+              isRequired
+              autoFocus
+              validationBehavior="aria"
+            >
+              <Label>Pass on to</Label>
+              <Button className="select">
+                <SelectValue />
+                <span aria-hidden="true">▾</span>
+              </Button>
+              <Popover className="popover">
+                <ListBox>
+                  {people.map((p) => (
+                    <ListBoxItem key={p.principal} id={p.principal} textValue={p.name ?? short(p.principal)}>
+                      {p.name ?? short(p.principal)}
+                    </ListBoxItem>
+                  ))}
+                </ListBox>
+              </Popover>
+            </Select>
+          )}
           <div className="form-foot">
             <Button
               className="button primary"

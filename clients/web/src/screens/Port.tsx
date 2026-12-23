@@ -5,13 +5,48 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useApi } from "../context";
 import { go, useLoad } from "../hooks";
-import { plain, short, words } from "../format";
-import type { Executed, PortForm, Values } from "../types";
+import { short, words } from "../format";
+import type { Executed, Json, PortForm, Values } from "../types";
+import { valueText } from "../widgets/show";
+import type { Names } from "../widgets/catalogue";
 import { FieldsForm } from "./FieldsForm";
 import { Failure, Loading, PageHead } from "./parts";
 
 function given(values: Values): Values {
   return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null && v !== ""));
+}
+
+function isMap(value: Json): value is { [key: string]: Json } {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** The result of a port: a value in words, the members of a map as a list of names and
+ *  values, the items of a list one below the other. A map that only wraps another one is
+ *  shown as the inner one. */
+function Result({ value, names }: { value: Json; names: Names }): ReactNode {
+  if (Array.isArray(value) && value.length > 0) {
+    return (
+      <ol className="result-list">
+        {value.map((item, i) => <li key={i}><Result value={item} names={names} /></li>)}
+      </ol>
+    );
+  }
+  if (isMap(value)) {
+    const members = Object.entries(value);
+    const only = members.length === 1 ? members[0]?.[1] : undefined;
+    if (only !== undefined && isMap(only)) return <Result value={only} names={names} />;
+    return (
+      <dl className="fields">
+        {members.map(([k, v]) => (
+          <div key={k}>
+            <dt>{words(k)}</dt>
+            <dd>{isMap(v) ? <Result value={v} names={names} /> : valueText(v, names)}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  return <span>{typeof value === "string" && /^[a-z][a-z0-9_]*$/.test(value) ? words(value) : valueText(value, names)}</span>;
 }
 
 export function PortScreen({ object, port }: { object: string; port: string }): ReactNode {
@@ -25,10 +60,11 @@ export function PortScreen({ object, port }: { object: string; port: string }): 
   if (form.error) return <Failure error={form.error} />;
   const p = form.data;
   if (!p) return <Loading />;
+  const name = words(p.port_label ?? p.port);
   const head = (
     <PageHead
       over={<><a href={`#/c/${encodeURIComponent(p.class)}`}>{p.label}</a> · <a href={`#/o/${object}`}>{short(p.title ?? "")}</a></>}
-      title={<span id="port-title">{words(p.port)}</span>}
+      title={<span id="port-title">{name}</span>}
       lead={done ? undefined : p.description}
     />
   );
@@ -44,8 +80,11 @@ export function PortScreen({ object, port }: { object: string; port: string }): 
           <p className="done">
             {done.pending ? "Sent. It waits for approval." : "Done."}
           </p>
-          {!made && result !== undefined && result !== null && typeof result !== "object" && (
-            <p>Result: {words(plain(result))}</p>
+          {!made && result !== undefined && result !== null && (
+            <div className="result" aria-label="Result">
+              {typeof result !== "object" && <span className="label">Result: </span>}
+              <Result value={result} names={done} />
+            </div>
           )}
           <p className="form-foot">
             {made && <a className="button primary" href={`#/o/${made}`}>Open the result</a>}
@@ -65,7 +104,7 @@ export function PortScreen({ object, port }: { object: string; port: string }): 
         names={p}
         check={check}
         submit={async (values) => setDone(await api.execute(object, port, given(values)))}
-        submitLabel={p.requires_approval ? `${words(p.port)} (needs approval)` : words(p.port)}
+        submitLabel={p.requires_approval ? `${name} (needs approval)` : name}
         onCancel={() => go(`/o/${object}`)}
         disabled={p.available ? undefined : "This is not possible now."}
       />

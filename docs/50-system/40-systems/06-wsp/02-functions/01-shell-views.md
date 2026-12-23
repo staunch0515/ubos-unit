@@ -111,6 +111,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Verification:** USE, CONF
 - **Origin:** FR-UX-031, FR-RULE-035, NR-USE-006
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
+- **Phase note:** PH-3 part 5c (DEC-123): an error is shown at the field it is about also when it comes from a rule over several fields or from the refusal of a port: the Server names the fields (IF-NOD-072, IF-NOD-076, IF-NOD-077) and the client shows the message below each of them; only an error that names no field of the form is shown above the form.
 
 ### DSN-WSP-105 — Draft autosave
 - **Statement:** Unsaved form state MUST autosave locally (and optionally to a draft branch for long edits) and restore after reload (FR-UX-034).
@@ -147,6 +148,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Origin:** FR-UX-033, FR-FLOW-024
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): comments and attachments follow in PH-4.
+- **Phase note:** PH-3 part 5c (DEC-123): the actions of a detail page are the ports people use: a port its declaration keeps out of user interfaces (`ui: {hidden: true}`, IF-DVM-014) is neither an action nor an entry of the navigation. The result of a port is shown whatever its shape — a value, the members of a map, the items of a list.
 
 ### DSN-WSP-108 — Timeline and as-of browsing
 - **Statement:** Every object MUST have a timeline view of valid-time segments and transaction history (FR-UX-051), and the whole workspace MUST support an as-of mode that pins all views to a chosen `(asof, time)` with a persistent banner (FR-UX-052).
@@ -207,6 +209,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Origin:** FR-FLOW-053, FR-FLOW-054, FR-FLOW-083
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the inbox with due dates and the claim, release and reassign actions; SLA reporting (FR-FLOW-083) and live update follow in PH-4.
+- **Phase note:** PH-3 part 5c (DEC-123): an approval is passed on by picking a person from the list the Server reports (IF-NOD-079), not by typing an identifier; the action is offered where a requirement names the principal (IF-NOD-073 `reassignable`).
 
 ### DSN-WSP-113 — Explanations
 - **Statement:** Any value, action availability or decision MUST offer "why?" that renders the DVM explanation object in plain language (FR-AUD-031, FR-AUD-032).

@@ -972,10 +972,14 @@ fn check_port(p: &Value, custom: &BTreeSet<String>) -> Result<(), BpaError> {
             ));
         }
     }
-    if let Some(u) = p.get("ui")
-        && !u.is_object()
-    {
-        return Err(err("MODEL.INVALID_VALUE", "ui is a map"));
+    if let Some(u) = p.get("ui") {
+        if !u.is_object() {
+            return Err(err("MODEL.INVALID_VALUE", "ui is a map"));
+        }
+        // PH-3 part 5c (DEC-123): `hidden` keeps the port out of generated user interfaces
+        if u.get("hidden").is_some_and(|h| !h.is_boolean()) {
+            return Err(err("MODEL.INVALID_VALUE", "ui.hidden is boolean"));
+        }
     }
     if p["description"].as_str().is_none_or(|t| t.is_empty()) {
         return Err(err("MODEL.INVALID_VALUE", "description"));

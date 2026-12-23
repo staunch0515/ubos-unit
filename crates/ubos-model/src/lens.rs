@@ -825,6 +825,12 @@ pub fn classify(
             (_, None) => add("port_removed", "breaking", json!({"port": n})),
             // 1.0-rc12 (finding LV-9): parameters added to a port that a call may leave
             // out are additive; every other change of a port is breaking
+            // PH-3 part 5c (DEC-123): `ui` says how a user interface presents the port
+            // (label, icon, confirmation text, hidden); a change of it alone changes
+            // nothing for a caller and is an annotation
+            (Some(a), Some(b)) if a != b && without(a, &["ui"]) == without(b, &["ui"]) => {
+                add("annotation", "additive", json!({"port": n}));
+            }
             (Some(a), Some(b)) if a != b => match optional_params_added(a, b) {
                 Some(added) => add(
                     "port_params_added",

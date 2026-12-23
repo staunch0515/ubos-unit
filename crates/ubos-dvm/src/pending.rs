@@ -1386,8 +1386,12 @@ impl Engine {
                 // of a process that committed at once do (an instance that already
                 // advanced is only advanced again, which changes nothing)
                 if let Some(st) = starts {
+                    // the approvals that let the instances start: the audit trail of what
+                    // their steps change names them (PH-3 part 5c, DEC-123)
+                    let evidence = crate::approvals::evidence(&rec);
                     for iid in st["instances"].as_array().into_iter().flatten() {
                         let Some(iid) = iid.as_str() else { continue };
+                        self.wf_approved_by(&branch, iid, &evidence)?;
                         self.wf_started_by(&branch, iid, &st["who"])?;
                         self.wf_run(&branch, iid)?;
                     }

@@ -371,6 +371,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-071 — UI session and navigation
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): `navigation` leaves out the ports whose declaration says `ui: {hidden: true}` (IF-DVM-014); the `label` of a port is its `ui.label`, else its name.
 - **Caller → Callee:** web client → NOD
 - **Request:** `GET /api/v1/ui` (no VAE: where the signed-in client works); under `/api/v1/ui/{vae}`: `GET session`; `GET navigation` with the query `branch?`.
 - **Response:** `GET /api/v1/ui`: `{ tenant, principal, vaes }` — the tenant of the bearer token and its VAEs, the default VAE of the Server first (a principal belongs to a tenant, not to a VAE, so a sign-in does not name one). `session`: `{ vae, principal, principal_kind, role?, auth_level?, access }` with `access` the access mode of the VAE (`policy` or `open`). `navigation`: `{ branch, classes: [{ class, label, description?, namespace?, kind, read, create, ports: [{ name, label, kind, params, description? }] }] }` — the classes that are not abstract and that the principal may read or create at class level or of which the principal may read at least one object, each with the ports whose permission the principal holds at class level (DSN-WSP-101). A probe of the navigation writes no denial to the security log.
@@ -382,6 +383,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-072 — View payloads: detail, form, card and list
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): the actions leave out the ports kept out of user interfaces and carry `label` (IF-DVM-014). The errors of the staged values of a form are reported at the fields they are about: a violated validation of the class gives one error per field its rule reads that the form holds (`errors[].field`), not one error of the whole form; a violation that names no field of the form stays an error with `field: null`. Each of `violations` carries `fields`.
 - **Caller → Callee:** web client → NOD
 - **Request:** `POST view { object?, class?, mode?, staged?, where?, order_by?, limit?, cursor?, device?, locale?, branch? }`. `object` is an object identifier or a `ubos://` address; `mode` is `detail` (default for an object), `form`, `card` or `list` (default for a class). `staged` holds the values a form has not yet saved. A list takes the predicate `where`, `order_by`, `limit` (50 by default, at most 200) and the `cursor` of the page before.
 - **Response:** for an object or the form of a new object: the view payload of IF-DVM-014 — `{ class, mode, view, fields: [{ name, type, label, required, read_only, widget, description?, constraints?, masked? }], data, actions, permissions }` — read through the lenses of the class (STD-CLS-061), with `label` and `description` of the class, `title`, `slug` and `state` of the object, and `related`: for every value that names an object the principal may read, `{ object_id, class, label, slug, title, state? }`. Each action is `{ port, kind, available, callable, reason?, guards?, decision?, requires_approval?, params, description?, transition?, to? }`: `reason` is `state`, `permission`, `guard` or `decision`; a port whose decision requires an approval is `callable` and `requires_approval`. Guards are evaluated for the principal of the session. With `staged`, `errors: [{ field, code, severity, message }]` lists the errors of the staged values per field (DSN-WSP-104). For a list: `{ class, mode: "list", label, description?, view, fields, permissions, rows: [{ object_id, class, data, version_hash, state?, title, slug }], related, cursor? }` — the rows are the objects the principal may read, each with the fields the principal may see (DSN-WSP-106).
@@ -393,6 +395,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-073 — Inbox
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): an item of `approvals` carries `reassignable: true` when a requirement names the principal, who may then pass the place on (IF-NOD-079); the client offers the reassignment only there.
 - **Caller → Callee:** web client → NOD
 - **Request:** `GET inbox` with the query `limit?`, `branch?`.
 - **Response:** `{ principal, tasks, approvals, requested, counts: { tasks, approvals, requested, overdue } }`. `tasks` are the tasks of the principal's inbox (FR-FLOW-054; none for a principal who may not read tasks). `approvals` are the pending changes that wait for the principal's approval: those whose requirements name the principal, and those with an unnamed requirement the principal is permitted to approve; the initiator is never listed for the own change. `requested` are the pending changes the principal initiated. Each is `{ pending_change_id, state, target_branch, initiator, requested_at, expires_at, approvals, reassignments, subjects: [{ step, port?, port_label?, count, principals?, roles?, object_id?, card? }] }` with `card` the card view payload of the subject as the principal may see it (DSN-WSP-112). The decisions are those of the pending-change routes: `POST /api/v1/pending/{vae}/changes/{id}/approve`, `…/reject`, `…/reassign`, `…/withdraw`; the task transitions are those of the work routes.
@@ -404,6 +407,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-074 — Object history
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): the approvals of a pending change are also shown at the commits of the workflow instances its application started (STD-ISA-056, DSN-DVM-551): a commit of a step of such an instance carries the approval evidence of the pending change (`approvals`, each with the instance it reached the commit through), so the history of an object a workflow changed after an approval names who approved. The kernel keeps the evidence with the instance when the applying commit creates it and puts it into the reason (`why.approvals`) of the audit records of the instance's commits, where the process of the step is recorded (under a Server). BPA 1.0-rc12 defines the evidence for the applying commit only (STD-LGS-043): a clause for 1.0-rc13.
 - **Caller → Callee:** web client → NOD
 - **Request:** `GET history` with the query `object` (an identifier or a `ubos://` address) and `branch?`.
 - **Response:** `{ object_id, class, label, title, slug, state?, items: [{ at, commit_id, by, on_behalf_of?, op, changes?: [{ field, label, path, type, widget, old?, new? }], state?: { from, to }, valid?, message?, reason?, approvals?: [{ approver, decision, at }], channel? }], segments, cursor? }` — the audit trail of the object in commit order (FR-AUD-011) as a timeline: who, when, what and why of each change, the approvals of the pending change a commit applied (STD-LGS-043), and the valid-time segments of the object (DSN-WSP-108). A change of a field the principal may not see is left out; of a masked field only that it changed.
@@ -415,6 +419,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-075 — Port form and live validation
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): a port kept out of user interfaces (`ui: {hidden: true}`, IF-DVM-014) has no form: `IAM.NOT_FOUND`. `port_label` is the `ui.label` of the port, else its name.
 - **Caller → Callee:** web client → NOD
 - **Request:** `POST port { object, port, params?, branch? }`.
 - **Response:** `{ object_id, class, label, title, port, port_label, kind, description?, fields, available, reason?, guards?, decision?, requires_approval? }` with `fields` the parameters of the port as form fields (name, type, label, required, widget, constraints, description). With `params`, `errors: [{ field, code, severity, message }]` lists per field what the declaration of the port refuses: a required parameter that is missing (`MODEL.CONSTRAINT_VIOLATED`), a value that is not of the declared type (`MODEL.INVALID_VALUE`), a value outside `allowed_values`, `min`, `max` or `max_length`, a parameter the port does not declare. Nothing is executed (DSN-WSP-104).
@@ -426,6 +431,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-076 — Port execution with per-field errors
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): a refusal of the kernel or of the logic of the port is reported at the parameters it names, one error per parameter (`errors[].field`): the members `field`, `parameter`, `path` or `fields` of the details of the refusal (a `fail` of the logic states them in its `details`); the violations a refused commit lists, each at the fields the rule of the violated validation reads; a single violated validation named by the refusal likewise. Only parameters of the form are named; a refusal that names none stays one error with `field: null`. The other members of the details stay in `explanation`. A port kept out of user interfaces is not executed through this route (`IAM.NOT_FOUND`); the facade and UBTP run it as before.
 - **Caller → Callee:** web client → NOD
 - **Request:** `POST execute { object, port, params?, branch? }`.
 - **Response:** `200 { result, replayed, … }` — the answer of the port as the `mutate` of the facade gives it; `202` with `pending: { pending_change_id, … }` when the rules require an approval and the call is stored as a pending change (STD-TXN-060).
@@ -437,6 +443,7 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 ### IF-NOD-077 — Saving the form of an object
 - **Kind:** HTTP endpoint
 - **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Phase note:** PH-3 part 5c (DEC-123): the refusal of the commit is reported at the fields it names, as IF-NOD-076 does for a port — a violated validation at the fields its rule reads — and with `field: null` only when it names none; the status and the code are those of the refusal.
 - **Caller → Callee:** web client → NOD
 - **Request:** `POST save { class?, object?, staged, slug?, base?, message?, branch? }` — `class` for a new object, `object` for the change of one; `staged` the values of the form (`null` clears a field); `base` the version the form was read at (default: the current version).
 - **Response:** `{ saved: true, object_id, class, commits }` — one commit of the principal: a new object with the staged values (its slug is `slug`, else its identifier), or the object with the staged values over its stored ones.
@@ -455,6 +462,17 @@ The routes a web client that renders only what the Server tells it (DSN-WSP-001)
 - **Idempotency:** reads; no state changes.
 - **Authorization:** none: the files hold no data; every request of the client carries the bearer token of its sign-in (DEC-078: no cookie)
 - **Satisfies:** FR-UX-011
+
+### IF-NOD-079 — People an approval can be passed on to
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 part 5c (DEC-123): the inbox of the generated Web UI asked for the identifier of the person an approval is passed on to (finding of the browser check of part 5b). The route belongs to the group `/api/v1/ui/{vae}` of IF-NOD-071 and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `GET candidates` with the query `pending_change` (the identifier of a pending change) and `branch?`.
+- **Response:** `{ pending_change_id, items: [{ principal, name }] }` — the active human principals of the tenant, in the order of their names, whom the policy set permits to `read` and to `approve` what the pending change asks for, without the caller, the initiator, the makers and those who already decided; at most 200. The reassignment itself is the route of pending changes (`POST /api/v1/pending/{vae}/changes/{id}/reassign { to }`, IF-DVM-028; STD-LGS-041), which decides whether it is allowed.
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more), `IAM.NOT_FOUND` (an unknown VAE or pending change; a pending change that is not pending, or that does not wait for the caller as an approver one of its requirements names), `MODEL.INVALID_VALUE` (no pending change named)
+- **Idempotency:** reads; no state changes.
+- **Authorization:** as IF-NOD-071; the pending change must wait for the principal of the session as a named approver — nobody else learns who could decide it. The names are those of the tenant's directory.
+- **Satisfies:** FR-FLOW-053, FR-UX-033
 
 ## Operator CLI (`ubos-node`)
 

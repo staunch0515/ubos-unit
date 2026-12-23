@@ -715,7 +715,7 @@ depends_on: [UBS-IDX-00]
 | DSN-WSP-503 | Seal over document and data | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 | DSN-WSP-504 | External signature providers | `40-systems/06-wsp/02-functions/02-office-sign.md` |
 
-## IF (158)
+## IF (159)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -864,6 +864,7 @@ depends_on: [UBS-IDX-00]
 | IF-NOD-076 | Port execution with per-field errors | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-077 | Saving the form of an object | `40-systems/02-nod/03-interfaces.md` |
 | IF-NOD-078 | Static files of the web client | `40-systems/02-nod/03-interfaces.md` |
+| IF-NOD-079 | People an approval can be passed on to | `40-systems/02-nod/03-interfaces.md` |
 | IF-NTY-001 | Evidence request | `40-systems/11-nty/03-interfaces.md` |
 | IF-NTY-002 | Verifier CLI and library | `40-systems/11-nty/03-interfaces.md` |
 | IF-SDK-001 | `connect` | `40-systems/05-sdk/03-interfaces.md` |

@@ -3630,6 +3630,44 @@ impl Server {
         }
     }
 
+    /// `GET candidates` of the UI group (IF-NOD-079): the people of the tenant's directory
+    /// — active human principals, by name — whom the policy set permits to decide the
+    /// pending change the request names; the caller picks one of them to pass it on to.
+    async fn ui_candidates(
+        self: &Shared,
+        headers: &HeaderMap,
+        source: &str,
+        vae: &str,
+        mut input: Value,
+    ) -> Result<Value, BpaError> {
+        let key = facade_session(self, headers, vae, source).await?;
+        let tenant = self
+            .sessions
+            .lock()
+            .expect("sessions")
+            .get(&key)
+            .map(|e| e.tenant.clone())
+            .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown session"))?;
+        let id = self.identity_async(&tenant).await?;
+        let mut people: Vec<Value> = blocking(move || id.principals())
+            .await?
+            .into_iter()
+            .filter(|p| p["kind"] == json!("human") && p["state"] == json!("active"))
+            .map(|p| {
+                let mut who = json!({"principal": p["did"], "principal_kind": "human",
+                    "name": p["name"]});
+                if let Some(r) = p.get("role").filter(|r| r.is_string()) {
+                    who["role"] = r.clone();
+                }
+                who
+            })
+            .collect();
+        people.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+        input["people"] = json!(people);
+        self.ledger_request(headers, source, vae, &crate::ui::CANDIDATES, input)
+            .await
+    }
+
     /// `POST execute` of the UI group: the parameters are checked against the declaration
     /// of the port, then the port is executed as a `mutate` of the facade — the same
     /// request as `POST /api/v1/{vae}/{class}/{slug}/{port}`, with the object named by its
@@ -3709,9 +3747,29 @@ impl Server {
                 .to_string()
                 .leak();
             let mut e = BpaError::with_details(code, f["body"]["details"].clone());
-            let error = crate::ui::error_of(&f["body"], &form["fields"]);
-            e.message = error["message"].as_str().unwrap_or_default().to_string();
-            return refused(&e, json!([error]));
+            // the refusal at the fields it names (the model is on the VAE's actor)
+            let mapped = self
+                .ledger_request(
+                    headers,
+                    source,
+                    vae,
+                    &crate::ui::REFUSAL,
+                    json!({"class": form["class"], "refusal": f["body"], "fields": form["fields"]}),
+                )
+                .await
+                .ok()
+                .and_then(|r| r["errors"].as_array().cloned())
+                .filter(|l| !l.is_empty());
+            let errors = mapped.unwrap_or_else(|| {
+                crate::ui::errors_of(&f["body"], &form["fields"], &|x| {
+                    ubos_dvm::views::stated_fields(x)
+                })
+            });
+            e.message = errors[0]["message"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            return refused(&e, json!(errors));
         }
         let mut answer = f["body"].clone();
         self.name_principals(headers, vae, &mut answer).await;
@@ -3797,6 +3855,12 @@ async fn ui_api(
     if method == Method::POST && rest.trim_matches('/') == "execute" {
         return s.ui_execute(&headers, &source, &vae, input).await;
     }
+    if method == Method::GET && rest.trim_matches('/') == "candidates" {
+        return match s.ui_candidates(&headers, &source, &vae, input).await {
+            Ok(v) => Json(v).into_response(),
+            Err(e) => problem_response(&e),
+        };
+    }
     let Some(route) = crate::ui::find(method.as_str(), &rest) else {
         return problem_response(&BpaError::new("IAM.NOT_FOUND", "unknown route"));
     };
@@ -3806,15 +3870,31 @@ async fn ui_api(
     {
         // a form that was not saved: its errors per field, and nothing was written
         Ok(v) if route.op == "ui.save" && v["saved"] != json!(true) => {
-            let mut e = BpaError::with_details(
-                "MODEL.CONSTRAINT_VIOLATED",
-                json!({"message": "the values of the form are not valid"}),
-            );
-            e.message = "the values of the form are not valid".into();
+            let e = match v["refused"]["code"].as_str() {
+                // the commit was refused: its code, with the errors at the fields it names
+                Some(code) => {
+                    let code: &'static str = code.to_string().leak();
+                    let mut e =
+                        BpaError::new(code, v["errors"][0]["message"].as_str().unwrap_or_default());
+                    e.details = v["refused"]
+                        .get("details")
+                        .filter(|d| !d.is_null())
+                        .cloned();
+                    e
+                }
+                None => {
+                    let mut e = BpaError::with_details(
+                        "MODEL.CONSTRAINT_VIOLATED",
+                        json!({"message": "the values of the form are not valid"}),
+                    );
+                    e.message = "the values of the form are not valid".into();
+                    e
+                }
+            };
             let mut p = problem(&e);
             p["errors"] = v["errors"].clone();
             (
-                StatusCode::UNPROCESSABLE_ENTITY,
+                StatusCode::from_u16(status_of(e.code)).unwrap_or(StatusCode::UNPROCESSABLE_ENTITY),
                 [(header::CONTENT_TYPE, "application/problem+json")],
                 Json(p),
             )
@@ -3827,7 +3907,9 @@ async fn ui_api(
         Err(e) if route.op == "ui.save" => {
             // a refusal of the commit: one error of the whole form
             let mut p = problem(&e);
-            p["errors"] = json!([crate::ui::error_of(&p, &json!([]))]);
+            p["errors"] = json!(crate::ui::errors_of(&p, &json!([]), &|x| {
+                ubos_dvm::views::stated_fields(x)
+            }));
             let status = StatusCode::from_u16(status_of(e.code))
                 .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
             (

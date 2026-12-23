@@ -16,6 +16,14 @@
 //! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104) | `{object, port, params?, branch?}` |
 //! | `POST save` | creates an object of a class or updates an object from the values of its form, as one commit of the caller; a refusal names its errors per field | `{class?, object?, staged, slug?, message?, branch?}` |
 //! | `POST execute` | executes a port (the `mutate` of the facade); a refusal names its errors per field | `{object, port, params?, branch?}` |
+//! | `GET candidates` | the people a pending change that waits for the caller can be passed on to: the active human principals of the tenant whom the policy set permits `read` and `approve` on what the change asks for (PH-3 part 5c, DEC-123) | query `pending_change` |
+//!
+//! PH-3 part 5c (DEC-123): a port whose declaration keeps it out of generated user
+//! interfaces (`ui: {hidden: true}`) is no action of a view, no entry of the navigation and
+//! not a port of `POST port` and `POST execute` (`IAM.NOT_FOUND`); it stays a port of the
+//! facade and of UBTP. A refusal that names fields — the details of a `fail` of a port's
+//! logic (`field`, `fields`), a violated validation, whose rule reads them — is reported as
+//! one error at each of those fields that the form holds ([`errors_of`]).
 //!
 //! Every answer carries `catalogue_version` (the widget catalogue the payloads name their
 //! widgets from, DSN-WSP-002) and, added by the Server, `principals`: the names of the
@@ -59,6 +67,17 @@ const fn route(method: &'static str, path: &'static str, op: &'static str) -> Ro
     }
 }
 
+/// Not a route: the operation by which `POST execute` has the refusal of a port mapped to
+/// the fields of its form on the VAE's actor, where the model is ([`Ui::refusal`]).
+pub const REFUSAL: Route = route("POST", "\u{0}refusal", "ui.refusal");
+
+/// `GET candidates` on the VAE's actor: the Server gives the people of the tenant's
+/// directory, the actor answers those of them who may decide ([`Ui::candidates`]).
+pub const CANDIDATES: Route = route("GET", "candidates", "ui.candidates");
+
+/// People of the directory offered at most for one reassignment.
+const CANDIDATES_MAX: usize = 200;
+
 /// The routes of the group that the actor answers; `POST execute` is the facade's `mutate`
 /// after the check of the parameters (`ui.port`).
 pub const ROUTES: &[Route] = &[
@@ -94,7 +113,7 @@ pub fn find(method: &str, path: &str) -> Option<&'static Route> {
 
 /// Whether an operation belongs to the group.
 pub fn handles(op: &str) -> bool {
-    ROUTES.iter().any(|r| r.op == op)
+    op == REFUSAL.op || op == CANDIDATES.op || ROUTES.iter().any(|r| r.op == op)
 }
 
 /// The input of a request: the JSON map of the body of a `POST`, completed by the query
@@ -170,6 +189,8 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         "ui.inbox" => ui.inbox(vae, &input),
         "ui.history" => ui.history(vae, &input),
         "ui.save" => ui.save(vae, &input),
+        "ui.refusal" => Ok(ui.refusal(vae, &input)),
+        "ui.candidates" => ui.candidates(vae, &input),
         _ => ui.port(vae, &input),
     }?;
     answer["catalogue_version"] = json!(CATALOGUE);
@@ -300,13 +321,17 @@ impl Ui<'_> {
             let mut errors = check_values(&p["fields"], &p["data"], true);
             // the kernel reports one model error at a time; the checks above name every
             // field, so a kernel violation is added when it says something else
+            let engine = vae.engine_mut();
             for v in p["violations"].as_array().into_iter().flatten() {
-                let e = error_of(v, &p["fields"]);
-                let known = errors.iter().any(|x| {
-                    x["field"] == e["field"] && !e["field"].is_null() && x["code"] == e["code"]
-                });
-                if !known {
-                    errors.push(e);
+                for e in errors_of(v, &p["fields"], &|x| engine.refusal_fields(&class, x)) {
+                    let known = errors.iter().any(|x| {
+                        x["field"] == e["field"]
+                            && !e["field"].is_null()
+                            && (x["code"] == e["code"] || x["message"] == e["message"])
+                    });
+                    if !known {
+                        errors.push(e);
+                    }
                 }
             }
             p["errors"] = json!(errors);
@@ -440,32 +465,15 @@ impl Ui<'_> {
         let mut requested = Vec::new();
         for view in listed["items"].as_array().into_iter().flatten() {
             let mine = s(view, "initiator") == Some(me);
-            let decided = view["approvals"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .any(|a| s(a, "approver") == Some(me));
+            let waits = self.waits(vae, view);
+            if !waits && !mine {
+                continue;
+            }
             let requirements: Vec<&Value> = view["requirements"]
                 .as_array()
                 .into_iter()
                 .flatten()
                 .collect();
-            let named = requirements.iter().any(|q| {
-                q["principals"]
-                    .as_array()
-                    .is_some_and(|p| p.iter().any(|x| x.as_str() == Some(me)))
-            });
-            // a requirement that names no principal admits whoever the policies let approve
-            let open = !named
-                && !mine
-                && requirements
-                    .iter()
-                    .any(|q| q["principals"].as_array().is_none_or(Vec::is_empty))
-                && self.may(vae, view, "approve");
-            let waits = !mine && !decided && (named || open);
-            if !waits && !mine {
-                continue;
-            }
             let mut item = json!({});
             for k in [
                 "pending_change_id",
@@ -501,6 +509,10 @@ impl Ui<'_> {
                 subjects.push(subject);
             }
             item["subjects"] = json!(subjects);
+            // the approver a requirement names may pass the place on (IF-NOD-079)
+            if waits && names(view, me) {
+                item["reassignable"] = json!(true);
+            }
             if waits {
                 approvals.push(item);
             } else {
@@ -514,6 +526,39 @@ impl Ui<'_> {
             json!({"principal": me, "tasks": tasks["items"], "approvals": approvals,
             "requested": requested, "counts": counts}),
         )
+    }
+
+    /// Whether a pending change waits for the caller's approval: the caller did not ask
+    /// for it and has not decided it, and a requirement names the caller — or names no
+    /// principal, which admits whoever the policies let approve.
+    fn waits(&self, vae: &mut Vae, view: &Value) -> bool {
+        let me = self.caller.principal.as_str();
+        if s(view, "initiator") == Some(me) {
+            return false;
+        }
+        let decided = view["approvals"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|a| s(a, "approver") == Some(me));
+        if decided {
+            return false;
+        }
+        let requirements: Vec<&Value> = view["requirements"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .collect();
+        let named = requirements.iter().any(|q| {
+            q["principals"]
+                .as_array()
+                .is_some_and(|p| p.iter().any(|x| x.as_str() == Some(me)))
+        });
+        named
+            || (requirements
+                .iter()
+                .any(|q| q["principals"].as_array().is_none_or(Vec::is_empty))
+                && self.may(vae, view, "approve"))
     }
 
     /// Whether the caller may act on a pending change: on every object its requirements
@@ -715,7 +760,21 @@ impl Ui<'_> {
         };
         let mut commit = self.as_caller(json!({"changes": [change]}));
         commit["process"] = self.caller.process(vae, input, "save");
-        let done = vae.call("commit", &commit)?;
+        let done = match vae.call("commit", &commit) {
+            Ok(d) => d,
+            // the refusal of the commit, at the fields it names
+            Err(e) if !e.code.starts_with("NOD.") => {
+                let refused = json!({"code": e.code, "message": e.message, "details": e.details});
+                let engine = vae.engine_mut();
+                let errors = errors_of(&refused, &p["fields"], &|x| {
+                    engine.refusal_fields(&class, x)
+                });
+                return Ok(
+                    json!({"saved": false, "class": class, "refused": refused, "errors": errors}),
+                );
+            }
+            Err(e) => return Err(e),
+        };
         Ok(json!({"saved": true, "object_id": oid, "class": class, "commits": done["commits"]}))
     }
 
@@ -736,6 +795,8 @@ impl Ui<'_> {
             .ports
             .get(&name)
             .map(|p| p.decl.clone())
+            // a port kept out of generated user interfaces is not a port of this group
+            .filter(|d| !ubos_dvm::views::port_hidden(d))
             .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown port"))?;
         let action = view["actions"]
             .as_array()
@@ -780,6 +841,79 @@ impl Ui<'_> {
         }
         Ok(out)
     }
+
+    /// `GET candidates` (IF-NOD-079): the people a pending change that waits for the
+    /// caller can be passed on to — those of `people` (the active human principals of the
+    /// tenant's directory, `{principal, principal_kind, role?, name}`, given by the Server)
+    /// whom the policy set permits `read` and `approve` on what the pending change asks for, without
+    /// the caller and the initiator of the change. A pending change that does not wait
+    /// for the caller is `IAM.NOT_FOUND`.
+    fn candidates(&self, vae: &mut Vae, input: &Value) -> Result<Value, BpaError> {
+        let id = s(input, "pending_change")
+            .ok_or_else(|| invalid("candidates names a pending change"))?;
+        let view = vae.call("pending_change", &json!({"pending_change_id": id}))?;
+        let me = self.caller.principal.as_str();
+        // the kernel lets a named approver who has not decided pass the place on, to a
+        // principal who is neither a maker nor has decided
+        if s(&view, "state") != Some("pending") || !self.waits(vae, &view) || !names(&view, me) {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown pending change"));
+        }
+        let out = |did: &str| {
+            let listed = |member: &str, key: Option<&str>| {
+                view[member].as_array().into_iter().flatten().any(|x| {
+                    key.map_or(x.as_str(), |k| s(x, k)) == Some(did)
+                        || key.is_some() && s(x, "on_behalf_of") == Some(did)
+                })
+            };
+            s(&view, "initiator") == Some(did)
+                || listed("makers", None)
+                || listed("approvals", Some("approver"))
+        };
+        let mut items = Vec::new();
+        for p in input["people"].as_array().into_iter().flatten() {
+            let Some(did) = s(p, "principal") else {
+                continue;
+            };
+            if did == me || out(did) {
+                continue;
+            }
+            let other = Caller::of(vae, p);
+            let as_other = Ui {
+                caller: &other,
+                branch: self.branch,
+            };
+            // who decides must see what is decided
+            if as_other.may(vae, &view, "read") && as_other.may(vae, &view, "approve") {
+                items.push(json!({"principal": did, "name": p["name"]}));
+            }
+            if items.len() == CANDIDATES_MAX {
+                break;
+            }
+        }
+        Ok(json!({"pending_change_id": id, "items": items}))
+    }
+
+    /// `{class, refusal, fields}` → `{errors}`: the refusal of a port — the body of its
+    /// error — as the errors of the form with those `fields` ([`errors_of`]).
+    fn refusal(&self, vae: &mut Vae, input: &Value) -> Value {
+        let class = s(input, "class").unwrap_or_default();
+        let engine = vae.engine_mut();
+        let errors = errors_of(&input["refusal"], &input["fields"], &|x| {
+            engine.refusal_fields(class, x)
+        });
+        json!({ "errors": errors })
+    }
+}
+
+/// Whether a requirement of a pending change names the principal.
+fn names(view: &Value, principal: &str) -> bool {
+    view["requirements"].as_array().is_some_and(|r| {
+        r.iter().any(|q| {
+            q["principals"]
+                .as_array()
+                .is_some_and(|p| p.iter().any(|x| x.as_str() == Some(principal)))
+        })
+    })
 }
 
 /// The label and the description of a class, from its declaration.
@@ -803,7 +937,10 @@ fn port_text(vae: &mut Vae, class: &str, port: &str) -> (String, Option<String>)
         .and_then(|c| c.ports.get(port))
         .map(|p| &p.decl);
     (
-        decl.and_then(|d| s(d, "label")).unwrap_or(port).to_string(),
+        decl.map_or_else(
+            || port.to_string(),
+            |d| ubos_dvm::views::port_label(d, port),
+        ),
         decl.and_then(|d| s(d, "description")).map(str::to_string),
     )
 }
@@ -1016,12 +1153,30 @@ fn check_values(fields: &Value, values: &Value, known_only: bool) -> Vec<Value> 
     out
 }
 
-/// A violation or a refusal of the kernel as an error of a form: `{field, code, severity,
-/// message}`. The field is the one the details name (`field`, `fields`, `path`,
-/// `parameter`), else the one field whose name the message or the rule names, else none
-/// (an error of the whole form).
-pub(crate) fn error_of(v: &Value, fields: &Value) -> Value {
+/// A violation or a refusal of the kernel as the errors of a form: `{field, code, severity,
+/// message}` each. A refusal that lists violations (`details.violations`) gives the errors
+/// of each of them. The fields of one refusal are those `named` gives for it — the kernel's
+/// [`ubos_dvm::stateful::Engine::refusal_fields`]: the fields the refusal states (`field`,
+/// `fields`, `parameter`, `path`, in itself or in its details), else the fields the rule of
+/// the validation it names reads — as far as the form holds them: one error at each. A
+/// refusal that names no field of the form is the error of the one field whose name its
+/// rule or its message holds as a word, else an error of the whole form (`field: null`).
+pub(crate) fn errors_of(
+    v: &Value,
+    fields: &Value,
+    named: &dyn Fn(&Value) -> Vec<String>,
+) -> Vec<Value> {
     let details = v.get("details").or_else(|| v.get("explanation"));
+    if let Some(list) = details
+        .and_then(|d| d.get("violations"))
+        .and_then(Value::as_array)
+        .filter(|l| !l.is_empty())
+    {
+        return list
+            .iter()
+            .flat_map(|x| errors_of(x, fields, named))
+            .collect();
+    }
     let text = |x: &Value| -> Option<String> {
         match x {
             Value::String(t) if !t.is_empty() => Some(t.clone()),
@@ -1043,49 +1198,40 @@ pub(crate) fn error_of(v: &Value, fields: &Value) -> Value {
         .flatten()
         .filter_map(|f| s(f, "name"))
         .collect();
-    let mut field = None;
-    for src in [Some(v), details].into_iter().flatten() {
-        for k in ["field", "path", "parameter", "property"] {
-            if let Some(f) = s(src, k).map(|f| f.trim_start_matches("this."))
-                && names.contains(&f)
-            {
-                field = Some(f.to_string());
-            }
-        }
-        if field.is_none()
-            && let Some(list) = src.get("fields").and_then(Value::as_array)
-            && let [Value::String(f)] = list.as_slice()
-            && names.contains(&f.as_str())
-        {
-            field = Some(f.clone());
-        }
+    let error = |field: Option<&str>| {
+        json!({"field": field, "code": s(v, "code").unwrap_or("RULE.VALIDATION_FAILED"),
+            "severity": s(v, "severity").unwrap_or("error"), "message": message})
+    };
+    let at: Vec<String> = named(v)
+        .into_iter()
+        .filter(|f| names.contains(&f.as_str()))
+        .collect();
+    if !at.is_empty() {
+        return at.iter().map(|f| error(Some(f))).collect();
     }
-    if field.is_none() {
-        // the rule of a validation or the message names its fields as `this.<name>` or by
-        // name; one field named means the error is that field's
-        let rule = [s(v, "rule"), details.and_then(|d| s(d, "rule"))]
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>()
-            .join(" ");
-        let words = |t: &str| -> BTreeSet<String> {
-            t.split(|c: char| !(c.is_alphanumeric() || c == '_'))
-                .map(str::to_string)
-                .collect()
-        };
-        let in_rule = words(&rule);
-        let in_message = words(&message);
-        let hits = |set: &BTreeSet<String>| -> Vec<&str> {
-            names.iter().copied().filter(|n| set.contains(*n)).collect()
-        };
-        field = match hits(&in_rule).as_slice() {
-            [one] => Some(one.to_string()),
-            _ => match hits(&in_message).as_slice() {
-                [one] => Some(one.to_string()),
-                _ => None,
-            },
-        };
-    }
-    json!({"field": field, "code": s(v, "code").unwrap_or("RULE.VALIDATION_FAILED"),
-        "severity": s(v, "severity").unwrap_or("error"), "message": message})
+    // the rule of a validation or the message names its fields as `this.<name>` or by
+    // name; one field named means the error is that field's
+    let rule = [s(v, "rule"), details.and_then(|d| s(d, "rule"))]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let words = |t: &str| -> BTreeSet<String> {
+        t.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .map(str::to_string)
+            .collect()
+    };
+    let in_rule = words(&rule);
+    let in_message = words(&message);
+    let hits = |set: &BTreeSet<String>| -> Vec<&str> {
+        names.iter().copied().filter(|n| set.contains(*n)).collect()
+    };
+    let field = match hits(&in_rule).as_slice() {
+        [one] => Some(*one),
+        _ => match hits(&in_message).as_slice() {
+            [one] => Some(*one),
+            _ => None,
+        },
+    };
+    vec![error(field)]
 }

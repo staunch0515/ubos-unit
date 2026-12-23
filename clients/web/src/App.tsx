@@ -2,19 +2,21 @@
 // screen the location names. Every screen is drawn from a payload of the Server; the
 // client holds no class, field or port of any package (DSN-WSP-001).
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { Api, ApiError } from "./api";
 import { ApiContext } from "./context";
 import { DECIDED, useLoad, useRoute } from "./hooks";
 import type { NavClass, Session } from "./types";
-import { DetailScreen } from "./screens/Detail";
-import { FormScreen } from "./screens/Form";
-import { HistoryScreen } from "./screens/History";
-import { InboxScreen } from "./screens/Inbox";
-import { ListScreen } from "./screens/List";
-import { PortScreen } from "./screens/Port";
 import { SignIn } from "./screens/SignIn";
+
+// the screens behind the sign-in are loaded when one is first shown
+const DetailScreen = lazy(() => import("./screens/Detail").then((m) => ({ default: m.DetailScreen })));
+const FormScreen = lazy(() => import("./screens/Form").then((m) => ({ default: m.FormScreen })));
+const HistoryScreen = lazy(() => import("./screens/History").then((m) => ({ default: m.HistoryScreen })));
+const InboxScreen = lazy(() => import("./screens/Inbox").then((m) => ({ default: m.InboxScreen })));
+const ListScreen = lazy(() => import("./screens/List").then((m) => ({ default: m.ListScreen })));
+const PortScreen = lazy(() => import("./screens/Port").then((m) => ({ default: m.PortScreen })));
 
 export function App(): ReactNode {
   const [api, setApi] = useState<Api | null>(() => Api.restore());
@@ -99,7 +101,9 @@ function Shell({ api, onSignedOut }: { api: Api; onSignedOut: () => void }): Rea
         {nav.error && <p className="error" role="alert">{nav.error.message}</p>}
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        <Screen route={route} />
+        <Suspense fallback={<p className="hint" role="status">Loading…</p>}>
+          <Screen route={route} />
+        </Suspense>
       </main>
     </div>
   );

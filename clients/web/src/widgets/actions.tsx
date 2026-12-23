@@ -29,7 +29,7 @@ export function ActionBar({ actions, onAction }: { actions: Action[]; onAction: 
               onPress={() => onAction(a)}
               aria-description={a.callable ? undefined : why}
             >
-              {words(a.port)}
+              {words(a.label ?? a.port)}
               {a.requires_approval && <span className="tag"> needs approval</span>}
             </Button>
           </span>

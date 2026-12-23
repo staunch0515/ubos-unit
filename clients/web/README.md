@@ -2,7 +2,7 @@
 
 The generated Web UI of UBOS (PH-3 step 5, DEC-122): a server-driven renderer
 (DSN-WSP-001). Every screen is drawn from a payload of the Server's route group
-`/api/v1/ui/{vae}` (IF-NOD-071 … IF-NOD-077): the classes and ports a principal may use,
+`/api/v1/ui/{vae}` (IF-NOD-071 … IF-NOD-077, IF-NOD-079): the classes and ports a principal may use,
 the fields with their states, the actions, the inbox and the history. The client holds no
 class, field, port or role of any business package — installing a Buk is all it takes for
 its screens to appear.
@@ -71,4 +71,19 @@ reported once on the console (DSN-WSP-002).
 
 The Server validates. A form sends its values while they are typed (`POST view` with
 `staged`, `POST port` with `params`) and shows the errors the Server returns per field;
-sending the form shows the errors of the refusal the same way (DSN-WSP-104).
+sending the form shows the errors of the refusal the same way (DSN-WSP-104). The Server
+names the fields a refusal is about — a rule over several fields, a refusal of the logic of
+a port — and the message is shown below each of them; only an error that names no field
+of the form is shown above it (part 5c, DEC-123).
+
+## Ports, results and the inbox (part 5c, DEC-123)
+
+The actions and the navigation hold the ports the Server reports; a port its declaration
+keeps out of user interfaces (`ui: {hidden: true}`) is never among them, and a port is
+named by its `ui.label` where it has one. The result of a port is shown whatever its
+shape: a value, the members of a map as names and values, the items of a list. In the
+inbox an approval is passed on by picking a person from the list the Server reports
+(`GET candidates`, IF-NOD-079); the action is offered where the approval names the user.
+
+The screens behind the sign-in are loaded when one is first shown (`React.lazy`), so the
+build is several files, the largest about 285 kB (90 kB compressed).

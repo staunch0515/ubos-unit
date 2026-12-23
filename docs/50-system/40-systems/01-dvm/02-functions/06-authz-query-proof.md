@@ -42,6 +42,7 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
   1. Given a new class, when committed, then the entity schema includes it, and existing policies still validate.
 - **Verification:** CONF
 - **Origin:** FR-IAM-051, FR-IAM-042, FR-IAM-031
+- **Phase note:** PH-3 part 5c (DEC-123): a field that is a list of texts (`type: list` with the item type `text`, `enum`, `reference` or `date`) is policy-visible as a set of strings, so a policy can ask whether a record lists the caller — `resource.readers.contains(context.principal)`. The `leave` Buk 2.0 uses it to let the approvers of a request read it after they decided (`LeaveRequest.readers`). Lists of other items, maps and JSON stay invisible to policies. BPA 1.0-rc12 names scalar attributes only: a clause for 1.0-rc13.
 
 ### DSN-DVM-803 — Policies as governed objects
 - **Statement:** Policies MUST be Definition objects, versioned and changed through change sets on protected branches (FR-IAM-044). The compiled policy set MUST be cached by `(policy set hash, entity schema hash)`. Policy validation against the entity schema MUST run at commit time.

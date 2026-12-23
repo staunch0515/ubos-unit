@@ -352,6 +352,81 @@ fn a_change_is_classified_without_effect() {
     }
 }
 
+/// PH-3 part 5c (DEC-123): the member `ui` of a port says how a user interface presents
+/// it — `hidden` keeps it out of generated user interfaces. A change of `ui` alone is an
+/// annotation of the port, not a breaking change of the class; any other change of a
+/// declared port stays breaking, and `ui.hidden` is a boolean.
+#[test]
+fn a_change_of_the_ui_member_of_a_port_is_an_annotation() {
+    let with_port = |version: u32, port: Value| {
+        let mut c = customer(
+            version,
+            vec![
+                field("name", "text"),
+                field("email", "text"),
+                tier(&["gold", "silver", "bronze"]),
+            ],
+        );
+        c["ports"] = json!([port]);
+        c
+    };
+    let port = |ui: Option<Value>, description: &str| {
+        let mut p = json!({"name": "remind", "kind": "command", "permission": "remind",
+            "description": description, "params": []});
+        if let Some(u) = ui {
+            p["ui"] = u;
+        }
+        p
+    };
+    for (backend, mut a) in adapters("a_change_of_the_ui_member") {
+        let a = &mut a;
+        ok(a, "reset", json!({}));
+        ok(a, "set_now", json!({"now": NOW}));
+        ok(
+            a,
+            "load_genesis",
+            json!({"classes": [with_port(1, port(None, "Send a reminder"))]}),
+        );
+        ok(a, "create_branch", json!({"name": BRANCH, "from": "main"}));
+        let hidden = port(Some(json!({"hidden": true})), "Send a reminder");
+        let r = ok(
+            a,
+            "change_class",
+            json!({"class": with_port(2, hidden.clone()), "branch": BRANCH, "dry_run": true}),
+        );
+        assert_eq!(r["classification"], "additive", "{backend}: {r}");
+        assert_eq!(
+            r["changes"],
+            json!([{"change": "annotation", "classification": "additive", "port": "remind"}]),
+            "{backend}: {r}"
+        );
+        // another change of the port beside `ui` is breaking, as before
+        let r = ok(
+            a,
+            "change_class",
+            json!({"class": with_port(2, port(Some(json!({"hidden": true})), "Remind")),
+                "branch": BRANCH, "dry_run": true}),
+        );
+        assert_eq!(r["classification"], "breaking", "{backend}: {r}");
+        assert_eq!(r["changes"][0]["change"], "port_changed", "{backend}: {r}");
+        // the change takes effect without a lens
+        let r = ok(
+            a,
+            "change_class",
+            json!({"class": with_port(2, hidden), "branch": BRANCH}),
+        );
+        assert_eq!((r["from"].as_u64(), r["to"].as_u64()), (Some(1), Some(2)));
+        // `hidden` is a boolean
+        let e = fails(
+            a,
+            "change_class",
+            json!({"class": with_port(3, port(Some(json!({"hidden": "yes"})), "Send a reminder")),
+                "branch": BRANCH, "dry_run": true}),
+        );
+        assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}: {e}");
+    }
+}
+
 /// Finding F-9 of PH-2 step 6, decided by STD-EXPR-003: a validation whose result is
 /// `null` — a rule that reads an absent field, as every rule over a field that a class
 /// change added does on the versions stored before it — is not violated; a rule that is
