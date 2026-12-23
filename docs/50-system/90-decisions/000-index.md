@@ -49,6 +49,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-123 | PH-3 parts 5a and 5b closed and the plan of part 5c: the browser scenarios SCN-601…608 on both backends (VER-SCN-3510) and the four main 5b findings — read policies shipped with the `leave` Buk, a generic internal marker on ports, the approval evidence on the approved object, kernel refusals attached to fields | Accepted |
 | DEC-124 | PH-3 step 5 closed with four owner decisions, and the step 6 plan: single-node production deployment (6a) and the step 6 leftovers (6b), then the verification on a fresh host in the container (6c) | Accepted |
 | DEC-125 | PH-3 parts 6a–6c closed with thirteen owner decisions; part 6d (runbook link prefix, ownership after `upgrade`, `tls.certificate`, Phase note of FR-OPS-034) closes step 6; items for step 7 and step 8 fixed | Accepted |
+| DEC-126 | PH-3 step 6 closed on the simulated host; the step 7 plan: 7a BPA 1.0-rc13 with every accumulated clause need, 7b the kernel claims rc13 (standard schedules in the `leave` Buk, branch policy rule), 7c the full-scale edge benchmark, 7d BPA 1.0 final from rc13 when 7b finds no new clause issue | Accepted |
 
 ---
 
@@ -748,3 +749,14 @@ DEC-090 on follow.
   4. **To step 8** on the real production host: systemd running, the timed installation trial of NR-OPER-001 with operators, the monitoring stack loaded with an alert fired, a third-party TLS scan.
 - **Consequences:** EXIT-3-21 is met on the simulated host when 6d is done and is confirmed on the real host in step 8.
 - **Affects:** UBS-PH-3, EXIT-3-21, FR-OPS-034, DEC-124
+
+### DEC-126 — PH-3 step 6 closed and the step 7 plan
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Step 6 is done on a simulated fresh host (DEC-124, DEC-125; EXIT-3-21): `verify/ops/ph3-6/run.py --browser-suite` passes 66 of 66 checks; 372 workspace tests pass in memory and on PostgreSQL. The owner confirmed the step 7 plan with the default suggestion.
+- **Decision:**
+  1. **7a — BPA 1.0-rc13**, opened on 1.0-rc12: every clause need targeted to rc13 — DEC-119 (step 3: STD-PKG-003 scenario steps naming a role, STD-PKG-022 and STD-ISA-005 permissions as policy actions, STD-LGS-020 origin keys, STD-TXN-090 the role of a workflow instance, STD-PKG-051 the installation recognised by its change set), DEC-121 item 2 (LV-16, LV-18, the part 4c needs, LV-21 as built), DEC-122 item 1 (part 4d), DEC-124 item 2 (part 5c), DEC-125 items 1f and 3 (part 6b, task work by eligibility) and the branch policy rule of DEC-125 item 3 (a branch that is not protected is governed by the policy set of the line it merges into). Vectors as cases, superseded vectors marked, release notes; no clause outside the scope rule of STD-CONF-006.
+  2. **7b — the kernel claims 1.0-rc13** after 7a: the rc12 deviations removed (UBTP and the conformance adapter follow LV-21), the branch policy rule, the `leave` Buk ships its schedules as standard `Schedule` objects and `PlatformSchedule` is retired; `forge conform` over the vectors in scope passes 100% on PostgreSQL with results identical in memory; the demonstration, the browser scenarios and the operations harness still pass.
+  3. **7c — the edge benchmark at full scale** under policy access compared with the PH-1 baseline; in parallel with 7a.
+  4. **7d — BPA 1.0 final:** when 7b finds no new clause issue, BPA 1.0 is released with the content of rc13 (no rc14); the owner signs `bpa-v1.0.0`.
+- **Consequences:** EXIT-3-17 is the exit of step 7; step 8 (acceptance on the real host) follows.
+- **Affects:** UBS-PH-3, EXIT-3-17, DEC-117, DEC-119, DEC-121, DEC-122, DEC-124, DEC-125
