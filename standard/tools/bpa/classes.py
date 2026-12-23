@@ -333,6 +333,12 @@ def check_port(p):
         raise BpaError('MODEL.INVALID_VALUE', 'a query port is always idempotent')
     if 'ui' in p and not isinstance(p['ui'], dict):
         raise BpaError('MODEL.INVALID_VALUE', 'ui is a map')
+    # STD-CLS-003 (1.0-rc13): `hidden` keeps a port out of generated user interfaces, `label` names it there
+    ui = p.get('ui') or {}
+    if 'hidden' in ui and not isinstance(ui['hidden'], bool):
+        raise BpaError('MODEL.INVALID_VALUE', 'ui.hidden is boolean')
+    if 'label' in ui and (not isinstance(ui['label'], str) or not ui['label']):
+        raise BpaError('MODEL.INVALID_VALUE', 'ui.label is a text')
     if not isinstance(p['description'], str) or not p['description']:
         raise BpaError('MODEL.INVALID_VALUE', 'description')
 

@@ -225,16 +225,37 @@ class Schedules:
                 'trigger': {'type': 'schedule', 'schedule': oid, 'slot': slot}}
         kind = b['target']['kind']
         out = {'schedule': oid, 'slot': slot, 'status': 'fired', 'process_id': pid, 'target': dict(t, kind=kind)}
+        # 1.0-rc13 (DEC-125 item 3): the host states what its directory says of the principal the
+        # firing runs as — its kind and role (`ctx`), the grants of its credential (`grants`).
+        # The principal is the schedule's, never the host's.
+        host = i.get('ctx')
+        if host is not None:
+            if not isinstance(host, dict):
+                raise BpaError('MODEL.INVALID_VALUE', {'reason': 'the context of a firing is a map', 'field': 'ctx'})
+            if host.get('principal') is not None and host['principal'] != b['run_as']:
+                raise BpaError('MODEL.INVALID_VALUE', {'reason': 'a firing runs as the principal of the schedule',
+                                                       'field': 'ctx'})
+        if i.get('grants') is not None and not isinstance(i['grants'], list):
+            raise BpaError('MODEL.INVALID_VALUE', {'reason': 'grants is a list', 'field': 'grants'})
+
+        def as_principal(inp):
+            if host is not None:
+                inp['ctx'] = dict(host, principal=b['run_as'])
+            if i.get('grants') is not None:
+                inp['grants'] = list(i['grants'])
+            return inp
         if kind == 'port':
-            out['result'] = self.execute({'branch': target, 'target': t['target'], 'port': t['port'],
-                                          'params': t.get('params') or {}, 'process': proc}).get('result')
+            out['result'] = self.execute(as_principal({'branch': target, 'target': t['target'], 'port': t['port'],
+                                                       'params': t.get('params') or {}, 'process': proc})).get('result')
         elif kind == 'logic':
-            out['result'] = self.execute({'branch': target, 'asset': t['asset'], 'function': t['function'],
-                                          'args': t.get('args') or [], 'process': proc}).get('result')
+            out['result'] = self.execute(as_principal({'branch': target, 'asset': t['asset'], 'function': t['function'],
+                                                       'args': t.get('args') or [], 'process': proc})).get('result')
         elif kind == 'workflow':
             r = self.start_workflow({'branch': target, 'definition': t['definition'],
                                      'instance_id': derived_uuid('ubos.schedule.instance.v1', oid, slot),
-                                     'variables': t.get('variables') or {}, 'process': proc})
+                                     'variables': t.get('variables') or {}, 'process': proc,
+                                     'ctx': {k: host[k] for k in ('principal_kind', 'role') if host.get(k) is not None}
+                                     if host else {}})
             out['result'] = {'instance_id': r.get('instance_id'), 'status': r.get('status')}
         else:
             st = self._state(target)[0]

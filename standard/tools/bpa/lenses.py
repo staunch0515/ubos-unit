@@ -358,8 +358,14 @@ def classify(old, new, old_fields, new_fields, stored=(), lens=None):
         elif po[n] != pn[n]:
             # 1.0-rc12 (finding LV-9): parameters added to a port that a call may leave out
             # are additive; every other change of a port is breaking
+            # 1.0-rc13 (finding LV-16, DEC-124 item 1a): `ui` and `description` say how a port
+            # is presented and documented; a change of them alone is an annotation
+            def _plain(x):
+                return {k: v for k, v in x.items() if k not in PORT_ANNOTATIONS}
             added = _optional_params_added(po[n], pn[n])
-            if added:
+            if _plain(po[n]) == _plain(pn[n]):
+                add('annotation', 'additive', port=n)
+            elif added:
                 add('port_params_added', 'additive', port=n, params=added)
             else:
                 add('port_changed', 'breaking', port=n)
@@ -383,10 +389,14 @@ def classify(old, new, old_fields, new_fields, stored=(), lens=None):
     return out
 
 
+PORT_ANNOTATIONS = ('ui', 'description')
+
+
 def _optional_params_added(old, new):
     """The names of the parameters `new` adds to the port `old` when that is the only
     difference and each of them is optional or has a default; otherwise None."""
-    if {k: v for k, v in old.items() if k != 'params'} != {k: v for k, v in new.items() if k != 'params'}:
+    skip = ('params',) + PORT_ANNOTATIONS        # 1.0-rc13: annotations do not count
+    if {k: v for k, v in old.items() if k not in skip} != {k: v for k, v in new.items() if k not in skip}:
         return None
     op, np_ = old.get('params') or [], new.get('params') or []
     names = [q.get('name') for q in op]

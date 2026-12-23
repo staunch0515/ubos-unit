@@ -84,9 +84,15 @@ DAT-Process:
 ### STD-TXN-022 — Serializable processes
 - **Clause:** A process declared `serializable` MUST additionally record the version of every object it read (its read set). At flush it MUST fail with `TXN.READ_SET_CHANGED` if any of them changed on the branch since its snapshot.
 - **Grammar / Schema:** —
-- **Conformance vectors:** VER-CONF-2090…2099
+- **Conformance vectors:** VER-CONF-2090…2099, VER-CONF-6985…6989
 - **Satisfies:** FR-TXN-023
-- **Notes:** —
+- **Notes:** Since 1.0-rc13 (DEC-126; DEC-122 item 1, finding LV-23 of PH-3 step 4):
+  - **The read set.** The read set of a serializable process holds, besides the version of every object it read, what its logic read over a set that a later commit can extend: the result of every `read.balance` (STD-ISA-037) — the totals and the number of entries of the ledger key at the `asof` of the read — and the result of every `search.query` (STD-ISA-080) — the identifiers of the objects, in order. At flush each of these reads MUST be made again at the head of the branch, as the same principal, and the process MUST fail with `TXN.READ_SET_CHANGED` when one of them gives another result than the process saw. A page read through a cursor stays at the commit of its cursor and is not part of the read set.
+  - **Details.** The error names the reads that changed: `details.reads`, a list of `{kind: balance, class, ledger_key}` and `{kind: query, from, where}` items. A change of an object version alone carries no such list.
+  - **What does not change it.** An entry of another ledger key, an entry of the key that is not valid at the `asof` of the read, and a commit that leaves the result of the query as it was do not fail the process. The entries and objects the process writes itself are not part of what it read.
+  - **Who declares the mode.** The request declares it (`serializable` of the adapter operation `execute`), or the function the process runs: a function of a logic asset MAY state `serializable: true`, and every process that starts with it is serializable. A function that also states `retryable` is executed again on the new state (STD-TXN-023). A check-then-append over a balance — an overdraft rule, a leave balance — is written this way.
+  - **Deferred requests.** A serializable process that stores a pending change (STD-TXN-060) has its read set compared when the pending change is stored; from then on the subject versions of the pending change guard it.
+  - A process that is not serializable commits on the totals and results of its snapshot, as before.
 
 ### STD-TXN-023 — Automatic retry
 - **Clause:** Processes of logic declared `retryable` MAY be re-executed from the start by the implementation after `TXN.HEAD_MOVED` or `TXN.READ_SET_CHANGED`. Each attempt uses a fresh snapshot and the same idempotency key, up to the configured maximum (default 5). Non-deterministic journal values MUST be re-drawn per attempt, and only the successful attempt's journal is kept.
@@ -174,6 +180,9 @@ DAT-Derivation:
   - **Deferred processes** (F-6). The calls a deferring process made before its request stay in place while its pending change is `pending` and when it is `applied`. When the pending change ends `rejected`, `expired`, `invalidated` or `withdrawn`, they are compensated as those of a failed process, last call first, under the keys of the attempt that stored the pending change; the pending change lists them as `compensations`, and so does the record of the deferring process.
   - **Requests for input.** A process that ends with a request for input (STD-ISA-101) compensates its calls before it answers.
 
+  Since 1.0-rc13 (DEC-126; DEC-125 item 3, finding K11-2 of PH-2 step 7):
+  - **The attempt in the key.** The `<n>` of `comp:<process>:<seq>:<n>` and of `<process>/c<seq>r<n>` is the number of the attempt of the process that made the call (STD-TXN-023), counted from 1 over every attempt, also those that made no connector call. A call of the second attempt of a process whose first attempt called no connector is compensated under `comp:<process>:<seq>:2`, never under the key of a first attempt.
+
 ### STD-TXN-052 — Replayed deliveries
 - **Clause:** A process whose trigger carries `replay: true` is a replayed delivery: the delivery of an effect that was released before and is delivered again on request (to a new subscription, or for repair). The context MUST show the mark to the logic as `ctx.trigger.replay`. In a replayed delivery `call.connector` MUST make no exchange and MUST release no effect, unless the trigger carries `allow_effects: true`. Every effect a replayed delivery releases MUST carry `replay: true` in the outbox, and a process that such an effect triggers MUST be a replayed delivery as well.
 - **Grammar / Schema:** —
@@ -197,14 +206,14 @@ DAT-Derivation:
 
   The final states are `applied`, `rejected`, `expired`, `invalidated` and `withdrawn`; a pending change in a final state never changes again. Every pending change MUST have an expiry. Rejection, expiry or withdrawal discards the pending change. The effects the deferring process emitted MUST be held with the pending change and released with the applying commit, and never otherwise.
 - **Grammar / Schema:** `DAT-PendingChange`
-- **Conformance vectors:** VER-CONF-2190…2214
+- **Conformance vectors:** VER-CONF-2190…2214, VER-CONF-6927…6946
 - **Satisfies:** FR-FLOW-042, FR-FLOW-044
 - **Notes:** Since 1.0-rc8 (DEC-091):
   - **Request.** A port call made with `defer` stores a pending change when its decisions require steps; without `defer` it fails with `RULE.DECISION_REQUIRES` as before.
   - **Identity.** The pending change is identified by the process that requested it, and `preview` is the content ID of `{branch, changes}`. The requirements are those of STD-LGS-041. `expires_at` is the request time plus the shortest `expires_in`.
   - **States.** At each read or approval, an expired pending change becomes `expired`, and one whose bases are no longer the heads becomes `invalidated`, listing the changed objects with their approved and current bodies (`changed_since`) and keeping the voided approvals.
   - **Application.** The final approval commits the stored changes in a new process with the requester as initiator. A failure of that commit invalidates the pending change with the error code (`invalid_reason`).
-  - **Ending.** A rejection ends it as `rejected`; a decision on a pending change that is no longer `pending` returns its state.
+  - **Ending.** A rejection ends it as `rejected`; a decision on a pending change that is no longer `pending` returns its state (until 1.0-rc12; since 1.0-rc13 it is refused with its state, see below).
   - Since 1.0-rc12 (DEC-117, finding LV-5): a pending change can be reassigned (STD-LGS-041); the transition emits `PendingChangeReassigned` with `reassigned: {from, to}` and leaves the state `pending`.
   - Since 1.0-rc12 (DEC-117, finding K11-9): the pending change of a saga step ends `invalidated` when its attempt times out (STD-TXN-081).
 
@@ -236,6 +245,13 @@ DAT-Derivation:
   - **Applying process** (AL-8). The process that applies a pending change has an identifier of its own, generated like that of any process without an explicit identifier; it is not derived from the pending change. The identifier is stored in the pending change as `applying_process` when the application starts, and an application that is resumed after an interruption runs under the same identifier.
   - **Calls before the request** (F-6). A pending change that ends without being applied compensates the calls its process made before the request (STD-TXN-051) and lists them as `compensations`.
   - **Saga steps.** The pending change of a deferred step process of a saga records the outcome of the step when it ends (STD-TXN-081).
+
+  Since 1.0-rc13 (DEC-126; DEC-121 item 2 and DEC-122 item 1, finding LV-21 of PH-3 step 4):
+  - **A pending change that has ended refuses.** A decision (an approval or a rejection), a withdrawal or a reassignment of a pending change whose state is not `pending` MUST be refused with `FLOW.TRANSITION_NOT_ALLOWED`, the details naming `pending_change_id` and the `state` it ended in; nothing is recorded and no event is emitted. Until 1.0-rc12 such a request returned the pending change without an error, and a client could not tell a decision that counted from one that came too late.
+  - **The state is established first.** The request first brings the pending change to the state it has now — `expired` when its expiry has passed, `invalidated` when a base is no longer the head — and that transition stays, with its event, although the request is refused. A request by a principal who could not have made it is refused as before: the withdrawal by another principal than the requester with `IAM.DENIED`, whatever the state.
+  - **The final approval.** An approval that meets the last requirement and whose applying commit fails is not refused: it was recorded, and it returns the pending change `invalidated` with `invalid_reason`, as before. A read (`pending_change`) never fails for the state.
+  - **Superseded vectors.** VER-CONF-2193, -2194, -2195, -2198, -2200, -2208 and -2210 expected the pending change without an error; they are superseded by VER-CONF-6927…6933 (STD-CONF-030).
+  - **No hook of the subject.** A pending change that ends without being applied changes nothing on its subject. A declared reaction of the subject to a rejection (`on_rejected`) is not part of BPA 1.0 (finding LV-19, DEC-121 item 3): a rejection that has to end a business object is a port of that object.
 
 ```yaml
 DAT-PendingChange:
@@ -311,7 +327,7 @@ DAT-Saga:
 ### STD-TXN-081 — Saga outcomes, timeouts and concurrent executions
 - **Clause:** The outcome of every step process and compensation process of a saga — committed, failed or timed out — MUST be recorded durably once under the key `(branch, saga, step, attempt, phase)`. The saga's execution MUST act only on recorded outcomes, and an invocation under a key that has an outcome MUST do nothing. When the timeout of an attempt passes and no outcome is recorded under its key, the execution MUST first record the outcome `timed_out` under that key, on the branch of the step, and only then take the action the step declares; when the process recorded its outcome first, the timeout is void and the saga continues with the recorded outcome. Every state transition of a saga MUST be a commit whose base is the head of the saga object (STD-TXN-021); an execution whose commit conflicts MUST read the saga object again, and every decision MUST be derived from the saga object and the recorded outcomes. A failed or timed-out compensation MUST be attempted again, under a new attempt, until `max_attempts` attempts are used.
 - **Grammar / Schema:** `DAT-SagaOutcome`; `DAT-Saga` (STD-TXN-080)
-- **Conformance vectors:** VER-CONF-2815…2839
+- **Conformance vectors:** VER-CONF-2815…2839, VER-CONF-6962…6964
 - **Satisfies:** FR-TXN-061, FR-TXN-062, FR-TXN-063
 - **Notes:** Since 1.0-rc10 (DEC-105, findings S-1…S-6 of the saga model, `saga.tla`):
   - **Outcomes** (S-2). An outcome is `ok` (the process committed; the outcome is recorded in the commit of its effect), `error` (the process failed; `code` is its error code) or `timed_out` (`code` is `FLOW.STEP_TIMED_OUT`). A failed attempt is final: it is never run again under its key, and a retry is a new attempt. The process record of a step (STD-TXN-001) carries `saga` and `saga_step`, also when the process failed.
@@ -334,6 +350,9 @@ DAT-Saga:
   - **Vector range** (SG-9). The range of the clause is an allocation; identifiers inside it that no vector uses are free.
   - **Adapter.** While a step waits for its pending change, `run_saga` returns `waiting: {pending_change_id}`.
 
+  Since 1.0-rc13 (DEC-126; finding LV-21):
+  - A decision on the pending change of a deferred step that ended with the timeout of its attempt is refused with `FLOW.TRANSITION_NOT_ALLOWED` and the state `invalidated` (STD-TXN-060). VER-CONF-2838 expected the pending change without an error and is superseded by VER-CONF-6962.
+
 ```yaml
 DAT-SagaOutcome:
   step: { type: text, required: true, description: "name of the step" }
@@ -351,7 +370,7 @@ DAT-SagaOutcome:
 ### STD-TXN-090 — Workflow definitions and instances
 - **Clause:** A workflow definition MUST be a versioned Definition object (`DAT-WorkflowDefinition`) with typed variables, a start step and steps of the types `action`, `wait_event`, `timer`, `human_task`, `decision`, `parallel` with `join`, `sub_workflow` and `end`. A workflow instance MUST be a System-kind object, pinned to the definition version current when it started, whose state advances only through the workflow operations. Every step MUST be one committed state change, and an action's port call MUST be idempotent by `(instance, step, visit, attempt)`. A `join` MUST fire once, when all branches of its `parallel` step have arrived.
 - **Grammar / Schema:** `DAT-WorkflowDefinition`
-- **Conformance vectors:** VER-CONF-2245…2264, VER-CONF-6907…6910
+- **Conformance vectors:** VER-CONF-2245…2264, VER-CONF-6907…6910, VER-CONF-6952…6961
 - **Satisfies:** FR-FLOW-061, FR-FLOW-062
 - **Notes:** Since 1.0-rc8 (DEC-092):
   - **Expressions.** Conditions, parameters, correlation keys and sub-workflow inputs are L1 expressions over the variables as `params`.
@@ -368,6 +387,11 @@ DAT-SagaOutcome:
   Since 1.0-rc11 (DEC-107, DEC-106 items 1 and 3; findings WF-1 and WF-5 of PH-2 step 6):
   - **Timer steps** (WF-1). A timer step names either `after`, a delay from the entry into the step, or `due`, an L1 expression that gives the due time; a step with both or neither is refused (`MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`). STD-TXN-091 defines the evaluation.
   - **Failures of a step** (WF-5). The instance has the status `suspended` and the members `failure` and `error` of STD-TXN-093.
+
+  Since 1.0-rc13 (DEC-126; DEC-119, DEC-121 item 2, part 4c of PH-3):
+  - **An action that defers.** An `action` step MAY state `defer: true`: its port then runs as a deferring request (STD-TXN-060). When the decisions of the port require steps, a pending change is stored, the step is done with the result of the request, and the instance goes on; the change is applied, or not, by its approvals, outside the instance. Without `defer` such a decision is the failure `RULE.DECISION_REQUIRES` of the action, handled by `retries` and `on_error`. A port that requires nothing commits as every action does. A `defer` that is not a boolean is `MODEL.INVALID_VALUE`. A definition that has to wait for the decision waits for an event the applied change emits.
+  - **The role of an instance.** An instance keeps the role and the kind of the principal it was started with — those of the process that started it (`ctx.role`, `ctx.principal_kind`). Every action step of the instance runs as the initiator of the instance in that role and kind, whoever advanced the instance: the principal who completed a task, a timer, an event. An instance started without a role has none. The role is not a variable of the instance and a step cannot change it.
+  - **Who starts.** For a start over the protocol the role and the kind are those of the session (STD-PROTO-014); for `run.workflow` those of the process (STD-ISA-056); for a schedule those the host states for `run_as` (STD-TXN-095); the adapter operation `start_workflow` takes them as `ctx: {role?, principal_kind?}` (a `ctx` that is not a map is `MODEL.INVALID_VALUE`).
 
 ```yaml
 DAT-WorkflowDefinition:
@@ -390,6 +414,7 @@ DAT-WorkflowStep:
   after: { type: duration, required: false, description: "timer: the delay from entering the step (after or due)" }
   due: { type: text, required: false, description: "timer: L1 expression of the due time, an instant or a date (since 1.0-rc11, STD-TXN-091)" }
   target_expr: { type: text, required: false, description: "action: L1 expression of the target over the variables, in place of target (since 1.0-rc12)" }
+  defer: { type: boolean, required: false, description: "action: run the port as a deferring request (since 1.0-rc13)" }
   calendar: { type: text, required: false, description: "timer with due: URI of the business calendar whose time_zone ends a due date (since 1.0-rc12)" }
   assignee: { type: text, required: false, description: "human_task: the principal who completes it" }
   cases: { type: list, required: false, description: "decision: {when, next} items" }
@@ -422,6 +447,10 @@ DAT-WorkflowStep:
   - **Calendar changes** (WF-1). A commit that writes an object of the class `BusinessCalendar` or of a class below it is followed by the evaluation of every rule that waits on that branch, with the `params` and the clock `at` of its first evaluation and the calendars as they are now. A due time that changed is written as one committed change of the instance, logged as `due_changed` with `from` and `to`; a due time that is not after the clock fires. A rule that cannot be evaluated any more keeps its due time. An implementation MAY evaluate the rules in the commit of the calendar or right after it, but before any of the timers concerned fires.
   - **Order of waiting** (WF-9). Tokens are ordered by their number (`t2` before `t10`), not as text.
 
+  Since 1.0-rc13 (DEC-126; DEC-125 item 1f, finding O-9 of PH-3 step 5):
+  - **Who works a task is not a policy question.** Completing a task is decided by the rule of this clause alone — the assignee completes it, `IAM.DENIED` otherwise — and the commit that records the completion is not put to the access policies of the implementation a second time: a policy cannot say, task by task, who its assignee is, and the assignment is the grant. The permission of the request kind (`task.complete`, STD-PROTO-014) says only that a principal may use the route.
+  - An implementation that offers work lists — tasks with queues, a claim and a release (outside BPA 1.0, STD-TXN-093) — decides the claim, the release and the completion of a task the same way, by the eligibility of the task (its assignee, the members of its queue, its owner), and opens the routes with one permission for working tasks (`task.work` in the reference implementation) that a default policy gives to every principal. Reading, creating, reassigning and cancelling tasks stay actions the organisation grants.
+
 ### STD-TXN-092 — Workflow migration
 - **Clause:** A running instance MUST continue on its pinned definition version after the definition changes. Moving it to another version MUST be an explicit migration that maps every active step (every waiting step and every join not yet fired) to a step of the same type; a migration that leaves a step unmapped MUST fail with `MODEL.MIGRATION_REQUIRED`. The migration MUST be recorded on the instance.
 - **Grammar / Schema:** —
@@ -444,6 +473,9 @@ DAT-WorkflowStep:
   - Since 1.0-rc12 (DEC-117, findings K11-7, K11-8):
   - **Sub-workflows** (K11-7). A `sub_workflow` step resolves the definition of its child and evaluates the inputs before its token waits. A child that cannot be started — an unknown definition, an input that does not fit — is a failure of the step as above: the token stays at the step, the failure is counted, the step is attempted again when the instance is advanced, and the third failure suspends the instance.
   - **Operators** (K11-8). An implementation that presents suspended instances as tasks names the task `workflow_suspended` and gives it to the role `operations`. A job that is dead after its attempts (the poison rule) is presented the same way, as a task `job_dead` for the same role. These tasks are outside workflows and outside the conformance of BPA 1.0.
+
+  Since 1.0-rc13 (DEC-126; DEC-125 item 3, finding K11-8 of PH-2 step 7):
+  - **The task of a dead job.** A node that presents dead jobs as tasks (the note of 1.0-rc12) opens one task `job_dead` per dead job for the role `operations`, naming the job, its kind and its last error. Retrying the job completes the task; cancelling the job cancels it; a job that dies again after a retry opens a new task. As before, these tasks are outside the conformance of BPA 1.0.
 
 ```yaml
 DAT-WorkflowFailure:
@@ -477,9 +509,15 @@ DAT-WorkflowFailure:
 - **Notes:** Since 1.0-rc12 (DEC-117; findings LV-13, DM-2 and DM-3 of PH-2 step 22). Until 1.0-rc11 schedules were objects of the reference implementation only, so a Buk could not ship one; a target was one constant object with constant parameters, and no target could close a period.
   - **Buks.** A schedule is shipped as an `object` item of the class `Schedule` (STD-PKG-003); the plan counts it in the category `schedules`. `run_as` names a principal of the target VAE; a Buk that cannot know it declares a configuration entry and its installer writes the schedule (the authority-relative URI of STD-ADDR-001 covers the URIs of a target).
   - **What the standard leaves open.** When a node evaluates its schedules, how several nodes agree on who fires a slot, and the operations to pause and resume (a commit that sets `paused`) are the implementation's; the standard fixes the slots, the misfire policy and the effect of a firing. A node records the slot it evaluated last per schedule and line; `after` below is that slot.
-  - **Adapter operations.** `schedule_slots {branch, schedule, from, to}` returns `{schedule, slots}`: the slots s with `from <= s < to`, at most 1,000 and over at most ten years (`LOGIC.LIMIT_EXCEEDED`). `schedule_due {branch, schedule, after}` returns `{schedule, fire, skipped}`: of the slots s with `after < s <= now` that were not fired, those to fire now under the misfire policy and those the policy skips; a disabled or paused schedule gives none. `fire_schedule {branch, schedule, slot}` fires one slot and returns `{schedule, slot, status: fired | duplicate, process_id, target, result}`, `target` being the target with its expressions evaluated; a `slot` that is not a slot of the schedule or lies in the future is refused with `MODEL.INVALID_VALUE`.
+  - **Adapter operations.** `schedule_slots {branch, schedule, from, to}` returns `{schedule, slots}`: the slots s with `from <= s < to`, at most 1,000 and over at most ten years (`LOGIC.LIMIT_EXCEEDED`). `schedule_due {branch, schedule, after}` returns `{schedule, fire, skipped}`: of the slots s with `after < s <= now` that were not fired, those to fire now under the misfire policy and those the policy skips; a disabled or paused schedule gives none. `fire_schedule {branch, schedule, slot, ctx?, grants?}` (`ctx` and `grants` since 1.0-rc13, see below) fires one slot and returns `{schedule, slot, status: fired | duplicate, process_id, target, result}`, `target` being the target with its expressions evaluated; a `slot` that is not a slot of the schedule or lies in the future is refused with `MODEL.INVALID_VALUE`.
   - **Rule forms outside 1.0-rc12.** The reference implementation also accepts a calendar rule with `nth` (the n-th business day of a month); it is not part of this clause.
   - `close_period` as a target makes the year-end close one job (finding DM-3); an instruction that closes a period from logic is not defined.
+
+  Since 1.0-rc13 (DEC-126; DEC-125 item 3, part 6b of PH-3):
+  - **The principal context of a firing.** A firing runs as `run_as`, and it is authorized as a request of that principal would be. The host that drives the schedules states what its directory of identities says of that principal: `ctx` with its `principal_kind`, its `role` and the `channel`, and `grants` when its credential is scoped (STD-ISA-005). The target then runs in that role and kind — the guards of a port read them, a workflow instance keeps them (STD-TXN-090) — and is denied what the principal may not do (`IAM.DENIED`). The principal is always the schedule's: a `ctx` that names another `principal` MUST be refused with `MODEL.INVALID_VALUE` (details `field: ctx`), and a host never lends a firing its own identity. Without `ctx` the firing has no role and the kind of a default request.
+  - **A refused firing** is a failed firing: the slot is not fired and can be fired again, for example after the principal was given the missing permission.
+  - **When a node evaluates** (the reference implementation; the standard still leaves it open). The node that leads a VAE reads the `Schedule` objects of `main` — and of the classes below `Schedule` — when the head of `main` moved, and evaluates them every second at its clock with `schedule_due`. Each slot to fire becomes one job whose identifier is derived from the schedule and the slot; the job calls `fire_schedule` with the context above and is retried and dead-lettered as every job (STD-TXN-093).
+  - **The cursor.** The node keeps per schedule and line the slot it evaluated last (`after` of `schedule_due`) and moves it after the jobs of an evaluation are enqueued, so a slot is never passed over without its job. A schedule the node sees for the first time gets its cursor at the instant it is seen and fires nothing for the past: the misfire policy applies to slots missed after that. Whatever the cursors of several nodes say, a slot is fired once per schedule, line and slot (the Firing rule of the clause).
 
 ```yaml
 DAT-Schedule:

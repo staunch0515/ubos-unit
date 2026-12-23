@@ -278,3 +278,6 @@ branch is the process branch unless a `branch` parameter is allowed and authoris
 - **Conformance vectors:** VER-CONF-6875…6884
 - **Satisfies:** FR-LEDG-031, FR-LOGIC-015
 - **Notes:** Since 1.0-rc12 (DEC-117, finding LV-10). The totals are those of the adapter operation `ledger_totals`; an implementation may answer from a balance projection (STD-KIND-033) when the projection is at the snapshot, and otherwise sums the entries. With this instruction a business package does not keep a second copy of a balance beside its ledger.
+
+  Since 1.0-rc13 (DEC-126; DEC-122 item 1, finding LV-23):
+  - The result of a `read.balance` is part of the read set of a serializable process: an entry of the key that is valid at the `asof` of the read and was appended since the snapshot fails the commit with `TXN.READ_SET_CHANGED` (STD-TXN-022).

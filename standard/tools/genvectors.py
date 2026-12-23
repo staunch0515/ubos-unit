@@ -24,14 +24,15 @@ from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
 OUT = os.path.join(REPO, 'standard', 'vectors')
-BASE_RELEASE = '1.0-rc11'   # the released version the release in development is opened on
+BASE_RELEASE = '1.0-rc12'   # the released version the release in development is opened on
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
          'protection', 'integration', 'search',
          'rc9',     # 1.0-rc9 (DEC-101): added last, so that released identifiers keep their vectors
          'rc10',    # 1.0-rc10 (DEC-105)
          'rc11',    # 1.0-rc11 (DEC-107)
-         'rc12']    # 1.0-rc12 (DEC-117)
+         'rc12',    # 1.0-rc12 (DEC-117)
+         'rc13']    # 1.0-rc13 (DEC-126)
 # Stateful operations whose expected results are stripped of implementation-dependent members
 # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
 # exact matching.
@@ -60,6 +61,7 @@ STRIPPED = ('commit', 'read', 'read_ledger', 'actions', 'merge', 'diff', 'export
             'buk_trust', 'buk_install', 'buk_remove', 'buk_bootstrap', 'buks', 'buk_info', 'buk_origin',
             'buk_configure', 'buk_deprecate', 'buk_verify',                                       # 1.0-rc11: packages
             'fire_schedule')                                                                      # 1.0-rc12 (DEC-117)
+# (1.0-rc13, DEC-126, adds no operation)
 
 
 # Released vectors that BPA 1.0-rc10 supersedes (STD-CONF-030, DEC-105), by first clause and
@@ -101,6 +103,21 @@ SUPERSEDED[('STD-PKG-011', 'a resolution names its requirements')] = (
 SUPERSEDED[('STD-PKG-051', 'a record of a trusted verifier admits a Buk')] = (
     'a verification record states previous_root and dependency_roots since BPA 1.0-rc12 (STD-PKG-050, -051, DEC-117, '
     'finding DM-1); a record without them does not admit a Buk on a protected line')
+# Released vectors that BPA 1.0-rc13 supersedes (STD-CONF-030, DEC-126): a decision, a withdrawal or a
+# reassignment of a pending change that has ended is refused with its state (STD-TXN-060, finding LV-21,
+# DEC-121 item 2, DEC-122 item 1); the vectors below expected the pending change without an error.
+_ENDED = ('a decision on a pending change that has ended is refused with FLOW.TRANSITION_NOT_ALLOWED and its state '
+          'since BPA 1.0-rc13 (STD-TXN-060, DEC-126, finding LV-21); the vector expected the pending change without an error')
+for _c, _d in (('STD-TXN-060', 'a rejection discards the pending change'),
+               ('STD-TXN-060', 'an expired pending change is not applied'),
+               ('STD-TXN-060', 'a change of the subject invalidates the pending change and voids its approvals'),
+               ('STD-TXN-060', 'a pending change without expires_in expires after the default of 30 days'),
+               ('STD-TXN-060', 'a re-run does not extend the expiry of the request it re-runs'),
+               ('STD-TXN-060', 'the requester withdraws a pending change; its approvals are void and later decisions '
+                               'find it withdrawn'),
+               ('STD-TXN-060', 'a pending change that is no longer pending is not withdrawn'),
+               ('STD-TXN-081', 'the timeout of a deferred step ends its pending change when it is recorded')):
+    SUPERSEDED[(_c, _d)] = _ENDED
 
 
 # The time-zone vectors use only transitions that are stable in every tz database release

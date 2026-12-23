@@ -115,6 +115,8 @@ class Run:
         self.uow, self.pending, self.reads, self.triples = [], {}, {}, []
         self.effects, self.records, self.pins, self.pinned, self.logic = [], [], {}, {}, []
         self.starts = []        # workflows started in the commit of the process (STD-ISA-056, 1.0-rc12)
+        self.range_reads = []   # balances and query results read (STD-TXN-022, 1.0-rc13)
+        self.fn_serializable = False
         self.origins = {}       # object -> the origin of its write (STD-CTX-001, 1.0-rc12)
         if replay is not None:
             # STD-CTX-012: a replay reads the snapshots the journal recorded (since 1.0-rc4)
@@ -960,6 +962,14 @@ class Run:
         self.authorize(d['authorization'], i.get('from') if isinstance(i.get('from'), str) else '')
         r = self.s.query(i)
         self.per_item(d, len(r['objects']))
+        store, branch = self.s, self.branch
+        read = {'kind': 'query'}
+        read.update({k: copy.deepcopy(q[k]) for k in ('text', 'from', 'where') if q.get(k) is not None})
+        if q.get('cursor') is None:     # a page read through a cursor stays at the commit of its cursor
+            self.range_reads.append({
+                'read': read, 'got': list(r['objects']),
+                'again': lambda st: list(store.query(
+                    dict(q, branch=branch, commit=store.commits[store._branch(branch)['head']]['commit_id']))['objects'])})
         out = {'items': r['objects'], 'evaluated_at': r['evaluated_at']}
         if r.get('cursor'):
             out['cursor'] = r['cursor']
@@ -1037,6 +1047,10 @@ class Run:
         asof = a.get('asof') or self.context['asof']
         n, sums = self.s._key_sums(self.state(), cls, lk, asof, spec.get('amounts', []))
         self.per_item(d, n)
+        store, amounts = self.s, spec.get('amounts', [])
+        self.range_reads.append({'read': {'kind': 'balance', 'class': cls, 'ledger_key': copy.deepcopy(lk)},
+                                 'got': copy.deepcopy((n, sums)),
+                                 'again': lambda st: store._key_sums(st, cls, lk, asof, amounts)})
         fields = self.s._cls(cls)['fields']
         totals = {k: _sum_value(v) if v or fields[k]['type'] == 'money' else '0' for k, v in sums.items()}
         return {'totals': totals, 'entries': n, 'asof': asof}
@@ -1285,6 +1299,11 @@ class Exec:
         return bool(rec) and all(c['result'] == 'pass' for c in rec['record']['checks']) and \
             rec['code'] == code_identity(body)
 
+    @staticmethod
+    def _wf_who_of(run):
+        """The role and the kind of the principal of a process, for the instances it starts."""
+        return {k: run.context[k] for k in ('principal_kind', 'role') if run.context.get(k) is not None}
+
     def _seed(self, i, pid):
         s = i.get('entropy_seed')
         if s is not None:
@@ -1329,8 +1348,10 @@ class Exec:
                     self.commit(branch, interfere[attempt])
                 cid = None
                 if run.uow:
-                    p['serializable'] = i.get('serializable', False)
+                    # 1.0-rc13 (finding LV-23): the mode is the request's or the function's
+                    p['serializable'] = bool(i.get('serializable', False) or run.fn_serializable)
                     p['reads'] = dict(run.reads)
+                    p['range_reads'] = run.range_reads
                     ok_before = self._sys_ok
                     self._origins = run.origins
                     if run.starts:      # STD-ISA-056 (1.0-rc12): the instances are created in this commit
@@ -1344,6 +1365,7 @@ class Exec:
                         self._origins = None
                     for iid in run.starts:
                         self.wf_instances.append((branch, iid))
+                        self._wf_started_by(branch, iid, self._wf_who_of(run))
                         self._wf_run(branch, iid)
             except NeedsInput as ni:
                 # STD-ISA-101 (1.0-rc11): the unit of work is discarded, the calls made before
@@ -1458,6 +1480,7 @@ class Exec:
             asset, vh = run.asset(i['asset'])
             res = run.run_function(Frame(asset, vh, i['function']), i.get('args') or [])
         fn = ((asset.get('source') or {}).get('functions') or {}).get(i.get('function') or found['impl'].partition('#')[2])
+        run.fn_serializable = bool(fn and fn.get('serializable'))
         return res, bool(fn and fn.get('retryable'))
 
     def _finish(self, run, i, p, result, cid, outcome, attempt, hold_effects=False, error=None):

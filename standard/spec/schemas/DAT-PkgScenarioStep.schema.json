@@ -15,8 +15,16 @@
       "description": "commit: the changes",
       "type": "array"
     },
+    "comment": {
+      "description": "since 1.0-rc13, approve, reject, reassign: the comment of the decision",
+      "type": "string"
+    },
+    "defer": {
+      "description": "since 1.0-rc13, call: run the port as a deferring request",
+      "type": "boolean"
+    },
     "do": {
-      "description": "commit | call | read | advance (advance: since 1.0-rc12, with a clock)",
+      "description": "commit | call | read | advance (since 1.0-rc12, with a clock) | approve | reject | reassign (since 1.0-rc13)",
       "type": "string"
     },
     "error": {
@@ -38,8 +46,15 @@
       "description": "call: the parameters",
       "type": "object"
     },
+    "pending_change": {
+      "description": "since 1.0-rc13, approve, reject, reassign: the pending change, an identifier or a {$step} reference"
+    },
     "port": {
       "description": "call: the port",
+      "type": "string"
+    },
+    "role": {
+      "description": "since 1.0-rc13: the role the principal of the step acts in; needs as",
       "type": "string"
     },
     "target": {
@@ -47,8 +62,7 @@
       "type": "string"
     },
     "to": {
-      "description": "advance: the instant the clock is set to",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "description": "advance: the instant the clock is set to; reassign (since 1.0-rc13): the DID of the new approver",
       "type": "string"
     }
   },

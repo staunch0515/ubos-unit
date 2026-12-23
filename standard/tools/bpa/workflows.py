@@ -79,6 +79,9 @@ def check_definition(d):
             r = s.get('retries', 0)
             if not isinstance(r, int) or isinstance(r, bool) or r < 0:
                 raise _invalid('step %s: retries is a non-negative integer' % name)
+            # 1.0-rc13 (DEC-121 item 2): an action may run as a deferring request
+            if s.get('defer') is not None and not isinstance(s['defer'], bool):
+                raise _invalid('step %s: defer is a boolean' % name)
             succ(s, 'on_error', False)
         elif t == 'wait_event':
             if not isinstance(s.get('event_type'), str) or not isinstance(s.get('correlation'), str):
@@ -315,8 +318,24 @@ class Workflows:
         self._check_active(branch)
         iid = self._wf_create(branch, i.get('definition'), i.get('instance_id'), i.get('variables') or {},
                               (i.get('process') or {}).get('initiator'), None)
+        who = {k: v for k, v in (i.get('process') or {}).items() if k in ('principal_kind', 'role')}
+        if i.get('ctx') is not None and not isinstance(i['ctx'], dict):
+            raise _invalid('ctx is a map')
+        who.update(i.get('ctx') or {})
+        self._wf_started_by(branch, iid, who)
         self._wf_run(branch, iid)
         return self._wf_view(branch, iid)
+
+    def _wf_started_by(self, branch, iid, who):
+        """STD-TXN-090 (1.0-rc13, DEC-119, DEC-121): the role and the kind of the principal an
+        instance was started with are kept with it; its action steps run in them."""
+        if not isinstance(who, dict):
+            raise _invalid('ctx is a map')
+        kept = {k: who[k] for k in ('principal_kind', 'role') if who.get(k) is not None}
+        if not hasattr(self, 'wf_who'):
+            self.wf_who = {}
+        if kept:
+            self.wf_who[(branch, iid)] = kept
 
     def _wf_new(self, doid, o, variables, initiator, parent=None):
         """The body of a new instance of the definition version `o['head']`."""
@@ -379,8 +398,13 @@ class Workflows:
                                      'attempt': tok['attempt']}}
                 try:
                     target = s['target'] if 'target' in s else self._wx(d, s['target_expr'], body['variables'])
-                    out = self.execute({'branch': branch, 'target': target, 'port': s['port'],
-                                        'params': params, 'process': proc})
+                    inp = {'branch': branch, 'target': target, 'port': s['port'], 'params': params, 'process': proc}
+                    who = getattr(self, 'wf_who', {}).get((branch, iid))
+                    if who:         # 1.0-rc13: the role and kind the instance was started with
+                        inp['ctx'] = dict(who)
+                    if s.get('defer'):      # 1.0-rc13: a decision that requires steps stores a pending change
+                        inp['defer'] = True
+                    out = self.execute(inp)
                     self.wf_results[key] = ('ok', out['result'])
                 except BpaError as e:
                     self.wf_results[key] = ('error', e.code)

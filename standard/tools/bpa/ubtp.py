@@ -31,8 +31,8 @@ LEDGER_PERMISSIONS = {'close_period': 'period.close', 'reopen_period': 'period.c
 # STD-PROTO-014, -015 (1.0-rc10, DEC-105, findings W-10, G-9): approvals, delegations, workflows
 # and rule tests as request kinds
 WORK_MUTATIONS = ('approve', 'withdraw', 'delegation', 'start_workflow', 'deliver_event', 'complete_task',
-                  'rule_tests')
-WORK_PERMISSIONS = {'approve': 'change.approve', 'delegation': 'delegation.give', 'start_workflow': 'workflow.start',
+                  'rule_tests', 'reassign')        # reassign: 1.0-rc13 (DEC-121 item 2)
+WORK_PERMISSIONS = {'approve': 'change.approve', 'reassign': 'change.approve', 'delegation': 'delegation.give', 'start_workflow': 'workflow.start',
                     'deliver_event': 'event.deliver', 'complete_task': 'task.complete', 'rule_tests': 'rule.test'}
 WORK_QUERIES = ('pending_change',)
 # STD-PROTO-014, -015 (1.0-rc12, DEC-117, finding SV-6): the package operations as request kinds
@@ -397,6 +397,8 @@ class Ubtp:
             r = self.approve(i)
         elif kind == 'withdraw':
             r = self.withdraw_pending_change(dict(i, principal=s.principal))
+        elif kind == 'reassign':        # 1.0-rc13: a named approver passes its place on (STD-LGS-041)
+            r = self.reassign_pending_change(dict(i, principal=s.principal))
         elif kind == 'delegation':
             r = self.delegation(dict(i, delegator=s.principal))
         elif kind == 'complete_task':

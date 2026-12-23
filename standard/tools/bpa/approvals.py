@@ -70,6 +70,8 @@ class Approvals:
                # 1.0-rc11 (finding F-6): the calls the process made before its commit, compensated
                # when the pending change ends without being applied
                'calls': copy.deepcopy(getattr(run, 'connector_calls', None) or []), 'attempt': attempt}
+        if run.starts:      # 1.0-rc13 (STD-ISA-056): the instances the applying commit creates, and who started them
+            rec['starts'] = {'instances': list(run.starts), 'who': self._wf_who_of(run)}
         if saga_key is not None:        # 1.0-rc11 (finding SG-5): a deferred step process of a saga
             rec['saga_key'] = saga_key
             rec['result'] = copy.deepcopy(result)
@@ -134,8 +136,7 @@ class Approvals:
         if not isinstance(to, str) or not to:
             raise BpaError('MODEL.DECLARATION_INCOMPLETE', 'a reassignment names the new approver')
         if rec['state'] != 'pending':
-            raise BpaError('FLOW.TRANSITION_NOT_ALLOWED', {'pending_change_id': rec['pending_change_id'],
-                                                           'state': rec['state']})
+            raise self._pc_ended(rec)
         decided = {a['approver'] for a in rec['approvals']} | {a['on_behalf_of'] for a in rec['approvals']
                                                                if a.get('on_behalf_of')}
         places = [n for n, r in enumerate(rec['requirements'])
@@ -158,6 +159,13 @@ class Approvals:
         rec.setdefault('reassignments', []).append(item)
         self._pc_event(rec, 'PendingChangeReassigned')
         return self._pc_view(rec)
+
+    @staticmethod
+    def _pc_ended(rec):
+        """STD-TXN-060 (1.0-rc13, finding LV-21): a decision, a withdrawal or a reassignment of
+        a pending change that has ended is refused with its state and changes nothing."""
+        return BpaError('FLOW.TRANSITION_NOT_ALLOWED', {'pending_change_id': rec['pending_change_id'],
+                                                        'state': rec['state']})
 
     def _pc_event(self, rec, kind):
         """STD-TXN-060 (1.0-rc10, finding B-7): every transition of a pending change emits an
@@ -247,7 +255,7 @@ class Approvals:
         if rec['initiator'] != who:
             raise BpaError('IAM.DENIED', {'withdraw': 'requester_only', 'principal': who})
         if rec['state'] != 'pending':
-            return self._pc_view(rec)
+            raise self._pc_ended(rec)
         rec['state'] = 'withdrawn'
         rec['withdrawn_by'] = who
         if i.get('reason'):
@@ -433,7 +441,7 @@ class Approvals:
         approval applies the change in a new process (STD-TXN-060)."""
         rec = self._pc(i.get('pending_change_id'))
         if rec['state'] != 'pending':
-            return self._pc_view(rec)
+            raise self._pc_ended(rec)
         a = self._approval_item(rec, i)
         rec['approvals'].append(a)
         if a['decision'] == 'reject':
@@ -472,10 +480,14 @@ class Approvals:
         try:
             self._check_active(rec['target_branch'])
             self._origins = rec.get('origins')
+            ok_before = self._sys_ok
+            if rec.get('starts'):
+                self._sys_ok = tuple(ok_before) + ('WorkflowInstance',)
             try:
                 res, cid = self._do_commit(rec['target_branch'], copy.deepcopy(rec['changes']), p, flow=flow)
             finally:
                 self._origins = None
+                self._sys_ok = ok_before
         except BpaError as e:
             self._record(p, 'failed')
             if e.code == 'TXN.HEAD_MOVED':
@@ -492,6 +504,12 @@ class Approvals:
         rec['cseq'] = res['cseq']
         self._pc_event(rec, 'PendingChangeApplied')
         self._saga_pending_ended(rec, cid)
+        # 1.0-rc13 (STD-ISA-056, DEC-121 item 2): the instances the deferring process started exist
+        # by the applying commit and take their first steps after it, in the role of their creator
+        for iid in (rec.get('starts') or {}).get('instances', []):
+            self.wf_instances.append((rec['target_branch'], iid))
+            self._wf_started_by(rec['target_branch'], iid, rec['starts']['who'])
+            self._wf_run(rec['target_branch'], iid)
 
     # ---- simulation (STD-LGS-044) ----
 

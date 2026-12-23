@@ -13,7 +13,7 @@ depends_on: [UBS-STD-00]
 - **Grammar / Schema:** `DAT-Error`
 - **Conformance vectors:** VER-CONF-6000…6009
 - **Satisfies:** FR-AUD-031, FR-INT-023
-- **Notes:** —
+- **Notes:** Since 1.0-rc13 (DEC-126; DEC-124 item 2, finding O-6 of PH-3 step 5): **refusals that name fields.** An error that is about particular fields of the object or of the parameters of the request names them in its details: `field` (one name) or `fields` (a list of names). The `fail` of logic states them in its details (STD-ISA-006); a refusal that lists `violations` is about the fields of each of them, and a violation of a validation is about the fields its rule reads (STD-LGS-030). The members are optional; a refusal without them is about the request as a whole. A client shows a refusal at those of the fields its form holds. The members do not change the meaning of a code, and an error is still compared by its code (STD-CONF-005).
 
 ```yaml
 DAT-Error:

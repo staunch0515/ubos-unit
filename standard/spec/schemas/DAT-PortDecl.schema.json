@@ -55,7 +55,7 @@
       "type": "string"
     },
     "ui": {
-      "description": "label, icon, confirmation text",
+      "description": "presentation hints: hidden (boolean) and label (text) since 1.0-rc13; other members (icon, confirmation text) are kept as given",
       "type": "object"
     }
   },

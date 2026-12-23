@@ -528,7 +528,7 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
     def _expires(self, name):
         br = self.branches[name]
         days = LIFETIME.get(br['kind'])
-        if days is None:
+        if days is None or br.get('permanent'):     # permanent: the branch of a clocked scenario (STD-PKG-003, 1.0-rc13)
             return None
         start = br['active_at'] if br['kind'] == 'draft' else br['created_at']
         return fmt_instant(parse_instant(start) + datetime.timedelta(days=days))
@@ -688,6 +688,11 @@ class Store(Workflow, Proofs, Lang, Exec, Sheets, Rules, Ubtp, Flow, Periods, Ta
             for oid, vh in p.get('reads', {}).items():
                 if st['objects'].get(oid, {}).get('head') != vh:
                     raise BpaError('TXN.READ_SET_CHANGED')
+            # STD-TXN-022 (1.0-rc13, finding LV-23): the range reads of the logic — the totals of a
+            # `read.balance`, the objects of a `search.query` — are made again at the head
+            changed = [r['read'] for r in p.get('range_reads') or [] if r['again'](st) != r['got']]
+            if changed:
+                raise BpaError('TXN.READ_SET_CHANGED', {'reads': changed})
         self._begin(st, p)
         self._cur_branch, self._cur_p = branch, p
         try:

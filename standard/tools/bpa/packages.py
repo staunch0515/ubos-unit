@@ -32,23 +32,26 @@ CATEGORIES = ('classes', 'extensions', 'sheets', 'logic', 'views', 'seeds', 'sub
 SHEET_CLASSES = ('GovernanceSheet', 'PropertyDecl', 'DecisionTable', 'RuleAttachment', 'RuleTest')
 ASSET_ROOTS = ('LogicAsset', 'ViewAsset', 'ConfigAsset')
 SCENARIO_STEPS = ('commit', 'call', 'read')
+# 1.0-rc13 (finding LV-18): steps that decide, reject and reassign a pending change
+SCENARIO_DECISIONS = ('approve', 'reject', 'reassign')
 # 1.0-rc12 (finding LV-1): a scenario with a clock runs in an isolated sandbox and may move the clock
 SCENARIO_MEMBERS = ('name', 'configuration', 'steps', 'clock')
-STEP_MEMBERS = {'commit': ('changes',), 'call': ('target', 'port', 'params'), 'read': ('object', 'asof'),
-                'advance': ('to',)}
-STEP_COMMON = ('do', 'label', 'as', 'expect', 'error')
+STEP_MEMBERS = {'commit': ('changes',), 'call': ('target', 'port', 'params', 'defer'), 'read': ('object', 'asof'),
+                'advance': ('to',), 'approve': ('pending_change', 'comment'), 'reject': ('pending_change', 'comment'),
+                'reassign': ('pending_change', 'to', 'comment')}
+STEP_COMMON = ('do', 'label', 'as', 'role', 'expect', 'error')
 INSTANT = re.compile(r'\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z\Z')
 
 
 def _scenario_check(c, bad):
     steps = c.get('steps')
     clock = c.get('clock')
-    kinds = SCENARIO_STEPS + (('advance',) if clock is not None else ())
+    kinds = SCENARIO_STEPS + SCENARIO_DECISIONS + (('advance',) if clock is not None else ())
     if not isinstance(c.get('name'), str) or not isinstance(steps, list) or not steps \
             or any(not isinstance(s, dict) or s.get('do') not in kinds for s in steps):
         raise bad('a scenario is {name, steps} of commit, call and read steps')
-    if clock is None and not any(k in s for s in steps for k in ('label', 'as')) \
-            and all(k in SCENARIO_MEMBERS for k in c):
+    if clock is None and not any(k in s for s in steps for k in ('label', 'as', 'role', 'defer')) \
+            and all(s['do'] in SCENARIO_STEPS for s in steps) and all(k in SCENARIO_MEMBERS for k in c):
         return      # the scenarios of 1.0-rc11
     if any(k not in SCENARIO_MEMBERS for k in c):
         raise bad('unknown member of a scenario')
@@ -64,9 +67,23 @@ def _scenario_check(c, bad):
         labels.add(lb)
         if 'as' in s and (not isinstance(s['as'], str) or not s['as'].startswith('did:')):
             raise bad('the principal of a step is a DID')
+        # 1.0-rc13 (DEC-119, finding LV-18): the role of the principal of a step; a call that
+        # defers; the decisions on a pending change
+        if 'role' in s and (not isinstance(s['role'], str) or not s['role'] or 'as' not in s):
+            raise bad('the role of a step is a text and belongs to the principal the step names')
+        if 'defer' in s and not isinstance(s['defer'], bool):
+            raise bad('defer is a boolean')
+        if s['do'] in SCENARIO_DECISIONS:
+            pc = s.get('pending_change')
+            if 'as' not in s or not (isinstance(pc, str) or (isinstance(pc, dict) and set(pc) == {'$step'})):
+                raise bad('a decision step names the pending change and the principal who decides')
+            if s['do'] == 'reassign' and not (isinstance(s.get('to'), str) and s['to'].startswith('did:')):
+                raise bad('a reassign step names the new approver')
+            if 'comment' in s and not isinstance(s['comment'], str):
+                raise bad('the comment of a decision is a text')
         if s['do'] == 'advance':
             if not isinstance(s.get('to'), str) or not INSTANT.match(s['to']) or s['to'] <= at \
-                    or any(k in s for k in ('label', 'as', 'expect', 'error')):
+                    or any(k in s for k in ('label', 'as', 'role', 'expect', 'error')):
                 raise bad('an advance step names a later instant')
             at = s['to']
 
@@ -1069,7 +1086,11 @@ class Packages:
                 except BpaError as e:
                     findings.append({'scenario': sc['name'], 'step': 0, 'got': e.code})
                     continue
-                sb = 'main'         # the VAE is discarded: the steps run on its main line, which does not expire
+                # 1.0-rc13 (findings LV-22 and K-3 of PH-3 step 4): the steps run on a `feature`
+                # branch of the isolated VAE, which does not expire while the scenario runs
+                sb = 'feature/scenario'
+                vae.create_branch(sb, 'main')
+                vae.branches[sb]['permanent'] = True
             else:
                 vae, base = self, branch
                 vae.create_branch(sb, base)
@@ -1082,19 +1103,49 @@ class Packages:
             results = {}
             for k, s in enumerate(sc['steps'], 1):
                 try:
-                    s = dict(s, **_scenario_refs({m: s[m] for m in ('changes', 'target', 'params', 'object', 'expect')
-                                                  if m in s}, results))
+                    s = dict(s, **_scenario_refs({m: s[m] for m in ('changes', 'target', 'params', 'object', 'expect',
+                                                                    'pending_change') if m in s}, results))
                     proc = {'initiator': s['as']} if s.get('as') else None
+                    ctx = {'role': s['role']} if s.get('role') else None
+                    if s['do'] in SCENARIO_DECISIONS:
+                        # 1.0-rc13 (finding LV-18): a step decides, rejects or reassigns a pending change
+                        inp = {'pending_change_id': s['pending_change']}
+                        if s.get('comment'):
+                            inp['comment'] = s['comment']
+                        if s['do'] == 'reassign':
+                            full = vae.reassign_pending_change(dict(inp, principal=s['as'], to=s['to']))
+                        else:
+                            if s.get('role'):
+                                inp['roles'] = [s['role']]
+                            full = vae.approve(dict(inp, approver=s['as'],
+                                                    decision='reject' if s['do'] == 'reject' else 'approve'))
+                        got = full
+                        if s.get('label'):
+                            results[s['label']] = copy.deepcopy(full)
+                        if s.get('error') is not None:
+                            findings.append({'scenario': sc['name'], 'step': k, 'expected': s['error'], 'got': 'ok'})
+                            break
+                        if 'expect' in s and not subset(s['expect'], got):
+                            findings.append({'scenario': sc['name'], 'step': k,
+                                             'reason': 'the result is not the expected one'})
+                            break
+                        continue
                     if s['do'] == 'advance':
                         vae.set_now(s['to'])
                         continue
                     if s['do'] == 'commit':
+                        if ctx:
+                            proc = dict(proc, role=s['role'])
                         got = vae.commit(sb, vae._buk_declared(sb, arch, copy.deepcopy(s.get('changes') or [])), proc)
                     elif s['do'] == 'call':
                         inp = {'branch': sb, 'target': s.get('target'), 'port': s.get('port'),
                                'params': copy.deepcopy(s.get('params') or {})}
                         if proc:
                             inp['process'] = proc
+                        if ctx:
+                            inp['ctx'] = ctx
+                        if s.get('defer'):
+                            inp['defer'] = True
                         full = vae.execute(inp)
                         got = full.get('result')
                     else:
