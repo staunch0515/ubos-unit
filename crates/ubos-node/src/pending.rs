@@ -308,6 +308,11 @@ mod tests {
 
     /// A memory VAE with a class `Item` whose port `settle` needs one approval.
     fn vae() -> Vae {
+        vae_with("approvals: 1;")
+    }
+
+    /// A memory VAE with a class `Item` and a sheet with the given declarations for it.
+    fn vae_with(declarations: &str) -> Vae {
         let classes = json!([{
             "name": "Item", "namespace": "acme.work", "kind": "definition", "parent": "DataObject",
             "label": "Item", "description": "An item of work", "schema_version": 1,
@@ -326,7 +331,7 @@ mod tests {
                 {"do": "commit.update", "args": {"target": "self_id", "set": {"status": "\"settled\""}}},
                 {"return": "\"settled\""}]}}}});
         let sheet = json!({"name": "acme.approvals", "description": "approvals", "layer": "tenant",
-            "source": "Item { approvals: 1; }"});
+            "source": format!("Item {{ {declarations} }}")});
         let changes = json!([
             {"op": "create", "object_id": LOGIC, "class": "Logic", "slug": "acme-items", "body": logic},
             {"op": "create", "object_id": ITEM, "class": "Item", "slug": "i-1",
@@ -397,6 +402,12 @@ mod tests {
             find("POST", "changes/x/withdraw"),
             Some((Action::Withdraw, Some("x".into())))
         );
+        assert_eq!(
+            find("POST", "changes/x/reassign"),
+            Some((Action::Reassign, Some("x".into())))
+        );
+        assert_eq!(find("GET", "changes/x/reassign"), None);
+        assert!(Action::Reassign.mutates());
         assert_eq!(find("POST", "changes/x/apply"), None);
         assert_eq!(find("POST", "changes"), None);
         assert_eq!(find("DELETE", "changes/x"), None);
@@ -486,5 +497,146 @@ mod tests {
         )
         .expect_err("unknown");
         assert_eq!(e.code, "IAM.NOT_FOUND");
+    }
+
+    /// The principals the requirements of a pending change name.
+    fn named(view: &Value) -> Vec<&str> {
+        view["requirements"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|r| r["principals"].as_array().into_iter().flatten())
+            .filter_map(Value::as_str)
+            .collect()
+    }
+
+    /// PH-3 step 4 (DEC-120), STD-LGS-041: `POST changes/{id}/reassign {to, comment?}` —
+    /// the named approver, who is the session's principal, passes the place to another
+    /// principal, who then decides.
+    #[test]
+    fn a_named_approver_passes_the_place_to_another_principal() {
+        let mut vae = vae_with(&format!(
+            "approvals: {{count: 1, principals: [\"{BOB}\"]}};"
+        ));
+        let id = request(&mut vae, ALICE);
+        let before = act(&mut vae, BOB, Action::Read, &id, json!({})).expect("read");
+        assert_eq!(named(&before), [BOB], "{before}");
+        let passed = act(
+            &mut vae,
+            BOB,
+            Action::Reassign,
+            &id,
+            json!({"to": CAROL, "comment": "away"}),
+        )
+        .expect("reassign");
+        assert_eq!(passed["state"], json!("pending"), "{passed}");
+        assert_eq!(named(&passed), [CAROL], "{passed}");
+        let list = passed["reassignments"].as_array().expect("reassignments");
+        assert_eq!(list.len(), 1, "{passed}");
+        assert_eq!(list[0]["from"], json!(BOB));
+        assert_eq!(list[0]["to"], json!(CAROL));
+        assert_eq!(list[0]["comment"], json!("away"));
+        // the place is passed on: the former approver neither decides nor reassigns again
+        let e = act(&mut vae, BOB, Action::Approve, &id, json!({})).expect_err("no place");
+        assert_eq!(e.code, "IAM.DENIED");
+        let e =
+            act(&mut vae, BOB, Action::Reassign, &id, json!({"to": CAROL})).expect_err("no place");
+        assert_eq!(e.code, "IAM.DENIED");
+        let done = act(&mut vae, CAROL, Action::Approve, &id, json!({})).expect("approve");
+        assert_eq!(done["state"], json!("applied"), "{done}");
+        assert_eq!(done["approvals"][0]["approver"], json!(CAROL));
+        let item = vae
+            .call("read", &json!({"branch": BRANCH, "object_id": ITEM}))
+            .expect("item");
+        assert_eq!(item["body"]["status"], json!("settled"));
+    }
+
+    /// The refusals of a reassignment: who passes the place on is the session's principal
+    /// and never a member of the request; only a named approver passes it on; not to the
+    /// requester; a new approver is named; a pending change that ended is not reassigned;
+    /// an unknown one is not found. A refused reassignment changes nothing.
+    #[test]
+    fn a_reassignment_is_refused() {
+        // identity never comes from the request
+        for member in ["principal", "approver", "roles", "process"] {
+            let body = json!({"to": CAROL, member: BOB}).to_string();
+            let e = input_of(
+                Action::Reassign,
+                Some("x"),
+                &HashMap::new(),
+                body.as_bytes(),
+            )
+            .expect_err(member);
+            assert_eq!(e.code, "LOGIC.PARAMETER_FORBIDDEN", "{member}");
+        }
+        let mut vae = vae_with(&format!(
+            "approvals: {{count: 1, principals: [\"{BOB}\"]}};"
+        ));
+        let id = request(&mut vae, ALICE);
+        // a principal the requirements do not name, and the requester
+        for who in [CAROL, ALICE] {
+            let e = act(&mut vae, who, Action::Reassign, &id, json!({"to": CAROL}))
+                .expect_err("not a named approver");
+            assert_eq!(e.code, "IAM.DENIED", "{who}");
+            assert_eq!(
+                e.details,
+                Some(json!({"approval": "not_eligible", "principal": who})),
+                "{who}"
+            );
+        }
+        // to the requester (maker and checker)
+        let e = act(&mut vae, BOB, Action::Reassign, &id, json!({"to": ALICE}))
+            .expect_err("to the requester");
+        assert_eq!(e.code, "IAM.DENIED");
+        assert_eq!(
+            e.details,
+            Some(json!({"sod": "maker_checker", "principal": ALICE}))
+        );
+        // without a new approver
+        for body in [json!({}), json!({"to": ""}), json!({"comment": "away"})] {
+            let e = act(&mut vae, BOB, Action::Reassign, &id, body.clone())
+                .expect_err("no new approver");
+            assert_eq!(e.code, "MODEL.DECLARATION_INCOMPLETE", "{body}");
+        }
+        // nothing changed: the approver is the one the rule named
+        let view = act(&mut vae, BOB, Action::Read, &id, json!({})).expect("read");
+        assert_eq!(named(&view), [BOB], "{view}");
+        assert!(
+            view.get("reassignments").is_none_or(Value::is_null),
+            "{view}"
+        );
+        // an unknown pending change
+        let e = act(
+            &mut vae,
+            BOB,
+            Action::Reassign,
+            "01890a5d-ac9f-7fff-8000-00000000ffff",
+            json!({"to": CAROL}),
+        )
+        .expect_err("unknown");
+        assert_eq!(e.code, "IAM.NOT_FOUND");
+        // a pending change that ended: applied, rejected, withdrawn
+        let ended: [(&str, Action, &str); 3] = [
+            (BOB, Action::Approve, "applied"),
+            (BOB, Action::Reject, "rejected"),
+            (ALICE, Action::Withdraw, "withdrawn"),
+        ];
+        for (n, (who, action, state)) in ended.into_iter().enumerate() {
+            let id = if n == 0 {
+                id.clone()
+            } else {
+                request(&mut vae, ALICE)
+            };
+            let end = act(&mut vae, who, action, &id, json!({})).expect("ends");
+            assert_eq!(end["state"], json!(state), "{end}");
+            let e =
+                act(&mut vae, BOB, Action::Reassign, &id, json!({"to": CAROL})).expect_err("ended");
+            assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{state}");
+            assert_eq!(
+                e.details,
+                Some(json!({"pending_change_id": id, "state": state})),
+                "{state}"
+            );
+        }
     }
 }

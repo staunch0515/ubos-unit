@@ -6,8 +6,11 @@
 //! S5-10 (generated process identifiers across a reopen). The conformance vectors of
 //! STD-TXN-090, -091 and -092 cover the clauses themselves.
 //!
+//! PH-3 step 4 (DEC-120): an action step that defers, the instances a deferred process
+//! creates with `run.workflow`, and the role and kind such an instance runs in.
+//!
 //! The classes of the tests are neutral: `Counter` is a plain definition class with the
-//! ports `add` and `fail`.
+//! ports `add`, `fail`, `close` and `spawn`.
 //!
 //! Every test runs on the in-memory store and, when `UBOS_TEST_DATABASE` names a
 //! PostgreSQL connection string, on PostgreSQL as well (each test in its own VAE scope).
@@ -77,6 +80,7 @@ fn start(a: &mut Adapter) {
         json!({"name": n, "description": n, "impl": format!("t.wf#{n}"), "kind": "command",
             "params": params, "permission": n})
     };
+    let text = |n: &str| json!({"name": n, "label": n, "description": n, "type": "text", "required": true});
     ok(
         a,
         "load_genesis",
@@ -86,6 +90,7 @@ fn start(a: &mut Adapter) {
             "ports": [port("add", json!([{"name": "amount", "label": "amount",
                 "description": "amount", "type": "decimal", "required": true}])),
                 port("fail", json!([])),
+                port("spawn", json!([text("definition"), text("instance")])),
                 port("close", json!([{"name": "calendar", "label": "calendar",
                     "description": "calendar", "type": "text", "required": true}]))]}]}),
     );
@@ -96,7 +101,7 @@ fn start(a: &mut Adapter) {
         json!({"branch": WORK, "changes": [
             {"op": "create", "class": "Logic", "object_id": uuid(50), "slug": "t-wf",
              "body": {"abi": "1.0", "capabilities": ["commit", "read", "run", "emit"],
-                "exports": ["add", "fail", "close"], "name": "t.wf", "profile": "standard",
+                "exports": ["add", "fail", "close", "spawn"], "name": "t.wf", "profile": "standard",
                 "state": "committed", "tier": "host",
                 "source": {"functions": {
                     "add": {"params": ["amount"], "body": [
@@ -105,6 +110,15 @@ fn start(a: &mut Adapter) {
                             "set": {"count": "this.count + params.amount"}}},
                         {"return": "this.count + params.amount"}]},
                     "fail": {"params": [], "body": [{"fail": "RULE.INVARIANT_VIOLATED"}]},
+                    // counts once and starts an instance of a definition (STD-ISA-056)
+                    "spawn": {"params": ["definition", "instance"], "body": [
+                        {"do": "read.get", "args": {"target": "self_id"}},
+                        {"do": "commit.update", "args": {"target": "self_id",
+                            "set": {"count": "this.count + 1"}}},
+                        {"do": "run.workflow", "args": {"definition": "params.definition",
+                            "instance_id": "params.instance", "variables": {"amount": "3"}},
+                            "as": "wf"},
+                        {"return": "wf.instance_id"}]},
                     // Tuesday 17 March becomes a holiday of the calendar
                     "close": {"params": ["calendar"], "body": [
                         {"do": "read.get", "args": {"target": "params.calendar"}},
@@ -949,6 +963,287 @@ fn a_timer_survives_a_reopen() {
     assert_eq!(body["status"], "completed");
     assert_eq!(body["log"][0]["due"], "2026-03-13T10:00:00.000000Z");
     assert_eq!(count(&mut b), "2");
+}
+
+// ---- PH-3 step 4 (DEC-120): deferring actions and the instances of a deferred process ----
+
+const GATE: u32 = 2;
+const FREE: u32 = 3;
+
+/// Two more counters and a governance sheet: every port of the counter `gate` needs one
+/// approval, and so does every port of the counter `one` unless the process runs in the
+/// role `operator`. The counter `free` needs none.
+fn gated(a: &mut Adapter) {
+    on(
+        a,
+        "commit",
+        json!({"changes": [
+            {"op": "create", "class": "Counter", "object_id": uuid(GATE), "slug": "c-2",
+             "body": {"name": "gate", "count": "0"}},
+            {"op": "create", "class": "Counter", "object_id": uuid(FREE), "slug": "c-3",
+             "body": {"name": "free", "count": "0"}},
+            {"op": "create", "class": "GovernanceSheet", "object_id": uuid(55),
+             "slug": "sheet-55", "body": {"name": "t.s55", "description": "rules",
+                "layer": "tenant", "source": concat!(
+                    "Counter[this.name == \"gate\"] { approvals: 1; } ",
+                    "Counter[this.name == \"one\"]:ctx(role != \"operator\") { approvals: 1; }")}}]}),
+    );
+}
+
+fn count_of(a: &mut Adapter, n: u32) -> Value {
+    on(a, "read", json!({"object_id": uuid(n)}))["body"]["count"].clone()
+}
+
+/// The pending changes of the branch that wait for a decision.
+fn awaiting(a: &mut Adapter) -> Vec<Value> {
+    ok(a, "pending_changes", json!({"state": "pending"}))["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// An action step with `defer: true` runs as a deferring request (as a step process of a
+/// saga may, STD-TXN-080): a decision that requires an approval stores a pending change
+/// (STD-TXN-060) and the step is done; the change is applied by the approval. Without
+/// `defer` the same decision is the failure of the step. `defer` is a boolean.
+#[test]
+fn an_action_that_defers_stores_a_pending_change() {
+    for (backend, mut a) in adapters("an_action_that_defers") {
+        start(&mut a);
+        gated(&mut a);
+        let steps = |defer: Option<Value>| {
+            let mut add = json!({"type": "action", "target": uuid(GATE), "port": "add",
+                "params": {"amount": "params.amount"}, "result": "total", "next": "done"});
+            if let Some(d) = defer {
+                add["defer"] = d;
+            }
+            json!({"add": add, "done": {"type": "end"}})
+        };
+        let vars = json!([var("amount", "integer"), var("total", "decimal")]);
+        let deferring = define(
+            &mut a,
+            80,
+            "deferring",
+            vars.clone(),
+            "add",
+            steps(Some(json!(true))),
+        );
+        let direct = define(&mut a, 81, "direct", vars.clone(), "add", steps(None));
+        let unset = define(
+            &mut a,
+            82,
+            "unset",
+            vars.clone(),
+            "add",
+            steps(Some(json!(false))),
+        );
+        // the deferring action: the step is done, nothing is committed to its target, the
+        // change waits for its approval
+        let iid = uuid(180);
+        let v = on(
+            &mut a,
+            "start_workflow",
+            json!({"definition": deferring, "instance_id": iid, "variables": {"amount": 5},
+                "process": {"initiator": ANN}}),
+        );
+        assert_eq!(v["status"], "completed", "{backend}: {v}");
+        assert_eq!(v["variables"]["total"], "5", "{backend}: {v}");
+        assert_eq!(
+            count_of(&mut a, GATE),
+            "0",
+            "{backend}: nothing is committed"
+        );
+        let waiting = awaiting(&mut a);
+        assert_eq!(waiting.len(), 1, "{backend}: {waiting:?}");
+        let pc = waiting[0]["pending_change_id"].clone();
+        assert_eq!(waiting[0]["initiator"], ANN, "{backend}: {waiting:?}");
+        assert_eq!(waiting[0]["target_branch"], WORK, "{backend}");
+        // the requester is not an approver of the own change; another principal is
+        let e = fails(
+            &mut a,
+            "approve",
+            json!({"pending_change_id": pc, "approver": ANN}),
+        );
+        assert_eq!(e.code, "IAM.DENIED", "{backend}: {e}");
+        let done = ok(
+            &mut a,
+            "approve",
+            json!({"pending_change_id": pc, "approver": BOB}),
+        );
+        assert_eq!(done["state"], "applied", "{backend}: {done}");
+        assert_eq!(count_of(&mut a, GATE), "5", "{backend}");
+        assert_eq!(instance(&mut a, &iid)["visits"]["add"], 1, "{backend}");
+        // without `defer`, and with `defer: false`, the decision is the failure of the step
+        for (n, def) in [(181, &direct), (182, &unset)] {
+            let v = on(
+                &mut a,
+                "start_workflow",
+                json!({"definition": def, "instance_id": uuid(n), "variables": {"amount": 5},
+                    "process": {"initiator": ANN}}),
+            );
+            assert_eq!(
+                v["error"]["code"], "RULE.DECISION_REQUIRES",
+                "{backend}: {v}"
+            );
+            assert_eq!(v["status"], "failed", "{backend}: {v}");
+        }
+        assert!(awaiting(&mut a).is_empty(), "{backend}");
+        assert_eq!(count_of(&mut a, GATE), "5", "{backend}");
+        // `defer` is a boolean
+        let e = fails(
+            &mut a,
+            "commit",
+            json!({"branch": WORK, "changes": [{"op": "create", "class": "WorkflowDefinition",
+                "object_id": uuid(83), "slug": "wrong", "body": {"name": "wrong",
+                    "description": "wrong", "variables": vars, "start": "add",
+                    "steps": steps(Some(json!("yes")))}}]}),
+        );
+        assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}: {e}");
+    }
+}
+
+/// STD-ISA-056: the instances a deferred process creates with `run.workflow` are created
+/// by the commit that applies its pending change and run after it — not before, and not
+/// when the change is rejected.
+#[test]
+fn the_instances_of_a_deferred_process_run_after_the_applying_commit() {
+    for (backend, mut a) in adapters("the_instances_of_a_deferred") {
+        start(&mut a);
+        gated(&mut a);
+        // the instance adds to the counter `free`
+        let bump = define(
+            &mut a,
+            84,
+            "bump",
+            json!([var("amount", "integer"), var("total", "decimal")]),
+            "add",
+            json!({"add": {"type": "action", "target": uuid(FREE), "port": "add",
+                    "params": {"amount": "params.amount"}, "result": "total", "next": "done"},
+                "done": {"type": "end"}}),
+        );
+        let spawn = |a: &mut Adapter, n: u32| {
+            ok(
+                a,
+                "execute",
+                json!({"branch": WORK, "target": uuid(GATE), "port": "spawn", "defer": true,
+                    "params": {"definition": bump, "instance": uuid(n)},
+                    "process": {"initiator": ANN}}),
+            )
+        };
+        let absent = |a: &mut Adapter, n: u32| {
+            let e = fails(a, "read", json!({"branch": WORK, "object_id": uuid(n)}));
+            assert_eq!(e.code, "IAM.NOT_FOUND", "{backend}: {e}");
+        };
+        let out = spawn(&mut a, 190);
+        assert!(out.get("cseq").is_none(), "{backend}: {out}");
+        let pc = out["pending"]["pending_change_id"].clone();
+        assert!(pc.is_string(), "{backend}: {out}");
+        // while the change waits there is no instance and nothing ran
+        absent(&mut a, 190);
+        assert_eq!(count_of(&mut a, GATE), "0", "{backend}");
+        assert_eq!(count_of(&mut a, FREE), "0", "{backend}");
+        let done = ok(
+            &mut a,
+            "approve",
+            json!({"pending_change_id": pc, "approver": BOB}),
+        );
+        assert_eq!(done["state"], "applied", "{backend}: {done}");
+        // the applying commit created the instance, and it ran to its end
+        assert_eq!(count_of(&mut a, GATE), "1", "{backend}");
+        let body = instance(&mut a, &uuid(190));
+        assert_eq!(body["status"], "completed", "{backend}: {body}");
+        assert_eq!(body["initiator"], ANN, "{backend}: {body}");
+        assert_eq!(body["variables"]["total"], "3", "{backend}: {body}");
+        assert_eq!(body["visits"]["add"], 1, "{backend}: {body}");
+        assert_eq!(
+            count_of(&mut a, FREE),
+            "3",
+            "{backend}: the action ran once"
+        );
+        assert!(timers(&mut a, &uuid(190)).is_empty(), "{backend}");
+        // reading the applied change again runs nothing again
+        ok(&mut a, "pending_change", json!({"pending_change_id": pc}));
+        assert_eq!(count_of(&mut a, FREE), "3", "{backend}");
+        // a rejected change leaves no instance
+        let out = spawn(&mut a, 191);
+        let pc = out["pending"]["pending_change_id"].clone();
+        let no = ok(
+            &mut a,
+            "approve",
+            json!({"pending_change_id": pc, "approver": BOB, "decision": "reject"}),
+        );
+        assert_eq!(no["state"], "rejected", "{backend}: {no}");
+        absent(&mut a, 191);
+        assert_eq!(count_of(&mut a, GATE), "1", "{backend}");
+        assert_eq!(count_of(&mut a, FREE), "3", "{backend}");
+    }
+}
+
+/// An instance created by `run.workflow` runs in the role and the kind of the principal
+/// of the process that created it, as an instance of `start_workflow` does — whether the
+/// process committed at once or its changes were applied from a pending change.
+#[test]
+fn an_instance_of_run_workflow_runs_in_the_role_of_its_creator() {
+    for (backend, mut a) in adapters("an_instance_of_run_workflow") {
+        start(&mut a);
+        gated(&mut a);
+        // the instance adds to the counter `one`: an approval is required of every role
+        // but `operator`
+        let bump = define(
+            &mut a,
+            85,
+            "bump-one",
+            json!([var("amount", "integer"), var("total", "decimal")]),
+            "add",
+            json!({"add": add_step("done"), "done": {"type": "end"}}),
+        );
+        let spawn = |a: &mut Adapter, target: u32, n: u32, role: Option<&str>| {
+            let mut i = json!({"branch": WORK, "target": uuid(target), "port": "spawn",
+                "params": {"definition": bump, "instance": uuid(n)},
+                "process": {"initiator": ANN}, "ctx": {"principal_kind": "human"}});
+            if let Some(r) = role {
+                i["ctx"]["role"] = json!(r);
+            }
+            if target == GATE {
+                i["defer"] = json!(true);
+            }
+            ok(a, "execute", i)
+        };
+        // a process that commits at once
+        let out = spawn(&mut a, FREE, 195, Some("operator"));
+        assert!(out["cseq"].is_u64(), "{backend}: {out}");
+        let body = instance(&mut a, &uuid(195));
+        assert_eq!(body["status"], "completed", "{backend}: {body}");
+        assert_eq!(count(&mut a), "3", "{backend}");
+        // in another role, and in none, the action of the instance needs the approval
+        for (n, role) in [(196, Some("clerk")), (197, None)] {
+            spawn(&mut a, FREE, n, role);
+            let body = instance(&mut a, &uuid(n));
+            assert_eq!(body["status"], "failed", "{backend}: {body}");
+            assert_eq!(
+                body["error"]["code"], "RULE.DECISION_REQUIRES",
+                "{backend}: {body}"
+            );
+        }
+        assert_eq!(count(&mut a), "3", "{backend}");
+        // a deferred process: the role of the requester, not that of the approver
+        for (n, role, status, total) in [
+            (198, Some("operator"), "completed", "6"),
+            (199, Some("clerk"), "failed", "6"),
+        ] {
+            let out = spawn(&mut a, GATE, n, role);
+            let pc = out["pending"]["pending_change_id"].clone();
+            let done = ok(
+                &mut a,
+                "approve",
+                json!({"pending_change_id": pc, "approver": BOB, "roles": ["auditor"]}),
+            );
+            assert_eq!(done["state"], "applied", "{backend}: {done}");
+            let body = instance(&mut a, &uuid(n));
+            assert_eq!(body["status"], status, "{backend}: {n} {body}");
+            assert_eq!(count(&mut a), total, "{backend}: {n}");
+        }
+    }
 }
 
 // ---- VER-FAULT-2103 (FR-FLOW-062): a crash with instances waiting and between steps ----

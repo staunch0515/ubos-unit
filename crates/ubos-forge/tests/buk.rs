@@ -592,3 +592,104 @@ fn forge_check_tries_the_installation_of_a_buk() {
         "{report}"
     );
 }
+
+/// PH-3 step 4 (DEC-120): a scenario of `kind: buk` with a clock runs on a feature branch
+/// of its isolated VAE, as a scenario without a clock runs on a sandbox branch of the
+/// target. The Buk is installed there without a verification record, so on `main` every
+/// port of it would fail with `LOGIC.UNVERIFIED_ASSET`; the branch does not expire while
+/// the clock of the scenario moves.
+#[test]
+fn a_clocked_buk_scenario_calls_the_ports_of_the_buk() {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk-clocked-port");
+    let _ = std::fs::remove_dir_all(&work);
+    std::fs::create_dir_all(&work).expect("work directory");
+    ok(&work, &["new", DESK]);
+    let project = work.join(DESK);
+    replace(
+        &project.join("forge.toml"),
+        "capabilities = []",
+        "capabilities = [\"read\", \"commit\"]",
+    );
+    // a port of the class and the logic behind it
+    let mut model = std::fs::read_to_string(project.join("model/desk.yaml")).expect("model");
+    model.push_str(
+        "    ports:\n      - name: restock\n        description: Add to the quantity of the item\n        kind: command\n        permission: desk.restock\n        impl: acme.desk.logic#restock\n        params:\n          - {name: by, label: By, description: How many more, type: integer, required: true}\n",
+    );
+    std::fs::write(project.join("model/desk.yaml"), model).expect("model");
+    std::fs::create_dir_all(project.join("logic")).expect("logic");
+    std::fs::write(
+        project.join("logic/desk.yaml"),
+        "assets:\n  - name: acme.desk.logic\n    abi: \"1.0\"\n    tier: host\n    profile: standard\n    state: committed\n    capabilities: [read, commit]\n    exports: [restock]\n    source:\n      functions:\n        restock:\n          params: [by]\n          body:\n            - {do: read.get, args: {target: self_id}}\n            - {do: commit.update, args: {target: self_id, set: {quantity: \"this.quantity + params.by\"}}}\n            - {return: \"this.quantity + params.by\"}\n",
+    )
+    .expect("logic");
+    let sample = read_yaml_id(&project.join("seed/sample.yaml"));
+    // the same steps with and without a clock; with it the clock moves by more than a
+    // month between two calls
+    let steps = |advance: &str| {
+        format!(
+            "      - {{do: call, target: {sample}, port: restock, params: {{by: 2}}, expect: 3}}\n{advance}      - {{do: call, target: {sample}, port: restock, params: {{by: 1}}, expect: 4}}\n      - {{do: read, object: {sample}, expect: {{quantity: 4}}}}\n"
+        )
+    };
+    std::fs::write(
+        project.join("tests/ports.yaml"),
+        format!(
+            "tests:\n  - name: restocked\n    kind: buk\n    steps:\n{}  - name: restocked-later\n    kind: buk\n    clock: 2026-03-13T09:00:00.000000Z\n    steps:\n{}",
+            steps(""),
+            steps("      - {do: advance, to: 2026-04-20T09:00:00.000000Z}\n")
+        ),
+    )
+    .expect("tests");
+    let check = json_of(&work, &["check", DESK, "--json"]);
+    assert_eq!(check["errors"], 0, "{check}");
+    let test = json_of(&work, &["test", DESK, "--json"]);
+    assert_eq!(test["failed"], 0, "{test}");
+    assert_eq!(test["fixture_findings"], json!([]), "{test}");
+    for (name, steps) in [("restocked", 3), ("restocked-later", 4)] {
+        let r = test["results"]
+            .as_array()
+            .expect("results")
+            .iter()
+            .find(|r| r["name"] == name)
+            .unwrap_or_else(|| panic!("{name}: {test}"));
+        assert_eq!(r["kind"], "buk", "{test}");
+        assert_eq!(r["result"], "pass", "{name}: {test}");
+        assert_eq!(r["steps"], steps, "{name}: {test}");
+    }
+    // the verifier runs the shipped scenarios the same way (the archive is not signed, so
+    // it is not verified; the check of the scenarios passes)
+    ok(&work, &["pack", DESK, "--out", "desk.buk"]);
+    let (status, text) = forge(&work, &["verify", "desk.buk", "--at", NOW, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let verified: Value = serde_json::from_str(&text).expect("report");
+    let scenarios = verified["record"]["checks"]
+        .as_array()
+        .expect("checks")
+        .iter()
+        .find(|c| c["name"] == "scenarios")
+        .expect("the check of the scenarios");
+    assert_eq!(
+        scenarios,
+        &json!({"name": "scenarios", "result": "pass", "findings": []}),
+        "{verified}"
+    );
+    // a failing call of a port in the clocked scenario is reported with what it gave: the
+    // port ran
+    let text = std::fs::read_to_string(project.join("tests/ports.yaml")).expect("tests");
+    let at = text.rfind("expect: 4}").expect("the last call");
+    let mut wrong = text.clone();
+    wrong.replace_range(at..at + "expect: 4}".len(), "expect: 5}");
+    std::fs::write(project.join("tests/ports.yaml"), wrong).expect("tests");
+    let (status, text) = forge(&work, &["test", DESK, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let report: Value = serde_json::from_str(&text).expect("report");
+    let failed: Vec<&Value> = report["results"]
+        .as_array()
+        .expect("results")
+        .iter()
+        .filter(|r| r["result"] == "fail")
+        .collect();
+    assert_eq!(failed.len(), 1, "{report}");
+    assert_eq!(failed[0]["name"], "restocked-later", "{report}");
+    assert_eq!(failed[0]["failure"]["step"], 3, "{report}");
+    assert_eq!(failed[0]["failure"]["actual"], 4, "{report}");
+}
