@@ -45,6 +45,28 @@ jobs:
       - name: browser core under 60 KB gzipped (DSN-SDK-017)
         run: npm run size
 
+  web-client:
+    name: web client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clients/web/package-lock.json
+      - name: install (locked)
+        run: npm ci
+      - name: type check (tsc --strict)
+        run: npm run typecheck
+      - name: lint (eslint)
+        run: npm run lint
+      - name: build (static files served by the Server at /app, IF-NOD-078)
+        run: npm run build
+
   sdk-suites:
     name: sdk suites
     runs-on: ubuntu-latest

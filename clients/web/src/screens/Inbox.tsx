@@ -1,0 +1,158 @@
+// The inbox: what waits for the principal — approvals and tasks — and what the principal
+// asked for and is still open (DSN-WSP-112). An approval is decided here: approve,
+// reject with a reason, or pass on to another person.
+
+import { useState, type ReactNode } from "react";
+import { Button, Input, Label, TextField } from "react-aria-components";
+import { useApi } from "../context";
+import { DECIDED, useLoad } from "../hooks";
+import { instant, short, words } from "../format";
+import type { Approval, Inbox, Task, Values } from "../types";
+import { valueText } from "../widgets/show";
+import { StatusBadge } from "../widgets/status";
+import { Failure, Fields, Loading, PageHead } from "./parts";
+
+type Mode = "reject" | "reassign" | null;
+
+function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: Inbox; mine: boolean; onDone: (said: string) => void }): ReactNode {
+  const api = useApi();
+  const [mode, setMode] = useState<Mode>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const id = item.pending_change_id;
+  const subject = item.subjects.find((s) => s.card) ?? item.subjects[0];
+  const card = subject?.card;
+  const what = subject?.port ? words(subject.port) : "Change";
+
+  const decide = (action: "approve" | "reject" | "withdraw" | "reassign", said: string) => {
+    setBusy(true);
+    setError(undefined);
+    const body: Values = action === "reject" ? { comment: text } : action === "reassign" ? { to: text.trim() } : {};
+    api.decide(id, action, body).then(() => onDone(said), (e: Error) => {
+      setBusy(false);
+      setError(e.message);
+    });
+  };
+
+  return (
+    <li className="frame pad item" aria-labelledby={`pc-${id}`}>
+      <div className="item-head">
+        <h3 id={`pc-${id}`}>
+          {card ? <>{what}: <a href={`#/o/${card.object_id}`}>{card.label} {short(card.title ?? "")}</a></> : what}
+          {" "}<StatusBadge state={card?.state} />
+        </h3>
+        <p className="hint">
+          {!mine && item.initiator && <>Requested by {valueText(item.initiator, inbox)} · </>}
+          {item.requested_at && <time dateTime={item.requested_at}>{instant(item.requested_at)}</time>}
+          {item.expires_at && <> · open until {instant(item.expires_at)}</>}
+        </p>
+      </div>
+      {card && <Fields fields={card.fields} data={card.data} names={{ related: card.related, principals: inbox.principals }} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {mode === null ? (
+        <div className="form-foot">
+          {mine ? (
+            <Button className="button" isDisabled={busy} onPress={() => decide("withdraw", "Withdrawn.")}>Withdraw</Button>
+          ) : (
+            <>
+              <Button className="button primary" isDisabled={busy} onPress={() => decide("approve", "Approved.")}>Approve</Button>
+              <Button className="button" isDisabled={busy} onPress={() => { setText(""); setMode("reject"); }}>Reject</Button>
+              <Button className="button quiet" isDisabled={busy} onPress={() => { setText(""); setMode("reassign"); }}>Reassign</Button>
+            </>
+          )}
+          {card && <a className="button quiet" href={`#/o/${card.object_id}/history`}>History</a>}
+        </div>
+      ) : (
+        <div className="decide">
+          <TextField className="field" value={text} onChange={setText} autoFocus isRequired validationBehavior="aria">
+            <Label>{mode === "reject" ? "Reason of the rejection" : "Pass on to (identifier of the person)"}</Label>
+            <Input />
+          </TextField>
+          <div className="form-foot">
+            <Button
+              className="button primary"
+              isDisabled={busy || text.trim() === ""}
+              onPress={() => (mode === "reject" ? decide("reject", "Rejected.") : decide("reassign", "Passed on."))}
+            >
+              {mode === "reject" ? "Reject" : "Reassign"}
+            </Button>
+            <Button className="button quiet" onPress={() => setMode(null)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function TaskItem({ task, inbox, onDone }: { task: Task; inbox: Inbox; onDone: (said: string) => void }): ReactNode {
+  const api = useApi();
+  const [error, setError] = useState<string>();
+  const own = task.owner === inbox.principal;
+  const act = () => {
+    api.task(own ? "release" : "claim", { task_id: task.task_id })
+      .then(() => onDone(own ? "Released." : "Claimed."), (e: Error) => setError(e.message));
+  };
+  return (
+    <li className="frame pad item">
+      <div className="item-head">
+        <h3>{task.title ?? words(task.task_type ?? "Task")} <StatusBadge state={task.state} /></h3>
+        <p className="hint">
+          {task.owner ? <>Owner: {valueText(task.owner, inbox)}</> : "Nobody owns it yet"}
+          {task.due_at && <> · due {instant(task.due_at)}</>}
+          {task.overdue && <> · <strong>overdue</strong></>}
+        </p>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="form-foot">
+        <Button className="button" onPress={act}>{own ? "Release" : "Claim"}</Button>
+      </div>
+    </li>
+  );
+}
+
+export function InboxScreen(): ReactNode {
+  const api = useApi();
+  const inbox = useLoad<Inbox>(() => api.inbox(), "inbox");
+  const [said, setSaid] = useState<string>();
+  if (inbox.error) return <Failure error={inbox.error} />;
+  const i = inbox.data;
+  if (!i) return <Loading />;
+  const done = (text: string) => {
+    setSaid(text);
+    inbox.reload();
+    window.dispatchEvent(new Event(DECIDED));
+  };
+  const nothing = i.approvals.length === 0 && i.tasks.length === 0;
+  return (
+    <section aria-labelledby="inbox-title">
+      <PageHead title={<span id="inbox-title">Inbox</span>} />
+      {said && <p className="done" role="status">{said}</p>}
+      {nothing && <p className="frame pad empty">Nothing waits for you.</p>}
+      {i.approvals.length > 0 && (
+        <>
+          <h2 className="label">Waiting for your approval ({i.approvals.length})</h2>
+          <ul className="items">
+            {i.approvals.map((a) => <ApprovalItem key={a.pending_change_id} item={a} inbox={i} mine={false} onDone={done} />)}
+          </ul>
+        </>
+      )}
+      {i.tasks.length > 0 && (
+        <>
+          <h2 className="label">Tasks ({i.tasks.length})</h2>
+          <ul className="items">
+            {i.tasks.map((t) => <TaskItem key={t.task_id} task={t} inbox={i} onDone={done} />)}
+          </ul>
+        </>
+      )}
+      {i.requested.length > 0 && (
+        <>
+          <h2 className="label">Your requests that wait for a decision ({i.requested.length})</h2>
+          <ul className="items">
+            {i.requested.map((a) => <ApprovalItem key={a.pending_change_id} item={a} inbox={i} mine onDone={done} />)}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
