@@ -119,6 +119,7 @@ Reading order:
 - **Verification:** CONF
 - **Origin:** FR-EVT-052
 - **Phase note:** PH-1 step 15 (DEC-076): a dead letter is a job in state `dead`; operators retry, cancel or annotate it, and its payload is never edited (FR-EVT-052).
+- **Phase note:** PH-3 step 6b (DEC-124; finding K11-8 of PH-2 step 7e, STD-TXN-093): a job that becomes dead opens a task of the type `job_dead` for the role `operations`, with the job as its subject (`{kind: "job_dead", id: <job>}`) and the kind of the job, its attempts, whether it is poison and the code of its last error as attributes — never its payload. The task is completed with the outcome `retried` when an operator retries the job and cancelled when the job is cancelled; a job that dies again has a new task. The task is made where the node serves inboxes (as the task of a suspended workflow instance, DSN-DVM-750), by the same write that records the state of the job.
 
 ## Jobs, schedules and timers
 
@@ -177,6 +178,7 @@ Reading order:
 - **Verification:** SIM, FORM
 - **Origin:** FR-EVT-041, FR-EVT-043, CTR-008
 - **Phase note:** PH-3 step 1 (DEC-117): BPA 1.0-rc12 adds STD-TXN-095 (findings LV-13, DM-2, DM-3 of PH-2 step 22): a schedule is a Definition object of the genesis class `Schedule` (`DAT-Schedule`), so a Buk ships it; the clause fixes the slots of `{cron}` and `{calendar, at}` rules, exactly-once firing per schedule, line and slot, the misfire policies, values `{expr}` over the slot in a target, and the target kinds `port`, `logic`, `workflow` and `close_period`. When a node evaluates its schedules stays the implementation's.
+- **Phase note:** PH-3 step 6b (DEC-124): the node drives the schedules of the standard. The leader of a VAE reads the objects of the class `Schedule` (and of classes below it) on `main` when the head of `main` moved, and evaluates them every second at the node's clock with the kernel's own rule (`schedule_due`: cron or business calendar, time zone, window, misfire policy). A slot that is due becomes a job of the kind `schedule` with an identifier derived from the schedule and the slot; the job fires the slot through `fire_schedule` as the principal `run_as` of the schedule, with the kind, role and grants the tenant's identity gives that principal (a service or agent principal), and is retried and dead-lettered like every job (DSN-NOD-209, -223). The cursor of a schedule is kept with the settings of the VAE (`node:schedule:cursor:<schedule>`) and moves after the jobs are enqueued; a schedule seen for the first time has its cursor set and fires nothing. A node opens at start the VAEs that have such cursors (DSN-NOD-226). The kernel fires a slot once per schedule, line and slot whoever asks (STD-TXN-095). The platform class `PlatformSchedule` of PH-1 stays in service beside it; its retirement in favour of the standard class is open.
 
 ### DSN-NOD-225 — Hot schedule changes, pause and resume
 - **Statement:** Changes to schedules MUST take effect at the next evaluation without restart (FR-EVT-042). Paused schedules MUST record skipped slots and, on resume, apply the declared catch-up policy (none, last, all) (FR-EVT-044).

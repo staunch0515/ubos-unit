@@ -103,6 +103,7 @@ Reading order:
   1. Given a suspended tenant, when any user connects, then `TEN.SUSPENDED` is returned without opening the VAE.
 - **Verification:** CONF
 - **Origin:** FR-TEN-013, FR-TEN-052
+- **Phase note:** PH-3 step 6b (DEC-124; finding AC-4 of PH-2 step 23): `server.tenants` lists the tenants a node serves (empty, the default: every tenant of the database; not reloadable). A node opens, works — the release of events, timers, jobs, schedules — and answers for these tenants only: a tenant outside the list is unknown to it (`IAM.NOT_FOUND`), and its work is that of the nodes that serve it. Nodes on one database can so be given disjoint sets of tenants, and a test node no longer works the tenants other runs left in a shared database. The default tenant (`server.tenant`) belongs in the list.
 
 ## UBTP server
 
@@ -403,6 +404,7 @@ Reading order:
   1. Given a deprovisioned user, when their historical commits are verified, then verification succeeds, and they cannot sign in.
 - **Verification:** SEC
 - **Origin:** FR-IAM-035
+- **Phase note:** PH-3 step 6b (DEC-124; leftover of step 3): a principal has at most one role. It is the role of its sessions, of the processes it starts (the `role` of the execution context) and of the decisions of the policy set about it; a person who does the work of two roles is given a role the policies grant both to. The kernel takes a list of roles where the standard has one (approval requirements, the directory of principals, STD-ISA-071), and the node states the one role. For a principal acted for (`on_behalf_of` on the claim and the completion of a task and on an approval), the Server writes the role the tenant's identity gives that principal into the kernel's directory of principals before the operation, keeping the clearances of the entry; without it a delegate could not work a task assigned to the role of the delegator. Several roles per principal would change the execution context and the credentials of the in-process binding and is open.
 
 ### DSN-NOD-110 — Service principals per tenant
 - **Statement:** Platform services (jobs, flows, agents, connectors, BRG, NTY) MUST act under tenant-scoped service principals with explicit grants (AR-009); no global superuser principal MAY exist for business data.

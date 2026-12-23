@@ -2383,6 +2383,22 @@ impl Server {
         blocking(move || me.identity(&t)).await
     }
 
+    /// The principal a request acts for (`on_behalf_of`) with the role the tenant's
+    /// identity gives it: `{did, roles}` for the kernel's directory of principals
+    /// ([`crate::ledger::acted_for`]). None without `on_behalf_of` or for a principal the
+    /// identity does not know as active.
+    async fn acted_for(self: &Shared, tenant: &str, input: &Value) -> Option<Value> {
+        let did = input.get("on_behalf_of")?.as_str()?.to_string();
+        let id = self.identity_async(tenant).await.ok()?;
+        let d = did.clone();
+        let p = blocking(move || id.principal(&d)).await.ok()?;
+        if p["state"] != json!("active") {
+            return None;
+        }
+        let roles: Vec<&str> = p["role"].as_str().into_iter().collect();
+        Some(json!({"did": did, "roles": roles}))
+    }
+
     /// A VAE, opened off the runtime.
     async fn vae_async(
         self: &Shared,
@@ -3459,7 +3475,11 @@ impl Server {
             json!({"by": who["principal"], "vae": vae, "branch": input.get("branch"),
                 "time": input.get("time"), "name": input.get("name"), "mode": input.get("mode")})
         });
+        let acted_for = self.acted_for(&tenant, &input).await;
         let mut request = json!({"op": route.op, "input": input, "who": who, "mutating": mutating});
+        if let Some(a) = acted_for {
+            request["acted_for"] = a;
+        }
         if mutating && let Some(k) = header(headers, "idempotency-key") {
             request["idempotency_key"] = json!(k);
         }
@@ -3560,7 +3580,7 @@ impl Server {
         input: Value,
     ) -> Result<Value, BpaError> {
         let key = facade_session(self, headers, vae, source).await?;
-        let (handle, who, principal) = {
+        let (handle, who, principal, key_tenant) = {
             let sessions = self.sessions.lock().expect("sessions");
             let e = sessions
                 .get(&key)
@@ -3573,6 +3593,7 @@ impl Server {
                     .as_ref()
                     .map(|a| a.principal.clone())
                     .unwrap_or_else(|| key.clone()),
+                e.tenant.clone(),
             )
         };
         let mutating = action.mutates();
@@ -3597,7 +3618,11 @@ impl Server {
                     "message": "the node is read-only: the database does not accept writes; reads work"}),
             ));
         }
-        let request = json!({"action": action.name(), "input": input, "who": who});
+        let acted_for = self.acted_for(&key_tenant, &input).await;
+        let mut request = json!({"action": action.name(), "input": input, "who": who});
+        if let Some(a) = acted_for {
+            request["acted_for"] = a;
+        }
         let incoming = header(headers, "traceparent")
             .as_deref()
             .and_then(crate::telemetry::Context::parse);

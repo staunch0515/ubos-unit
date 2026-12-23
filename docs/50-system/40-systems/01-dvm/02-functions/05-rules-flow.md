@@ -307,6 +307,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
   1. Given two users claiming one task concurrently, when committed, then exactly one owns it.
 - **Verification:** SIM, CONF
 - **Origin:** FR-FLOW-051, FR-FLOW-052, FR-FLOW-053, FR-FLOW-054
+- **Phase note:** PH-3 step 6b (DEC-124; finding O-9 of PH-3 step 5): the assignment of a task is the grant to work it. Where grants are computed from the policy set, the claim, the release and the completion of a task are decided by the kernel's eligibility alone — the assignee, a member or supervisor of the queue, the owner; `not_eligible` and `not_owner` otherwise — and the one commit that records them is not put to the policies, which cannot say per task who its assignee is. The work routes of a Server ask for the permission `task.work` and no longer for `read` on the class `Task` on these three routes; a VAE receives once the default policy `task-workers` (`permit(principal, action == UBOS::Action::"task.work", resource);`), an ordinary `Policy` object that a change set narrows or ends and that is not written again. Reading tasks (`task.read`, `read` on `Task`), creating, reassigning and cancelling them stay the organisation's to grant.
 
 ### DSN-DVM-744 — Due dates and escalation
 - **Statement:** Tasks MUST get due dates from due-date rules evaluated on a business calendar (FR-FLOW-081). Escalation chains (FR-FLOW-082) MUST be driven by timers (DSN-DVM-751).

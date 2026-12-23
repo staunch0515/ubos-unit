@@ -304,7 +304,7 @@ impl<'a> EngineHost<'a> {
         }
         if self.policies.is_none() {
             let st = self.state(core)?.clone();
-            let set = self.e.policy_set_in(&st)?;
+            let set = self.e.policy_set_in(&st, &core.branch)?;
             self.policies = Some(set);
         }
         let Some(set) = self.policies.as_ref().and_then(|p| p.clone()) else {

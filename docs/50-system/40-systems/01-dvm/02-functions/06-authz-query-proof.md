@@ -53,6 +53,7 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
   1. Given a policy referencing an unknown attribute, when committed, then it is rejected.
 - **Verification:** CONF
 - **Origin:** FR-IAM-044
+- **Phase note:** PH-3 step 6b (DEC-124; leftover of step 3): the policies of a branch are its own `Policy` objects — a branch takes those of the line it is made from and changes them like other configuration; on a protected line they change through a change set. Where grants are computed from the policy set, a branch that holds no `Policy` object at all is governed by the policy set of `main` as it is now: this is the path of a VAE that existed before policy access, whose earlier branches would otherwise permit nothing to anybody. A branch whose policies are disabled or ended holds policies and permits nothing. An existing VAE also receives the default policy of the work classes once (`task-workers`, DSN-DVM-743). Whether a branch that is not a protected line should always be governed by the line it will merge into, so that a change of policies takes effect only through an approved change set, is open.
 
 ### DSN-DVM-804 — Not visible means not found
 - **Statement:** When a principal cannot read a resource, point reads MUST return `IAM.NOT_FOUND`, identical in shape and timing class to a missing resource. `IAM.DENIED` MUST be returned only for actions on resources the principal can see.
@@ -63,6 +64,7 @@ This file designs the crates `ubos-authz`, `ubos-query` and `ubos-proof`. Readin
   1. Given an existing invisible object and a non-existent ID, when read, then responses are indistinguishable.
 - **Verification:** SEC
 - **Origin:** FR-IAM-043
+- **Phase note:** PH-3 step 6b (DEC-124; leftover of step 3): the reflection of a class (`class {name}`) and the dispatch of a port (`dispatch {class, port}`) of a UBTP `query` are decided as `read` on the class they name where grants are computed from the policy set, like the other reads outside the object reads; a principal who may read no object of a class is refused (`IAM.DENIED`, permission `read`) and does not learn its fields, its ports or where its logic is. With open access the model stays open.
 
 ### DSN-DVM-805 — Decision logging
 - **Statement:** Every deny, and every allow for actions flagged sensitive, MUST produce a decision log record (principal, action, resource, policy IDs, outcome) delivered to the host for the security audit log (FR-IAM-045, FR-AUD-012). Log records MUST NOT contain field values.

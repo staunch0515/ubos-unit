@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! ubos-edge-bench --database URL [--objects N] [--rounds R] [--seconds S] [--parts query,mixed,fairness,ports]
-//!                 [--quick] [--report <file>]
+//!                 [--quick] [--access open|policy] [--report <file>]
 //! ```
 //!
 //! One Server in this process serves three fresh tenants of the node's registry, each with
@@ -488,7 +488,7 @@ fn seed(
     Ok((t, ids, load_s))
 }
 
-fn setup(url: &str, objects: u64, workers: usize) -> Result<Env, BpaError> {
+fn setup(url: &str, objects: u64, workers: usize, policy: bool) -> Result<Env, BpaError> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -506,10 +506,15 @@ fn setup(url: &str, objects: u64, workers: usize) -> Result<Env, BpaError> {
         &es,
         "acme",
     );
-    // the benchmark measures the edge with its PH-1 access: its tenants are seeded before
-    // the Server opens them and carry no policy (grants from the policy set are measured
-    // with the production preset)
-    server.set_access(ubos_node::server::Access::Open);
+    // `--access open` (the default) measures the edge with its PH-1 access. With
+    // `--access policy` the grants come from the policy set for every request (PH-3 step
+    // 3; step 6b, DEC-124): the tenants are seeded before the Server opens them, so each
+    // gets the policy `administrators` on `main`, which also governs the branches of the
+    // workloads (they hold no policy of their own; `feature/policy` holds its own); the
+    // sessions and the service principal of the handler have the role `admin`.
+    if !policy {
+        server.set_access(ubos_node::server::Access::Open);
+    }
     let mut dids = Vec::new();
     for t in [&es, &fas, &fbs] {
         dids.push(
@@ -564,7 +569,7 @@ fn setup(url: &str, objects: u64, workers: usize) -> Result<Env, BpaError> {
         "POST",
         "/api/v1/identity/principals",
         &edge.token,
-        &json!({"kind": "service", "name": "bench-worker"}),
+        &json!({"kind": "service", "name": "bench-worker", "role": "admin"}),
     )?;
     if st != 200 {
         return Err(err(format!("service principal: {svc}")));
@@ -1302,7 +1307,7 @@ fn main() {
     let num = |k: &str, d: u64| arg(k).and_then(|v| v.parse().ok()).unwrap_or(d);
     let Some(url) = arg("--database") else {
         eprintln!(
-            "usage: ubos-edge-bench --database URL [--objects N] [--rounds R] [--seconds S] [--quick] [--report <file>]"
+            "usage: ubos-edge-bench --database URL [--objects N] [--rounds R] [--seconds S] [--quick] [--access open|policy] [--report <file>]"
         );
         std::process::exit(2);
     };
@@ -1312,6 +1317,11 @@ fn main() {
     let workers = num("--workers", 8) as usize;
     let t0 = Instant::now();
     let parts = arg("--parts").unwrap_or_else(|| "query,mixed,fairness,ports".into());
+    let access = arg("--access").unwrap_or_else(|| "open".into());
+    if access != "open" && access != "policy" {
+        eprintln!("--access is open or policy");
+        std::process::exit(2);
+    }
     let path = arg("--report");
     let save = |report: &Value| {
         if let Some(p) = &path {
@@ -1325,11 +1335,12 @@ fn main() {
         }
     };
     let run = || -> Result<Value, BpaError> {
-        let e = setup(&url, objects, workers)?;
+        let e = setup(&url, objects, workers, access == "policy")?;
         let mut report = json!({"suite": "SUITE-NOD-BENCH", "item": "VER-BENCH-2000", "quick": quick,
             "environment": {"host": "workstation", "cpus": std::thread::available_parallelism().map_or(0, |n| n.get()),
                 "database": "PostgreSQL", "build": if cfg!(debug_assertions) { "debug" } else { "release" }},
-            "params": {"objects": objects, "rounds": rounds, "seconds": secs, "workers": workers, "parts": parts},
+            "params": {"objects": objects, "rounds": rounds, "seconds": secs, "workers": workers, "parts": parts,
+                "access": access},
             "load_seconds": (e.load_s * 10.0).round() / 10.0});
         if parts.contains("query") {
             eprintln!("queries ({rounds} rounds)");
