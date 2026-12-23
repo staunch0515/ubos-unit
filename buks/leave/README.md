@@ -493,6 +493,11 @@ request taken over; a reassignment and its return; the applied change with its e
 and a second decision; the port `approve` without a granted step; the list equal to the
 single reads; every approval under 2.0 proven by the kernel's evidence.
 
+Result with 2.0 (PH-3 step 4), in memory and on PostgreSQL 16: 92 checks pass, 45 of 45
+requests, 90 of 90 ledger entries and 24 of 24 balance rows equal the expected results;
+1 request taken over at the upgrade, 11 approvals of pending changes, 5 escalations, the
+10 refusals of the sample with their codes and the refusals of the policies of step 3.
+
 ### The findings of 1.x in 2.0
 
 | Finding | In 2.0 |
