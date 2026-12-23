@@ -47,6 +47,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-121 | PH-3 step 4 dispositions: part 4d fixes LV-23 (balance reads in the commit conflict check), LV-21, LV-22 and explains the timer count before step 5; LV-16, LV-18 and ten clause findings go to 1.0-rc13 with step 7; LV-17, LV-19, LV-20 move to PH-4 | Accepted |
 | DEC-122 | PH-3 part 4d closed and the step 5 plan: a minimal Web UI generated from the model in TypeScript and React (DEC-081) in `clients/web/`, served by the Server; parts 5a (Server views, inbox, history, sessions), 5b (web client), 5c (browser scenarios SCN-601…608 on both backends) | Accepted |
 | DEC-123 | PH-3 parts 5a and 5b closed and the plan of part 5c: the browser scenarios SCN-601…608 on both backends (VER-SCN-3510) and the four main 5b findings — read policies shipped with the `leave` Buk, a generic internal marker on ports, the approval evidence on the approved object, kernel refusals attached to fields | Accepted |
+| DEC-124 | PH-3 step 5 closed with four owner decisions, and the step 6 plan: single-node production deployment (6a) and the step 6 leftovers (6b), then the verification on a fresh host in the container (6c) | Accepted |
 
 ---
 
@@ -721,3 +722,17 @@ DEC-090 on follow.
   3. **Other findings** (free-text leave type, reassignment by principal id, widgets outside catalogue 1.0, the bundle size, the package dependencies of UBS-ARC-07 §3) are fixed in 5c where small, otherwise recorded for step 6 or step 7. The clause needs of (b), (c) and (d) join the 1.0-rc13 list of DEC-121 item 2.
 - **Consequences:** EXIT-3-20 is met when VER-SCN-3510 passes on both backends.
 - **Affects:** UBS-PH-3, EXIT-3-20, VER-SCN-3510, DEC-121, DEC-122
+
+### DEC-124 — PH-3 step 5 closed and the step 6 plan
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Step 5 is done (DEC-122, DEC-123; EXIT-3-20): VER-SCN-3510 passes SCN-601…SCN-608 through the browser, 82 checks with 0 failed in memory and on PostgreSQL; 0 lines of leave-specific code in the Web UI; 328 workspace tests and the leave demonstration (92 of 92) pass on both backends. The step report `docs/reports/ph3-step5-report-zh.md` asked four decisions and proposed the step 6 plan; the owner confirmed both with the default suggestion.
+- **Decision:**
+  1. **Step 5 decisions.** (a) A change of `ui` alone on a port is an annotation, not a breaking change; the kernel's deviation from 1.0-rc12 is accepted until rc13 writes the clause. (b) Leave requests that ended under 1.x keep no `readers`; history is not rewritten, HR reads them. (c) Reassignment candidates follow the policy set, administrators included; no special case in the UI. (d) The demonstration's upgrade plan names 9 new configuration objects.
+  2. **The six clause needs of part 5c** (`ui.hidden` and `ui.label` on a port, `ui` as an annotation, approval evidence carried to the commits of started workflow instances, refusals naming fields, lists of texts as policy sets, `on_rejected` and a key-reference parameter type) join the 1.0-rc13 list of DEC-121 item 2 (step 7).
+  3. **Step 6 — single-node production deployment** (EXIT-3-21; VER-SCN-3520, VER-FAULT-2110, VER-INSP-2600):
+     - **6a, production deployment:** the `production` preset (no test clock, real authentication, TLS 1.3 on the external endpoint, policy access), whether it writes the bootstrap policy, the installation guide, backup and restore with a restore drill comparing head roots, the in-place Server upgrade command with a backup before it and its failure path, the metrics catalogue, a dashboard and alert rules each linked to a runbook.
+     - **6b, the leftovers targeted to step 6:** PK-3 (an upgrade merge on a protected line applies whole or not at all), PK-10, SV-8, the `job_dead` task of K11-8, the node driving the standard `Schedule` (STD-TXN-095), a node working only the tenants it serves, K11-2; the step 3 leftovers of PH3-3 (branch-local policies and a migration path for existing VAEs, one role per principal, `class` and `dispatch` introspection, the edge benchmark under policy access); the three UI items of part 5c (the slug of an object created in a form, refusal details on the page, a default policy for `task.work`).
+     - **6c, verification:** VER-SCN-3520, VER-FAULT-2110 and VER-INSP-2600 on a fresh host simulated in the container (a clean PostgreSQL cluster and a clean installation directory), recorded in an operations report. The real production host of UBS-PH-3 §4 is provided by the owner for the acceptance (step 8).
+     6a and 6b are built by two sessions in parallel; 6c follows.
+- **Consequences:** EXIT-3-21 is the exit of step 6; it is met on the simulated host in step 6 and confirmed on the real host in step 8.
+- **Affects:** UBS-PH-3, EXIT-3-21, VER-SCN-3520, VER-FAULT-2110, VER-INSP-2600, DEC-121, DEC-123
