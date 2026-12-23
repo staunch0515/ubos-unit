@@ -34,7 +34,7 @@
   {
    "title": "Runbooks",
    "type": "link",
-   "url": "file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md"
+   "url": "${RUNBOOK_BASE}/runbooks.md"
   }
  ],
  "panels": [

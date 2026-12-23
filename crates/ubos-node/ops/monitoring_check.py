@@ -13,13 +13,23 @@ Compares what must agree about the monitoring of a UBOS Server:
               labels; without one of the two options this part is skipped and named so
   alerts      every rule of `ubos-alerts.yml` has a severity, uses only catalogue metrics
               (and `up`), and links (`runbook_url`) to a runbook that exists in
-              `runbooks.md` with a diagnosis and a remediation
+              `runbooks.md` with a diagnosis and a remediation. The link is the
+              configurable prefix `${RUNBOOK_BASE}` followed by `/runbooks.md#<anchor>`
+              (DEC-125); the check substitutes the prefix as the installation guide does
+              (`--runbook-base`, an `https` address) and requires that every link then is
+              an `https` URL under that prefix whose fragment is an anchor of
+              `runbooks.md`. The link of the dashboard takes the same prefix
   dashboard   `ubos-dashboard.json` is a dashboard whose every panel queries catalogue
               metrics only; every catalogue metric is shown by a panel or used by an alert
 
 Usage:
   monitoring_check.py [--binary target/debug/ubos-server] [--dir crates/ubos-node/packaging/monitoring]
                       [--metrics-url http://127.0.0.1:9464/metrics | --metrics-file FILE] [--report FILE]
+                      [--runbook-base https://ops.example.com/ubos] [--installed-rules FILE]
+
+`--installed-rules` checks a rule file after the substitution of the installation guide
+(for example `/etc/prometheus/rules/ubos-alerts.yml`): no placeholder is left and every
+`runbook_url` is an `https` URL that ends in an anchor of `runbooks.md`.
 
 The exit status is 0 when every check passed. Standard library only.
 """
@@ -30,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -125,6 +136,18 @@ def runbooks(path):
     return {parts[i]: parts[i + 1] for i in range(1, len(parts) - 1, 2)}
 
 
+PLACEHOLDER = "${RUNBOOK_BASE}"
+
+
+def resolves(url, base, books):
+    """Whether a substituted runbook link is an https URL under `base` (any https prefix
+    when `base` is None) that ends in `/runbooks.md` with an anchor of the runbooks."""
+    u = urllib.parse.urlsplit(url)
+    return (u.scheme == "https" and bool(u.netloc) and u.path.endswith("/runbooks.md") and u.fragment in books
+            and not u.query and PLACEHOLDER not in url and "$" not in url
+            and (base is None or url == "%s/runbooks.md#%s" % (base, u.fragment)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--binary", default=os.path.join(ROOT, "target", "debug", "ubos-server"))
@@ -132,6 +155,9 @@ def main():
     ap.add_argument("--metrics-url")
     ap.add_argument("--metrics-file")
     ap.add_argument("--report")
+    ap.add_argument("--runbook-base", default="https://ops.example.com/ubos",
+                    help="the https prefix the links are checked with (no trailing slash)")
+    ap.add_argument("--installed-rules", help="a rule file after the substitution of the installation guide")
     a = ap.parse_args()
 
     # ---- the catalogue of the binary and of the document
@@ -184,7 +210,7 @@ def main():
     check("alerts: every rule reads catalogue metrics only", not unknown, unknown)
     unlinked, weak = [], []
     for r in rs:
-        m = re.search(r"runbooks\.md#([a-z0-9-]+)$", r.get("runbook_url", ""))
+        m = re.fullmatch(re.escape(PLACEHOLDER) + r"/runbooks\.md#([a-z0-9-]+)", r.get("runbook_url", ""))
         if not m or m.group(1) not in books or r.get("runbook", "").lower() != m.group(1):
             unlinked.append(r["alert"])
             continue
@@ -197,6 +223,23 @@ def main():
     check("alerts: %d of %d rules link to an existing runbook (100%% required, NR-OPER-004)" % (linked, len(rs)),
           not unlinked, unlinked)
     check("alerts: every linked runbook names the alert and has diagnosis and remediation steps", not weak, weak)
+    # the configurable prefix (DEC-125): substituted as INSTALL.md section 9 does, every link is an https URL
+    # under the prefix that ends in an existing anchor
+    base = a.runbook_base
+    base_ok = urllib.parse.urlsplit(base).scheme == "https" and not base.endswith("/")
+    text = open(os.path.join(a.dir, "ubos-alerts.yml"), encoding="utf-8").read()
+    urls = re.findall(r"^\s*runbook_url:\s*(\S+)\s*$", text.replace(PLACEHOLDER, base), re.M)
+    broken = [u for u in urls if not resolves(u, base, books)]
+    check("alerts: with the prefix ${RUNBOOK_BASE} set to %s, the %d links are https URLs that resolve to "
+          "existing runbook anchors" % (base, len(urls)), base_ok and len(urls) == len(rs) and not broken,
+          broken or "the prefix must be an https address without a trailing slash")
+    if a.installed_rules:
+        installed = rules(a.installed_rules)
+        broken = [r["alert"] for r in installed if not resolves(r.get("runbook_url", ""), None, books)]
+        check("installed rules: %d rules as shipped (%d), every runbook_url an https URL that resolves to an "
+              "existing runbook anchor, no placeholder left" % (len(installed), len(rs)),
+              [(r["alert"], r.get("expr")) for r in installed] == [(r["alert"], r.get("expr")) for r in rs]
+              and not broken and PLACEHOLDER not in open(a.installed_rules, encoding="utf-8").read(), broken)
 
     # ---- the dashboard
     try:
@@ -222,12 +265,16 @@ def main():
                 if names - set(binary):
                     unknown[p.get("title")] = sorted(names - set(binary))
         check("dashboard: every panel queries catalogue metrics only", not unknown, unknown)
+        links = [l.get("url", "") for l in dash.get("links", [])]
+        check("dashboard: the link to the runbooks takes the same prefix (${RUNBOOK_BASE}/runbooks.md)",
+              links == [PLACEHOLDER + "/runbooks.md"], links)
     alerted = set()
     for r in rs:
         alerted |= metrics_in(r.get("expr", "")) & set(binary)
     unused = sorted(set(binary) - shown - alerted)
     check("coverage: every catalogue metric is shown on the dashboard or read by an alert", not unused, unused)
     return finish(a, {"metrics": len(binary), "alert_rules": len(rs), "alert_rules_linked": linked,
+                      "runbook_base_checked": base,
                       "runbooks": sorted(books), "dashboard_panels": len(shown) and len(panels),
                       "metrics_on_dashboard": len(shown), "metrics_in_alerts": len(alerted), "exported": exported})
 

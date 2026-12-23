@@ -27,10 +27,20 @@
 //! database is restored to the point of step 3 by the restore of DSN-NOD-620 (runbook
 //! RB-12 of the installation guide). After the restore, `ubos-server upgrade --clear`
 //! removes the marker and the earlier version starts.
+//!
+//! **Ownership.** The command is run by root (it stops and starts the service and replaces
+//! the binary), so what it writes under `backup.dir` — the base backup, the restore point,
+//! the marker, the report — would belong to root, and the service account could not read
+//! or prune it. [`return_ownership`] gives every entry the command wrote back to the
+//! account that owns `backup.dir` (the service account of the installation guide): before
+//! the node is started and again when the command ends, also after a failed step. The
+//! installed binary and the kept `.previous` take the owner of the binary they replace
+//! ([`same_owner`]). Run by the service account itself, the command changes nothing
+//! (DEC-125).
 
 use crate::backup::Target;
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use ubos_dvm::types::BpaError;
 
 /// The file name of the marker under `backup.dir`.
@@ -75,6 +85,93 @@ pub fn clear(target: &Target) -> Result<Option<Value>, BpaError> {
         })?;
     }
     Ok(m)
+}
+
+/// The owner (user, group) of a file or directory.
+fn owner(p: &Path) -> Result<(u32, u32), String> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(p)
+        .map(|m| (m.uid(), m.gid()))
+        .map_err(|e| format!("{}: {e}", p.display()))
+}
+
+/// The user this process writes files as under `dir`: the owner of a file it creates there.
+fn writer(dir: &Path) -> Result<u32, String> {
+    let probe = dir.join(format!(".owner-probe-{}", std::process::id()));
+    std::fs::write(&probe, b"").map_err(|e| format!("{}: {e}", probe.display()))?;
+    let uid = owner(&probe).map(|(uid, _)| uid);
+    let _ = std::fs::remove_file(&probe);
+    uid
+}
+
+/// The entries below `dir` that belong to the user `writer`, deepest last; symbolic links
+/// are listed, not followed.
+pub fn owned_by(dir: &Path, writer: u32) -> Result<Vec<PathBuf>, String> {
+    let mut out = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        let entries = std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))?;
+        for entry in entries {
+            let p = entry.map_err(|e| format!("{}: {e}", d.display()))?.path();
+            let meta =
+                std::fs::symlink_metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+            if std::os::unix::fs::MetadataExt::uid(&meta) == writer {
+                out.push(p.clone());
+            }
+            if meta.is_dir() {
+                stack.push(p);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Give what this command wrote under `dir` back to the account that owns `dir` — the
+/// service account, which must read, prune and add to the backups after the upgrade:
+/// every entry below `dir` that belongs to the user of this process gets the user and
+/// the group of `dir`. Entries of other users (the WAL archive PostgreSQL writes) are not
+/// touched. Nothing happens when the command runs as the owner of `dir`. The result
+/// names the owner and the number of entries changed.
+pub fn return_ownership(dir: &Path) -> Result<Value, String> {
+    let (uid, gid) = owner(dir)?;
+    let me = writer(dir)?;
+    return_ownership_from(dir, me, (uid, gid), &mut |p, uid, gid| {
+        std::os::unix::fs::lchown(p, Some(uid), Some(gid))
+    })
+}
+
+/// [`return_ownership`] with the writing user, the owner and the change given.
+fn return_ownership_from(
+    dir: &Path,
+    writer: u32,
+    (uid, gid): (u32, u32),
+    change: &mut dyn FnMut(&Path, u32, u32) -> std::io::Result<()>,
+) -> Result<Value, String> {
+    let mut changed = 0;
+    if writer != uid {
+        for p in owned_by(dir, writer)? {
+            change(&p, uid, gid).map_err(|e| format!("{}: {e}", p.display()))?;
+            changed += 1;
+        }
+    }
+    Ok(json!({"dir": dir.display().to_string(), "uid": uid, "gid": gid, "changed": changed}))
+}
+
+/// Give `file` the owner (user and group) of `like`: the installed binary and the kept
+/// earlier one belong to whoever owned the binary they replace. Nothing happens when the
+/// owners are the same already.
+pub fn same_owner(file: &Path, like: (u32, u32)) -> Result<(), String> {
+    if owner(file)? == like {
+        return Ok(());
+    }
+    std::os::unix::fs::chown(file, Some(like.0), Some(like.1))
+        .map_err(|e| format!("{}: {e}", file.display()))
+}
+
+/// The owner (user, group) of a file, for [`same_owner`].
+pub fn owner_of(file: &Path) -> Result<(u32, u32), String> {
+    owner(file)
 }
 
 /// Whether a node may start with this marker: only when the upgrade had reached the start
@@ -530,6 +627,108 @@ mod tests {
         let m = pending(&t).expect("unreadable counts");
         assert_eq!(m["state"], "unreadable");
         assert!(!may_start(&m));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn what_the_command_wrote_goes_back_to_the_owner_of_the_backup_directory() {
+        use std::os::unix::fs::MetadataExt;
+        let (t, d) = target("ownership");
+        std::fs::create_dir_all(d.join("base/b1")).expect("dir");
+        std::fs::create_dir_all(d.join("reports")).expect("dir");
+        std::fs::write(d.join("base/b1/part.000"), b"x").expect("write");
+        std::fs::write(d.join("reports/upgrade-1.json"), b"{}").expect("write");
+        std::fs::write(marker_path(&t), b"{}").expect("write");
+        std::os::unix::fs::symlink("/nonexistent", d.join("link")).expect("link");
+        let me = writer(&d).expect("writer");
+        assert_eq!(me, owner(&d).expect("owner").0);
+        assert!(
+            !d.join(format!(".owner-probe-{}", std::process::id()))
+                .exists()
+        );
+        let all = owned_by(&d, me).expect("walk");
+        let names: Vec<String> = all
+            .iter()
+            .map(|p| p.strip_prefix(&d).expect("below").display().to_string())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "backup.key",
+                "base",
+                "base/b1",
+                "base/b1/part.000",
+                "link",
+                "reports",
+                "reports/upgrade-1.json",
+                MARKER
+            ]
+        );
+        assert!(owned_by(&d, me + 1).expect("walk").is_empty());
+
+        // run by the owner of the directory (the service account): nothing changes
+        let mut calls: Vec<(PathBuf, u32, u32)> = Vec::new();
+        let r = return_ownership_from(&d, me, (me, 7), &mut |p, u, g| {
+            calls.push((p.to_path_buf(), u, g));
+            Ok(())
+        })
+        .expect("same user");
+        assert_eq!(r["changed"], 0);
+        assert!(calls.is_empty());
+        // run by another user (root): every entry it wrote gets the user and the group of
+        // the directory; the directory itself and the entries of other users are not touched
+        let r = return_ownership_from(&d, me, (me + 1, 7), &mut |p, u, g| {
+            calls.push((p.to_path_buf(), u, g));
+            Ok(())
+        })
+        .expect("other user");
+        assert_eq!(r["changed"], 8);
+        assert_eq!(r["uid"], me + 1);
+        assert_eq!(calls.len(), 8);
+        assert!(
+            calls
+                .iter()
+                .all(|(p, u, g)| *u == me + 1 && *g == 7 && p != &d)
+        );
+        let none = return_ownership_from(&d, me + 2, (me + 1, 7), &mut |_, _, _| {
+            panic!("not written by the command")
+        })
+        .expect("nothing of that user");
+        assert_eq!(none["changed"], 0);
+        // a change that is refused is an error that names the entry
+        let e = return_ownership_from(&d, me, (me + 1, 7), &mut |_, _, _| {
+            Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied))
+        })
+        .expect_err("refused");
+        assert!(e.contains("backup.key"), "{e}");
+
+        // the real thing needs root: the directory belongs to the service account, root
+        // writes into it, and the entries end with the account of the directory
+        if me == 0 {
+            let (uid, gid) = (54_321, 54_322);
+            std::os::unix::fs::chown(&d, Some(uid), Some(gid)).expect("chown");
+            let before = owner(&d.join("link")).expect("link");
+            assert_eq!(before.0, 0);
+            let r = return_ownership(&d).expect("return");
+            assert_eq!(r["changed"], 8);
+            for p in owned_by(&d, uid).expect("walk") {
+                let m = std::fs::symlink_metadata(&p).expect("meta");
+                assert_eq!((m.uid(), m.gid()), (uid, gid), "{}", p.display());
+            }
+            assert_eq!(owned_by(&d, uid).expect("walk").len(), 8);
+            assert!(owned_by(&d, 0).expect("walk").is_empty());
+            // a second call finds nothing left to change
+            assert_eq!(return_ownership(&d).expect("again")["changed"], 0);
+            // the installed binary takes the owner of the one it replaces
+            let b = d.join("ubos-server.new");
+            std::fs::write(&b, b"bin").expect("write");
+            same_owner(&b, (uid, gid)).expect("same owner");
+            assert_eq!(owner_of(&b).expect("owner"), (uid, gid));
+        } else {
+            // without root: the same owner is no change, and no error
+            let f = d.join("reports/upgrade-1.json");
+            same_owner(&f, owner_of(&f).expect("owner")).expect("unchanged");
+        }
         let _ = std::fs::remove_dir_all(d);
     }
 }

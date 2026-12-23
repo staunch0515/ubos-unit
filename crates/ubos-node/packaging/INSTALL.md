@@ -292,32 +292,49 @@ The package carries, under `monitoring/`:
 |---|---|
 | `metrics-catalogue.md` | every metric with its type, unit, labels and meaning (NR-OBS-002); `ubos-server metrics-catalogue` prints the same catalogue |
 | `prometheus.yml` | a Prometheus configuration that scrapes the node and loads the rules |
-| `ubos-alerts.yml` | the alert rules; each links to its runbook |
+| `ubos-alerts.yml` | the alert rules; each links to its runbook under the prefix `${RUNBOOK_BASE}` |
 | `runbooks.md` | one runbook per alert with diagnosis and remediation (NR-OPER-004) |
 | `ubos-dashboard.json` | a Grafana dashboard: state, requests (rate, errors, duration), jobs, database and disk, backups and certificate (FR-OPS-043) |
 
 The monitoring stack of this guide is Prometheus with Alertmanager and Grafana on the
 same host:
 
+**The address of the runbooks.** An alert carries a link to its runbook (the annotation
+`runbook_url`), and the dashboard a link to the runbooks. Both are written as
+`${RUNBOOK_BASE}/runbooks.md` in the package: `RUNBOOK_BASE` is the address under which
+you publish `monitoring/runbooks.md` — an `https` prefix without a trailing slash, for
+example the documentation site or the repository browser of your operations team, where
+the people who receive the alerts can open it. Prometheus does not expand variables in a
+rule file, so the prefix is put in when the files are installed:
+
 ```
 # apt-get install prometheus prometheus-alertmanager grafana
+# RUNBOOK_BASE=https://ops.example.com/ubos
 # install -d /etc/prometheus/rules
-# install -m 0644 monitoring/ubos-alerts.yml /etc/prometheus/rules/
+# sed "s|\${RUNBOOK_BASE}|$RUNBOOK_BASE|g" monitoring/ubos-alerts.yml > /etc/prometheus/rules/ubos-alerts.yml
+# sed "s|\${RUNBOOK_BASE}|$RUNBOOK_BASE|g" monitoring/ubos-dashboard.json > ubos-dashboard.installed.json
 # install -m 0644 monitoring/prometheus.yml /etc/prometheus/prometheus.yml
 # promtool check config /etc/prometheus/prometheus.yml
 # systemctl restart prometheus
 ```
 
+The link of the alert `UbosNodeDown` then reads
+`https://ops.example.com/ubos/runbooks.md#rb-13`. Without a published copy, the default
+is the documentation of the package on the host,
+`RUNBOOK_BASE=file:///usr/local/share/doc/ubos-server/monitoring` (section 2 installed it
+there); such a link opens on the host only. Repeat the two `sed` commands after an
+upgrade that brings new monitoring files, and publish the new `runbooks.md`.
+
 In Grafana, add the Prometheus data source (`http://127.0.0.1:9090`) and import
-`monitoring/ubos-dashboard.json` (Dashboards → New → Import). The annotations
-`runbook_url` of the rules point at
-`/usr/local/share/doc/ubos-server/monitoring/runbooks.md`; change the prefix in
-`ubos-alerts.yml` when the runbooks are published elsewhere. Traces and logs go to an
+`ubos-dashboard.installed.json` (Dashboards → New → Import). Traces and logs go to an
 OpenTelemetry collector on the host when `telemetry.export = "otlp"`.
 
 `crates/ubos-node/ops/monitoring_check.py --metrics-url http://127.0.0.1:9464/metrics`
 compares the catalogue with what the node exports, and checks that every alert rule links
-to a runbook and that the dashboard and the rules use catalogue metrics only.
+to a runbook and that the dashboard and the rules use catalogue metrics only. With
+`--installed-rules /etc/prometheus/rules/ubos-alerts.yml` it also checks the installed
+rule file: no `${RUNBOOK_BASE}` is left and every `runbook_url` is an `https` URL that
+ends in an anchor of `runbooks.md`.
 
 ## 10. Backups and the restore drill
 
@@ -394,6 +411,25 @@ Its steps, each written to the report under `/var/backups/ubos/reports/`:
 
 The exit status is 0 and the report says `"ok": true` when all seven passed. Section 8
 needs no repetition: the Buks and the data are in the database.
+
+**Ownership.** The command runs as root: it stops and starts the service and replaces
+the binary. What it writes under `backup.dir` — the base backup, the restore point, the
+marker and the report — it gives back to the account that owns `backup.dir` itself
+(`ubos:ubos` by section 2), so that the node and the backup timer, which run as `ubos`,
+can read, add to and prune the backups afterwards. It does so before the service is
+started and again when it ends, also when a step failed; files of other accounts (the
+WAL archive, which PostgreSQL writes) are not touched. The output of the command names
+the owner and the number of entries changed under `"ownership"`. The installed binary and
+`ubos-server.previous` take the owner of the binary they replace (`root`). Run as `ubos`
+(without `--service`, on a stopped node) the command changes no ownership. Only when the
+command was killed can entries of root be left behind; `--status` and `--clear` work all
+the same, and
+
+```
+# chown -R --reference=/var/backups/ubos /var/backups/ubos
+```
+
+returns them.
 
 **When a step fails** the command stops, prints the failed step and its error, puts the
 earlier binary back when the new one was installed, and leaves the marker

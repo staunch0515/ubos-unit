@@ -752,10 +752,16 @@ impl ubos_node::upgrade::Steps for Installation {
         if self.same() {
             return Ok("the running binary is the new one".into());
         }
+        // the new binary and the kept earlier one belong to whoever owns the binary
+        // they replace (DEC-125). Root can always give them that owner; another user
+        // cannot give a file away, and its copies stay its own — the upgrade goes on.
+        let owner = ubos_node::upgrade::owner_of(&self.exe)?;
         let previous = self.previous();
         std::fs::copy(&self.exe, &previous).map_err(|e| e.to_string())?;
+        let _ = ubos_node::upgrade::same_owner(&previous, owner);
         let staged = self.exe.with_extension("new");
         std::fs::copy(&self.new, &staged).map_err(|e| e.to_string())?;
+        let _ = ubos_node::upgrade::same_owner(&staged, owner);
         std::fs::rename(&staged, &self.exe).map_err(|e| e.to_string())?;
         self.installed = true;
         Ok(format!(
@@ -780,6 +786,11 @@ impl ubos_node::upgrade::Steps for Installation {
     }
     fn start(&mut self) -> Result<String, String> {
         use std::process::Command;
+        // the node runs as the service account: before it starts, what this command
+        // wrote under backup.dir (the marker it reads, the base backup it prunes) is
+        // given back to the owner of that directory (DEC-125); a refusal is reported
+        // when the command ends
+        let _ = ubos_node::upgrade::return_ownership(&self.target.dir);
         let Some(u) = &self.service else {
             return Ok("no service named: start the node now".into());
         };
@@ -880,6 +891,21 @@ fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool
         .map(|p| p.display().to_string())
         .unwrap_or_default();
     report["report"] = json!(path);
+    // the report and, after a failed step, the marker are the last things written: they
+    // too go back to the service account (the owner of backup.dir; DEC-125)
+    match upgrade::return_ownership(&target.dir) {
+        Ok(o) => report["ownership"] = o,
+        Err(e) => {
+            report["ownership"] = json!({"error": e});
+            eprintln!(
+                "ubos-server upgrade: the ownership of what was written under {} was not returned to its owner ({e}); \
+                 run `chown -R --reference={} {}` (INSTALL.md section 11)",
+                target.dir.display(),
+                target.dir.display(),
+                target.dir.display()
+            );
+        }
+    }
     print(&report);
     if !ok {
         eprintln!(

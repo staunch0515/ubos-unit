@@ -7,6 +7,12 @@ root, `ubos$` as the service user; `<token>` is the token of an administrator
 (`POST /api/v1/identity/sign-in`), `$URL` the address of the Server
 (`server.public_url`).
 
+The alert rules link here as `${RUNBOOK_BASE}/runbooks.md#rb-NN`, and the dashboard as
+`${RUNBOOK_BASE}/runbooks.md`: publish this file where the people who receive the alerts
+can open it, and put its `https` address in when the rule file and the dashboard are
+installed (installation guide, section 9; DEC-125). The anchors `rb-NN` below are what the
+links end in; keep them when the file is converted to another format.
+
 Three commands answer most first questions:
 
 ```

@@ -8,7 +8,10 @@ the host scrapes it (`prometheus.yml`); the `production` preset refuses another 
 The catalogue is part of the binary: `ubos-server metrics-catalogue` prints it as JSON, and
 `crates/ubos-node/ops/monitoring_check.py` compares this table, the binary, the metrics a
 running node exports, the dashboard (`ubos-dashboard.json`) and the alert rules
-(`ubos-alerts.yml`). A metric is added to the binary and to this table together.
+(`ubos-alerts.yml`). A metric is added to the binary and to this table together. The
+check also substitutes the prefix `${RUNBOOK_BASE}` of the runbook links with an `https`
+address and requires that every link then ends in an existing anchor of `runbooks.md`
+(DEC-125).
 
 The names carry no tenant and no business value: labels are span names, job states, check
 names and paths of the configuration. The request metrics follow the RED method (rate,
