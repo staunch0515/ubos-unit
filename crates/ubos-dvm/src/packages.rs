@@ -12,7 +12,11 @@
 //!   Nothing of the target changes before the merge.
 //! - **The merge** of the change set applies what it staged as one step: the class
 //!   declarations and changes (with the lenses the Buk ships), then one commit with the
-//!   content and the record. It is tried first, so a failure leaves the target as it was.
+//!   content and the record. It is tried first, so that a Buk that cannot be applied is
+//!   refused with its findings, and the application itself — the merge commit, the
+//!   declarations, the applying commits and the records — is one transaction of the
+//!   store ([`Engine::atomic`]; PH-3 step 6b, finding PK-3): a failure after the trial
+//!   leaves the target as it was too, in memory and on PostgreSQL.
 //!   One revert of the change set takes all of it back; an upgrade that shipped a one-way
 //!   lens is not reverted (`MODEL.LENS_REQUIRED`).
 //! - **Gates**: a class a Buk declared is written, and its ports are called, only on a
@@ -2175,6 +2179,8 @@ impl Engine {
                 }
             }
         }
+        // verification of the one step of the merge (finding PK-3)
+        self.fail_point("buk.merge.applied")?;
         let mut done = st.clone();
         done["done"] = json!(true);
         done["install"] = json!(commits);

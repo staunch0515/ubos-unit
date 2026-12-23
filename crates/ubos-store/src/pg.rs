@@ -212,27 +212,66 @@ impl PgBackend {
             MIGRATOR.run(&mut owner).await.map_err(db)?;
             owner.close().await.map_err(db)?;
         }
+        let owner = options(url)?;
+        let pool =
+            PgBackend::scoped_pool(&owner, &scope, PgPoolOptions::new().max_connections(4)).await?;
+        Ok(PgBackend { pool, scope, owner })
+    }
+
+    /// A pool of connections that work as `ubos_app` in the tenant of the scope.
+    async fn scoped_pool(
+        owner: &PgConnectOptions,
+        scope: &Scope,
+        pool: PgPoolOptions,
+    ) -> Result<PgPool, BpaError> {
         let setup = format!(
             "SET ROLE ubos_app; SET ubos.tenant = '{}'; SET TIME ZONE 'UTC'; SET synchronous_commit = on; SET plan_cache_mode = force_custom_plan;",
             scope.tenant
         );
-        let pool = PgPoolOptions::new()
-            .max_connections(4)
-            .after_connect(move |conn, _| {
-                let sql = setup.clone();
-                Box::pin(async move {
-                    conn.execute(sql.as_str()).await?;
-                    Ok(())
-                })
+        pool.after_connect(move |conn, _| {
+            let sql = setup.clone();
+            Box::pin(async move {
+                conn.execute(sql.as_str()).await?;
+                Ok(())
             })
-            .connect_with(options(url)?)
+        })
+        .connect_with(owner.clone())
+        .await
+        .map_err(db)
+    }
+
+    /// Open a store transaction (finding PK-3): a pool of one connection on which a
+    /// transaction is open. Every statement of the backend that goes through the returned
+    /// pool runs in that transaction, and a transaction the backend begins on it
+    /// ([`PgBackend::begin`]) is a savepoint of it.
+    async fn open_transaction(&self) -> Result<PgPool, BpaError> {
+        use sqlx::TransactionManager;
+        let one = PgPoolOptions::new()
+            .max_connections(1)
+            .idle_timeout(None)
+            .max_lifetime(None)
+            .test_before_acquire(false);
+        let pool = PgBackend::scoped_pool(&self.owner, &self.scope, one).await?;
+        let mut conn = pool.acquire().await.map_err(db)?;
+        sqlx::postgres::PgTransactionManager::begin(&mut conn, None)
             .await
             .map_err(db)?;
-        Ok(PgBackend {
-            pool,
-            scope,
-            owner: options(url)?,
-        })
+        drop(conn);
+        Ok(pool)
+    }
+
+    /// End the store transaction open on a pool of [`PgBackend::open_transaction`].
+    async fn close_transaction(pool: PgPool, commit: bool) -> Result<(), BpaError> {
+        use sqlx::TransactionManager;
+        let mut conn = pool.acquire().await.map_err(db)?;
+        let r = if commit {
+            sqlx::postgres::PgTransactionManager::commit(&mut conn).await
+        } else {
+            sqlx::postgres::PgTransactionManager::rollback(&mut conn).await
+        };
+        drop(conn);
+        pool.close().await;
+        r.map_err(db)
     }
 
     /// Apply the migrations as the connecting (owner) role without opening a scope: the
@@ -1071,7 +1110,7 @@ impl StoreRead for PgBackend {
     async fn change_set(&self, id: &str) -> Result<Option<ChangeSetRow>, BpaError> {
         let r = self
             .opt(
-                sqlx::query("SELECT target, merge_commit, opened_by, submitted_by FROM change_set WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND change_set_id = $3::uuid")
+                sqlx::query("SELECT target, merge_commit, opened_by, submitted_by, members::text FROM change_set WHERE tenant_id = $1::uuid AND vae_id = $2::uuid AND change_set_id = $3::uuid")
                     .bind(&self.scope.tenant)
                     .bind(&self.scope.vae)
                     .bind(id),
@@ -1088,6 +1127,7 @@ impl StoreRead for PgBackend {
                     .transpose()?,
                 opened_by: r.try_get(2).map_err(db)?,
                 submitted_by: r.try_get(3).map_err(db)?,
+                members: r.try_get(4).map_err(db)?,
             })
         })
         .transpose()
@@ -1958,7 +1998,7 @@ impl StoreTx for PgTx {
         Ok(())
     }
     async fn put_change_set(&mut self, row: &ChangeSetRow) -> Result<(), BpaError> {
-        sqlx::query("INSERT INTO change_set (tenant_id, vae_id, change_set_id, target, merge_commit, opened_by, submitted_by) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7) ON CONFLICT (tenant_id, vae_id, change_set_id) DO UPDATE SET target = EXCLUDED.target, merge_commit = EXCLUDED.merge_commit, opened_by = EXCLUDED.opened_by, submitted_by = EXCLUDED.submitted_by")
+        sqlx::query("INSERT INTO change_set (tenant_id, vae_id, change_set_id, target, merge_commit, opened_by, submitted_by, members) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8::jsonb) ON CONFLICT (tenant_id, vae_id, change_set_id) DO UPDATE SET target = EXCLUDED.target, merge_commit = EXCLUDED.merge_commit, opened_by = EXCLUDED.opened_by, submitted_by = EXCLUDED.submitted_by, members = EXCLUDED.members")
             .bind(&self.scope.tenant)
             .bind(&self.scope.vae)
             .bind(&row.change_set_id)
@@ -1966,6 +2006,7 @@ impl StoreTx for PgTx {
             .bind(row.merge_commit.map(|h| h.to_vec()))
             .bind(&row.opened_by)
             .bind(&row.submitted_by)
+            .bind(&row.members)
             .execute(&mut *self.tx)
             .await
             .map_err(db)?;
@@ -2243,9 +2284,39 @@ pub struct PgStore {
     commits: Cache<u64>,
     /// The small members of the commit records read so far (`commit_meta`, step 13d).
     commit_metas: HashMap<u64, Value>,
+    /// The pool of the backend while a store transaction is open ([`Store::tx_begin`]):
+    /// the backend then works on the one connection of the transaction.
+    outside: Option<PgPool>,
 }
 
 impl PgStore {
+    /// Forget what was read: after a store transaction was rolled back the caches may
+    /// name rows that are gone.
+    fn forget(&mut self) {
+        self.branches.clear();
+        self.names.clear();
+        self.nodes.clear();
+        self.versions.clear();
+        self.commits.clear();
+        self.commit_metas.clear();
+    }
+
+    /// End the open store transaction and give the backend its pool back.
+    fn tx_end(&mut self, commit: bool) -> Result<(), BpaError> {
+        let Some(outside) = self.outside.take() else {
+            return Err(BpaError::new(
+                "ADAPTER.UNSUPPORTED",
+                "no store transaction is open",
+            ));
+        };
+        let tx = std::mem::replace(&mut self.backend.pool, outside);
+        let r = self.rt.block_on(PgBackend::close_transaction(tx, commit));
+        if !commit || r.is_err() {
+            self.forget();
+        }
+        r
+    }
+
     /// Connect (a `postgres://` URL or `host=… user=… dbname=…`) in the default scope and
     /// apply the migrations.
     pub fn connect(url: &str) -> Result<PgStore, BpaError> {
@@ -2292,6 +2363,7 @@ impl PgStore {
             versions: Cache::default(),
             commits: Cache::default(),
             commit_metas: HashMap::new(),
+            outside: None,
         })
     }
 
@@ -3217,6 +3289,23 @@ impl Plan {
 }
 
 impl Store for PgStore {
+    fn tx_begin(&mut self) -> Result<bool, BpaError> {
+        if self.outside.is_some() {
+            return Err(BpaError::new(
+                "ADAPTER.UNSUPPORTED",
+                "a store transaction is already open",
+            ));
+        }
+        let tx = self.rt.block_on(self.backend.open_transaction())?;
+        self.outside = Some(std::mem::replace(&mut self.backend.pool, tx));
+        Ok(true)
+    }
+    fn tx_commit(&mut self) -> Result<(), BpaError> {
+        self.tx_end(true)
+    }
+    fn tx_rollback(&mut self) -> Result<(), BpaError> {
+        self.tx_end(false)
+    }
     fn reset(&mut self) -> Result<(), BpaError> {
         self.ids.clear();
         self.branches.clear();
@@ -4226,11 +4315,21 @@ impl Store for PgStore {
             Some(h) => self.rt.block_on(self.backend.commit_no_of(&h))?,
             None => None,
         };
-        let mut rec = serde_json::json!({"target": c.target, "merge": merge});
-        for (k, v) in [("opened_by", c.opened_by), ("submitted_by", c.submitted_by)] {
-            if let Some(v) = v {
-                rec[k] = Value::String(v);
+        // the record as given (finding PK-10): `members` holds every member except a
+        // merge commit, which the column names by its identifier; a row written before
+        // migration 0032 is read from its columns
+        let Some(m) = &c.members else {
+            let mut rec = serde_json::json!({"target": c.target, "merge": merge});
+            for (k, v) in [("opened_by", c.opened_by), ("submitted_by", c.submitted_by)] {
+                if let Some(v) = v {
+                    rec[k] = Value::String(v);
+                }
             }
+            return Ok(Some(rec));
+        };
+        let mut rec = json(m.as_bytes())?;
+        if let Some(no) = merge {
+            rec["merge"] = serde_json::json!(no);
         }
         Ok(Some(rec))
     }
@@ -4240,6 +4339,15 @@ impl Store for PgStore {
             None => None,
         };
         let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_string);
+        // the record is kept as given (finding PK-10): every member in `members`, except
+        // the merge commit, which the column names by its commit identifier
+        let mut rest = rec.clone();
+        if merge_commit.is_some()
+            && let Some(m) = rest.as_object_mut()
+        {
+            m.remove("merge");
+        }
+        let members = Some(serde_json::to_string(&rest).map_err(db)?);
         let row = ChangeSetRow {
             change_set_id: id.to_string(),
             target: rec
@@ -4250,6 +4358,7 @@ impl Store for PgStore {
             merge_commit,
             opened_by: text("opened_by"),
             submitted_by: text("submitted_by"),
+            members,
         };
         let backend = self.backend.clone();
         self.rt.block_on(async move {

@@ -170,6 +170,14 @@ pub fn project(store: &dyn Store, entries: &[EntryRow]) -> Result<Vec<DeltaRow>,
     }
 }
 
+fn no_transaction() -> BpaError {
+    BpaError::new("ADAPTER.UNSUPPORTED", "no store transaction is open")
+}
+
+fn nested_transaction() -> BpaError {
+    BpaError::new("ADAPTER.UNSUPPORTED", "a store transaction is already open")
+}
+
 fn no_projections() -> BpaError {
     BpaError::new(
         "NOD.STORAGE_UNAVAILABLE",
@@ -187,6 +195,28 @@ const SCHEMA_STEPS: &str = "schema_steps";
 pub trait Store {
     /// Remove all data (adapter `reset`, STD-CONF-002).
     fn reset(&mut self) -> Result<(), BpaError>;
+
+    // ---- store transactions (PH-3 step 6b, DEC-124; finding PK-3 of PH-2 step 7c). A
+    // step of the kernel that is several commits and records — the merge of a Buk change
+    // set (STD-PKG-020) — is applied whole or not at all. ----
+
+    /// Begin a store transaction: every write of this store until [`Store::tx_commit`]
+    /// becomes durable with it, and [`Store::tx_rollback`] leaves the store as it was at
+    /// the begin. Reads of this store see the writes of the transaction; other handles of
+    /// the same data see them from the commit on. Transactions do not nest
+    /// (`ADAPTER.UNSUPPORTED`). `false` when the store has no transactions — a wrapper
+    /// used by tools — and nothing was begun.
+    fn tx_begin(&mut self) -> Result<bool, BpaError> {
+        Ok(false)
+    }
+    /// Make the writes of the open transaction durable.
+    fn tx_commit(&mut self) -> Result<(), BpaError> {
+        Err(no_transaction())
+    }
+    /// Take back every write of the open transaction.
+    fn tx_rollback(&mut self) -> Result<(), BpaError> {
+        Err(no_transaction())
+    }
     /// A version record by hash.
     fn version(&mut self, hash: &str) -> Result<Value, BpaError>;
     /// Several versions at once (the candidates of a query; step 13d): `(hash, version)`
@@ -1222,8 +1252,10 @@ struct MemEntry {
 }
 
 /// In-memory backend with the same row model as PostgreSQL.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct MemStore {
+    /// The store as it was when the open transaction began ([`Store::tx_begin`]).
+    tx: Option<Box<MemStore>>,
     versions: HashMap<String, Value>,
     commits: HashMap<u64, Value>,
     commit_ids: HashMap<u64, String>,
@@ -1269,6 +1301,26 @@ fn visible(r: &MemObject, cseq: u64) -> bool {
 impl Store for MemStore {
     fn reset(&mut self) -> Result<(), BpaError> {
         *self = MemStore::default();
+        Ok(())
+    }
+    fn tx_begin(&mut self) -> Result<bool, BpaError> {
+        if self.tx.is_some() {
+            return Err(nested_transaction());
+        }
+        // the snapshot holds no snapshot itself: `tx` is `None` here
+        self.tx = Some(Box::new(self.clone()));
+        Ok(true)
+    }
+    fn tx_commit(&mut self) -> Result<(), BpaError> {
+        self.tx.take().map(|_| ()).ok_or_else(no_transaction)
+    }
+    fn tx_rollback(&mut self) -> Result<(), BpaError> {
+        let before = self.tx.take().ok_or_else(no_transaction)?;
+        // the commit identifiers handed out meanwhile are not handed out again, as the
+        // sequence of the PostgreSQL store does not go back
+        let next = self.next;
+        *self = *before;
+        self.next = self.next.max(next);
         Ok(())
     }
     fn projector(&self) -> Option<std::sync::Arc<dyn Projector>> {

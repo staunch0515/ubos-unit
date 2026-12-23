@@ -668,3 +668,115 @@ fn an_upgrade_with_a_lens_is_rolled_back_and_its_data_stays_readable() {
         );
     }
 }
+
+// ---- PH-3 step 6b (DEC-124; finding PK-3, STD-PKG-020): the merge of a Buk change set on
+// a protected line is one step of the store ----
+
+/// What a line shows of a Buk: its head, its Buks, whether the class is declared and how
+/// the object of the earlier version reads.
+fn line(a: &mut Adapter, branch: &str, cs: &str) -> Value {
+    let head = ok(a, "branch_info", json!({"branch": branch}))["head"].clone();
+    // the version of the class in force: 2 once it has the field of 2.0.0
+    let class = a
+        .execute("class_at", &json!({"branch": branch, "class": "Gadget"}))
+        .map(|c| {
+            json!(if c.to_string().contains("colour") {
+                2
+            } else {
+                1
+            })
+        })
+        .unwrap_or(Value::Null);
+    let state = ok(a, "change_set", json!({"action": "get", "id": cs}))["state"].clone();
+    json!({"head": head, "buks": names(a, branch), "class": class, "change_set": state})
+}
+
+#[test]
+fn an_upgrade_merge_on_a_protected_line_applies_whole_or_not_at_all() {
+    for (backend, mut a) in adapters("an_upgrade_merge_applies_whole_or_not_at_all") {
+        setup(&mut a);
+        // 1.0.0 verified and installed on `main`, with one gadget
+        let v1 = gadgets(&mut a);
+        let rec = ok(&mut a, "buk_verify", json!({"archive": v1}));
+        ok(
+            &mut a,
+            "buk_install",
+            json!({"archive": v1, "target": "main", "change_set": uuid(1),
+                "principal": MAKER, "verifications": [rec]}),
+        );
+        merge(&mut a, &uuid(1));
+        ok(&mut a, "commit", gadget(0x800, "main"));
+        // 2.0.0 adds a field to the class and drops the view
+        let items = json!([
+            {"path": "classes/gadget", "kind": "class", "content": class("Gadget",
+                "acme.gadgets", 2, vec![field("name", true), field("colour", false)])},
+            scenario(json!({"name": "T", "colour": "red"})),
+        ]);
+        let v2 = archive(&mut a, manifest("acme.gadgets", "2.0.0", json!([])), items);
+        let rec = ok(&mut a, "buk_verify", json!({"archive": v2, "previous": v1}));
+        let staged = ok(
+            &mut a,
+            "buk_install",
+            json!({"archive": v2, "target": "main", "change_set": uuid(2),
+                "principal": MAKER, "verifications": [rec]}),
+        );
+        assert_eq!(staged["action"], "upgrade", "{backend} {staged}");
+        let cs = uuid(2);
+        ok(
+            &mut a,
+            "change_set",
+            json!({"action": "submit", "id": cs, "principal": MAKER}),
+        );
+        ok(
+            &mut a,
+            "change_set",
+            json!({"action": "approve", "id": cs, "approver": CHECKER}),
+        );
+        let before = line(&mut a, "main", &cs);
+        assert_eq!(before["class"], 1, "{backend} {before}");
+        assert_eq!(before["change_set"], "approved", "{backend} {before}");
+        // the store stops answering after the trial passed and the merge commit, the
+        // class change and the applying commit were written
+        a.engine_mut().fail_at = Some("buk.merge.applied".into());
+        let e = fails(&mut a, "change_set", json!({"action": "merge", "id": cs}));
+        assert_eq!(e.code, "NOD.STORAGE_UNAVAILABLE", "{backend} {e}");
+        // nothing of the upgrade is there: the head, the installation record, the class
+        // and the change set are as they were
+        assert_eq!(line(&mut a, "main", &cs), before, "{backend}");
+        let e = fails(
+            &mut a,
+            "commit",
+            json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x810),
+                "class": "Gadget", "slug": "g-colour", "body": {"name": "x", "colour": "red"}}]}),
+        );
+        assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend} {e}");
+        // and a host that reopens the VAE finds the same
+        let store = a.into_engine().store;
+        let mut a = Adapter::from_engine(Engine::open_existing(store).expect("reopen"));
+        ok(&mut a, "set_now", json!({"now": NOW}));
+        assert_eq!(
+            line(&mut a, "main", &cs),
+            before,
+            "{backend} after a reopen"
+        );
+        // the same merge again applies the whole upgrade
+        ok(&mut a, "change_set", json!({"action": "merge", "id": cs}));
+        let after = line(&mut a, "main", &cs);
+        assert_eq!(after["class"], 2, "{backend} {after}");
+        assert_eq!(after["change_set"], "merged", "{backend} {after}");
+        assert_eq!(
+            names(&mut a, "main"),
+            vec![("acme.gadgets".into(), "2.0.0".into(), "installed".into())],
+            "{backend}"
+        );
+        ok(
+            &mut a,
+            "commit",
+            json!({"branch": "main", "changes": [{"op": "create", "object_id": uuid(0x810),
+                "class": "Gadget", "slug": "g-colour", "body": {"name": "x", "colour": "red"}}]}),
+        );
+        // one revert of the change set still takes all of it back (STD-PKG-031)
+        ok(&mut a, "revert", json!({"change_set": cs}));
+        assert_eq!(names(&mut a, "main")[0].1, "1.0.0", "{backend}");
+    }
+}

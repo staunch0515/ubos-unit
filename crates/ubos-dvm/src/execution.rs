@@ -96,6 +96,9 @@ pub struct EngineHost<'a> {
     /// ledger key and the results of the queries of the logic — with what they gave
     /// (DSN-DVM-511): part of the read set of a serializable process.
     pub(crate) ranges: Vec<RangeRead>,
+    /// The attempt of the process this host serves, from 1 (STD-TXN-023): the calls of
+    /// an attempt are recorded and compensated under it (STD-TXN-051; finding K11-2).
+    pub(crate) attempt: u64,
 }
 
 /// A read of a process over a set that a later commit may extend: its kind (`balance` or
@@ -185,6 +188,7 @@ impl<'a> EngineHost<'a> {
             deferring: None,
             logic_schemas: None,
             ranges: Vec::new(),
+            attempt: 1,
         }
     }
 
@@ -2500,6 +2504,7 @@ impl EngineHost<'_> {
                 json!({"seq": seq, "connector": oid, "version": o.head, "uri": uri,
                     "operation": operation, "request": request,
                     "compensation": op.get("compensation").cloned().unwrap_or(Value::Null)}),
+                self.attempt,
             )?;
             let done = self.e.exchange(
                 &oid,
@@ -2741,6 +2746,7 @@ impl Engine {
             let r = (|| -> Result<(Value, Option<u64>), BpaError> {
                 self.rules.consulted.clear();
                 let mut host = EngineHost::new(self);
+                host.attempt = attempt;
                 host.deferring = defer.then(Vec::new);
                 let (result, rt, sz) = start(&mut core, &mut host, i)?;
                 let mut flow = std::mem::take(&mut host.flow);

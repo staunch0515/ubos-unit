@@ -137,12 +137,21 @@ fn start(a: &mut Adapter) {
     hold_note.push(json!({"return": "r.held"}));
     let logic = json!({"name": "acme.depot", "abi": "1.0", "profile": "standard",
     "capabilities": ["commit", "read", "run", "emit", "call", format!("connector:{DEPOT}")],
-    "exports": ["hold", "hold_note", "hold_fail", "hold_twice_fail", "peek_fail", "ship_later"],
+    "exports": ["hold", "hold_note", "hold_fail", "hold_twice_fail", "peek_fail", "ship_later",
+        "hold_renamed"],
     "state": "committed", "tier": "host",
     "source": {"functions": {
         "hold": {"params": [], "body": [hold("s-1"), {"return": "r.held"}]},
         "hold_note": {"params": [], "retryable": true, "body": hold_note},
         "hold_fail": {"params": [], "body": [hold("s-1"), fail]},
+        // holds only once the thing was renamed: an attempt that finds it under its first
+        // name makes no call
+        "hold_renamed": {"params": [], "retryable": true, "body": [
+            {"do": "read.get", "as": "t", "args": {"target": "\"ubos://acme/Thing/t-1\""}},
+            {"if": "t.fields.name == \"First\"", "then": [], "else": [hold("s-1")]},
+            {"do": "commit.update", "args": {"target": "\"ubos://acme/Thing/t-1\"",
+                "set": {"note": "\"held\""}}},
+            {"return": "t.fields.name"}]},
         "hold_twice_fail": {"params": [], "body": [hold("s-1"), hold("s-2"), fail]},
         "peek_fail": {"params": [], "body": [
             {"do": "call.connector", "args": {"connector": format!("\"{DEPOT}\""),
@@ -558,6 +567,48 @@ fn an_attempt_that_is_retried_compensates_its_calls_under_its_own_keys() {
         );
         assert_eq!(calls(a, 151)["state"], json!("compensated"), "{backend}");
         assert!(outbox(a).is_empty(), "{backend}");
+    }
+}
+
+/// Finding K11-2 (STD-TXN-051 since 1.0-rc11): the key of a compensation names the
+/// attempt of the process, also when the earlier attempts made no call.
+#[test]
+fn the_key_of_a_compensation_names_the_attempt_that_made_the_call() {
+    for (backend, mut a) in adapters("attempt_key") {
+        let a = &mut a;
+        start(a);
+        stub(a, "hold", json!([held(1)]));
+        stub(a, "free", json!([freed()]));
+        let head = ok(a, "read", json!({"branch": BRANCH, "object_id": thing()}));
+        let mut i = run("hold_renamed", 155);
+        // the first attempt makes no call and meets another commit, which renames the
+        // thing; the second attempt holds and then meets the rule of the class
+        i["interfere"] = json!([{"attempt": 1, "changes": [{"op": "update",
+            "object_id": thing(), "base": head["version_hash"],
+            "body": {"name": "held", "note": "none"}}]}]);
+        let e = fails(a, "execute", i);
+        assert_eq!(e.code, "RULE.VALIDATION_FAILED", "{backend}: {e}");
+        assert_eq!(
+            kinds(a),
+            [pair("call", "hold"), pair("compensation", "free")],
+            "{backend}"
+        );
+        let p = info(a, 155);
+        assert_eq!(p["state"], json!("failed"), "{backend}: {p}");
+        // the call was the first of the second attempt
+        assert_eq!(
+            p["compensations"],
+            json!([{"connector": depot(), "operation": "hold", "seq": 1, "compensation": "free",
+                "idempotency_key": format!("comp:{}:1:2", uuid(155)), "outcome": "ok"}]),
+            "{backend}"
+        );
+        let last = exchanges(a).pop().expect("exchange");
+        assert_eq!(
+            last["idempotency_key"],
+            json!(format!("comp:{}:1:2", uuid(155))),
+            "{backend}"
+        );
+        assert_eq!(calls(a, 155)["state"], json!("compensated"), "{backend}");
     }
 }
 
