@@ -84,10 +84,20 @@ def build(a):
         subprocess.run(["cargo", "build", "--quiet", "--locked", "-p", "ubos-node", "--bin", "ubos-server",
                         "-p", "ubos-forge", "--bin", "forge"], cwd=ROOT, env=env, check=True)
     need = ["leave-2.0.0.buk", "leave-2.0.0.verification.json", "publisher.json", "verifier.json"]
-    if not all(os.path.exists(os.path.join(DIST, n)) for n in need):
+    if not all(os.path.exists(os.path.join(DIST, n)) for n in need) or sources_newer_than(DIST, need):
         r = subprocess.run(["bash", os.path.join(BUK, "build.sh")], env=dict(os.environ, FORGE=a.forge),
                            capture_output=True, text=True)
         must(r.returncode == 0, "build.sh", r.stdout[-2000:] + r.stderr[-2000:])
+
+
+def sources_newer_than(dist, need):
+    """True when a source file of a Buk version is newer than the oldest packed archive."""
+    oldest = min(os.path.getmtime(os.path.join(dist, n)) for n in need)
+    for version in ("v1.0", "v1.1", "v2.0"):
+        for base, _, files in os.walk(os.path.join(BUK, version)):
+            if any(os.path.getmtime(os.path.join(base, f)) > oldest for f in files):
+                return True
+    return False
 
 
 class Node(sp.Node):
