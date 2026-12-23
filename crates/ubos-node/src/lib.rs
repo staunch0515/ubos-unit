@@ -17,18 +17,27 @@
 //!
 //! The Server of gate 1b (UBTP, sessions, schedules, backup) builds on these services.
 
+/// The version of this build: `UBOS_BUILD_VERSION` when the build sets it (release
+/// packages and the upgrade verification of PH-3 step 6), otherwise the crate version.
+pub const VERSION: &str = match option_env!("UBOS_BUILD_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 pub mod backup;
 pub mod buks;
 pub mod clock;
 pub mod config;
 pub mod db;
 pub mod diagnostics;
+pub mod drill;
 pub mod files;
 pub mod genesis;
 pub mod identity;
 pub mod keys;
 pub mod leases;
 pub mod ledger;
+pub mod metrics;
 pub mod pending;
 pub mod platform;
 pub mod replay;
@@ -36,7 +45,9 @@ pub mod schedule;
 pub mod server;
 pub mod services;
 pub mod telemetry;
+pub mod tls;
 pub mod ui;
+pub mod upgrade;
 pub mod work;
 
 use db::Db;

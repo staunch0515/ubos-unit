@@ -29,7 +29,7 @@ pub fn versions() -> Value {
         .iter()
         .map(|b| json!({"name": b.name(), "version": b.version(), "content_hash": b.hash}))
         .collect();
-    json!({"ubos_server": env!("CARGO_PKG_VERSION"), "ubtp": "1.0", "config_schema": 1,
+    json!({"ubos_server": crate::VERSION, "ubtp": "1.0", "config_schema": 1,
         "genesis": genesis,
         "build": {"profile": if cfg!(debug_assertions) { "debug" } else { "release" },
             "os": std::env::consts::OS, "arch": std::env::consts::ARCH}})

@@ -59,6 +59,11 @@ chrono-tz.workspace = true
 toml.workspace = true
 fastcdc.workspace = true
 sha2.workspace = true
+# TLS 1.3 on the endpoint of the production preset (DSN-NOD-608): rustls on ring
+tokio-rustls.workspace = true
+hyper = { workspace = true, features = ["server"] }
+hyper-util = { workspace = true, features = ["service"] }
+tower-service.workspace = true
 
 [lints]
 workspace = true

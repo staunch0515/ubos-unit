@@ -20,6 +20,15 @@
 //! [limits]
 //! requests_per_second = 50
 //! ```
+//!
+//! **The `production` preset (PH-3 step 6, DEC-124; FR-OPS-014, DSN-NOD-607).** A
+//! deployment in use: the document must name a database, the root key, the backup target
+//! and the certificate and key of the endpoint (`tls.certificate`, `tls.key`); it accepts
+//! no `dev` fixture and no open access; the metrics listener and a plain-HTTP telemetry
+//! collector stay on the loopback interface, and browser origins are `https://`.
+//! [`production_findings`] adds what the files themselves show (a secret file others can
+//! read, the development root key, a fault-injection variable in the environment). A node
+//! in this preset does not start with an insecure configuration.
 
 use serde_json::{Map, Value, json};
 use ubos_dvm::types::{BpaError, content_id};
@@ -85,7 +94,7 @@ const fn key(
 /// The log levels.
 pub const LEVELS: &[&str] = &["error", "warn", "info", "debug", "trace"];
 
-/// The schema of `ubos.toml` (schema version 1; 27 keys).
+/// The schema of `ubos.toml` (schema version 1; 32 keys).
 pub const SCHEMA: &[Key] = &[
     key(
         "server.listen",
@@ -96,10 +105,10 @@ pub const SCHEMA: &[Key] = &[
     ),
     key(
         "server.preset",
-        Kind::Choice(&["dev", "server"]),
+        Kind::Choice(&["dev", "server", "production"]),
         Some("\"server\""),
         false,
-        "the edition preset (DSN-NOD-004)",
+        "the edition preset (DSN-NOD-004): dev, server, or production — a deployment in use, which needs TLS, a database, the root key and backups and accepts no dev fixture (FR-OPS-014)",
     ),
     key(
         "server.access",
@@ -240,6 +249,34 @@ pub const SCHEMA: &[Key] = &[
         None,
         true,
         "the directory of the built web client, served at /app (PH-3 step 5; DSN-WSP-001); none by default",
+    ),
+    key(
+        "server.public_url",
+        Kind::Url,
+        None,
+        false,
+        "the URL people reach the Server at (https://host[:port]); the invitation link of bootstrap starts with it",
+    ),
+    key(
+        "tls.certificate",
+        Kind::Path,
+        None,
+        false,
+        "the PEM certificate chain of the endpoint; with tls.key the Server serves TLS 1.3 only (NR-SEC-004); read again on SIGHUP",
+    ),
+    key(
+        "tls.key",
+        Kind::Path,
+        None,
+        false,
+        "the PEM private key of tls.certificate (PKCS#8, PKCS#1 or SEC1), readable by the service user only",
+    ),
+    key(
+        "telemetry.metrics_listen",
+        Kind::Address,
+        None,
+        false,
+        "the address of the metrics listener (Prometheus text format at /metrics, plain HTTP); none by default; a loopback address in the production preset",
     ),
     key(
         "server.tls_certificate",
@@ -550,11 +587,19 @@ impl Config {
         {
             errors.push(json!({"key": "dev.connectors", "message": "a JSON object {name: {operation: response}}"}));
         }
-        if get("server.preset") != Some("dev")
+        if !matches!(get("server.preset"), Some("dev" | "production"))
             && values.contains_key("database.url")
             && !values.contains_key("keys.root_kek")
         {
             errors.push(json!({"key": "keys.root_kek", "message": "required with a database in the server preset"}));
+        }
+        if values.contains_key("tls.certificate") != values.contains_key("tls.key") {
+            errors.push(
+                json!({"key": "tls.key", "message": "tls.certificate and tls.key go together"}),
+            );
+        }
+        if get("server.preset") == Some("production") {
+            production_rules(&values, &mut errors);
         }
         if !errors.is_empty() {
             return Err(invalid(errors));
@@ -643,6 +688,168 @@ impl Config {
     }
 }
 
+/// Whether an address `host:port` or the host of a URL is a loopback address.
+fn is_loopback(host: &str) -> bool {
+    let h = host.trim_start_matches('[').trim_end_matches(']');
+    h == "localhost"
+        || h.parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// The host of an `http[s]://host[:port][/path]` URL.
+fn url_host(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |x| x.1);
+    let auth = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if let Some(v6) = auth.strip_prefix('[') {
+        return v6.split(']').next().unwrap_or_default();
+    }
+    auth.rsplit_once(':').map_or(auth, |x| x.0)
+}
+
+/// What the `production` preset requires of the document itself (FR-OPS-014,
+/// DSN-NOD-607): every missing or insecure setting is an error of its key.
+fn production_rules(values: &Map<String, Value>, errors: &mut Vec<Value>) {
+    let get = |k: &str| values.get(k).and_then(Value::as_str);
+    let mut need = |k: &str, why: &str| {
+        if !values.contains_key(k) {
+            errors.push(
+                json!({"key": k, "message": format!("required in the production preset: {why}")}),
+            );
+        }
+    };
+    need(
+        "database.url",
+        "a deployment in use keeps its data in PostgreSQL",
+    );
+    need("keys.root_kek", "the root key wraps the tenant keys");
+    need(
+        "tls.certificate",
+        "external traffic uses TLS 1.3 (NR-SEC-004)",
+    );
+    need("tls.key", "external traffic uses TLS 1.3 (NR-SEC-004)");
+    need(
+        "backup.dir",
+        "an upgrade and a restore need backups (FR-OPS-034)",
+    );
+    need(
+        "backup.key",
+        "an upgrade and a restore need backups (FR-OPS-034)",
+    );
+    if let Some(u) = get("server.public_url")
+        && !u.starts_with("https://")
+    {
+        errors.push(json!({"key": "server.public_url", "message": "an https:// URL in the production preset"}));
+    }
+    for o in values
+        .get("server.cors_origins")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if !o.as_str().unwrap_or_default().starts_with("https://") {
+            errors.push(json!({"key": "server.cors_origins", "message": "https:// origins only in the production preset"}));
+            break;
+        }
+    }
+    if let Some(a) = get("telemetry.metrics_listen")
+        && !a
+            .parse::<std::net::SocketAddr>()
+            .is_ok_and(|a| a.ip().is_loopback())
+    {
+        errors.push(json!({"key": "telemetry.metrics_listen", "message": "a loopback address in the production preset: the metrics listener speaks plain HTTP"}));
+    }
+    if let Some(u) = get("telemetry.otlp_endpoint")
+        && u.starts_with("http://")
+        && !is_loopback(url_host(u))
+    {
+        errors.push(json!({"key": "telemetry.otlp_endpoint", "message": "a collector on the loopback interface in the production preset: the export speaks plain HTTP"}));
+    }
+}
+
+/// The environment variables that inject faults or development credentials; a node in the
+/// `production` preset refuses to run with one of them set.
+pub const DEV_ENVIRONMENT: &[&str] = &[
+    "UBOS_FAULT_AFTER_STEP",
+    "UBOS_FAULT_BUK_SIGNATURE",
+    "UBOS_ADMIN",
+];
+
+/// What the files and the environment of a `production` configuration show beyond the
+/// document (DSN-NOD-607): the certificate and key load and fit TLS 1.3, no secret file is
+/// readable by other users, the root key is not the development key and differs from the
+/// backup key, and no fault-injection or development variable is set. Empty for another
+/// preset and for a configuration a deployment may run with. `ubos-server check-config`
+/// reports these too.
+pub fn production_findings(cfg: &Config) -> Vec<String> {
+    let mut out = Vec::new();
+    if cfg.text("server.preset") != Some("production") {
+        return out;
+    }
+    if let (Some(c), Some(k)) = (cfg.text("tls.certificate"), cfg.text("tls.key")) {
+        if let Err(e) = crate::tls::load(std::path::Path::new(c), std::path::Path::new(k)) {
+            out.push(format!("tls: {}", e.message));
+        }
+        if let Some(m) = others_can_read(k) {
+            out.push(format!("tls.key: {m}"));
+        }
+    }
+    for k in SCHEMA
+        .iter()
+        .filter(|k| matches!(k.kind, Kind::Secret | Kind::Database))
+    {
+        let Some(v) = cfg.text(k.path) else { continue };
+        if let Some(p) = v.strip_prefix("file:")
+            && let Some(m) = others_can_read(p)
+        {
+            out.push(format!("{}: {m}", k.path));
+        }
+        if let Err(e) = resolve(v) {
+            out.push(format!("{}: {}", k.path, e.message));
+        }
+    }
+    if let Some(root) = cfg.text("keys.root_kek").and_then(|r| resolve(r).ok()) {
+        let root = root.trim().to_ascii_lowercase();
+        let dev: String = b"ubos-development-root-kek-000000"
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        if root == dev {
+            out.push("keys.root_kek: the development root key".into());
+        } else if root.len() != 64 || !root.chars().all(|c| c.is_ascii_hexdigit()) {
+            out.push("keys.root_kek: 64 hexadecimal digits".into());
+        }
+    }
+    if let Err(e) = crate::backup::Target::of(cfg) {
+        out.push(format!("backup.key: {}", e.message));
+    }
+    for name in DEV_ENVIRONMENT {
+        if std::env::var_os(name).is_some() {
+            out.push(format!(
+                "the environment variable {name} is set: a development or fault-injection switch"
+            ));
+        }
+    }
+    out
+}
+
+/// A finding when a file is readable or writable by users other than its owner and group.
+#[cfg(unix)]
+fn others_can_read(path: &str) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(path).ok()?.permissions().mode();
+    (mode & 0o007 != 0).then(|| {
+        format!(
+            "{path} is accessible to every user (mode {:o}): chmod o-rwx",
+            mode & 0o777
+        )
+    })
+}
+
+#[cfg(not(unix))]
+fn others_can_read(_path: &str) -> Option<String> {
+    None
+}
+
 /// The secret values the configuration refers to, resolved where they resolve: the
 /// diagnostic bundle is checked against them (DSN-NOD-615). A connection string yields its
 /// password too.
@@ -711,4 +918,226 @@ pub fn schema() -> Value {
             })
             .collect(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn production(extra: &str, drop: &[&str]) -> String {
+        let mut lines = vec![
+            ("", "version = 1"),
+            ("", "[server]"),
+            ("server.preset", "preset = \"production\""),
+            ("server.listen", "listen = \"0.0.0.0:8443\""),
+            ("", "[database]"),
+            ("database.url", "url = \"file:/etc/ubos/database.url\""),
+            ("", "[keys]"),
+            ("keys.root_kek", "root_kek = \"file:/etc/ubos/root.key\""),
+            ("", "[tls]"),
+            (
+                "tls.certificate",
+                "certificate = \"/etc/ubos/tls/fullchain.pem\"",
+            ),
+            ("tls.key", "key = \"/etc/ubos/tls/privkey.pem\""),
+            ("", "[backup]"),
+            ("backup.dir", "dir = \"/var/backups/ubos\""),
+            ("backup.key", "key = \"file:/etc/ubos/backup.key\""),
+        ];
+        lines.retain(|(k, _)| !drop.contains(k));
+        lines.iter().map(|(_, l)| *l).collect::<Vec<_>>().join("\n") + "\n" + extra
+    }
+
+    fn keys_of(e: &BpaError) -> Vec<String> {
+        e.details
+            .as_ref()
+            .and_then(|d| d["errors"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|x| x["key"].as_str().map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn a_complete_production_configuration_is_accepted() {
+        let c = Config::parse(&production("", &[])).expect("valid");
+        assert_eq!(c.text("server.preset"), Some("production"));
+        assert_eq!(c.text("tls.key"), Some("/etc/ubos/tls/privkey.pem"));
+        // a metrics listener and a collector on the loopback interface, https origins
+        Config::parse(&production(
+            "[telemetry]\nmetrics_listen = \"127.0.0.1:9464\"\nexport = \"otlp\"\notlp_endpoint = \"http://localhost:4318\"\n",
+            &[],
+        ))
+        .expect("loopback telemetry");
+    }
+
+    #[test]
+    fn the_production_preset_requires_tls_database_keys_and_backups() {
+        for (drop, named) in [
+            (
+                vec!["tls.certificate", "tls.key"],
+                vec!["tls.certificate", "tls.key"],
+            ),
+            (vec!["database.url"], vec!["database.url"]),
+            (vec!["keys.root_kek"], vec!["keys.root_kek"]),
+            (
+                vec!["backup.dir", "backup.key"],
+                vec!["backup.dir", "backup.key"],
+            ),
+        ] {
+            let e = Config::parse(&production("", &drop)).expect_err("incomplete");
+            assert_eq!(e.code, "MODEL.INVALID_VALUE");
+            let keys = keys_of(&e);
+            for n in named {
+                assert!(keys.iter().any(|k| k == n), "{n} is named in {keys:?}");
+            }
+        }
+        // one of the two TLS files alone is refused in every preset
+        let e = Config::parse(
+            "version = 1\n[server]\npreset = \"server\"\n[tls]\ncertificate = \"/c.pem\"\n",
+        )
+        .expect_err("half");
+        assert_eq!(keys_of(&e), ["tls.key"]);
+    }
+
+    #[test]
+    fn the_production_preset_accepts_no_dev_fixture_and_no_open_access() {
+        // FR-OPS-014 acceptance 3
+        let e = Config::parse(&production(
+            "[dev]\ntest_clock = \"2027-01-01T00:00:00.000000Z\"\nconnectors = \"{}\"\n",
+            &[],
+        ))
+        .expect_err("fixtures");
+        let keys = keys_of(&e);
+        assert!(keys.contains(&"dev.test_clock".to_string()), "{keys:?}");
+        assert!(keys.contains(&"dev.connectors".to_string()), "{keys:?}");
+        let open = production("", &[]).replace(
+            "preset = \"production\"",
+            "preset = \"production\"\naccess = \"open\"",
+        );
+        assert_eq!(
+            keys_of(&Config::parse(&open).expect_err("open")),
+            ["server.access"]
+        );
+        // the preset itself is one of the three names
+        let e = Config::parse("version = 1\n[server]\npreset = \"prod\"\n").expect_err("name");
+        assert_eq!(keys_of(&e), ["server.preset"]);
+    }
+
+    #[test]
+    fn plain_http_stays_on_the_loopback_interface_in_production() {
+        for (extra, key) in [
+            (
+                "[telemetry]\nmetrics_listen = \"0.0.0.0:9464\"\n",
+                "telemetry.metrics_listen",
+            ),
+            (
+                "[telemetry]\nexport = \"otlp\"\notlp_endpoint = \"http://collector.example:4318\"\n",
+                "telemetry.otlp_endpoint",
+            ),
+        ] {
+            let e = Config::parse(&production(extra, &[])).expect_err(key);
+            assert_eq!(keys_of(&e), [key]);
+        }
+        let cors = production("", &[]).replace(
+            "listen = \"0.0.0.0:8443\"",
+            "listen = \"0.0.0.0:8443\"\ncors_origins = [\"http://app.example\"]\npublic_url = \"http://ubos.example\"",
+        );
+        let keys = keys_of(&Config::parse(&cors).expect_err("http origins"));
+        assert_eq!(keys, ["server.public_url", "server.cors_origins"]);
+        // the same settings are accepted by the server preset
+        Config::parse(
+            "version = 1\n[server]\npreset = \"server\"\ncors_origins = [\"http://app.example\"]\n[telemetry]\nmetrics_listen = \"0.0.0.0:9464\"\n",
+        )
+        .expect("server preset");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_files_of_a_production_configuration_are_checked() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = std::env::temp_dir().join(format!("ubos-config-prod-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("dir");
+        let fx = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tls");
+        let put = |name: &str, text: &str, mode: u32| {
+            let p = d.join(name);
+            std::fs::write(&p, text).expect("write");
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).expect("mode");
+            p.display().to_string()
+        };
+        let read = |n: &str| std::fs::read_to_string(fx.join(n)).expect("fixture");
+        let crt = put("tls.crt", &read("test.crt"), 0o644);
+        let key = put("tls.key", &read("test.key"), 0o640);
+        let root = put("root.key", &"ab".repeat(32), 0o640);
+        let backup = put("backup.key", &"cd".repeat(32), 0o640);
+        let url = put(
+            "database.url",
+            "host=127.0.0.1 user=ubos dbname=ubos password=x",
+            0o640,
+        );
+        let doc = |crt: &str, key: &str, root: &str, backup: &str| {
+            format!(
+                "version = 1\n[server]\npreset = \"production\"\n[database]\nurl = \"file:{url}\"\n[keys]\nroot_kek = \"file:{root}\"\n[tls]\ncertificate = \"{crt}\"\nkey = \"{key}\"\n[backup]\ndir = \"{}\"\nkey = \"file:{backup}\"\n",
+                d.display()
+            )
+        };
+        let good = Config::parse(&doc(&crt, &key, &root, &backup)).expect("document");
+        assert_eq!(production_findings(&good), Vec::<String>::new());
+        // another preset has no findings, whatever its files
+        assert!(production_findings(&Config::defaults()).is_empty());
+        // a private key every user can read
+        let open_key = put("open.key", &read("test.key"), 0o644);
+        let f = production_findings(
+            &Config::parse(&doc(&crt, &open_key, &root, &backup)).expect("doc"),
+        );
+        assert!(
+            f.len() == 1 && f[0].starts_with("tls.key: ") && f[0].contains("mode 644"),
+            "{f:?}"
+        );
+        // a key that does not belong to the certificate
+        let other = put("other.key", &read("other.key"), 0o600);
+        let f =
+            production_findings(&Config::parse(&doc(&crt, &other, &root, &backup)).expect("doc"));
+        assert!(f.len() == 1 && f[0].starts_with("tls: "), "{f:?}");
+        // the development root key, and a root key every user can read
+        let dev: String = b"ubos-development-root-kek-000000"
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let dev_root = put("dev.key", &dev, 0o644);
+        let f =
+            production_findings(&Config::parse(&doc(&crt, &key, &dev_root, &backup)).expect("doc"));
+        assert!(
+            f.iter()
+                .any(|x| x == "keys.root_kek: the development root key"),
+            "{f:?}"
+        );
+        assert!(
+            f.iter()
+                .any(|x| x.starts_with("keys.root_kek: ") && x.contains("chmod")),
+            "{f:?}"
+        );
+        // the backup key equal to the root key, and a secret file that is missing
+        let f = production_findings(&Config::parse(&doc(&crt, &key, &root, &root)).expect("doc"));
+        assert!(
+            f.iter()
+                .any(|x| x.starts_with("backup.key: ") && x.contains("differ")),
+            "{f:?}"
+        );
+        let missing = d.join("none.key").display().to_string();
+        let f =
+            production_findings(&Config::parse(&doc(&crt, &key, &missing, &backup)).expect("doc"));
+        assert!(f.iter().any(|x| x.starts_with("keys.root_kek: ")), "{f:?}");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn hosts_of_urls_and_loopback_addresses() {
+        assert_eq!(url_host("http://localhost:4318/v1"), "localhost");
+        assert_eq!(url_host("http://[::1]:4318"), "::1");
+        assert_eq!(url_host("https://collector.example"), "collector.example");
+        assert!(is_loopback("127.0.0.1") && is_loopback("::1") && is_loopback("localhost"));
+        assert!(!is_loopback("10.0.0.1") && !is_loopback("collector.example"));
+    }
 }

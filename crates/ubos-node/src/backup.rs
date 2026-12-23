@@ -215,6 +215,13 @@ impl Target {
         }
     }
 
+    /// The Ed25519 seed the reports of this backup target are signed with (restore
+    /// drills, DSN-NOD-628): derived from the backup key, so that whoever holds the backups
+    /// can sign and anybody with the public key can check.
+    pub fn report_seed(&self) -> [u8; 32] {
+        crypto::hmac_sha256(&self.key, b"ubos.backup.report-signing-key.v1")
+    }
+
     fn seal_json(&self, v: &Value, dst: &Path) -> Result<(), BpaError> {
         let text = serde_json::to_vec_pretty(v).unwrap_or_default();
         self.seal_to(&text[..], dst).map(|_| ())
@@ -313,6 +320,28 @@ pub fn restore_point(db: &Db, target: &Target, name: &str) -> Result<Value, BpaE
     )
 }
 
+/// Close the current WAL segment (`pg_switch_wal`), so that what was written up to now —
+/// a restore point — reaches the archive at once instead of after `archive_timeout`. The
+/// role needs `EXECUTE` on the function; without it nothing happens and `false` returns.
+pub fn switch_wal(db: &Db) -> bool {
+    db.query("SELECT pg_switch_wal()::text AS lsn", &[]).is_ok()
+}
+
+/// Wait until a WAL segment is in the archive (at most `secs` seconds).
+pub fn wait_archived(target: &Target, wal_file: &str, secs: u64) -> bool {
+    let p = target.dir.join("wal").join(format!("{wal_file}.enc"));
+    let t0 = std::time::Instant::now();
+    loop {
+        if p.exists() {
+            return true;
+        }
+        if t0.elapsed().as_secs() >= secs {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+}
+
 /// The recorded restore points, oldest first (`{name, at, lsn, wal_file, heads}`).
 pub fn points(target: &Target) -> Result<Vec<Value>, BpaError> {
     let mut out = Vec::new();
@@ -391,7 +420,7 @@ pub fn base_backup(db: &Db, url: &str, target: &Target) -> Result<Value, BpaErro
     let rec = json!({"id": id, "started_at": started.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
         "finished_at": now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
         "timeline": tl, "start_wal": start_wal, "end_wal": end_wal, "bytes": bytes, "heads": heads,
-        "ubos_server": env!("CARGO_PKG_VERSION")});
+        "ubos_server": crate::VERSION});
     target.seal_json(&rec, &dest.join("manifest.json.enc"))?;
     let pruned = prune(target)?;
     Ok(
@@ -858,4 +887,102 @@ pub fn status(target: &Target) -> Value {
     };
     let newest = |d: &Path| -> Option<u64> { sorted(d).ok()?.iter().filter_map(|p| age(p)).min() };
     json!({"base_age_secs": newest(&target.dir.join("base")), "wal_age_secs": newest(&target.dir.join("wal"))})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn target(name: &str, key: &str) -> (Target, PathBuf) {
+        let d = std::env::temp_dir().join(format!("ubos-backup-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("dir");
+        let k = d.join("backup.key");
+        std::fs::write(&k, key).expect("key");
+        let cfg = Config::parse(&format!(
+            "version = 1\n[server]\npreset = \"dev\"\n[backup]\ndir = \"{}\"\nkey = \"file:{}\"\n",
+            d.display(),
+            k.display()
+        ))
+        .expect("config");
+        (Target::required(&cfg).expect("target"), d)
+    }
+
+    #[test]
+    fn a_sealed_file_opens_to_the_same_bytes_and_only_with_its_key() {
+        let (t, d) = target("seal", &"5a".repeat(32));
+        // more than two chunks, not a multiple of the chunk size
+        let data: Vec<u8> = (0..(2 * CHUNK + 12_345)).map(|i| (i % 251) as u8).collect();
+        let sealed = d.join("file.enc");
+        t.seal_to(&data[..], &sealed).expect("seal");
+        let on_disk = std::fs::read(&sealed).expect("read");
+        assert!(on_disk.starts_with(MAGIC));
+        assert!(
+            !on_disk.windows(64).any(|w| w == &data[..64]),
+            "not in clear"
+        );
+        let mut out = Vec::new();
+        t.open_to(&sealed, &mut out).expect("open");
+        assert_eq!(out, data);
+        // an empty file round-trips too
+        let empty = d.join("empty.enc");
+        t.seal_to(&b""[..], &empty).expect("seal");
+        let mut out = Vec::new();
+        t.open_to(&empty, &mut out).expect("open");
+        assert!(out.is_empty());
+        // another key does not open it
+        let (other, d2) = target("seal-other", &"6b".repeat(32));
+        let mut out = Vec::new();
+        assert!(other.open_to(&sealed, &mut out).is_err());
+        // a truncated copy and a changed byte are refused
+        let cut = d.join("cut.enc");
+        std::fs::write(&cut, &on_disk[..on_disk.len() - CHUNK / 2]).expect("write");
+        assert!(t.open_to(&cut, &mut Vec::new()).is_err());
+        let mut flipped = on_disk.clone();
+        let at = flipped.len() / 2;
+        flipped[at] ^= 1;
+        let bad = d.join("bad.enc");
+        std::fs::write(&bad, &flipped).expect("write");
+        assert!(t.open_to(&bad, &mut Vec::new()).is_err());
+        let _ = std::fs::remove_dir_all(d);
+        let _ = std::fs::remove_dir_all(d2);
+    }
+
+    #[test]
+    fn the_wal_archive_round_trips_and_keeps_what_it_has() {
+        let (t, d) = target("wal", &"7c".repeat(32));
+        let seg = "000000010000000000000003";
+        let src = d.join("segment");
+        std::fs::write(&src, vec![7u8; 100_000]).expect("write");
+        wal_push(&t, &src, seg).expect("push");
+        // the same content again succeeds, another content under the name is refused
+        wal_push(&t, &src, seg).expect("push again");
+        let other = d.join("other");
+        std::fs::write(&other, vec![8u8; 100_000]).expect("write");
+        assert!(wal_push(&t, &other, seg).is_err());
+        assert!(wait_archived(&t, seg, 0));
+        assert!(!wait_archived(&t, "000000010000000000000004", 0));
+        let back = d.join("fetched");
+        wal_fetch(&t, seg, &back).expect("fetch");
+        assert_eq!(std::fs::read(&back).expect("read"), vec![7u8; 100_000]);
+        assert_eq!(chain_end(&t, seg).expect("chain"), Some(seg.to_string()));
+        assert_eq!(segment(1, "0/3000028").as_deref(), Some(seg));
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn a_restore_without_a_base_backup_or_into_a_used_directory_is_refused() {
+        let (t, d) = target("restore", &"8d".repeat(32));
+        let into = d.join("restore");
+        let e = prepare_restore(&t, &Stop::Latest, &into, 5433, None).expect_err("no base");
+        assert!(e.message.contains("no base backup"), "{}", e.message);
+        let e = prepare_restore(&t, &Stop::Point("nope".into()), &into, 5433, None)
+            .expect_err("no point");
+        assert_eq!(e.code, "IAM.NOT_FOUND");
+        std::fs::create_dir_all(&into).expect("dir");
+        std::fs::write(into.join("PG_VERSION"), "16").expect("write");
+        let e = prepare_restore(&t, &Stop::Latest, &into, 5433, None).expect_err("used");
+        assert!(e.message.contains("not empty"), "{}", e.message);
+        let _ = std::fs::remove_dir_all(d);
+    }
 }

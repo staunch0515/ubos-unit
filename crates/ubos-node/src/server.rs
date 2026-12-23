@@ -416,7 +416,9 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
             let mut out = json!({"ok": true, "platform_error": platform});
             if let Some(policy) = input["policy_access"].as_bool() {
                 vae.engine_mut().authz.policy_access = policy;
-                if policy {
+                // the production preset leaves the first policy to the operator's
+                // `bootstrap` command (DSN-NOD-607): serving never grants by itself
+                if policy && input["admin_policy"].as_bool().unwrap_or(true) {
                     // the clock is read by the first kernel call
                     let made = vae
                         .call("branch_info", &json!({"branch": "main"}))
@@ -591,13 +593,29 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
 
 /// The edition preset (DSN-NOD-004): `dev` accepts `dev` credentials besides those of
 /// local identity and lets the facade open sessions for the default principal; `server`
-/// accepts the credentials of local identity only.
+/// accepts the credentials of local identity only; `production` is `server` for a
+/// deployment in use (FR-OPS-014, DSN-NOD-607): its configuration is refused unless it
+/// names TLS, a database, the root key and backups, and it writes the bootstrap policy
+/// only on the operator's `bootstrap` command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Preset {
     /// Development: `dev` credentials, the facade opens sessions for the default principal.
     Dev,
     /// Server: the credentials of local identity only.
     Server,
+    /// Production: as `server`, started only with a secure configuration.
+    Production,
+}
+
+impl Preset {
+    /// The preset of a configuration (`server.preset`).
+    pub fn of(cfg: &Config) -> Preset {
+        match cfg.text("server.preset") {
+            Some("production") => Preset::Production,
+            Some("server") => Preset::Server,
+            _ => Preset::Dev,
+        }
+    }
 }
 
 /// Where the grants of a principal come from (PH-3 step 3, DEC-119 item 4; FR-OPS-014,
@@ -618,7 +636,7 @@ impl Access {
     pub fn of(preset: Preset) -> Access {
         match preset {
             Preset::Dev => Access::Open,
-            Preset::Server => Access::Policy,
+            Preset::Server | Preset::Production => Access::Policy,
         }
     }
 
@@ -689,6 +707,12 @@ pub trait VaeSource: Send + Sync {
     }
     /// The WAL archiver's state (`pg_stat_archiver`); `None` when the source has none.
     fn archiver(&self) -> Option<Value> {
+        None
+    }
+    /// The saturation of the storage for the metrics (DSN-NOD-617): `{jobs: {state: n},
+    /// outbox_unreleased, database_bytes, connections, max_connections}`; `None` when the
+    /// source has no database.
+    fn saturation(&self) -> Option<Value> {
         None
     }
     /// The file service of a tenant (step 17a); `None` when the source keeps files in
@@ -859,6 +883,34 @@ impl VaeSource for NodeVaes {
             &t.id,
             link_key,
         )))
+    }
+    fn saturation(&self) -> Option<Value> {
+        let db = self.0.owner_db();
+        let one = |sql: &str| {
+            db.query(sql, &[])
+                .ok()
+                .and_then(|r| r.into_iter().next())
+                .unwrap_or(Value::Null)
+        };
+        let jobs: Map<String, Value> = db
+            .query(
+                "SELECT state, count(*)::bigint AS n FROM job GROUP BY state",
+                &[],
+            )
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|r| Some((r["state"].as_str()?.to_string(), r["n"].clone())))
+            .collect();
+        let d = one(
+            "SELECT pg_database_size(current_database())::bigint AS bytes, \
+            (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database())::bigint AS connections, \
+            current_setting('max_connections')::bigint AS max_connections, \
+            (SELECT count(*) FROM outbox WHERE released_at IS NULL)::bigint AS outbox",
+        );
+        Some(
+            json!({"jobs": jobs, "outbox_unreleased": d["outbox"], "database_bytes": d["bytes"],
+            "connections": d["connections"], "max_connections": d["max_connections"]}),
+        )
     }
     fn archiver(&self) -> Option<Value> {
         Some(
@@ -1130,6 +1182,7 @@ impl Server {
     fn host_mode(&self, auto_tick: bool) -> Value {
         json!({"claimed_release": true, "auto_tick": auto_tick,
             "policy_access": self.access() == Access::Policy,
+            "admin_policy": self.preset != Preset::Production,
             "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")})
     }
 
@@ -1398,6 +1451,128 @@ impl Server {
         self: Shared,
         listener: tokio::net::TcpListener,
     ) -> std::io::Result<()> {
+        self.clone().start_loops();
+        axum::serve(
+            listener,
+            self.router()
+                .into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .await
+    }
+
+    /// Serve TLS on `listen` until the task is cancelled (the `production` preset,
+    /// DSN-NOD-608): every connection is a TLS 1.3 handshake with the configuration `tls`
+    /// holds at that moment, then HTTP/1.1 with upgrades (WebSocket). A connection whose
+    /// handshake fails or takes longer than ten seconds is dropped.
+    pub async fn serve_tls(
+        self: Shared,
+        listen: std::net::SocketAddr,
+        tls: Arc<crate::tls::Live>,
+    ) -> std::io::Result<()> {
+        let listener = tokio::net::TcpListener::bind(listen).await?;
+        self.serve_tls_with(listener, tls).await
+    }
+
+    /// Serve TLS on a bound listener.
+    pub async fn serve_tls_with(
+        self: Shared,
+        listener: tokio::net::TcpListener,
+        tls: Arc<crate::tls::Live>,
+    ) -> std::io::Result<()> {
+        use tower_service::Service as _;
+        self.clone().start_loops();
+        let mut make = self
+            .router()
+            .into_make_service_with_connect_info::<SocketAddr>();
+        loop {
+            let (tcp, peer) = match listener.accept().await {
+                Ok(x) => x,
+                // out of descriptors, an aborted connection: keep accepting
+                Err(_) => {
+                    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                    continue;
+                }
+            };
+            let _ = tcp.set_nodelay(true);
+            let acceptor = tokio_rustls::TlsAcceptor::from(tls.current());
+            let Ok(service) = make.call(peer).await;
+            tokio::spawn(async move {
+                let Ok(Ok(stream)) =
+                    tokio::time::timeout(std::time::Duration::from_secs(10), acceptor.accept(tcp))
+                        .await
+                else {
+                    return;
+                };
+                let _ = hyper::server::conn::http1::Builder::new()
+                    .serve_connection(
+                        hyper_util::rt::TokioIo::new(stream),
+                        hyper_util::service::TowerToHyperService::new(service),
+                    )
+                    .with_upgrades()
+                    .await;
+            });
+        }
+    }
+
+    /// Serve the metrics listener (`telemetry.metrics_listen`, DSN-NOD-617): `GET
+    /// /metrics` in the Prometheus text format, plain HTTP for a scraper on the same host.
+    pub async fn serve_metrics(self: Shared, listen: std::net::SocketAddr) -> std::io::Result<()> {
+        let listener = tokio::net::TcpListener::bind(listen).await?;
+        let me = self.clone();
+        let app = Router::new().route(
+            "/metrics",
+            get(move || {
+                let me = me.clone();
+                async move {
+                    let text = match blocking(move || Ok(me.metrics_text())).await {
+                        Ok(t) => t,
+                        Err(e) => format!("# {}\n", e.code),
+                    };
+                    (
+                        [(
+                            header::CONTENT_TYPE,
+                            "text/plain; version=0.0.4; charset=utf-8",
+                        )],
+                        text,
+                    )
+                }
+            }),
+        );
+        axum::serve(listener, app).await
+    }
+
+    /// The metrics of the node in the Prometheus text format: every metric of
+    /// [`crate::metrics::CATALOGUE`] (NR-OBS-002).
+    pub fn metrics_text(&self) -> String {
+        let cfg = self.config();
+        let (ready, _) = self.readiness();
+        let certificate = cfg
+            .text("tls.certificate")
+            .or_else(|| cfg.text("server.tls_certificate"))
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .and_then(|t| cert_not_after(&t))
+            .map(|t| t.timestamp());
+        let backup = crate::backup::Target::of(&cfg)
+            .ok()
+            .flatten()
+            .map(|t| crate::backup::status(&t));
+        let mut disks = Map::new();
+        for p in std::iter::once(".").chain(cfg.text("backup.dir")) {
+            if let Some(mb) = disk_free_mb(p) {
+                disks.insert(p.to_string(), json!(mb));
+            }
+        }
+        crate::metrics::render(&json!({
+            "preset": format!("{:?}", self.preset).to_lowercase(), "access": self.access().name(),
+            "ready": ready, "gauges": self.gauges(), "spans": self.tracer.metrics(),
+            "export_errors": self.tracer.export_errors.load(std::sync::atomic::Ordering::Relaxed),
+            "selfchecks": *self.checks.lock().expect("checks"),
+            "certificate_not_after": certificate, "backup": backup, "disk_free_mb": disks,
+            "storage": self.source.saturation()}))
+    }
+
+    /// Start the Server's loops: polling, operations, release, delivery, leadership.
+    fn start_loops(self: Shared) {
         let poll = self.clone();
         tokio::spawn(async move { poll.poll_loop().await });
         let ops = self.clone();
@@ -1422,12 +1597,6 @@ impl Server {
             });
             me.leader_loop().await;
         });
-        axum::serve(
-            listener,
-            self.router()
-                .into_make_service_with_connect_info::<SocketAddr>(),
-        )
-        .await
     }
 
     /// The VAE of a tenant and authority (opened once; DSN-NOD-008).
@@ -5564,7 +5733,10 @@ impl Server {
             )),
             None => out.push(check("clock", "ok", json!("no database (memory store)"))),
         }
-        match cfg.text("server.tls_certificate") {
+        match cfg
+            .text("tls.certificate")
+            .or_else(|| cfg.text("server.tls_certificate"))
+        {
             None => out.push(check(
                 "certificate",
                 "ok",
@@ -5679,7 +5851,7 @@ impl Server {
                 }
             }
             Err(e) => out.push(check("backup age", "error", json!(e.to_string()))),
-            Ok(None) if db.is_some() && cfg.text("server.preset") == Some("server") => {
+            Ok(None) if db.is_some() && cfg.text("server.preset") != Some("dev") => {
                 out.push(check(
                     "backup age",
                     "warning",

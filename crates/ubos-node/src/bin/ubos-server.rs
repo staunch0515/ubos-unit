@@ -11,13 +11,26 @@
 //! ubos-server backup (base | point NAME | list | prune | wal-push PATH FILE | wal-fetch FILE PATH) --config ubos.toml
 //! ubos-server restore --config ubos.toml --into DIR (--point NAME | --time T | --latest) [--port N] [--hba-from FILE]
 //! ubos-server verify --config ubos.toml [--database URL] [--point NAME | --expected FILE] [--last N]
-//! ubos-server upgrade --config ubos.toml --binary NEW [--service UNIT]
-//! ubos-server migrate --config ubos.toml | version
+//! ubos-server drill --config ubos.toml [--point NAME] [--work DIR] [--port N] [--pg-bin DIR] [--last N] [--keep]
+//! ubos-server drill --config ubos.toml (--public-key | --check REPORT [--key HEX])
+//! ubos-server upgrade --config ubos.toml --binary NEW [--service UNIT] | upgrade --config ubos.toml (--status | --clear)
+//! ubos-server migrate --config ubos.toml | version | metrics-catalogue
 //!
 //! ubos-server [--listen 127.0.0.1:8080] [--database URL | --memory [--genesis FILE]]
 //!             [--tenant SLUG] [--vae AUTHORITY] [--preset dev|server] [--access open|policy]
 //!             [--admin USERNAME:PASSWORD]                        (development, no file)
 //! ```
+//!
+//! **The `production` preset** (FR-OPS-014, DSN-NOD-607; PH-3 step 6, DEC-124) is set in
+//! the file only (`server.preset = "production"`). The node then serves TLS 1.3 on
+//! `server.listen` with `tls.certificate` and `tls.key` (DSN-NOD-608), accepts no
+//! development option (`--admin`, `--genesis`, `--memory`, the fault-injection variables)
+//! and refuses to start, with every finding named, when the configuration is insecure.
+//! The first policy of a VAE (`administrators`) is written by `bootstrap` only.
+//!
+//! `drill` (FR-OPS-023, DSN-NOD-628) restores the backups to a new restore point in an
+//! instance of its own, compares the heads of every VAE with the recorded ones and writes
+//! a signed report (`ubos_node::drill`).
 //!
 //! With `--config` the node reads `ubos.toml` (DSN-NOD-603): an invalid file stops the
 //! start with every error named; SIGHUP reads it again and applies its reloadable keys
@@ -38,7 +51,9 @@
 //! `backup`, `restore`, `verify` and `upgrade` (DSN-NOD-620, -623, -633; step 16e) are
 //! described in `ubos_node::backup`: sealed base backups and WAL archive under
 //! `backup.dir`, named restore points with recorded heads, a restore prepared into a new
-//! data directory, its verification, and a one-command upgrade with backup and report.
+//! data directory, its verification, and a one-command upgrade with backup and report
+//! (`ubos_node::upgrade`: the steps, the marker of an upgrade that did not complete and
+//! the way back).
 
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -163,10 +178,7 @@ fn classes(opt: &dyn Fn(&str) -> Option<String>) -> Option<Value> {
 /// Where the grants of a principal come from (PH-3 step 3, FR-OPS-014): the policy set in
 /// the `server` preset; open in the `dev` preset unless `server.access` says policy.
 fn access_of(cfg: &Config) -> Access {
-    let preset = match cfg.text("server.preset") {
-        Some("server") => Preset::Server,
-        _ => Preset::Dev,
-    };
+    let preset = Preset::of(cfg);
     match cfg.text("server.access") {
         Some("open") => Access::Open,
         Some(_) => Access::Policy,
@@ -246,6 +258,66 @@ fn ensure_tenant(
     Ok(report)
 }
 
+/// The `production` preset starts only with a secure configuration (FR-OPS-014,
+/// DSN-NOD-607): the findings of [`ubos_node::config::production_findings`] and the
+/// development options on the command line stop the command, every one named.
+fn production_gate(cfg: &Config, args: &[String], from_file: bool) {
+    let mut findings = ubos_node::config::production_findings(cfg);
+    if !from_file {
+        findings.push("the production preset is set in a configuration file (--config)".into());
+    }
+    for dev in ["--admin", "--genesis", "--memory", "--access", "--preset"] {
+        if args.iter().any(|a| a == dev) {
+            findings.push(format!(
+                "the option {dev} is a development option, refused by the production preset"
+            ));
+        }
+    }
+    if !findings.is_empty() {
+        eprintln!(
+            "ubos-server: the production preset does not start with an insecure configuration:"
+        );
+        for f in &findings {
+            eprintln!("  {f}");
+        }
+        std::process::exit(2)
+    }
+}
+
+/// A node does not start on a deployment whose upgrade did not complete (DSN-NOD-635).
+fn pending_upgrade_gate(cfg: &Config) {
+    if let Ok(Some(t)) = ubos_node::backup::Target::of(cfg)
+        && let Some(m) = ubos_node::upgrade::pending(&t)
+    {
+        if ubos_node::upgrade::may_start(&m) {
+            eprintln!(
+                "ubos-server: starting as the new version of the upgrade from {} to {}",
+                m["from"], m["to"]
+            );
+        } else {
+            eprintln!("ubos-server: {}", ubos_node::upgrade::explain(&m));
+            std::process::exit(3)
+        }
+    }
+}
+
+/// The URL people reach the Server at: `server.public_url`, or the listen address with
+/// the scheme of the preset.
+fn public_url(cfg: &Config) -> String {
+    match cfg.text("server.public_url") {
+        Some(u) => u.trim_end_matches('/').to_string(),
+        None => format!(
+            "{}://{}",
+            if cfg.text("tls.certificate").is_some() {
+                "https"
+            } else {
+                "http"
+            },
+            cfg.text("server.listen").unwrap_or("127.0.0.1:8080")
+        ),
+    }
+}
+
 /// `bootstrap` (DSN-NOD-602): checks, migrations, tenant, VAE, administrator invitation.
 fn bootstrap(cfg: &Config, classes: Option<Value>, new_invitation: bool) -> i32 {
     let Some((url, root)) = database(cfg) else {
@@ -259,7 +331,7 @@ fn bootstrap(cfg: &Config, classes: Option<Value>, new_invitation: bool) -> i32 
         report.push(c);
     }
     let dev_root = root == *b"ubos-development-root-kek-000000";
-    let server = cfg.text("server.preset") == Some("server");
+    let server = cfg.text("server.preset") != Some("dev");
     let key_ok = !(dev_root && server);
     report.push(json!({"check": "root key", "ok": key_ok,
         "detail": if dev_root { "the development root key" } else { "a root key from keys.root_kek" },
@@ -322,10 +394,33 @@ fn bootstrap(cfg: &Config, classes: Option<Value>, new_invitation: bool) -> i32 
             "detail": format!("{tenant}/{authority}: {}", st["status"].as_str().unwrap_or(""))}),
         );
     }
-    let listen = cfg.text("server.listen").unwrap_or("127.0.0.1:8080");
+    // the first policy of the VAE: with grants computed from the policy set nobody could
+    // write one without it. The production preset writes it here and nowhere else — the
+    // operator's explicit command, for the administrator it invites (DSN-NOD-607).
+    if access_of(cfg) == Access::Policy {
+        let made = (|| -> Result<bool, BpaError> {
+            let t = node
+                .tenant(tenant)?
+                .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "tenant"))?;
+            let mut vae = node.open_vae(&t, authority)?;
+            vae.call("branch_info", &json!({"branch": "main"}))?;
+            vae.engine_mut().ensure_admin_policy("admin")
+        })();
+        match made {
+            Ok(made) => report.push(json!({"check": "bootstrap policy", "ok": true,
+                "detail": if made { "the policy administrators is written: the role admin may do everything; change it by a change set" }
+                    else { "the VAE has policies; none is written" }})),
+            Err(e) => {
+                print(&report);
+                eprintln!("bootstrap stopped: the bootstrap policy: {e}");
+                return 2;
+            }
+        }
+    }
+    let base = public_url(cfg);
     let link = |inv: &Value| {
         format!(
-            "http://{listen}/api/v1/identity/invitations/{}",
+            "{base}/api/v1/identity/invitations/{}",
             inv["token"].as_str().unwrap_or("")
         )
     };
@@ -544,27 +639,21 @@ fn verify_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool)
     if report["ok"] == json!(true) { 0 } else { 1 }
 }
 
-/// `upgrade --binary NEW [--service UNIT] [--last N]` (DSN-NOD-633, NR-OPER-002): one
-/// command — check the new binary and the configuration, back up (a base backup and a
-/// restore point), stop the service, migrate with the new binary, install it (the old one
-/// kept as `.previous`), start the service and verify with the new binary against the
-/// point; a failed step after the installation puts the old binary back. The report is
-/// written under `backup.dir/reports/`.
-fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool) -> i32 {
-    use std::process::Command;
-    use ubos_node::backup;
-    let (cfg, file) = load(opt, flag);
-    let file = file.unwrap_or_else(|| fail("upgrade --config FILE"));
-    let new = opt("--binary").unwrap_or_else(|| fail("upgrade --binary NEW"));
-    let service = opt("--service");
-    let last = opt("--last").unwrap_or_else(|| "1000".into());
-    let target = backup::Target::required(&cfg)
-        .unwrap_or_else(|e| fail(format!("an upgrade backs up first: {e}")));
-    let (url, _) = database(&cfg).unwrap_or_else(|| fail("upgrade needs database.url"));
-    let exe = std::env::current_exe().unwrap_or_else(|e| fail(e));
-    let started = std::time::Instant::now();
-    let mut steps: Vec<Value> = Vec::new();
-    let run = |c: &mut Command| -> Result<String, String> {
+/// The steps of an upgrade on this installation (`ubos_node::upgrade::Steps`).
+struct Installation {
+    file: std::path::PathBuf,
+    new: String,
+    service: Option<String>,
+    last: String,
+    url: String,
+    listen: String,
+    exe: std::path::PathBuf,
+    target: ubos_node::backup::Target,
+    installed: bool,
+}
+
+impl Installation {
+    fn run(c: &mut std::process::Command) -> Result<String, String> {
         match c.output() {
             Ok(o) if o.status.success() => {
                 Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
@@ -576,60 +665,191 @@ fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool
             )),
             Err(e) => Err(e.to_string()),
         }
-    };
-    let listen = cfg
-        .text("server.listen")
-        .unwrap_or("127.0.0.1:8080")
-        .to_string();
-    let live = || {
-        listen
+    }
+    fn live(&self) -> bool {
+        self.listen
             .parse::<std::net::SocketAddr>()
             .ok()
             .and_then(|a| {
                 std::net::TcpStream::connect_timeout(&a, std::time::Duration::from_millis(300)).ok()
             })
             .is_some()
-    };
-    let finish = |steps: Vec<Value>, ok: bool| -> i32 {
-        let report = json!({"ok": ok, "from": env!("CARGO_PKG_VERSION"), "binary": new, "service": service,
-            "seconds": started.elapsed().as_secs_f64(), "steps": steps});
-        let path = backup::write_report(&target, "upgrade", &report)
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
-        print(&json!({"ok": ok, "report": path, "steps": report["steps"]}));
-        if ok { 0 } else { 1 }
-    };
-    macro_rules! step {
-        ($name:expr, $r:expr) => {
-            match $r {
-                Ok(v) => steps.push(json!({"step": $name, "ok": true, "detail": v})),
-                Err(e) => {
-                    steps.push(json!({"step": $name, "ok": false, "detail": e}));
-                    return finish(steps, false);
+    }
+    fn previous(&self) -> std::path::PathBuf {
+        self.exe.with_extension("previous")
+    }
+    fn same(&self) -> bool {
+        std::fs::canonicalize(&self.new).ok() == std::fs::canonicalize(&self.exe).ok()
+    }
+}
+
+impl ubos_node::upgrade::Steps for Installation {
+    fn new_version(&mut self) -> Result<String, String> {
+        use std::process::Command;
+        Self::run(Command::new(&self.new).arg("version"))
+            .map(|v| v.trim_start_matches("ubos-server ").to_string())
+    }
+    fn check_configuration(&mut self) -> Result<String, String> {
+        use std::process::Command;
+        Self::run(Command::new(&self.new).arg("check-config").arg(&self.file))
+    }
+    fn base_backup(&mut self) -> Result<Value, String> {
+        let db = ubos_node::db::Db::owner(&self.url).map_err(|e| e.to_string())?;
+        ubos_node::backup::base_backup(&db, &self.url, &self.target).map_err(|e| e.to_string())
+    }
+    fn stop(&mut self) -> Result<String, String> {
+        use std::process::Command;
+        match &self.service {
+            Some(u) => {
+                Self::run(Command::new("systemctl").args(["stop", u]))?;
+                let t0 = std::time::Instant::now();
+                while self.live() && t0.elapsed().as_secs() < 60 {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
                 }
+                if self.live() {
+                    return Err(format!("{u} is stopped but {} still answers", self.listen));
+                }
+                Ok(format!("{u} stopped"))
+            }
+            None if self.live() => Err(format!(
+                "a node listens on {}: stop it first, or pass --service UNIT",
+                self.listen
+            )),
+            None => Ok("no node listens".into()),
+        }
+    }
+    fn restore_point(&mut self, name: &str) -> Result<Value, String> {
+        use ubos_node::backup;
+        let db = ubos_node::db::Db::owner(&self.url).map_err(|e| e.to_string())?;
+        let mut p = backup::restore_point(&db, &self.target, name).map_err(|e| e.to_string())?;
+        // the point is restorable once its WAL segment is in the archive
+        let switched = backup::switch_wal(&db);
+        let archived = switched
+            && p["wal_file"]
+                .as_str()
+                .is_some_and(|w| backup::wait_archived(&self.target, w, 60));
+        p["archived"] = json!(archived);
+        Ok(p)
+    }
+    fn migrate(&mut self) -> Result<String, String> {
+        use std::process::Command;
+        Self::run(
+            Command::new(&self.new)
+                .args(["migrate", "--config"])
+                .arg(&self.file),
+        )
+    }
+    fn install(&mut self) -> Result<String, String> {
+        if self.same() {
+            return Ok("the running binary is the new one".into());
+        }
+        let previous = self.previous();
+        std::fs::copy(&self.exe, &previous).map_err(|e| e.to_string())?;
+        let staged = self.exe.with_extension("new");
+        std::fs::copy(&self.new, &staged).map_err(|e| e.to_string())?;
+        std::fs::rename(&staged, &self.exe).map_err(|e| e.to_string())?;
+        self.installed = true;
+        Ok(format!(
+            "{} (previous kept as {})",
+            self.exe.display(),
+            previous.display()
+        ))
+    }
+    fn verify(&mut self, point: &str) -> Result<Value, Value> {
+        use std::process::Command;
+        let v = Self::run(
+            Command::new(&self.exe)
+                .args(["verify", "--config"])
+                .arg(&self.file)
+                .args(["--point", point, "--last", &self.last]),
+        );
+        let parse = |t: &str| serde_json::from_str::<Value>(t).unwrap_or(json!(t));
+        match v {
+            Ok(t) => Ok(parse(&t)),
+            Err(t) => Err(parse(&t)),
+        }
+    }
+    fn start(&mut self) -> Result<String, String> {
+        use std::process::Command;
+        let Some(u) = &self.service else {
+            return Ok("no service named: start the node now".into());
+        };
+        Self::run(Command::new("systemctl").args(["start", u]))?;
+        let t0 = std::time::Instant::now();
+        while !self.live() && t0.elapsed().as_secs() < 90 {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+        if self.live() {
+            Ok(format!("{u} answers on {}", self.listen))
+        } else {
+            let _ = Self::run(Command::new("systemctl").args(["stop", u]));
+            Err(format!(
+                "{u} was started but does not answer on {} within 90 s",
+                self.listen
+            ))
+        }
+    }
+    fn rollback(&mut self) -> Option<String> {
+        if !std::mem::take(&mut self.installed) {
+            return None;
+        }
+        let previous = self.previous();
+        std::fs::copy(&previous, &self.exe)
+            .ok()
+            .map(|_| format!("the previous binary is back ({})", self.exe.display()))
+    }
+}
+
+/// `upgrade --binary NEW [--service UNIT] [--last N]` (FR-OPS-034, DSN-NOD-633, -635): one
+/// command — the steps of `ubos_node::upgrade`. `upgrade --status` prints the marker of an
+/// upgrade that did not complete; `upgrade --clear` removes it after the restore of the
+/// earlier version. The report is written under `backup.dir/reports/`.
+fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool) -> i32 {
+    use ubos_node::{backup, upgrade};
+    let (cfg, file) = load(opt, flag);
+    let file = file.unwrap_or_else(|| fail("upgrade --config FILE"));
+    let target = backup::Target::required(&cfg)
+        .unwrap_or_else(|e| fail(format!("an upgrade backs up first: {e}")));
+    if flag("--status") {
+        return match upgrade::pending(&target) {
+            Some(m) => {
+                print(&json!({"pending": m, "may_start": upgrade::may_start(&m)}));
+                1
+            }
+            None => {
+                print(&json!({"pending": null}));
+                0
             }
         };
     }
-    // 1. the new binary and the configuration
-    step!("new version", run(Command::new(&new).arg("version")));
-    step!(
-        "configuration",
-        run(Command::new(&new).arg("check-config").arg(&file))
-    );
-    if service.is_none() && live() {
-        step!(
-            "node stopped",
-            Err::<String, _>(format!(
-                "a node listens on {listen}: stop it first, or pass --service UNIT"
-            ))
-        );
+    if flag("--clear") {
+        return match upgrade::clear(&target) {
+            Ok(m) => {
+                print(&json!({"cleared": m}));
+                0
+            }
+            Err(e) => {
+                eprintln!("ubos-server upgrade --clear: {e}");
+                1
+            }
+        };
     }
-    // 2. the automatic backup and the point to verify against
-    let db = ubos_node::db::Db::owner(&url).unwrap_or_else(|e| fail(e));
-    step!(
-        "base backup",
-        backup::base_backup(&db, &url, &target).map_err(|e| e.to_string())
-    );
+    let new = opt("--binary").unwrap_or_else(|| fail("upgrade --binary NEW"));
+    let (url, _) = database(&cfg).unwrap_or_else(|| fail("upgrade needs database.url"));
+    let mut steps = Installation {
+        file,
+        new: new.clone(),
+        service: opt("--service"),
+        last: opt("--last").unwrap_or_else(|| "1000".into()),
+        url,
+        listen: cfg
+            .text("server.listen")
+            .unwrap_or("127.0.0.1:8080")
+            .to_string(),
+        exe: std::env::current_exe().unwrap_or_else(|e| fail(e)),
+        target: target.clone(),
+        installed: false,
+    };
     let point = format!(
         "pre-upgrade-{}",
         std::time::SystemTime::now()
@@ -637,78 +857,96 @@ fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool
             .map(|d| d.as_secs())
             .unwrap_or_default()
     );
-    drop(db);
-    if let Some(u) = &service {
-        step!(
-            "service stopped",
-            run(Command::new("systemctl").args(["stop", u]))
-        );
-    }
-    let db = ubos_node::db::Db::owner(&url).unwrap_or_else(|e| fail(e));
-    step!(
-        "restore point",
-        backup::restore_point(&db, &target, &point).map_err(|e| e.to_string())
+    let (ok, mut report) = upgrade::run(
+        &upgrade::Plan {
+            target: &target,
+            from: ubos_node::VERSION,
+            binary: &new,
+            point: &point,
+        },
+        &mut steps,
     );
-    let point = steps
-        .last()
-        .and_then(|s| s["detail"]["name"].as_str())
-        .unwrap_or(&point)
-        .to_string();
-    drop(db);
-    // 3. migrate with the new binary, then install it
-    step!(
-        "migrations",
-        run(Command::new(&new).args(["migrate", "--config"]).arg(&file))
-    );
-    let previous = exe.with_extension("previous");
-    let same = std::fs::canonicalize(&new).ok() == std::fs::canonicalize(&exe).ok();
-    let install = || -> Result<String, String> {
-        if same {
-            return Ok("the running binary is the new one".into());
-        }
-        std::fs::copy(&exe, &previous).map_err(|e| e.to_string())?;
-        let staged = exe.with_extension("new");
-        std::fs::copy(&new, &staged).map_err(|e| e.to_string())?;
-        std::fs::rename(&staged, &exe).map_err(|e| e.to_string())?;
-        Ok(format!(
-            "{} (previous kept as {})",
-            exe.display(),
-            previous.display()
-        ))
-    };
-    step!("install", install());
-    let rollback = |steps: &mut Vec<Value>| {
-        if !same && std::fs::copy(&previous, &exe).is_ok() {
-            steps.push(json!({"step": "rollback", "ok": true,
-                "detail": format!("the previous binary is back; the database is restorable to the point {point}")}));
-        }
-    };
-    // 4. start and verify with the new binary
-    if let Some(u) = &service {
-        if let Err(e) = run(Command::new("systemctl").args(["start", u])) {
-            steps.push(json!({"step": "service started", "ok": false, "detail": e}));
-            rollback(&mut steps);
-            return finish(steps, false);
-        }
-        let t0 = std::time::Instant::now();
-        while !live() && t0.elapsed().as_secs() < 60 {
-            std::thread::sleep(std::time::Duration::from_millis(500));
-        }
-        steps.push(json!({"step": "service started", "ok": live(), "detail": listen}));
-    }
-    let v = run(Command::new(&exe)
-        .args(["verify", "--config"])
-        .arg(&file)
-        .args(["--point", &point, "--last", &last]));
-    let ok = v.is_ok();
-    let detail = match &v {
-        Ok(t) | Err(t) => serde_json::from_str::<Value>(t).unwrap_or(json!(t)),
-    };
-    steps.push(json!({"step": "verification", "ok": ok, "detail": detail}));
+    report["service"] = json!(steps.service);
+    let path = backup::write_report(&target, "upgrade", &report)
+        .map(|p| p.display().to_string())
+        .unwrap_or_default();
+    report["report"] = json!(path);
+    print(&report);
     if !ok {
-        rollback(&mut steps);
+        eprintln!(
+            "ubos-server upgrade: FAILED at the step `{}`: {}",
+            report["failed_step"].as_str().unwrap_or("?"),
+            report["error"].as_str().unwrap_or("")
+        );
+        if let Some(m) = upgrade::pending(&target) {
+            eprintln!("ubos-server upgrade: {}", upgrade::explain(&m));
+        } else {
+            eprintln!("ubos-server upgrade: the deployment was not changed");
+        }
     }
-    finish(steps, ok)
+    if ok { 0 } else { 1 }
+}
+
+/// `drill [--point NAME] [--work DIR] [--port N] [--pg-bin DIR] [--last N] [--keep]`
+/// (FR-OPS-023, DSN-NOD-628): a restore drill with a signed report; `--public-key` prints
+/// the key the reports are signed with, `--check REPORT [--key HEX]` verifies one.
+fn drill_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool) -> i32 {
+    use ubos_node::{backup, drill};
+    let (cfg, _) = load(opt, flag);
+    let target = backup::Target::required(&cfg).unwrap_or_else(|e| fail(e));
+    if let Some(f) = opt("--check") {
+        let report: Value = serde_json::from_str(
+            &std::fs::read_to_string(&f).unwrap_or_else(|e| fail(format!("{f}: {e}"))),
+        )
+        .unwrap_or_else(|e| fail(format!("{f}: {e}")));
+        let key = opt("--key").unwrap_or_else(|| drill::public_key(&target));
+        return match drill::check(&report, Some(&key)) {
+            Ok(()) => {
+                print(
+                    &json!({"signature": "valid", "public_key": key, "ok": report["ok"],
+                    "heads_equal": report["heads_equal"], "point": report["point"]}),
+                );
+                0
+            }
+            Err(e) => {
+                eprintln!("ubos-server drill --check: {e}");
+                1
+            }
+        };
+    }
+    if flag("--public-key") {
+        println!("{}", drill::public_key(&target));
+        return 0;
+    }
+    let (url, root) = database(&cfg).unwrap_or_else(|| fail("drill needs database.url"));
+    let options = drill::Options {
+        point: opt("--point"),
+        work: opt("--work").map(Into::into),
+        port: opt("--port").and_then(|p| p.parse().ok()),
+        pg_bin: opt("--pg-bin"),
+        last: opt("--last").and_then(|n| n.parse().ok()).unwrap_or(1000),
+        keep: flag("--keep"),
+        archive_wait_secs: opt("--archive-wait")
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(120),
+    };
+    match drill::run(&cfg, &url, root, &options) {
+        Ok(r) => {
+            print(
+                &json!({"ok": r["ok"], "point": r["point"], "vaes": r["vaes"], "branches": r["branches"],
+                "heads_equal": r["heads_equal"], "mismatches": r["mismatches"], "seconds": r["seconds"],
+                "public_key": r["signature"]["public_key"], "report": r["report_file"]}),
+            );
+            if r["ok"] == json!(true) { 0 } else { 1 }
+        }
+        Err(e) => {
+            eprintln!("ubos-server drill: {e}");
+            if let Some(d) = &e.details {
+                print(d);
+            }
+            1
+        }
+    }
 }
 
 /// The fixtures of the `dev` preset for scenarios over UBTP (PH-1 step 18d, DEC-082): the
@@ -796,7 +1034,18 @@ fn main() {
                 .unwrap_or_else(|| fail("check-config FILE"));
             let text = std::fs::read_to_string(&p).unwrap_or_else(|e| fail(format!("{p}: {e}")));
             match Config::parse(&text) {
-                Ok(c) => println!("{p}: valid ({})", c.hash()),
+                Ok(c) => {
+                    // the production preset: what the files and the environment show too
+                    let findings = ubos_node::config::production_findings(&c);
+                    if !findings.is_empty() {
+                        eprintln!("{p}: the configuration is invalid for the production preset:");
+                        for f in &findings {
+                            eprintln!("  {f}");
+                        }
+                        std::process::exit(2)
+                    }
+                    println!("{p}: valid ({})", c.hash())
+                }
                 Err(e) => {
                     eprintln!("{p}: the configuration is invalid:");
                     report_invalid(&e);
@@ -859,7 +1108,12 @@ fn main() {
             return;
         }
         Some("version") => {
-            println!("ubos-server {}", env!("CARGO_PKG_VERSION"));
+            println!("ubos-server {}", ubos_node::VERSION);
+            return;
+        }
+        Some("metrics-catalogue") => {
+            // every metric the node exports (NR-OBS-002, DSN-NOD-617)
+            print(&ubos_node::metrics::catalogue());
             return;
         }
         Some("migrate") => {
@@ -873,8 +1127,12 @@ fn main() {
         Some("restore") => std::process::exit(restore_cmd(&opt, &flag)),
         Some("verify") => std::process::exit(verify_cmd(&opt, &flag)),
         Some("upgrade") => std::process::exit(upgrade_cmd(&opt, &flag)),
+        Some("drill") => std::process::exit(drill_cmd(&opt, &flag)),
         Some("bootstrap") => {
-            let (cfg, _) = load(&opt, &flag);
+            let (cfg, file) = load(&opt, &flag);
+            if Preset::of(&cfg) == Preset::Production {
+                production_gate(&cfg, &args, file.is_some());
+            }
             dev_fixtures(&cfg, None);
             std::process::exit(bootstrap(&cfg, classes(&opt), flag("--new-invitation")));
         }
@@ -886,10 +1144,11 @@ fn main() {
         .unwrap_or("127.0.0.1:8080")
         .parse()
         .unwrap_or_else(|e| fail(format!("server.listen: {e}")));
-    let preset = match cfg.text("server.preset") {
-        Some("server") => Preset::Server,
-        _ => Preset::Dev,
-    };
+    let preset = Preset::of(&cfg);
+    if preset == Preset::Production {
+        production_gate(&cfg, &args, file.is_some());
+    }
+    pending_upgrade_gate(&cfg);
     let tenant = cfg.text("server.tenant").unwrap_or("acme").to_string();
     let authority = cfg.text("server.vae").unwrap_or("acme").to_string();
     let classes = classes(&opt);
@@ -955,6 +1214,13 @@ fn main() {
         "start:{}",
         std::env::var("USER").unwrap_or_else(|_| "operator".into())
     );
+    let cfg_tls = (
+        cfg.text("tls.certificate").map(str::to_string),
+        cfg.text("tls.key").map(str::to_string),
+    );
+    let metrics_listen: Option<std::net::SocketAddr> = cfg
+        .text("telemetry.metrics_listen")
+        .and_then(|a| a.parse().ok());
     if let Err(e) = server.configure(cfg, file.clone(), &who) {
         fail(e);
     }
@@ -977,9 +1243,29 @@ fn main() {
         .enable_all()
         .build()
         .expect("runtime");
+    ubos_node::metrics::mark_started();
+    // TLS 1.3 on the endpoint when the configuration names a certificate (always in the
+    // production preset, DSN-NOD-608)
+    let tls = match (cfg_tls.0.as_deref(), cfg_tls.1.as_deref()) {
+        (Some(c), Some(k)) => Some(
+            ubos_node::tls::Live::open(std::path::Path::new(c), std::path::Path::new(k))
+                .unwrap_or_else(|e| fail(format!("tls: {}", e.message))),
+        ),
+        _ => None,
+    };
+    if let Some(addr) = metrics_listen {
+        let m = server.clone();
+        rt.spawn(async move {
+            if let Err(e) = m.serve_metrics(addr).await {
+                eprintln!("ubos-server: the metrics listener on {addr}: {e}");
+                std::process::exit(1)
+            }
+        });
+    }
     // SIGHUP reads the configuration file again (DSN-NOD-604)
     if file.is_some() {
         let s2 = server.clone();
+        let tls2 = tls.clone();
         rt.spawn(async move {
             let Ok(mut hup) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup()) else {
                 return;
@@ -987,6 +1273,13 @@ fn main() {
             while hup.recv().await.is_some() {
                 let who = format!("sighup:{}", std::env::var("USER").unwrap_or_else(|_| "operator".into()));
                 let s3 = s2.clone();
+                // a renewed certificate is served from the next connection on
+                if let Some(t) = &tls2 {
+                    match t.reload() {
+                        Ok(()) => eprintln!("ubos-server: the certificate and key are read again"),
+                        Err(e) => eprintln!("ubos-server: the certificate in use stays: {}", e.message),
+                    }
+                }
                 let r = tokio::task::spawn_blocking(move || s3.reload(&who)).await;
                 match r {
                     Ok(Ok(v)) => eprintln!("ubos-server: configuration {} applied; restart required for {}", v["hash"], v["restart_required"]),
@@ -1000,14 +1293,31 @@ fn main() {
         });
     }
     eprintln!(
-        "ubos-server listening on {listen} ({preset:?} preset, grants: {})",
+        "ubos-server {} listening on {listen} ({} preset, {}, grants: {})",
+        ubos_node::VERSION,
+        format!("{preset:?}").to_lowercase(),
+        if tls.is_some() {
+            "TLS 1.3"
+        } else {
+            "plain HTTP"
+        },
         match access {
             Access::Open =>
                 "open — a principal without grants is unrestricted where no policy exists",
             Access::Policy => "computed from the policy set",
         }
     );
-    if let Err(e) = rt.block_on(server.serve(listen)) {
+    if preset == Preset::Dev {
+        // FR-OPS-014: a Server in the dev preset says so
+        eprintln!(
+            "ubos-server: the dev preset is for development: unrestricted credentials and a test clock"
+        );
+    }
+    let served = match tls {
+        Some(t) => rt.block_on(server.serve_tls(listen, t)),
+        None => rt.block_on(server.serve(listen)),
+    };
+    if let Err(e) = served {
         fail(e);
     }
 }
