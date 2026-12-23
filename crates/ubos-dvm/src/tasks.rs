@@ -34,6 +34,9 @@
 //!   clock, and `params.created_at`, its instant) that may name stored business calendars.
 //!   A rule that gives a date is due at the end of that date (the start of the next day,
 //!   UTC). The task keeps the rule, its value and the versions of the calendars read.
+//!   The calendars are those of the branch of the task — the branch its subject names,
+//!   `main` without one (STD-TXN-090; finding K11-4 of PH-2 step 7): the task of a
+//!   workflow step on a sandbox branch follows the calendars of that sandbox.
 //! - **Escalation (FR-FLOW-082).** A chain is a list of steps `{after, action, …}` in
 //!   order: `after` is a duration after the due time, `action` is `notify` (`to`),
 //!   `reassign` (`to`, an assignee) or `raise_priority` (`by`). The due time and every
@@ -332,6 +335,12 @@ fn subject_of(v: &Value) -> Result<Value, BpaError> {
     Ok(out)
 }
 
+/// The branch of a task: the branch its subject names, `main` without one. The due rule
+/// of the task reads the business calendars of this branch (STD-TXN-090, DSN-DVM-744).
+fn branch_of(subject: &Value) -> &str {
+    s(subject, "branch").unwrap_or(BRANCH)
+}
+
 /// The roles of a caller: `roles` and `role` of the principal context.
 fn roles_of(input: &Value) -> Vec<String> {
     let mut r = texts(input.get("roles"));
@@ -588,8 +597,14 @@ impl Engine {
 
     /// Evaluate a due rule (FR-FLOW-081): `{expr, params?, params_types?}` or the
     /// expression itself. Returns the due instant and the rule with its evidence
-    /// `{expr, params, value, versions}`.
-    pub(crate) fn due_of(&mut self, rule: &Value) -> Result<(String, Value), BpaError> {
+    /// `{expr, params, value, versions}`. The calendars and the other reference data the
+    /// rule names are read on `branch`: the branch of the task (STD-TXN-090, DSN-DVM-744;
+    /// finding K11-4 of PH-2 step 7).
+    pub(crate) fn due_of(
+        &mut self,
+        branch: &str,
+        rule: &Value,
+    ) -> Result<(String, Value), BpaError> {
         let expr = match rule {
             Value::String(e) => e.as_str(),
             _ => {
@@ -635,10 +650,10 @@ impl Engine {
         types.insert("created".into(), json!("date"));
         types.insert("created_at".into(), json!("instant"));
         let input = json!({"expr": expr, "params": params, "params_types": types,
-            "ctx": {"now": self.now, "branch": BRANCH}});
+            "ctx": {"now": self.now, "branch": branch}});
         let reference = if ubos_expr::mentions_reference(expr) {
             Some(std::rc::Rc::new(
-                self.reference_snapshot(BRANCH, &json!({}), None)?.0,
+                self.reference_snapshot(branch, &json!({}), None)?.0,
             ))
         } else {
             None
@@ -799,7 +814,7 @@ impl Engine {
         let due = match i.get("due").filter(|d| !d.is_null()) {
             Some(d) => {
                 // the rule is checked by an evaluation now
-                self.due_of(d)?;
+                self.due_of(BRANCH, d)?;
                 d.clone()
             }
             None => Value::Null,
@@ -928,11 +943,12 @@ impl Engine {
         if let Some(t) = s(i, "title") {
             body["title"] = json!(t);
         }
+        let mut branch = BRANCH.to_string();
         if let Some(sub) = i.get("subject").filter(|v| !v.is_null()) {
             let mut sub = subject_of(sub)?;
+            branch = branch_of(&sub).to_string();
             // an object of the VAE is read, so that the task carries its class
             if sub["kind"] == "object" {
-                let branch = s(&sub, "branch").unwrap_or(BRANCH).to_string();
                 let o = self
                     .object_view(&branch, &json!({}), s(&sub, "id").unwrap_or_default())?
                     .0;
@@ -957,7 +973,7 @@ impl Engine {
                 body["due_at"] = json!(at);
             }
             (None, Some(rule)) => {
-                let (at, evidence) = self.due_of(&rule)?;
+                let (at, evidence) = self.due_of(&branch, &rule)?;
                 body["due_at"] = json!(at);
                 body["due"] = evidence;
             }
@@ -1319,25 +1335,41 @@ impl Engine {
 
     // ---- due dates, escalation and reporting ----
 
-    /// `due_date {due}` (FR-FLOW-081): evaluate a due rule at the clock without creating
-    /// a task: `{due_at, due}` with the evidence of the evaluation.
+    /// `due_date {due, branch?}` (FR-FLOW-081): evaluate a due rule at the clock without
+    /// creating a task: `{due_at, due}` with the evidence of the evaluation. The rule
+    /// reads the calendars of `branch` (`main` when absent).
     pub fn due_date(&mut self, i: &Value) -> Result<Value, BpaError> {
         let rule = i
             .get("due")
             .filter(|d| !d.is_null())
             .ok_or_else(|| incomplete("a due rule"))?;
-        let (due_at, evidence) = self.due_of(rule)?;
+        let (due_at, evidence) = self.due_of(s(i, "branch").unwrap_or(BRANCH), rule)?;
         Ok(json!({"due_at": due_at, "due": evidence}))
     }
 
     /// `recompute_due {task_id?}` (DSN-DVM-751): evaluate again the due rules of the
     /// active tasks (of one task) that are not overdue, for example after a calendar
     /// changed; a task whose due time moved is updated and its timers follow. Returns the
-    /// tasks moved: `{task_id, from, to}` each.
+    /// tasks moved: `{task_id, from, to}` each. Every rule reads the calendars of the
+    /// branch of its task (finding K11-4).
     pub fn recompute_due(&mut self, i: &Value) -> Result<Value, BpaError> {
+        self.recompute_due_on(i, None)
+    }
+
+    /// [`Engine::recompute_due`] for the tasks of one branch (of every branch when
+    /// `None`): the commit of a calendar on a branch moves the tasks of that branch.
+    pub(crate) fn recompute_due_on(
+        &mut self,
+        i: &Value,
+        only: Option<&str>,
+    ) -> Result<Value, BpaError> {
         self.ensure_work_classes()?;
         let mut moved = Vec::new();
         for (id, head, t) in self.work_objects(TASK_CLASS)? {
+            let branch = branch_of(&t["subject"]).to_string();
+            if only.is_some_and(|b| b != branch) {
+                continue;
+            }
             if s(i, "task_id").is_some_and(|x| x != id)
                 || !matches!(s(&t, "state"), Some(OPEN | CLAIMED))
                 || t["overdue"] == json!(true)
@@ -1345,7 +1377,13 @@ impl Engine {
             {
                 continue;
             }
-            let (at, evidence) = self.due_of(&t["due"])?;
+            let (at, evidence) = match self.due_of(&branch, &t["due"]) {
+                Ok(x) => x,
+                // the branch of the task is gone, or is no longer active: its due time
+                // stays (a task on `main` reports the failure of its rule as before)
+                Err(e) if branch != BRANCH && !e.code.starts_with("NOD.") => continue,
+                Err(e) => return Err(e),
+            };
             if s(&t, "due_at") == Some(at.as_str()) {
                 continue;
             }

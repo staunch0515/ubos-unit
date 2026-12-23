@@ -123,6 +123,26 @@ pub fn put_timers<S: Store + ?Sized>(
     s.put_meta(TIMERS, &Value::Array(all))
 }
 
+/// Set one timer of a target on a branch; its other timers stay as they are.
+pub fn set_timer<S: Store + ?Sized>(
+    s: &mut S,
+    branch: &str,
+    target: &str,
+    step: u32,
+    due_at: &str,
+) -> Result<(), BpaError> {
+    let mut timers: Vec<(u32, String)> = list(s, TIMERS)?
+        .iter()
+        .filter(|t| t["target"] == target && branch_of(t) == branch && t["step"] != step)
+        .filter_map(|t| {
+            let n = u32::try_from(t["step"].as_u64()?).ok()?;
+            Some((n, text(t, "due_at")))
+        })
+        .collect();
+    timers.push((step, due_at.to_string()));
+    put_timers(s, branch, target, &timers)
+}
+
 /// Write the work rows and event records of a flush.
 pub fn put_write<S: Store + ?Sized>(
     s: &mut S,

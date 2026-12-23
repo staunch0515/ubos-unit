@@ -387,3 +387,208 @@ fn a_project_without_a_buk_table_is_not_packed() {
         "did:web:things.example#k2"
     );
 }
+
+// ---- PH-3 step 4 (DEC-120): the installed fixture and the trial of an installation ----
+
+const DESK: &str = "acme.desk";
+const LIFECYCLE: &str = "00000000-0000-4000-8000-000000000a01";
+const TABLE: &str = "00000000-0000-4000-8000-000000000a02";
+const SANDBOX_ONLY: &str = "00000000-0000-4000-8000-000000000a03";
+const DRAFT: &str = "00000000-0000-4000-8000-000000000a04";
+
+/// The scaffold of `forge new acme.desk` with what the PH-1 fixture of `forge test` could
+/// not hold (findings FG-2, LV-3): a configuration entry, an object of `sheets/`, a seed
+/// of a configuration class, a seed for sandbox branches only, and scenarios that read
+/// the installation record, a canonical URI, a configuration value and a clock.
+fn desk(work: &Path) -> PathBuf {
+    let _ = std::fs::remove_dir_all(work);
+    std::fs::create_dir_all(work).expect("work directory");
+    ok(work, &["new", DESK]);
+    let project = work.join(DESK);
+    let mut toml = std::fs::read_to_string(project.join("forge.toml")).expect("manifest");
+    toml.push_str(
+        "\n[[buk.configuration]]\nname = \"limit\"\ntype = \"integer\"\ndescription = \"The largest quantity of an item\"\n",
+    );
+    std::fs::write(project.join("forge.toml"), toml).expect("manifest");
+    std::fs::create_dir_all(project.join("sheets")).expect("sheets");
+    std::fs::write(
+        project.join("sheets/lifecycle.yaml"),
+        format!(
+            "objects:\n  - object_id: {LIFECYCLE}\n    class: Lifecycle\n    slug: desk-item\n    body:\n      name: acme.desk.item\n      description: The states of an item\n      states: [open, done]\n      initial: open\n      final: [done]\n      transitions:\n        - {{name: finish, from: [open], to: done}}\n"
+        ),
+    )
+    .expect("sheet");
+    let mut seed = std::fs::read_to_string(project.join("seed/sample.yaml")).expect("seed");
+    seed.push_str(&format!(
+        "  - op: create\n    class: DecisionTable\n    object_id: {TABLE}\n    slug: desk-sizes\n    valid: {{from: \"2026-01-01\"}}\n    branch_kinds: [main, sandbox]\n    body:\n      name: desk-sizes\n      description: The size of an item by its quantity\n      hit_policy: first\n      inputs: [{{name: quantity, type: integer}}]\n      outputs: [{{name: size, type: text}}]\n      rows:\n        - {{when: {{quantity: \"params.quantity >= 10\"}}, then: {{size: large}}}}\n        - {{when: {{quantity: \"-\"}}, then: {{size: small}}}}\n  - op: create\n    class: DeskItem\n    object_id: {SANDBOX_ONLY}\n    slug: trial\n    valid: {{from: \"2026-01-01\"}}\n    branch_kinds: [sandbox]\n    body: {{title: Trial, quantity: 1}}\n"
+    ));
+    std::fs::write(project.join("seed/sample.yaml"), seed).expect("seed");
+    let record = ubos_dvm::buk::record_id(DESK);
+    let sample = read_yaml_id(&project.join("seed/sample.yaml"));
+    std::fs::write(
+        project.join("tests/installed.yaml"),
+        format!(
+            "tests:\n  - name: installed\n    kind: buk\n    steps:\n      # the installation record gates the classes of the Buk\n      - {{do: read, object: {record}, expect: {{name: {DESK}, status: installed, classes: {{DeskItem: 1}}}}}}\n      # the object of sheets/ is applied, the seed of a configuration class is loaded\n      - {{do: read, object: {LIFECYCLE}, expect: {{name: acme.desk.item, initial: open}}}}\n      - {{do: read, object: {TABLE}, expect: {{name: desk-sizes}}}}\n      # a reference is resolved as the kernel resolves it\n      - {{do: read, object: \"ubos://acme/DeskItem/sample\", expect: {{title: Sample}}}}\n      - {{do: read, object: {sample}, expect: {{title: Sample}}}}\n      # a seed for sandbox branches only is not loaded on main\n      - {{do: read, object: {SANDBOX_ONLY}, error: IAM.NOT_FOUND}}\n  - name: configured\n    kind: buk\n    configuration: {{limit: 5}}\n    steps:\n      - {{do: read, object: {record}, expect: {{configuration: {{limit: 5}}}}}}\n  - name: clocked\n    kind: buk\n    clock: 2026-03-13T09:00:00.000000Z\n    steps:\n      - do: commit\n        label: made\n        as: did:example:desk-1\n        changes:\n          - {{op: create, class: DeskItem, object_id: {DRAFT}, slug: draft, body: {{title: Draft, quantity: 2}}}}\n      - {{do: advance, to: 2026-03-16T09:00:00.000000Z}}\n      - {{do: read, object: {DRAFT}, expect: {{title: Draft}}}}\n"
+        ),
+    )
+    .expect("tests");
+    project
+}
+
+/// The object identifier of the first seed change of a file.
+fn read_yaml_id(path: &Path) -> String {
+    let text = std::fs::read_to_string(path).expect("seed");
+    let at = text.find("object_id: ").expect("an object") + "object_id: ".len();
+    text[at..].lines().next().expect("id").trim().to_string()
+}
+
+/// FG-2, LV-3: `forge test` runs a test of `kind: buk` on a VAE in which the packed
+/// archive is installed, as an installation does, and the kernel runs the scenario.
+#[test]
+fn forge_test_runs_a_buk_scenario_on_the_installed_package() {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk-installed");
+    let project = desk(&work);
+    let check = json_of(&work, &["check", DESK, "--json"]);
+    assert_eq!(check["errors"], 0, "{check}");
+    assert_eq!(
+        check["findings"],
+        json!([]),
+        "no later_gate warning: {check}"
+    );
+    let test = json_of(&work, &["test", DESK, "--json"]);
+    assert_eq!(test["failed"], 0, "{test}");
+    let names: Vec<&str> = test["results"]
+        .as_array()
+        .expect("results")
+        .iter()
+        .filter(|r| r["kind"] == "buk")
+        .filter_map(|r| r["name"].as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["items", "installed", "configured", "clocked"],
+        "{test}"
+    );
+    // what `forge test` ran is what `forge pack` ships: the clock is part of the scenario
+    let packed = json_of(&work, &["pack", DESK, "--out", "desk.buk", "--json"]);
+    assert_eq!(packed["name"], DESK);
+    let archive = read(&work.join("desk.buk"));
+    assert_eq!(
+        archive["content"]["scenarios/clocked"]["clock"],
+        "2026-03-13T09:00:00.000000Z"
+    );
+    assert_eq!(
+        archive["content"]["scenarios/configured"]["configuration"],
+        json!({"limit": 5})
+    );
+    // a failing step is reported with what it gave
+    replace(
+        &project.join("tests/installed.yaml"),
+        "expect: {title: Draft}",
+        "expect: {title: Final}",
+    );
+    let (status, text) = forge(&work, &["test", DESK, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let report: Value = serde_json::from_str(&text).expect("report");
+    let failed: Vec<&Value> = report["results"]
+        .as_array()
+        .expect("results")
+        .iter()
+        .filter(|r| r["result"] == "fail")
+        .collect();
+    assert_eq!(failed.len(), 1, "{report}");
+    assert_eq!(failed[0]["name"], "clocked");
+    assert_eq!(failed[0]["failure"]["step"], 3, "{report}");
+    assert_eq!(failed[0]["failure"]["actual"]["title"], "Draft", "{report}");
+    assert_eq!(
+        failed[0]["failure"]["expected"]["result"],
+        json!({"title": "Final"})
+    );
+    // a test of kind scenario asks for the same fixture: adapter operations on the VAE
+    // with the Buk installed
+    std::fs::write(
+        project.join("tests/operations.yaml"),
+        format!(
+            "tests:\n  - name: operations\n    kind: scenario\n    fixture: installed\n    steps:\n      - op: buks\n        input: {{branch: main}}\n        expect: {{match: subset, result: {{buks: [{{name: {DESK}, status: installed}}]}}}}\n      - op: read\n        input: {{branch: main, object_id: {LIFECYCLE}}}\n        expect: {{match: subset, result: {{body: {{initial: open}}}}}}\n"
+        ),
+    )
+    .expect("tests");
+    let report: Value =
+        serde_json::from_str(&forge(&work, &["test", DESK, "--json"]).1).expect("report");
+    let ops = report["results"]
+        .as_array()
+        .expect("results")
+        .iter()
+        .find(|r| r["name"] == "operations")
+        .expect("the test");
+    assert_eq!(ops["result"], "pass", "{report}");
+}
+
+/// FG-7: `forge check` checks the files of `sheets/` and `views/`, and the seed of a
+/// Buk, by the trial of an installation; a finding names the source file.
+#[test]
+fn forge_check_tries_the_installation_of_a_buk() {
+    let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk-trial");
+    let project = desk(&work);
+    ok(&work, &["check", DESK]);
+    // a lifecycle whose initial state is not one of its states
+    let sheet = project.join("sheets/lifecycle.yaml");
+    replace(&sheet, "initial: open", "initial: started");
+    let (status, text) = forge(&work, &["check", DESK, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let report: Value = serde_json::from_str(&text).expect("report");
+    let findings = report["findings"].as_array().expect("findings");
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "sheets/lifecycle.yaml", "{report}");
+    assert_eq!(findings[0]["severity"], "error");
+    assert_eq!(findings[0]["stage"], "sheets");
+    replace(&sheet, "initial: started", "initial: open");
+    // a view of a class that does not exist
+    std::fs::create_dir_all(project.join("views")).expect("views");
+    std::fs::write(
+        project.join("views/items.yaml"),
+        format!(
+            "objects:\n  - object_id: {VIEW}\n    class: Vista\n    slug: items\n    body: {{name: acme.desk.items, description: All items}}\n"
+        ),
+    )
+    .expect("view");
+    let (status, text) = forge(&work, &["check", DESK, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let report: Value = serde_json::from_str(&text).expect("report");
+    assert_eq!(
+        report["findings"][0]["file"], "views/items.yaml",
+        "{report}"
+    );
+    assert_eq!(report["findings"][0]["stage"], "views", "{report}");
+    replace(
+        &project.join("views/items.yaml"),
+        "class: Vista",
+        "class: View",
+    );
+    ok(&work, &["check", DESK]);
+    // a seed that breaks a rule of its class
+    replace(
+        &project.join("seed/sample.yaml"),
+        "body: {title: Trial, quantity: 1}",
+        "body: {title: Trial, quantity: 0}",
+    );
+    replace(
+        &project.join("seed/sample.yaml"),
+        "branch_kinds: [sandbox]",
+        "branch_kinds: [main]",
+    );
+    let (status, text) = forge(&work, &["check", DESK, "--json"]);
+    assert_eq!(status, 1, "{text}");
+    let report: Value = serde_json::from_str(&text).expect("report");
+    assert_eq!(
+        report["findings"][0]["file"], "seed/sample.yaml",
+        "{report}"
+    );
+    assert_eq!(report["findings"][0]["stage"], "seed", "{report}");
+    assert!(
+        report["findings"][0]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("RULE.VALIDATION_FAILED")),
+        "{report}"
+    );
+}

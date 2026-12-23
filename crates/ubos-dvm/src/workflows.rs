@@ -766,7 +766,7 @@ impl Engine {
             else {
                 return self.workflow_tasks_sync(branch, iid, &body);
             };
-            match self.wf_step(branch, iid, &head, body, &tid) {
+            match self.wf_step_held(branch, iid, &head, body, &tid) {
                 Ok(()) => {}
                 // a failure of the node is not a failure of the step
                 Err(e) if e.code.starts_with("NOD.") => return Err(e),
@@ -838,6 +838,39 @@ impl Engine {
             Err(e) if e.code.starts_with("NOD.") => Err(e),
             Err(e) => Ok(Err(e.code)),
         }
+    }
+
+    /// One step of an instance with its commit, then the due rules of the calendars the
+    /// step wrote (STD-TXN-091; finding K11-11 of PH-2 step 7). The port of an action step
+    /// may write a business calendar while a `due` timer of its own instance waits: the
+    /// recomputation of that timer is a commit of the instance, so it runs after the
+    /// commit of the step and not inside it, where the step would find its instance
+    /// moved (`TXN.HEAD_MOVED`). A step inside a step — an instance the action started —
+    /// leaves the recomputation to the outermost one.
+    fn wf_step_held(
+        &mut self,
+        branch: &str,
+        iid: &str,
+        head: &str,
+        body: Value,
+        tid: &str,
+    ) -> Result<(), BpaError> {
+        let outer = self.calendar_hold.replace(BTreeSet::new());
+        let r = self.wf_step(branch, iid, head, body, tid);
+        let held = std::mem::replace(&mut self.calendar_hold, outer).unwrap_or_default();
+        if let Some(o) = self.calendar_hold.as_mut() {
+            o.extend(held);
+            return r;
+        }
+        for b in held {
+            match self.calendar_changed(&b) {
+                Ok(()) => {}
+                // the failure of the step is the one to report
+                Err(e) if r.is_err() && !e.code.starts_with("NOD.") => {}
+                Err(e) => return Err(e),
+            }
+        }
+        r
     }
 
     fn wf_step(

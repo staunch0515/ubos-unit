@@ -13,7 +13,7 @@
 //! | `logic/`, `assets` | `object` of the class `Logic` | `logic/<name>` |
 //! | `views/`, `sheets/`, `objects` | `object` | `<folder>/<slug>` |
 //! | `seed/`, `changes` (`op: create`) | `seed` | `seed/<slug>` |
-//! | `tests/`, tests of `kind: buk` | `scenario` | `scenarios/<name>` |
+//! | `tests/`, tests of `kind: buk` (`name`, `configuration`, `clock`, `steps`) | `scenario` | `scenarios/<name>` |
 //!
 //! Nothing of the machine or of the time enters the archive: the same sources give the
 //! same bytes and the same root (FR-PKG-012).
@@ -105,6 +105,16 @@ fn source(it: &Item, what: &str) -> BpaError {
 /// The object items of a folder whose files hold `objects: [{object_id, class, slug,
 /// body}]` (`views/`, `sheets/`).
 fn objects(project: &Project, folder: &str, out: &mut Vec<Value>) -> Result<(), BpaError> {
+    for (_, o) in folder_objects(project, folder)? {
+        let slug = text_of(&o, "slug").unwrap_or_default();
+        out.push(item(format!("{folder}/{slug}"), "object", o.clone()));
+    }
+    Ok(())
+}
+
+/// The objects of a folder of object files with the file each came from.
+pub fn folder_objects(project: &Project, folder: &str) -> Result<Vec<(String, Value)>, BpaError> {
+    let mut out = Vec::new();
     for (file, _) in &project.later {
         if !file.starts_with(&format!("{folder}/")) {
             continue;
@@ -122,11 +132,11 @@ fn objects(project: &Project, folder: &str, out: &mut Vec<Value>) -> Result<(), 
                 .ok_or_else(|| at("the file holds objects: [{object_id, class, slug, body}]"))?,
         };
         for o in list {
-            let slug = text_of(o, "slug").ok_or_else(|| at("an object has a slug"))?;
-            out.push(item(format!("{folder}/{slug}"), "object", o.clone()));
+            text_of(o, "slug").ok_or_else(|| at("an object has a slug"))?;
+            out.push((file.clone(), o.clone()));
         }
     }
-    Ok(())
+    Ok(out)
 }
 
 fn text_of<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
@@ -212,19 +222,60 @@ pub fn items(project: &Project, buk_name: &str) -> Result<Vec<Value>, BpaError> 
             continue;
         }
         let name = text_of(&t.value, "name").ok_or_else(|| source(t, "a test has a name"))?;
-        let mut content = Map::new();
-        for k in ["name", "configuration", "steps"] {
-            if let Some(v) = t.value.get(k).filter(|v| !v.is_null()) {
-                content.insert(k.into(), v.clone());
-            }
-        }
         out.push(item(
             format!("scenarios/{}", segment(name)),
             "scenario",
-            Value::Object(content),
+            scenario(&t.value),
         ));
     }
     Ok(out)
+}
+
+/// The scenario of a Buk a test of `kind: buk` states (`DAT-PkgScenario`): its name, its
+/// configuration values, its clock and its steps. `forge test` runs what `forge pack`
+/// ships.
+pub fn scenario(test: &Value) -> Value {
+    let mut content = Map::new();
+    for k in ["name", "configuration", "clock", "steps"] {
+        if let Some(v) = test.get(k).filter(|v| !v.is_null()) {
+            content.insert(k.into(), v.clone());
+        }
+    }
+    Value::Object(content)
+}
+
+/// The source file of an item of the archive (`seed/<slug>`, `views/<slug>`,
+/// `sheets/<slug>`, `classes/<class>`, `logic/<name>`, `scenarios/<name>`), for a finding
+/// of the trial of an installation.
+pub fn source_of(project: &Project, path: &str) -> Option<String> {
+    let (folder, name) = path.split_once('/')?;
+    let named = |items: &[Item], key: &str, seg: &dyn Fn(&str) -> String| {
+        items
+            .iter()
+            .find(|i| text(&i.value, key).is_some_and(|n| seg(n) == name))
+            .map(|i| i.file.clone())
+    };
+    match folder {
+        "classes" => named(&project.classes, "name", &|n| segment(n)),
+        "logic" => named(&project.logic, "name", &|n| n.replace('.', "-")),
+        "seed" => named(&project.seed, "slug", &|n| n.to_string()),
+        "scenarios" => named(&project.tests, "name", &|n| segment(n)),
+        "lenses" | "migrations" => project
+            .lenses
+            .iter()
+            .find(|l| {
+                text(&l.value, "class")
+                    .zip(l.value["to"].as_i64())
+                    .is_some_and(|(c, to)| format!("{}-{to}", segment(c)) == name)
+            })
+            .map(|l| l.file.clone()),
+        "views" | "sheets" => folder_objects(project, folder)
+            .ok()?
+            .into_iter()
+            .find(|(_, o)| text(o, "slug") == Some(name))
+            .map(|(file, _)| file),
+        _ => None,
+    }
 }
 
 /// `forge pack`: the unsigned canonical archive `ubos.buk.v1` of the project.
