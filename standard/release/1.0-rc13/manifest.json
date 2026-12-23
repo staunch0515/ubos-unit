@@ -1,14 +1,14 @@
 {
   "clauses": 255,
-  "content_id": "sha256:97bfeff07aae64dc79f57cc3a2f0b074cd37929ccf8548cfb41262674cc168bd",
+  "content_id": "sha256:f23c5ba48284ebf09ebc51c367fa439f8cea3ca143db337b4b915c8bf0b22da7",
   "files": [
     {
       "path": "release/1.0-rc13/coverage.md",
-      "sha256": "2517ef083633b3a3a03ffa859d2c08009a43b23792687ee1cf0a210b32b91f40"
+      "sha256": "4531db44ee003aa53604419f09d80285d171c84b83e6c9072fe34bf3194a6827"
     },
     {
       "path": "release/1.0-rc13/notes.md",
-      "sha256": "fb9a6a6c24595c695072189f8b215f657f93bc3c2ea1dc841dea315b35e0e929"
+      "sha256": "fbb6e3831c2bad4115a72dbe76cf4e4b7705bb8d80439a1766dd0a381864c9b7"
     },
     {
       "path": "release/1.0-rc13/scope.json",
@@ -96,7 +96,7 @@
     },
     {
       "path": "spec/19-packages.md",
-      "sha256": "51a18de954c85f1d8b8f57de9ddedd47d991f816c8df88d05f73a28b1fee56d7"
+      "sha256": "d1f46b9861cc81ab5d2f197f72f336802c680952d7f16aaa283592ae2f98792c"
     },
     {
       "path": "spec/parts/dialogues.md",
@@ -4140,7 +4140,7 @@
     },
     {
       "path": "vectors/core/VER-CONF-2099.json",
-      "sha256": "69a1fba08e113662274afb8f95b4042e504e7fb9b594e7c8aec512b8f9ebea39"
+      "sha256": "7fab660706eda3ea580819547dbadca43ba3609907511e219f1e19749759db41"
     },
     {
       "path": "vectors/core/VER-CONF-2100.json",
@@ -8236,7 +8236,7 @@
     },
     {
       "path": "vectors/core/VER-CONF-6985.json",
-      "sha256": "7eb2e36ab1dd17321e8e7f61af1c940d44743237426fea362318a118c02402fb"
+      "sha256": "a9fd2b6ecf478a8be7bf3289412ff6e47c8653d2c0eac5aa507e1e677461926d"
     },
     {
       "path": "vectors/core/VER-CONF-6990.json",
@@ -8252,7 +8252,15 @@
     },
     {
       "path": "vectors/core/VER-CONF-6993.json",
-      "sha256": "c8ba138d92b76468b2bd21370c16357771239d79cb18ec01b016d3c111cf680e"
+      "sha256": "fbe3e2a644ceb02fe316b7cc80fa6efc5435fc32ecc3290f24a659ba62f5e6ec"
+    },
+    {
+      "path": "vectors/core/VER-CONF-6994.json",
+      "sha256": "e99c430b5b44a0e7756ede313d8764b291bc9873bb3316c0c827cbe7bdba88e6"
+    },
+    {
+      "path": "vectors/core/VER-CONF-6995.json",
+      "sha256": "b06b456f5709879bba9dbdacd44101ddf23c54b42fad14fd0f8e4ab40a430204"
     },
     {
       "path": "vectors/governance/VER-CONF-2190.json",
@@ -11970,6 +11978,6 @@
     "Protocol"
   ],
   "standard": "BPA",
-  "vectors": 2624,
+  "vectors": 2626,
   "version": "1.0.0-rc13"
 }

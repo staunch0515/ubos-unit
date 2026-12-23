@@ -19,7 +19,7 @@ the earlier releases stay as released.
 | Clauses | 255 in BPA 1.0 (scope by phase, `scope.json`, base 1.0-rc12, phase PH-3): the clauses of BPA 1.0-rc12, 26 of them changed in place; no new clause. 19 further clauses are in the 12 optional parts, as in 1.0-rc12 |
 | Schemas | 80 in BPA 1.0 and 4 in the parts, as in 1.0-rc12; `DAT-WorkflowStep` gains `defer`, `DAT-PkgScenarioStep` gains `role`, `defer`, `pending_change`, `comment` and three kinds of steps, `DAT-PortDecl.ui` is described |
 | MUST clauses with a vector range | 217, 217 covered (`coverage.md`) |
-| Vectors | 2,624 in BPA 1.0 and 177 in the optional parts: those of BPA 1.0-rc12 without the 8 superseded, and 77 new ones |
+| Vectors | 2,626 in BPA 1.0 and 177 in the optional parts: those of BPA 1.0-rc12 without the 8 superseded, and 79 new ones |
 | Error codes | no new code |
 | Instruction catalogue | ABI 1.0 as in 1.0-rc12; no instruction is added or changed in its signature |
 
@@ -60,7 +60,7 @@ normative text without vectors; each such row says so.
 | Need | Clause | Change | Vectors |
 |---|---|---|---|
 | scenario steps naming a role (step 3) | STD-PKG-003 | a step that names `as` may name the `role` the principal acts in | VER-CONF-6640, 6641, 6645, 6652, 6653 |
-| LV-18: a scenario step that decides a pending change | STD-PKG-003 | a `call` step may `defer`; the steps `approve`, `reject` and `reassign` decide the pending change a labelled step stored (`{$step: "<label>/pending/pending_change_id"}`) | VER-CONF-6642…6648, 6654, 6990…6993 |
+| LV-18: a scenario step that decides a pending change | STD-PKG-003 | a `call` step may `defer`; the steps `approve`, `reject` and `reassign` decide the pending change a labelled step stored (`{$step: "<label>/pending/pending_change_id"}`) | VER-CONF-6642…6648, 6654, 6990…6995 |
 | LV-22: the branch of a scenario with a clock | STD-PKG-003 | the steps run on a `feature` branch of the isolated sandbox, which does not expire while the scenario runs; what the scenario makes expires by its clock | VER-CONF-6649…6651 |
 | LV-16: compatible port changes in an upgrade | STD-CLS-050, STD-PKG-030 | a change of `ui` or `description` of a port alone is an annotation (additive); the additive port changes an upgrade may carry are listed | VER-CONF-6604…6608 |
 | how a merge recognises an installation by its own change set (step 3) | STD-PKG-051 | by the record the loader branch staged (status `staged`, or the member `staged`), not by the identifier of the change set or the name of a branch | text; VER-CONF-6578 of 1.0-rc11 covers the refusal |
@@ -116,7 +116,7 @@ follow STD-PKG-003. No operation is added.
 
 - **LV-21, the order of the checks.** The state is established first and stays (an expiry or an invalidation found by the request is recorded although the request is refused), then the request is refused. A withdrawal by a principal who is not the requester is denied before the state is judged, as in 1.0-rc12. An approval that is the last one and whose applying commit fails is not a refused request: it was recorded.
 - **More vectors superseded than DEC-122 names.** DEC-122 item 1 expected two vectors of 1.0-rc10 to be superseded. Eight are: every released vector whose last decision came after the pending change had ended (below). None of them tested the old answer on purpose; each replacement keeps the scenario and expects the refusal.
-- **Scenario decisions (LV-18).** Three kinds of steps (`approve`, `reject`, `reassign`) rather than one step with a `decision` member, so that `do` alone says what a step does; the pending change is named through the label of the step that stored it. The members `role`, `defer` and the new kinds do not make a scenario isolated: only `clock` does, as in 1.0-rc12.
+- **Scenario decisions (LV-18).** Three kinds of steps (`approve`, `reject`, `reassign`) rather than one step with a `decision` member, so that `do` alone says what a step does; the pending change is named through the label of the step that stored it. A scenario that defers or decides has to state a `clock`: a pending change is not an object of a branch, so on a sandbox branch of the target it would outlive the scenario and emit its events into the target VAE.
 - **The branch of an isolated scenario (LV-22).** 1.0-rc12 ran the steps on `main` of the sandbox ("Choices made" of its notes); the kernel of step 4 runs them on a `feature` branch, where the write policy of protected branches does not refuse the classes of the Buk and a rule on `branch_kind` sees what a working branch sees. The clause follows the kernel.
 - **The role of an instance.** Kept with the instance from its start, not taken from whoever advances it: the principal who completes a task is not the principal the actions run as.
 - **A deferred `run.workflow`.** The instance belongs to the applying commit. The alternative — an instance at the request that waits for the approval — would let a rejected request leave a workflow behind.
@@ -168,7 +168,7 @@ are untouched.
 
 ## Known limits
 
-- **Kernel.** The kernel implements BPA 1.0-rc12; its conformance test moves to this candidate in part 7b.
+- **Kernel.** The kernel implements BPA 1.0-rc12; its conformance test moves to this candidate in part 7b. At the opening, `forge conform` with the kernel of step 6 on the six profiles, in memory, passes 2,589 vectors, fails 30 and reports 213 as not applicable (the optional parts and the superseded vectors). The 30 are new vectors of this candidate: the refusal of an ended pending change without the kernel's `refuse_ended` (14, with the saga and protocol vectors), the request kind `reassign` (4), the role, `defer` and the decision steps of a scenario (8), `description` and `ui` with added parameters as annotations (2), the type of `ui.label` (1) and the form of `ctx` of `start_workflow` (1).
 - **Policies.** The rules of STD-ISA-005 on policy sets have no vector; they are verified by the security suite of the implementation.
 - **L2.** As in 1.0-rc12, the reference model executes host programs only.
 - **Vector identifiers.** The block VER-CONF-6600…6999 of further ranges is allocated in full; a later release needs a new block in the numbering registry.

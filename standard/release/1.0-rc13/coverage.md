@@ -6,13 +6,13 @@
 
 | Profile | MUST clauses with a range | Covered | Coverage | Vectors | Prototype vectors |
 |---|---|---|---|---|---|
-| Core | 153 | 153 | 100% | 1732 | 355 |
+| Core | 153 | 153 | 100% | 1734 | 355 |
 | Bitemporal | 12 | 12 | 100% | 73 | 30 |
 | Ledger | 17 | 17 | 100% | 171 | 52 |
 | Proof | 9 | 9 | 100% | 73 | 16 |
 | Governance | 18 | 18 | 100% | 395 | 0 |
 | Protocol | 8 | 8 | 100% | 180 | 0 |
-| **All** | **217** | **217** | **100%** | **2624** | **453** |
+| **All** | **217** | **217** | **100%** | **2626** | **453** |
 
 ## Clauses
 
@@ -259,7 +259,7 @@
 | STD-PROTO-020 | Protocol | yes | 5 (VER-CONF-5545…VER-CONF-5549) |
 | STD-PKG-001 | Core | yes | 12 (VER-CONF-6300…VER-CONF-6311) |
 | STD-PKG-002 | Core | yes | 13 (VER-CONF-6320…VER-CONF-6332) |
-| STD-PKG-003 | Core | yes | 55 (VER-CONF-6340…VER-CONF-6993) |
+| STD-PKG-003 | Core | yes | 57 (VER-CONF-6340…VER-CONF-6995) |
 | STD-PKG-004 | Core | yes | 6 (VER-CONF-6360…VER-CONF-6365) |
 | STD-PKG-010 | Core | yes | 19 (VER-CONF-6370…VER-CONF-6388) |
 | STD-PKG-011 | Core | yes | 10 (VER-CONF-6390…VER-CONF-6417) |

@@ -73,6 +73,9 @@ def _scenario_check(c, bad):
             raise bad('the role of a step is a text and belongs to the principal the step names')
         if 'defer' in s and not isinstance(s['defer'], bool):
             raise bad('defer is a boolean')
+        if clock is None and (s.get('defer') or s['do'] in SCENARIO_DECISIONS):
+            # a pending change outlives a sandbox branch of the target: such a scenario is isolated
+            raise bad('a scenario that defers or decides a pending change states a clock')
         if s['do'] in SCENARIO_DECISIONS:
             pc = s.get('pending_change')
             if 'as' not in s or not (isinstance(pc, str) or (isinstance(pc, dict) and set(pc) == {'$step'})):

@@ -260,7 +260,7 @@ def serializable(g):
     def app(n, *body, **extra):
         return asset(n, 'acme.app%d' % n, {'main': fn(list(body), [], **extra)}, caps=('commit', 'read', 'search'))
     sweep = [BAL, DRAW, {'return': 'b.totals.amount'}]
-    count = [QRY, MARK, {'return': 'len(q.items)'}]
+    count = [QRY, MARK, {'return': 'count(q.items)'}]
 
     def S(desc, steps, also=()):
         g.vector(C, desc, setup=[{'op': 'set_now', 'input': {'now': NOW}},
@@ -492,6 +492,9 @@ def scenarios(g):
     bad('a decision step names the principal who decides', [{'do': 'approve', 'pending_change': pk.u(1)}])
     bad('a reassign step names the new approver',
         [{'do': 'reassign', 'pending_change': pk.u(1), 'as': pk.CHECKER}])
+    bad('a scenario that defers a call states a clock', [call('Two', defer=True, **{'as': pk.MAKER})], clock=None)
+    bad('a scenario that decides a pending change states a clock',
+        [{'do': 'approve', 'pending_change': pk.u(1), 'as': pk.CHECKER}], clock=None)
     bad('a step of an unknown kind is refused', [{'do': 'decide', 'pending_change': pk.u(1), 'as': pk.CHECKER}])
 
 
