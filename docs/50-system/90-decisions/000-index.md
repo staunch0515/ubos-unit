@@ -46,6 +46,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-120 | PH-3 step 3 closed without PK-3, which moves to step 6 with the other leftovers of step 3; step 4 plan: the `leave` Buk 2.0 on the kernel's approvals and ledger reads, its upgrade from 1.1, `forge test` on an installed package (FG-2, LV-3, FG-7) and K11-4, K11-10, K11-11 | Accepted |
 | DEC-121 | PH-3 step 4 dispositions: part 4d fixes LV-23 (balance reads in the commit conflict check), LV-21, LV-22 and explains the timer count before step 5; LV-16, LV-18 and ten clause findings go to 1.0-rc13 with step 7; LV-17, LV-19, LV-20 move to PH-4 | Accepted |
 | DEC-122 | PH-3 part 4d closed and the step 5 plan: a minimal Web UI generated from the model in TypeScript and React (DEC-081) in `clients/web/`, served by the Server; parts 5a (Server views, inbox, history, sessions), 5b (web client), 5c (browser scenarios SCN-601…608 on both backends) | Accepted |
+| DEC-123 | PH-3 parts 5a and 5b closed and the plan of part 5c: the browser scenarios SCN-601…608 on both backends (VER-SCN-3510) and the four main 5b findings — read policies shipped with the `leave` Buk, a generic internal marker on ports, the approval evidence on the approved object, kernel refusals attached to fields | Accepted |
 
 ---
 
@@ -710,3 +711,13 @@ DEC-090 on follow.
   3. **Parts:** 5a — the Server's routes for view payloads, the inbox, the history and sign-in sessions; 5b — the web client and its CI build; 5c — Playwright scenarios SCN-601…SCN-608 in the browser, each actor signed in as its own principal, in memory and on PostgreSQL, and the scan for code specific to the `leave` Buk. 5a and 5b are built by one session so that the client and the routes share one contract; 5c follows.
 - **Consequences:** EXIT-3-20 is the exit of step 5.
 - **Affects:** UBS-PH-3, EXIT-3-20, DEC-081, DEC-116, DEC-121
+
+### DEC-123 — PH-3 parts 5a and 5b closed and the plan of part 5c
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Parts 5a and 5b are done (DEC-122): the Server routes IF-NOD-071…078 and the web client `clients/web/`, with no code specific to the `leave` Buk; a browser walk-through passed on both backends; 323 workspace tests and the leave demonstration (92 of 92) pass in memory and on PostgreSQL. The walk-through left twelve findings (PH3-5a of the progress log). The owner confirmed part 5c with the default suggestion.
+- **Decision:**
+  1. **Part 5c — VER-SCN-3510.** SCN-601…SCN-608 are driven through the browser with Playwright in memory and on PostgreSQL, each actor signed in as a principal of its own, including a rejection, a reassignment, and the creation and edit of an object through its generated form; every check of step 2 of VER-SCN-3510; the scan of `clients/web/` and the Server's UI code for names of the `leave` Buk. The scenarios are kept in `verify/scenarios/web/` and the report in `verify/reports/ph3-5/`.
+  2. **Findings fixed in 5c:** (a) the `leave` Buk ships the read policies its users need (owner, approver and HR reads), and the approver keeps read access to a request they decided; (b) a generic marker that keeps a port out of the generated UI (internal ports such as escalation and overdue handling); (c) the approval evidence of a pending change reaches the audit trail of the object it changes, so the history of a request names the approver; (d) a refusal of the kernel that names a field is shown at that field.
+  3. **Other findings** (free-text leave type, reassignment by principal id, widgets outside catalogue 1.0, the bundle size, the package dependencies of UBS-ARC-07 §3) are fixed in 5c where small, otherwise recorded for step 6 or step 7. The clause needs of (b), (c) and (d) join the 1.0-rc13 list of DEC-121 item 2.
+- **Consequences:** EXIT-3-20 is met when VER-SCN-3510 passes on both backends.
+- **Affects:** UBS-PH-3, EXIT-3-20, VER-SCN-3510, DEC-121, DEC-122

@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (122)
+## DEC (123)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -216,4 +216,5 @@ depends_on: [UBS-IDX-00]
 | DEC-120 | PH-3 step 3 closed and the step 4 plan | `90-decisions/000-index.md` |
 | DEC-121 | PH-3 step 4 dispositions and part 4d | `90-decisions/000-index.md` |
 | DEC-122 | PH-3 part 4d closed and the step 5 plan | `90-decisions/000-index.md` |
+| DEC-123 | PH-3 parts 5a and 5b closed and the plan of part 5c | `90-decisions/000-index.md` |
 

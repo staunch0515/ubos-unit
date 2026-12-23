@@ -122,7 +122,7 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-23, DEC-122).** **PH-3 step 5 (the generated Web UI) is in progress**: parts 5a and 5b are done — the Server routes IF-NOD-071…078 and the web client `clients/web/`, generated from the model with no leave-specific code; a browser walk-through of the `leave` Buk (submit, approve from the inbox, history) passed on both backends (`verify/reports/ph3-5/`). 323 workspace tests and the demonstration (92 of 92) pass on both backends. **Next: part 5c**, the browser scenarios SCN-601…608 on both backends (EXIT-3-20), which also settles the twelve 5b findings (PH3-5a of the progress log). Steps 1–4 are done (DEC-117…DEC-121; PK-3 moved to step 6).
+**Current status (2026-12-23, DEC-122).** **PH-3 step 5 (the generated Web UI) is in progress**: parts 5a and 5b are done — the Server routes IF-NOD-071…078 and the web client `clients/web/`, generated from the model with no leave-specific code; a browser walk-through of the `leave` Buk (submit, approve from the inbox, history) passed on both backends (`verify/reports/ph3-5/`). 323 workspace tests and the demonstration (92 of 92) pass on both backends. **Next: part 5c** (DEC-123, in progress), the browser scenarios SCN-601…608 on both backends (EXIT-3-20), which also settles the twelve 5b findings (PH3-5a of the progress log). Steps 1–4 are done (DEC-117…DEC-121; PK-3 moved to step 6).
 The leftovers of step 3 are in PH3-3 of the progress log; the clause findings of steps 3 and
 4 go to 1.0-rc13 with BPA 1.0 final (step 7). PH-3 was re-baselined around usable small
 packages by DEC-116 (plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`).
@@ -374,8 +374,7 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    `bpa-v1.0.0-rc9` to `bpa-v1.0.0-rc12` are still to be signed.
 18. **Owner, after PH-3 step 4**: dispositions decided (DEC-121); part 4d done; the plan of
    step 5 was confirmed (DEC-122).
-19. **Owner, after PH-3 parts 5a and 5b**: confirm the start of part 5c (browser scenarios
-   SCN-601…608 and the 5b findings).
+19. **Owner, after PH-3 parts 5a and 5b**: part 5c confirmed (DEC-123); in progress.
 
 ## 5. Open items
 
