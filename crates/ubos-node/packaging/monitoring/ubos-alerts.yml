@@ -1,0 +1,163 @@
+# Alert rules of a single-node UBOS Server for Prometheus (FR-OPS-043, NR-OPER-004;
+# PH-3 step 6, DEC-124). Every rule names its runbook (`runbook`) and links to it
+# (`runbook_url`): monitoring/runbooks.md, installed with the documentation of the package.
+# Replace the prefix of `runbook_url` when the runbooks are published elsewhere.
+# The metrics are those of monitoring/metrics-catalogue.md; `job="ubos"` is the scrape job
+# of monitoring/prometheus.yml. Checked by crates/ubos-node/ops/monitoring_check.py.
+groups:
+  - name: ubos-server
+    rules:
+      - alert: UbosNodeDown
+        expr: up{job="ubos"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The UBOS Server does not answer the metrics scrape
+          runbook: RB-13
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-13
+      - alert: UbosNotReady
+        expr: ubos_ready == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The node reports not ready (database or key service)
+          runbook: RB-13
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-13
+      - alert: UbosRestartLoop
+        expr: changes(ubos_process_start_time_seconds[15m]) > 2
+        labels: {severity: critical}
+        annotations:
+          summary: The node restarted more than twice in 15 minutes
+          runbook: RB-13
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-13
+      - alert: UbosReadOnly
+        expr: ubos_read_only == 1
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The node is read-only - the database refuses writes
+          runbook: RB-14
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-14
+      - alert: UbosErrorRate
+        expr: >-
+          sum(rate(ubos_request_errors_total{span=~"ubtp\\..*|rest\\..*"}[10m]))
+          / sum(rate(ubos_requests_total{span=~"ubtp\\..*|rest\\..*"}[10m])) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 5% of the requests at the edge end with an error
+          runbook: RB-15
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-15
+      - alert: UbosSlowRequests
+        expr: >-
+          sum(rate(ubos_request_duration_seconds_total{span=~"ubtp\\..*|rest\\..*"}[10m]))
+          / sum(rate(ubos_requests_total{span=~"ubtp\\..*|rest\\..*"}[10m])) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: The mean duration of the requests at the edge is above 1 s
+          runbook: RB-16
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-16
+      - alert: UbosDatabaseConnections
+        expr: ubos_database_connections / ubos_database_connections_max > 0.8
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 80% of the database connections are in use
+          runbook: RB-16
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-16
+      - alert: UbosOutboxBacklog
+        expr: ubos_outbox_unreleased > 0 and ubos_release_failures >= 3
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Effects wait in the outbox and the releaser keeps failing
+          runbook: RB-04
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-04
+      - alert: UbosEffectsPaused
+        expr: ubos_effects_paused == 1
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: The release of effects has been paused for 30 minutes
+          runbook: RB-04
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-04
+      - alert: UbosJobPoison
+        expr: ubos_jobs{state="poison"} > 0
+        labels: {severity: warning}
+        annotations:
+          summary: A job failed every attempt and is set aside
+          runbook: RB-05
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-05
+      - alert: UbosClockSkew
+        expr: ubos_selfcheck_status{check="clock"} == 2
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The clock of the node differs from the clock of the database
+          runbook: RB-06
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-06
+      - alert: UbosKeyService
+        expr: ubos_selfcheck_status{check="keys"} == 2
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: The key service does not answer - tenant keys cannot be unwrapped
+          runbook: RB-07
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-07
+      - alert: UbosVerifierFinding
+        expr: ubos_selfcheck_status{check="dvm verifier"} == 2
+        labels: {severity: critical}
+        annotations:
+          summary: The DVM root verifier found a commit whose root does not verify
+          runbook: RB-11
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-11
+      - alert: UbosBackupOverdue
+        expr: ubos_backup_base_age_seconds > 93600 or absent(ubos_backup_base_age_seconds)
+        for: 15m
+        labels: {severity: critical}
+        annotations:
+          summary: The newest base backup is older than 26 hours, or there is none
+          runbook: RB-17
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-17
+      - alert: UbosWalArchiveLag
+        expr: ubos_backup_wal_age_seconds > 300 or ubos_selfcheck_status{check="wal archive"} >= 1
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: No WAL segment reached the archive for 5 minutes - point-in-time restore is at risk
+          runbook: RB-17
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-17
+      - alert: UbosCertificateExpiry
+        expr: ubos_tls_certificate_not_after_seconds - time() < 14 * 86400
+        labels: {severity: warning}
+        annotations:
+          summary: The certificate of the endpoint expires in less than 14 days
+          runbook: RB-18
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-18
+      - alert: UbosDiskSpace
+        expr: ubos_disk_free_bytes < 5e9 or ubos_selfcheck_status{check="disk"} >= 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: Less than 5 GB is free on the data or the backup file system
+          runbook: RB-19
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-19
+      - alert: UbosIsolationDefect
+        expr: increase(ubos_isolation_defects_total[1h]) > 0 or ubos_selfcheck_status{check="isolation"} == 2
+        labels: {severity: critical}
+        annotations:
+          summary: The storage guard detected a tenant-isolation defect
+          runbook: RB-20
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-20
+      - alert: UbosTelemetryLoss
+        expr: >-
+          increase(ubos_telemetry_spans_dropped_total[15m]) > 0
+          or increase(ubos_telemetry_export_errors_total[15m]) > 0
+          or ubos_selfcheck_status{check="telemetry export"} >= 1
+        for: 15m
+        labels: {severity: info}
+        annotations:
+          summary: Spans are dropped or the export to the collector fails
+          runbook: RB-21
+          runbook_url: file:///usr/local/share/doc/ubos-server/monitoring/runbooks.md#rb-21

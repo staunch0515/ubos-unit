@@ -12,7 +12,8 @@ cluster of its own, then checks:
   pitr       every point restored into a new cluster: heads equal, DVM roots and indexes
              verified (DSN-NOD-620 acceptance 1); a broken WAL chain refused (SCN-017 A1)
   upgrade    one command with backup, migration, verification and report; a failed
-             verification puts the previous binary back (DSN-NOD-633)
+             verification puts the previous binary back, and the node does not start
+             until the operator has cleared the marker (DSN-NOD-633, DSN-NOD-635)
 
 Usage:
   ops_suite.py --package dist/ubos-server-<v>-<arch>-linux.tar.gz [--points 10]
@@ -144,7 +145,7 @@ def install(env):
         shutil.copy(os.path.join(top, "bin", "ubos-server"), os.path.join(prefix, "bin", "ubos-server"))
         example = os.path.join(top, "ubos.toml.example")
         check("install: the package carries the guide and the systemd units",
-              os.path.exists(os.path.join(top, "INSTALL.md")) and len(glob.glob(os.path.join(top, "systemd", "*"))) == 3)
+              os.path.exists(os.path.join(top, "INSTALL.md")) and len(glob.glob(os.path.join(top, "systemd", "*"))) >= 3)
     else:
         shutil.copy(a.binary, os.path.join(prefix, "bin", "ubos-server"))
         example = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "packaging", "ubos.toml.example")
@@ -211,7 +212,8 @@ def postgres(env):
         "CREATE DATABASE ubos OWNER ubos"])
     if r.returncode == 0:
         # function privileges are per database
-        r = env.psql("GRANT EXECUTE ON FUNCTION pg_create_restore_point(text) TO ubos", db="ubos")
+        r = env.psql(["GRANT EXECUTE ON FUNCTION pg_create_restore_point(text) TO ubos",
+                      "GRANT EXECUTE ON FUNCTION pg_switch_wal() TO ubos"], db="ubos")
     check("postgres: the ubos role and database (not a superuser)", r.returncode == 0, r.stderr)
     STEPS["postgres_seconds"] = round(time.time() - t0, 2)
     return True
@@ -542,6 +544,14 @@ def upgrade(env):
     check("upgrade: a failed verification puts the previous binary back",
           r.returncode != 0 and any(s["step"] == "rollback" and s["ok"] for s in j.get("steps", [])) and before == after,
           r.stdout[-1200:])
+    # the marker of the failed upgrade keeps the node from starting (DSN-NOD-635)
+    r = env.run(env.bin, "--config", env.cfg, timeout=120)
+    check("upgrade: the node refuses to start after the failed upgrade and names the restore point",
+          r.returncode == 3 and "did not complete" in r.stderr and str(j.get("point")) in r.stderr, r.stderr[-800:])
+    s = env.run(env.bin, "upgrade", "--config", env.cfg, "--status")
+    c = env.run(env.bin, "upgrade", "--config", env.cfg, "--clear")
+    check("upgrade: the operator clears the marker after returning to the earlier version",
+          s.returncode == 1 and c.returncode == 0 and '"cleared"' in c.stdout, s.stdout + c.stdout + c.stderr)
 
 
 def main():

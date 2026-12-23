@@ -77,7 +77,7 @@ naming the requirement directly.
 | Key rotation and revocation | FR-IAM-033 | Must | CONF, SEC | DSN-NOD-108, STD-ADDR-010, STD-PROOF-011 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES … | — |
 | Protected key storage | FR-IAM-034 | Must | SEC, INSP | DSN-NOD-108 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
 | Principal lifecycle | FR-IAM-035 | Must | CONF | DSN-NOD-109 | SUITE-NOD-AUTH, SUITE-NOD-EVENTS, SUITE-NOD-FILES, SUITE-NOD-HOST … | — |
-| Default deny at every enforcement point | FR-IAM-041 | Must | SEC, CONF | DSN-DVM-801, DSN-NOD-153, STD-ISA-005 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
+| Default deny at every enforcement point | FR-IAM-041 | Must | SEC, CONF | DSN-DVM-801, DSN-NOD-153, DSN-NOD-607, STD-ISA-005 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
 | Analysable policy language | FR-IAM-042 | Must | CONF, PROP | DSN-DVM-801, DSN-DVM-802 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-SEC, SUITE-DVM-STORE … | — |
 | Not visible means not found | FR-IAM-043 | Must | SEC | DSN-DVM-804, STD-ISA-005 | SUITE-DVM-CONF, SUITE-DVM-SEC | — |
 | Policies are governed objects | FR-IAM-044 | Must | CONF | DSN-DVM-803, DSN-DVM-841 | SUITE-DVM-CONF, SUITE-DVM-REPLAY, SUITE-DVM-STORE, SUITE-DVM-XIMPL | — |

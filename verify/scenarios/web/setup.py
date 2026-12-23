@@ -149,12 +149,19 @@ def start_node(a, work):
 
 
 def prepare(a, node):
+    """Prepare the organisation on a Server that runs. `a.clock = False` leaves the clock
+    alone and `a.administrator = (username, password)` names the administrator who signs
+    in: the `production` preset has no test clock and no development administrator
+    (PH-3 step 6, DEC-124; `verify/ops/ph3-6/run.py`)."""
     org, cal = load_json(SAMPLE, "organisation.json"), load_json(SAMPLE, "calendar-2027.json")
-    admin = node.sign_in(*sp.ADMIN)
+    clock = getattr(a, "clock", True)
+    administrator = getattr(a, "administrator", None) or sp.ADMIN
+    admin = node.sign_in(*administrator)
     http = lambda m, p, b=None, t=admin: node.http(m, p, b, t)[:2]  # noqa: E731
     first = datetime.date(YEAR, 1, 1).isoformat() + "T00:00:00.000000Z"
-    st, r = http("POST", "/api/v1/admin/clock", {"set": first, "run": True})
-    must(st == 200, "the clock", r)
+    if clock:
+        st, r = http("POST", "/api/v1/admin/clock", {"set": first, "run": True})
+        must(st == 200, "the clock", r)
 
     # 1. principals
     _, p = http("POST", "/api/v1/identity/principals", {"kind": "human", "name": "Checker", "role": "admin"})
@@ -225,8 +232,9 @@ def prepare(a, node):
         port(hr, oid("00", YEAR), "grant")
 
     # 4. a working day
-    st, r = http("POST", "/api/v1/admin/clock", {"set": a.date + "T09:00:00.000000Z", "run": True})
-    must(st == 200 and r.get("run", {}).get("quiescent"), "the clock at %s" % a.date, r)
+    if clock:
+        st, r = http("POST", "/api/v1/admin/clock", {"set": a.date + "T09:00:00.000000Z", "run": True})
+        must(st == 200 and r.get("run", {}).get("quiescent"), "the clock at %s" % a.date, r)
 
     def ladder(emp):
         e = next(x for x in org["employees"] if x["id"] == emp)
@@ -239,8 +247,8 @@ def prepare(a, node):
 
     return {
         "url": node.base + ("/app/" if a.web else ""), "base": node.base, "tenant": node.tenant, "vae": "acme",
-        "backend": a.backend, "date": a.date, "pid": node.proc.pid,
-        "admin": {"username": sp.ADMIN[0], "password": sp.ADMIN[1]},
+        "backend": a.backend, "date": a.date if clock else None, "pid": getattr(getattr(node, "proc", None), "pid", None),
+        "admin": {"username": administrator[0], "password": administrator[1]},
         "password": PASSWORD, "hr_approver": hr,
         "employees": [{"id": e["id"], "name": e["name"], "username": e["id"].lower(), "password": PASSWORD,
                        "principal": did[e["id"]], "object_id": emp_oid[e["id"]], "department": e["department"],

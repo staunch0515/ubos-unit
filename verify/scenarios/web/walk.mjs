@@ -18,13 +18,19 @@ const info = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const out = process.argv[3] ?? ".";
 const employee = info.employees.find((e) => e.id === "E03");
 const approver = info.employees.find((e) => e.id === employee.approvers[0]);
+// two days of leave and a later day: those of the sample, or the ones the description
+// names (a deployment without a test clock takes days of the year of the run)
+const days = info.walk ?? { first: "2027-03-10", last: "2027-03-11", later: "2027-03-12" };
 
 const browser = await chromium.launch();
+// a deployment with TLS whose certificate authority the browser does not know (the test
+// authority of verify/ops/ph3-6/run.py) says so in its description
+const tls = info.ignore_https_errors === true ? { ignoreHTTPSErrors: true } : {};
 const problems = [];
 let shot = 0;
 
 async function open(width = 1280, height = 800) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, ...tls });
   const page = await context.newPage();
   // the form is sent once with a wrong period: that refusal (422) is expected
   page.on("console", (m) => m.type() === "error" && !m.text().includes("422") && problems.push(`console: ${m.text()}`));
@@ -64,16 +70,16 @@ await snap(page, "employee-detail-actions");
 await page.getByRole("button", { name: "Request", exact: true }).click();
 await page.getByRole("heading", { name: "Request" }).waitFor();
 await page.getByLabel(/^Leave type/).fill("annual");
-await page.getByLabel(/^First day/).fill("2027-03-12");
-await page.getByLabel(/^Last day/).fill("2027-03-10");
+await page.getByLabel(/^First day/).fill(days.later);
+await page.getByLabel(/^Last day/).fill(days.first);
 await page.getByLabel(/^Last day/).blur();
 await page.waitForTimeout(700);
 await page.getByRole("button", { name: "Request", exact: true }).click();
 // the refusal names the two days: its reason is shown below each of them (part 5c, DEC-123)
 await page.locator("form .field .error").first().waitFor();
 await snap(page, "request-form-errors");
-await page.getByLabel(/^First day/).fill("2027-03-10");
-await page.getByLabel(/^Last day/).fill("2027-03-11");
+await page.getByLabel(/^First day/).fill(days.first);
+await page.getByLabel(/^Last day/).fill(days.last);
 await page.waitForTimeout(700);
 await snap(page, "request-form-valid");
 await page.getByRole("button", { name: "Request", exact: true }).click();
@@ -128,7 +134,7 @@ await page.getByRole("table").waitFor();
 await snap(page, "request-list");
 
 // 6. the same screens on a narrow screen and in the dark theme
-const narrow = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, colorScheme: "dark" });
+const narrow = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 1, colorScheme: "dark", ...tls });
 page = await narrow.newPage();
 await signIn(page, employee);
 await page.getByRole("button", { name: "Sign in" }).click();

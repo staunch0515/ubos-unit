@@ -376,6 +376,7 @@ Reading order:
 - **Origin:** NR-OPER-001, NR-USE-006
 - **Phase note:** PH-1 step 7a (DEC-060): the node applies the migrations at start before any tenant is opened.
 - **Phase note:** PH-1 step 16 (DEC-077): the object store check follows with the object store in PH-2.
+- **Phase note:** PH-3 step 6, part 6a (DEC-124): with grants computed from the policy set (`server` and `production` presets) the bootstrap also writes the bootstrap policy `administrators` of the first VAE when the VAE has no policy — in the `production` preset the only place where a policy is written without a change set (DSN-NOD-607) — and the invitation link uses `server.public_url`.
 
 ### DSN-NOD-603 — Versioned node configuration
 - **Statement:** Node configuration MUST be a versioned document (file or CTL-managed) with a schema, validated at start and reload (FR-OPS-091, NR-OPER-003). Every applied version MUST be recorded with its hash and author (FR-OPS-093).
@@ -418,6 +419,33 @@ Reading order:
 - **Origin:** FR-OPS-013
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the single-node production deployment (one Server and PostgreSQL).
 
+### DSN-NOD-607 — Production preset
+- **Statement:** The `production` preset (FR-OPS-014) MUST be set in the configuration file (`server.preset = "production"`) and MUST make the node (a) compute the grants of every principal from the policy set, (b) refuse the test clock, the development connectors and every development option and switch (`--admin`, `--genesis`, `--memory`, `--access`, `--preset`, and the fault-injection variables of the environment), (c) serve the external endpoint with TLS only (DSN-NOD-608), and (d) refuse to start — exit status 2, every finding named, nothing applied — when the configuration is insecure: no database, root key, certificate, key or backup target; open access; a `dev.*` key; a public URL or CORS origin that is not `https`; a plain-HTTP metrics listener or OTLP endpoint outside the loopback interface; a secret file accessible to other users; the development root key; a certificate and key that do not belong together. In this preset the node MUST NOT write a policy by itself: the bootstrap policy `administrators` (the role `admin` may do everything) is written by the explicit `bootstrap` command of the operator only (DSN-NOD-602), and every later policy change goes through a change set.
+- **Rationale:** FR-OPS-014: a deployment in use cannot be started in the unrestricted state by mistake; with grants computed from the policy set, a VAE without any policy admits nobody, so the first policy needs one explicit, audited act of the operator.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator, PER-SecurityOfficer
+- **Acceptance:**
+  1. Given the `production` preset without `tls.certificate`, with `server.access = "open"` or with `dev.test_clock`, when the configuration is checked or the node starts, then it is rejected and every error is named.
+  2. Given a production node, when an administrator sets the test clock, then the request is refused with `LOGIC.NOT_AVAILABLE`; a request without a credential is refused with `IAM.DENIED`.
+  3. Given a VAE without policies served in the `production` preset, when the node opens it, then no policy is written; after `bootstrap` the policy `administrators` exists.
+  4. Given the variable `UBOS_FAULT_AFTER_STEP` or `UBOS_ADMIN` in the environment, when a production node starts, then it exits with status 2 naming the variable.
+- **Verification:** SEC, SCN
+- **Origin:** FR-OPS-014, FR-IAM-041, NR-SEC-004
+- **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a): the design of the `production` preset that DSN-NOD-004 announces; the `server` preset of PH-1 … PH-3 step 5 stays for deployments behind a TLS-terminating proxy and still writes the bootstrap policy when it opens a VAE without policies (PH-3 step 3, DEC-119).
+
+### DSN-NOD-608 — TLS termination on the external endpoint
+- **Statement:** A Server whose configuration names `tls.certificate` and `tls.key` (PEM; required in the `production` preset) MUST terminate TLS itself on `server.listen` and accept TLS 1.3 only (NR-SEC-004): a client that offers an older version only gets no connection, and plain HTTP on the endpoint gets no answer. The cipher suites are those of TLS 1.3 (AES-256-GCM, AES-128-GCM, ChaCha20-Poly1305). The certificate and the key MUST be read again on configuration reload (SIGHUP) and served from the next connection on; files that are not a certificate and its key MUST leave the ones in use in place. The expiry of the certificate is watched by the self-check `certificate` (DSN-NOD-614) and exported as a metric (DSN-NOD-617).
+- **Rationale:** NR-SEC-004; a single-node deployment must not depend on a reverse proxy for its transport security, and a certificate renewal must not need a restart.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator, PER-SecurityOfficer
+- **Acceptance:**
+  1. Given a production node, when a client connects with TLS 1.2 only, then the handshake is refused; with TLS 1.3 it succeeds.
+  2. Given a renewed certificate installed and a reload, when the next client connects, then it is served the new certificate without a restart.
+  3. Given a key that does not belong to the certificate, when the configuration is checked, then it is rejected.
+- **Verification:** SEC, INSP
+- **Origin:** NR-SEC-004, FR-OPS-014
+- **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a): Server-terminated TLS for the single-node production deployment (rustls, already in the dependency set through the SDK); TLS between nodes and the TCP binding of DSN-NOD-010 follow with the HA Server in PH-4. The metrics listener and a local OTLP collector stay plain HTTP on the loopback interface.
+
 ## Telemetry, health and diagnostics
 
 ### DSN-NOD-610 — OpenTelemetry
@@ -453,6 +481,7 @@ Reading order:
 - **Origin:** FR-OPS-043, NR-OBS-002, NR-OBS-004
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds the metrics catalogue, the dashboard and the alert rules of the single-node Server; SLO burn alerts (NR-OBS-004) follow in PH-4.
+- **Phase note:** PH-3 step 6, part 6a (DEC-124): built for the single-node Server — the catalogue is compiled into the binary and exported by the metrics endpoint (DSN-NOD-617); the catalogue document, one Grafana dashboard, the Prometheus alert rules and a runbook per alert ship under `crates/ubos-node/packaging/monitoring/`. The acceptance by a simulated SLO burn stays with NR-OBS-004 in PH-4.
 
 ### DSN-NOD-613 — Health endpoints
 - **Statement:** The node MUST expose liveness, readiness and startup endpoints (FR-OPS-051); readiness MUST reflect database, key service and object store reachability and degraded modes.
@@ -494,6 +523,19 @@ Reading order:
 - **Verification:** FAULT
 - **Origin:** NR-AVAIL-005, NR-AVAIL-006
 
+### DSN-NOD-617 — Metrics endpoint
+- **Statement:** The node MUST export the metrics of its catalogue (NR-OBS-002, DSN-NOD-612) in the Prometheus text exposition format at `GET /metrics` of a listener of its own (`telemetry.metrics_listen`), separate from the external endpoint, without authentication and therefore bound to the loopback interface in the `production` preset. The catalogue MUST be part of the binary (`ubos-server metrics-catalogue` prints it): every exported sample is a catalogue metric with exactly its labels, and every catalogue metric is declared in every scrape. Metric names and labels MUST carry no tenant and no business value (DSN-NOD-611): labels are span names, job states, self-check names and configured paths. The request metrics follow RED (rate, errors, duration per span name); the resource metrics follow USE (utilisation, saturation, errors).
+- **Rationale:** NR-OBS-002, FR-OPS-043: a catalogue that is compiled into the binary cannot drift from what is exported, and a pull endpoint lets the monitoring stack of a single host work without a collector.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator
+- **Acceptance:**
+  1. Given a running node, when its metrics are scraped, then the declared metrics equal the catalogue of the binary and of the catalogue document, with the same types and labels.
+  2. Given the `production` preset with `telemetry.metrics_listen = "0.0.0.0:9464"`, when the configuration is checked, then it is rejected.
+  3. Given the shipped dashboard and alert rules, when checked, then they read catalogue metrics only and every alert rule links to a runbook with diagnosis and remediation.
+- **Verification:** INSP
+- **Origin:** NR-OBS-002, FR-OPS-043, NR-OPER-004
+- **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a): the metrics of the single-node Server; the catalogue document, the dashboard, the alert rules and the runbooks ship in the package under `monitoring/` and are compared by `crates/ubos-node/ops/monitoring_check.py`.
+
 ## Backup, restore and DR
 
 ### DSN-NOD-620 — Consistent backups and point-in-time restore
@@ -528,6 +570,7 @@ Reading order:
 - **Verification:** SCN
 - **Origin:** FR-OPS-023
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
+- **Phase note:** PH-3 step 6, part 6a (DEC-124): built as `ubos-server drill` — a restore point, the restore of the newest base backup and the archived WAL to it into a new data directory, a PostgreSQL instance of its own on the loopback interface, the comparison of the head of every branch of every VAE with the recorded one, the DVM root verifier and the index check, then the instance is removed. The report carries the duration and the verification results and is signed with an Ed25519 key derived from the backup key (`drill --public-key`, `drill --check`); a monthly systemd timer runs it.
 
 ### DSN-NOD-623 — Backup encryption and retention
 - **Statement:** Backups MUST be encrypted with a backup key separate from the tenant KEKs, retained per NR-DUR-004, and stored in a separate failure domain.
@@ -635,6 +678,7 @@ Reading order:
 - **Verification:** SCN
 - **Origin:** NR-OPER-002, FR-OPS-034
 - **Phase note:** DEC-116 (PH-3 re-baselined around usable small packages): the one-command upgrade of a single-node Server is built and verified in PH-3 for FR-OPS-034; the rolling upgrade of NR-OPER-002 follows with the HA Server in PH-4.
+- **Phase note:** PH-3 step 6, part 6a (DEC-124): the command verifies the heads before it starts the new version and handles failed steps by DSN-NOD-635.
 
 ### DSN-NOD-634 — Box updates
 - **Statement:** The Box MUST update through signed update channels (Tauri updater) with staged rollout and rollback.
@@ -646,6 +690,19 @@ Reading order:
 - **Verification:** SEC
 - **Origin:** NR-SEC-007
 - **Phase note:** moved to PH-4 by DEC-024 (SQLite, Box, devices and sync).
+
+### DSN-NOD-635 — A failed in-place upgrade
+- **Statement:** The in-place upgrade of a single-node Server (FR-OPS-034, DSN-NOD-633) MUST run its steps in this order — the new binary answers and accepts the configuration; a base backup; the node is stopped and a restore point records the heads of every VAE, its WAL segment pushed to the archive; the storage migrations by the new binary; the installation of the new binary beside the earlier one; the comparison of the heads with those of the restore point and the verification of the DVM roots, by the new binary, before it serves; the start of the node, which must answer. From the stop of the node until the start has passed, a marker (`backup.dir/upgrade.pending.json`: versions, restore point, step, error) MUST exist; a step that fails MUST stop the upgrade with the step, its error and the way back named, put the earlier binary back when the new one was installed, and leave the marker; a command that is killed leaves the marker at its step. A node that finds the marker MUST refuse to start (exit status 3) naming the restore point, unless the marker says the upgrade reached the start of the new version. The documented way back — the earlier binary, the restore of DSN-NOD-620 to the restore point, its verification, `upgrade --clear` — MUST return the deployment to the earlier version with the heads recorded before the upgrade. A failure before the node is stopped leaves no marker and changes nothing.
+- **Rationale:** FR-OPS-034: a failed step must leave the earlier version restorable, and a half-migrated database must never be served by either version by mistake — also when the command died without reporting.
+- **Priority:** Must · **Phase:** PH-3 · **Systems:** NOD
+- **Personas:** PER-PlatformOperator
+- **Acceptance:**
+  1. Given a storage migration that fails after it changed the schema, when the upgrade stops, then the error names the step, the node refuses to start, and after the way back the heads of every VAE equal those before the upgrade and the earlier version serves requests.
+  2. Given an upgrade command killed between the migration and the start of the new version, when the node is started, then it refuses with the restore point named; the way back gives the same result.
+  3. Given a new binary that rejects the configuration, when the upgrade is run, then it stops before the backup, the node keeps running and no marker exists.
+- **Verification:** FAULT, SCN
+- **Origin:** FR-OPS-034
+- **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a). The heads are verified by the new binary before the node is started rather than after, so that a deployment whose heads do not verify never serves; the automatic rollback of a cluster within a watch window (DSN-NOD-632) follows in PH-4.
 
 ## Cluster coordination and admin endpoint
 

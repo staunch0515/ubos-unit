@@ -48,6 +48,17 @@ and all egress passes the allow-list proxy.
 | RB-10 DR region failover | region loss | promote DR replica; restore object store replica; repoint DNS; verify |
 | RB-11 index corruption | verifier alert | `ubos-node rebuild index` for affected tenant |
 | RB-12 upgrade rollback | failed health after upgrade | automatic rollback; if schema contracted, restore procedure |
+| RB-13 node down or not ready | scrape fails, `ubos_ready` 0, restart loop | read the exit status and the journal (2: refused configuration, 3: incomplete upgrade); check database and key service |
+| RB-14 database refuses writes | `ubos_read_only` 1 | read `read_only_reason`; free disk, finish a restore or repoint the database; reads keep working |
+| RB-15 error rate | more than 5% errors at the edge | find the failing message types and error codes; storage, policy change or a faulty upgrade |
+| RB-16 slow requests and saturation | mean duration above 1 s, connections above 80% | find the slow spans; rate limit, connection limit, host resources |
+| RB-17 backup overdue or WAL archive lagging | base backup older than 26 h, no WAL archived for 5 min | check the backup timer and `archive_command`; take a base backup; run a drill |
+| RB-18 certificate expiry | less than 14 days left | renew, install, reload (DSN-NOD-608) |
+| RB-19 disk space | less than 5 GB free on data or backup file system | remove kept restore directories; enlarge; never delete WAL by hand |
+| RB-20 tenant-isolation defect | storage guard reported a defect | security incident: bundle, report, return to the earlier version when it began with an upgrade |
+| RB-21 telemetry loss | spans dropped or export failing | restore the collector or turn the export off |
+
+- **Phase note:** PH-3 step 6, part 6a (DEC-124): for the single-node production deployment the runbooks RB-04 … RB-07, RB-11 and RB-13 … RB-21 are written out with diagnosis and remediation in `crates/ubos-node/packaging/monitoring/runbooks.md`, one per alert rule of `ubos-alerts.yml`; RB-12 for the single node is the return to the earlier version of DSN-NOD-635, written out in the installation guide (`crates/ubos-node/packaging/INSTALL.md`, section 11). RB-13 … RB-21 are added by this step.
 
 ## 4. Monitoring
 
@@ -67,6 +78,31 @@ Key alerts:
 | certificate expiry | under 14 days |
 | security log chain break | any |
 
+**Single-node Server (PH-3 step 6, part 6a, DEC-124).** The metrics are those of the
+catalogue compiled into the binary (DSN-NOD-617; `metrics-catalogue.md`), scraped by a
+Prometheus on the host from the loopback listener. One dashboard (`ubos-dashboard.json`)
+shows state, requests (rate, errors, duration), jobs and effects, database and disk,
+backups, certificate and integrity. The alert rules (`ubos-alerts.yml`) are:
+
+| Alert | Condition | Runbook |
+|---|---|---|
+| UbosNodeDown, UbosNotReady, UbosRestartLoop | scrape fails 2 min; `ubos_ready` 0 for 2 min; more than 2 restarts in 15 min | RB-13 |
+| UbosReadOnly | read-only mode for 2 min | RB-14 |
+| UbosErrorRate | more than 5% of the requests at the edge fail over 10 min | RB-15 |
+| UbosSlowRequests, UbosDatabaseConnections | mean duration at the edge above 1 s over 10 min; connections above 80% of the limit | RB-16 |
+| UbosOutboxBacklog, UbosEffectsPaused | unreleased effects with a failing releaser; effects paused for 30 min | RB-04 |
+| UbosJobPoison | a job in the state poison | RB-05 |
+| UbosClockSkew | self-check `clock` in error | RB-06 |
+| UbosKeyService | self-check `keys` in error | RB-07 |
+| UbosVerifierFinding | self-check `dvm verifier` in error | RB-11 |
+| UbosBackupOverdue, UbosWalArchiveLag | base backup older than 26 h or none; no WAL archived for 5 min | RB-17 |
+| UbosCertificateExpiry | under 14 days | RB-18 |
+| UbosDiskSpace | under 5 GB free | RB-19 |
+| UbosIsolationDefect | any | RB-20 |
+| UbosTelemetryLoss | spans dropped or export errors over 15 min | RB-21 |
+
+The SLO burn alert of the table above (NR-OBS-004) follows in PH-4.
+
 ## 5. Backup schedule (defaults)
 
 | Item | Frequency | Retention |
@@ -76,4 +112,4 @@ Key alerts:
 | object store versions | continuous (bucket versioning) | 35 days for non-WORM; WORM per retention |
 | key service backup | daily with tombstones | per key-service policy |
 | configuration versions | every change | permanent |
-| restore drill | monthly (HA) | report retained 1 year |
+| restore drill | monthly (single node: `ubos-drill.timer`, DSN-NOD-622; HA) | signed report retained 1 year |

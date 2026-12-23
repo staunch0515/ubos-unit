@@ -56,6 +56,10 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `telemetry.otlp_endpoint` | — | URL | yes | DSN-NOD-610 |
 | `telemetry.attribute_allowlist` | built-in | list | yes | DSN-NOD-611 |
 | `server.tls_certificate` | — | path | yes | DSN-NOD-614 |
+| `server.preset` | dev | dev, server, production | no | DSN-NOD-004, DSN-NOD-607 (DEC-124) |
+| `server.public_url` | — | URL (`https` in the `production` preset); the address people and clients use | no | DSN-NOD-607 (DEC-124) |
+| `tls.certificate`, `tls.key` | — | paths (PEM chain and private key); both or neither; required in the `production` preset; read again on reload | yes | DSN-NOD-608 (DEC-124) |
+| `telemetry.metrics_listen` | — | address (loopback in the `production` preset); Prometheus text format at `/metrics` | no | DSN-NOD-617 (DEC-124) |
 | `server.web_root` | — | path (absolute; the built web client, served at `/app`) | yes | IF-NOD-078 (DEC-122) |
 | `selfcheck.interval_secs` | 60 | 5–3600 | yes | DSN-NOD-614 |
 | `selfcheck.disk_min_free_mb` | 1024 | 0–10000000 | yes | DSN-NOD-614 |
@@ -69,6 +73,16 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `residency.region` | — | region code | no | DSN-NOD-410 |
 | `dev.test_clock` | — | canonical instant; `dev` preset only | no | DSN-NOD-004 (DEC-082) |
 | `dev.connectors` | — | JSON `{name: {operation \| *: response}}`; `dev` preset only | no | DSN-NOD-302 (DEC-082) |
+
+## Configuration presets of the Server (`server.preset`)
+
+| Preset | Grants | Test clock and `dev.*` keys | Transport | Bootstrap policy `administrators` | Start with an insecure configuration |
+|---|---|---|---|---|---|
+| `dev` | open by default (`server.access = "policy"` computes them) | allowed | plain HTTP (TLS when `tls.*` is set) | written when a VAE without policies is opened with policy access | starts; says so in the start-up log and in `/readyz` |
+| `server` | computed from the policy set | refused | plain HTTP behind a TLS-terminating proxy, or TLS when `tls.*` is set | written when a VAE without policies is opened | the development root key is refused |
+| `production` | computed from the policy set | refused | TLS 1.3 only, terminated by the Server (DSN-NOD-608) | written by `ubos-server bootstrap` only | refused with every finding named (DSN-NOD-607) |
+
+- **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a): the `production` preset of FR-OPS-014. The row `tls.cert`, `tls.key` of the table above names the keys of the multi-edition design; the single-node Server reads `tls.certificate` and `tls.key`.
 
 ## Presets
 

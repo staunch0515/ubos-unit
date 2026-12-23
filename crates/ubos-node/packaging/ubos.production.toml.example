@@ -1,0 +1,51 @@
+# ubos.toml — a single-node UBOS Server in the `production` preset (DSN-NOD-603, -607;
+# installation guide: INSTALL.md).
+# Check it with `ubos-server check-config /etc/ubos/ubos.toml`; `ubos-server config-schema`
+# lists every key with its type, range and whether it is reloadable (SIGHUP).
+# Secrets are references only: env:NAME, file:/path or kms:<provider>/<key> (DSN-NOD-605).
+#
+# The production preset computes grants from the policy set, has no test clock and no
+# development fixture, serves TLS 1.3 only, and refuses to start when this file is
+# insecure: it must name the database, the root key, the certificate and its key and the
+# backups, and the files of the secrets must not be accessible to other users.
+version = 1
+
+[server]
+listen = "0.0.0.0:443"
+preset = "production"
+public_url = "https://ubos.example.com"      # the address people and clients use
+tenant = "acme"          # the first tenant, created by `ubos-server bootstrap`
+vae = "acme"             # its default VAE
+web_root = "/usr/local/share/ubos/web"       # the built web client, served at /app/
+# cors_origins = ["https://app.example.com"] # web applications on other origins (https only)
+
+[tls]
+# The Server terminates TLS itself (DSN-NOD-608): the chain and the private key in PEM.
+# `systemctl reload ubos-server` reads them again after a renewal.
+certificate = "/etc/ubos/tls/fullchain.pem"
+key = "/etc/ubos/tls/privkey.pem"
+
+[database]
+# PostgreSQL 16 or later with btree_gist; the role owns the UBOS tables
+url = "file:/etc/ubos/database.url"
+
+[keys]
+root_kek = "file:/etc/ubos/root.key"          # 64 hexadecimal digits
+
+[backup]
+dir = "/var/backups/ubos"                     # mounted from a separate failure domain
+key = "file:/etc/ubos/backup.key"             # 64 hexadecimal digits, not the root key
+retention_days = 35
+restore_point_minutes = 10
+
+[limits]
+requests_per_second = 50
+
+[telemetry]
+export = "stderr"                             # none | stderr | otlp
+metrics_listen = "127.0.0.1:9464"             # Prometheus scrapes http://127.0.0.1:9464/metrics
+# otlp_endpoint = "http://127.0.0.1:4318"     # a collector on this host (plain HTTP stays local)
+
+[selfcheck]
+interval_secs = 60
+disk_min_free_mb = 1024

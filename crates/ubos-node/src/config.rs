@@ -829,6 +829,8 @@ pub fn production_findings(cfg: &Config) -> Vec<String> {
             ));
         }
     }
+    let mut seen = std::collections::BTreeSet::new();
+    out.retain(|f| seen.insert(f.clone()));
     out
 }
 

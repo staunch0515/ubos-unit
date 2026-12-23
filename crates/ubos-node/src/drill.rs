@@ -1,4 +1,4 @@
-//! Restore drills (PH-3 step 6, DEC-124; FR-OPS-023, MET-OPS-022, DSN-NOD-628).
+//! Restore drills (PH-3 step 6, DEC-124; FR-OPS-023, MET-OPS-022, DSN-NOD-622).
 //!
 //! A drill proves that the backups restore: one command creates a restore point with the
 //! heads of every VAE recorded, restores the newest base backup and the archived WAL to
@@ -13,7 +13,7 @@
 //! content_hash, value}`: the content identifier of the report without its signature,
 //! signed with a key derived from the backup key ([`crate::backup::Target::report_seed`]).
 //! `ubos-server drill --public-key` prints the public key once; `ubos-server drill
-//! --check FILE [--public-key HEX]` verifies a report against it.
+//! --check FILE [--key HEX]` verifies a report against it.
 
 use crate::backup::{self, Stop, Target};
 use crate::config::Config;
@@ -50,6 +50,23 @@ fn signed_bytes(report: &Value) -> Result<(String, Vec<u8>), BpaError> {
     let hash = content_id("ubos.chunk.v1", &body)?;
     let msg = format!("{DOMAIN}\n{hash}").into_bytes();
     Ok((hash, msg))
+}
+
+/// A report in the canonical encoding the signature is computed over, which has integers
+/// only: a number with a fraction becomes its decimal text.
+fn plain(mut v: Value) -> Value {
+    fn walk(v: &mut Value) {
+        match v {
+            Value::Number(n) if n.as_i64().is_none() && n.as_u64().is_none() => {
+                *v = Value::String(n.to_string())
+            }
+            Value::Array(a) => a.iter_mut().for_each(walk),
+            Value::Object(o) => o.values_mut().for_each(walk),
+            _ => {}
+        }
+    }
+    walk(&mut v);
+    v
 }
 
 /// The public key reports of a backup target are signed with (64 hexadecimal digits).
@@ -342,9 +359,9 @@ pub fn run(cfg: &Config, url: &str, root: [u8; 32], opt: &Options) -> Result<Val
         "vaes": vaes.len(), "branches": branches, "heads_equal": v["heads_equal"],
         "mismatches": v["mismatches"], "recorded_heads": point["heads"], "restored_heads": v["heads"],
         "checks": v["checks"], "steps": steps, "verified_at": v["verified_at"],
-        "seconds": started.elapsed().as_secs_f64(),
+        "seconds": started.elapsed().as_secs(),
     });
-    let mut report = sign(&target, report)?;
+    let mut report = sign(&target, plain(report))?;
     let path = backup::write_report(&target, "drill", &report)?;
     report["report_file"] = json!(path.display().to_string());
     Ok(report)
@@ -385,6 +402,10 @@ mod tests {
         .expect("sign");
         assert_eq!(report["signature"]["alg"], "ed25519");
         check(&report, None).expect("the report verifies");
+        // the durations of the verifiers are numbers with a fraction: they are signed as text
+        let timed = plain(json!({"ok": true, "checks": [{"seconds": 1.25, "commits": 7}]}));
+        assert_eq!(timed["checks"][0], json!({"seconds": "1.25", "commits": 7}));
+        check(&sign(&t, timed).expect("sign"), None).expect("verifies");
         check(&report, Some(&public_key(&t))).expect("against the operator's key");
         // a report whose result was edited
         let mut forged = report.clone();

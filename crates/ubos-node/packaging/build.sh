@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Build the single-binary Server package (DSN-NOD-601, FR-OPS-011; PH-1 step 16f):
 #   ubos-server-<version>-<arch>-linux.tar.gz  a static (musl) binary, the systemd units,
-#                                              the example configuration and INSTALL.md
+#                                              the example configurations, INSTALL.md and
+#                                              the monitoring files (catalogue, dashboard,
+#                                              alert rules, runbooks; PH-3 step 6, DEC-124)
 #   SHA256SUMS                                 its checksum
 # Usage: crates/ubos-node/packaging/build.sh [--target x86_64-unknown-linux-musl] [--out dist]
 set -euo pipefail
@@ -28,7 +30,9 @@ mkdir -p "$stage/$name/bin" "$stage/$name/systemd"
 cp "$bin" "$stage/$name/bin/ubos-server"
 strip "$stage/$name/bin/ubos-server" 2>/dev/null || true
 cp "$here"/systemd/*.service "$here"/systemd/*.timer "$stage/$name/systemd/"
-cp "$here/ubos.toml.example" "$here/INSTALL.md" "$stage/$name/"
+cp "$here/ubos.toml.example" "$here/ubos.production.toml.example" "$here/INSTALL.md" "$stage/$name/"
+mkdir -p "$stage/$name/monitoring"
+cp "$here"/monitoring/* "$stage/$name/monitoring/"
 mkdir -p "$out"
 tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
 rm -rf "$stage"

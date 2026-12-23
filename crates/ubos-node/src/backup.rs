@@ -216,7 +216,7 @@ impl Target {
     }
 
     /// The Ed25519 seed the reports of this backup target are signed with (restore
-    /// drills, DSN-NOD-628): derived from the backup key, so that whoever holds the backups
+    /// drills, DSN-NOD-622): derived from the backup key, so that whoever holds the backups
     /// can sign and anybody with the public key can check.
     pub fn report_seed(&self) -> [u8; 32] {
         crypto::hmac_sha256(&self.key, b"ubos.backup.report-signing-key.v1")

@@ -28,7 +28,7 @@
 //! and refuses to start, with every finding named, when the configuration is insecure.
 //! The first policy of a VAE (`administrators`) is written by `bootstrap` only.
 //!
-//! `drill` (FR-OPS-023, DSN-NOD-628) restores the backups to a new restore point in an
+//! `drill` (FR-OPS-023, DSN-NOD-622) restores the backups to a new restore point in an
 //! instance of its own, compares the heads of every VAE with the recorded ones and writes
 //! a signed report (`ubos_node::drill`).
 //!
@@ -469,7 +469,7 @@ fn print(v: &Value) {
     println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
-/// `backup base | point NAME | wal-push PATH FILE | wal-fetch FILE PATH | list | prune`
+/// `backup base | point NAME | wal-push PATH FILE | wal-fetch FILE PATH | list [--heads] | prune`
 /// (DSN-NOD-620, -623; step 16e).
 fn backup_cmd(
     args: &[String],
@@ -516,7 +516,15 @@ fn backup_cmd(
             let bases = backup::bases(&target)?;
             let points: Vec<Value> = backup::points(&target)?
                 .into_iter()
-                .map(|p| json!({"name": p["name"], "at": p["at"], "wal_file": p["wal_file"]}))
+                .map(|p| {
+                    let mut o =
+                        json!({"name": p["name"], "at": p["at"], "wal_file": p["wal_file"]});
+                    // `--heads`: the heads of every VAE recorded at the point
+                    if flag("--heads") {
+                        o["heads"] = p["heads"].clone();
+                    }
+                    o
+                })
                 .collect();
             let chain = match bases.first().and_then(|b| b["start_wal"].as_str()) {
                 Some(s) => backup::chain_end(&target, s)?,
@@ -526,7 +534,7 @@ fn backup_cmd(
         })(),
         Some("prune") => backup::prune(&target),
         _ => fail(
-            "backup base | point NAME | wal-push PATH FILE | wal-fetch FILE PATH | list | prune",
+            "backup base | point NAME | wal-push PATH FILE | wal-fetch FILE PATH | list [--heads] | prune",
         ),
     };
     match r {
@@ -658,11 +666,12 @@ impl Installation {
             Ok(o) if o.status.success() => {
                 Ok(String::from_utf8_lossy(&o.stdout).trim().to_string())
             }
-            Ok(o) => Err(format!(
-                "{}{}",
-                String::from_utf8_lossy(&o.stdout).trim(),
-                String::from_utf8_lossy(&o.stderr).trim()
-            )),
+            Ok(o) => Err([&o.stdout, &o.stderr]
+                .iter()
+                .map(|b| String::from_utf8_lossy(b).trim().to_string())
+                .filter(|t| !t.is_empty())
+                .collect::<Vec<_>>()
+                .join("\n")),
             Err(e) => Err(e.to_string()),
         }
     }
@@ -888,7 +897,7 @@ fn upgrade_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool
 }
 
 /// `drill [--point NAME] [--work DIR] [--port N] [--pg-bin DIR] [--last N] [--keep]`
-/// (FR-OPS-023, DSN-NOD-628): a restore drill with a signed report; `--public-key` prints
+/// (FR-OPS-023, DSN-NOD-622): a restore drill with a signed report; `--public-key` prints
 /// the key the reports are signed with, `--check REPORT [--key HEX]` verifies one.
 fn drill_cmd(opt: &dyn Fn(&str) -> Option<String>, flag: &dyn Fn(&str) -> bool) -> i32 {
     use ubos_node::{backup, drill};

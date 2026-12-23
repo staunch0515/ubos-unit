@@ -1,0 +1,12 @@
+# Prometheus configuration of the monitoring stack of the installation guide (section 9):
+# Prometheus on the host of the Server scrapes the metrics listener on the loopback
+# interface (telemetry.metrics_listen, DSN-NOD-617) and loads the alert rules.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+rule_files:
+  - /etc/prometheus/rules/ubos-alerts.yml
+scrape_configs:
+  - job_name: ubos
+    static_configs:
+      - targets: ["127.0.0.1:9464"]
