@@ -68,15 +68,22 @@ pub struct BranchMeta {
     pub parent_line: Option<ParentLine>,
     /// Commit the branch was created from.
     pub created_from: u64,
+    /// The branch has no expiry, whatever the default lifetime of its kind (STD-VER-011):
+    /// the branch a scenario with a clock runs on in its isolated sandbox (finding LV-22).
+    pub permanent: bool,
 }
 
 impl BranchMeta {
     fn to_json(&self) -> Value {
-        json!({
+        let mut v = json!({
             "kind": self.kind, "created_at": self.created_at, "active_at": self.active_at,
             "parent_line": self.parent_line.as_ref().map(|p| json!({"branch": p.branch, "mode": p.mode, "pin": p.pin})),
             "created_from": self.created_from,
-        })
+        });
+        if self.permanent {
+            v["lifetime"] = json!("permanent");
+        }
+        v
     }
 
     fn from_json(name: &str, v: Option<Value>) -> BranchMeta {
@@ -95,6 +102,7 @@ impl BranchMeta {
             active_at: v["active_at"].as_str().map(str::to_string),
             parent_line: pl,
             created_from: v["created_from"].as_u64().unwrap_or_default(),
+            permanent: v["lifetime"].as_str() == Some("permanent"),
         }
     }
 }
@@ -102,6 +110,9 @@ impl BranchMeta {
 /// Expiry instant from branch metadata (STD-VER-011): the lifetime of the kind counted from
 /// the creation, for `draft` from the last commit.
 pub fn expires_of(m: &BranchMeta) -> Result<Option<String>, BpaError> {
+    if m.permanent {
+        return Ok(None);
+    }
     let Some(days) = lifetime(&m.kind) else {
         return Ok(None);
     };

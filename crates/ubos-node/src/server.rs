@@ -277,6 +277,13 @@ pub fn problem(e: &BpaError) -> Value {
 
 // ---- the VAE actor ----
 
+thread_local! {
+    /// The work timers this node applied to tasks and fired for workflow instances on the
+    /// VAE of this actor thread since it opened, whoever asked for the tick — the leader's
+    /// loop or a run of the due work on request (`host.work_counts`).
+    static WORK_TIMERS: std::cell::Cell<(u64, u64)> = const { std::cell::Cell::new((0, 0)) };
+}
+
 /// The result of an operation with the kernel's phases when it was traced.
 type Traced = (Result<Value, BpaError>, Vec<ubos_dvm::types::trace::Phase>);
 
@@ -386,7 +393,7 @@ impl VaeHandle {
 
 /// The operations of the VAE actor: the host's own (`host.mode`, `host.tick`,
 /// `host.release`; step 15a) and every operation of the host API.
-fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> {
+pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> {
     match op {
         "host.mode" => {
             vae.set_server_mode(
@@ -550,7 +557,19 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
         // the task, queue and delegation operations of the work route group and the
         // due-date and escalation job (PH-2 step 4d, DEC-101)
         "host.work" => crate::work::call(vae, input),
-        "host.work_tick" => crate::work::tick(vae),
+        "host.work_tick" => {
+            let t = crate::work::tick(vae)?;
+            let count = |k: &str| t[k].as_array().map_or(0, Vec::len) as u64;
+            WORK_TIMERS.with(|c| {
+                let (applied, fired) = c.get();
+                c.set((applied + count("applied"), fired + count("fired")));
+            });
+            Ok(t)
+        }
+        "host.work_counts" => {
+            let (applied, fired) = WORK_TIMERS.with(std::cell::Cell::get);
+            Ok(json!({"applied": applied, "fired": fired}))
+        }
         // the package operations of the operator API (PH-2 step 22b, DEC-111)
         "host.buks" => crate::buks::call(vae, input),
         // replay to a subscription and projection backfill (PH-2 step 6e, DEC-105)
@@ -2056,16 +2075,28 @@ impl Server {
     /// default). Returns the counts and `quiescent`: `false` when the last round still
     /// did something, or when jobs wait for the backoff of a failed attempt (the job
     /// queue keeps the system clock).
+    ///
+    /// The leader's loop applies due work timers as well, every second, so a timer that
+    /// falls due with a change of the clock is applied by whichever comes first. The
+    /// counts `timers.applied` and `timers.fired` are therefore those of the node on this
+    /// VAE since `since` (the counts of `host.work_counts`, read before the clock was
+    /// changed; at the start of the run when `None`), not those of the ticks of this run
+    /// alone: the same business time gives the same counts on every backend (DEC-121).
     pub async fn run_due(
         self: &Shared,
         key: &str,
         h: &VaeHandle,
         rounds: Option<u64>,
+        since: Option<Value>,
     ) -> Result<Value, BpaError> {
         let limit = rounds
             .unwrap_or(RUN_DUE_ROUNDS)
             .clamp(1, 10 * RUN_DUE_ROUNDS);
-        let (mut applied, mut fired, mut failed) = (0u64, 0u64, Vec::new());
+        let since = match since {
+            Some(c) => c,
+            None => h.call("host.work_counts", json!({})).await?,
+        };
+        let mut failed = Vec::new();
         let (mut schedules, mut released, mut jobs_run, mut n) = (0u64, 0u64, 0u64, 0u64);
         let mut quiescent = false;
         while n < limit {
@@ -2075,8 +2106,6 @@ impl Server {
             loop {
                 let t = h.call("host.work_tick", json!({})).await?;
                 let count = |k: &str| t[k].as_array().map_or(0, Vec::len) as u64;
-                applied += count("applied");
-                fired += count("fired");
                 failed.extend(t["failed"].as_array().cloned().unwrap_or_default());
                 did |= count("applied") + count("fired") > 0;
                 if t["more"] != json!(true) {
@@ -2119,6 +2148,14 @@ impl Server {
         }
         // jobs that are not ready yet: a failed attempt waits for its backoff
         let waiting = self.jobs_in(key, "queued").await?;
+        let counts = h.call("host.work_counts", json!({})).await?;
+        let delta = |k: &str| {
+            counts[k]
+                .as_u64()
+                .unwrap_or(0)
+                .saturating_sub(since[k].as_u64().unwrap_or(0))
+        };
+        let (applied, fired) = (delta("applied"), delta("fired"));
         if n > 0 {
             let me = self.clone();
             tokio::spawn(async move { me.fan_out(None).await });
@@ -4441,7 +4478,7 @@ async fn admin_clock(
             ));
         }
         let h = s.vae_async(tenant, vae).await?;
-        let run = s.run_due(key, &h, body["rounds"].as_u64()).await?;
+        let run = s.run_due(key, &h, body["rounds"].as_u64(), None).await?;
         return Ok(
             json!({"now": crate::clock::now_text(), "test": crate::clock::is_test(), "run": run}),
         );
@@ -4461,6 +4498,13 @@ async fn admin_clock(
             "the test clock is available in the dev preset only",
         ));
     }
+    let h = s.vae_async(tenant, vae).await?;
+    // the work timers the node has applied before the clock changes: those applied from
+    // here on are the work of this request, whoever ticks first (`run_due`)
+    let since = match body["run"] == json!(true) {
+        true => Some(h.call("host.work_counts", json!({})).await?),
+        false => None,
+    };
     if let Some(at) = body.get("set") {
         crate::clock::set(at.as_str())?;
     }
@@ -4475,12 +4519,11 @@ async fn admin_clock(
         let entry = json!({"now": now, "test": crate::clock::is_test(), "by": by});
         let _ = blocking(move || id.log("admin.clock", entry)).await;
     }
-    let h = s.vae_async(tenant, vae).await?;
     let pending = h.call("host.tick", json!({})).await?;
     let fired = s.evaluate_schedules(key, &h).await?;
     let mut out = json!({"now": now, "test": crate::clock::is_test(), "pending": pending["pending"], "schedules_fired": fired});
     if body["run"] == json!(true) {
-        out["run"] = s.run_due(key, &h, body["rounds"].as_u64()).await?;
+        out["run"] = s.run_due(key, &h, body["rounds"].as_u64(), since).await?;
     }
     Ok(out)
 }

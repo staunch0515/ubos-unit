@@ -92,6 +92,82 @@ pub struct EngineHost<'a> {
     /// installation record of their Buk states on the branch, after the revert of an
     /// upgrade. Resolved on the first read or write once the snapshot is pinned.
     logic_schemas: Option<BTreeMap<String, i64>>,
+    /// The reads of this attempt that are not the read of one object — the totals of a
+    /// ledger key and the results of the queries of the logic — with what they gave
+    /// (DSN-DVM-511): part of the read set of a serializable process.
+    pub(crate) ranges: Vec<RangeRead>,
+}
+
+/// A read of a process over a set that a later commit may extend: its kind (`balance` or
+/// `query`), the request that repeats it at another commit of the branch, and its result.
+#[derive(Clone, Debug)]
+pub(crate) struct RangeRead {
+    kind: &'static str,
+    /// The request, without its coordinate on the branch.
+    input: Value,
+    /// The origin of the instruction, which filters the rows of a query (PH-3 step 3).
+    origin: Option<Value>,
+    seen: Value,
+}
+
+/// The message of the `TXN.READ_SET_CHANGED` of a commit that reached its flush at
+/// another head than the one its range reads were compared at (another writer of the
+/// store committed in between): nothing was written, and the reads are compared again.
+pub(crate) const RANGE_RACE: &str = "the range reads were compared at another head";
+
+/// How often the range reads of a commit are compared again after such a race.
+const RANGE_RACES: u32 = 8;
+
+impl Engine {
+    /// STD-TXN-022, DSN-DVM-511: the range reads of a serializable process, repeated at
+    /// the head of its branch. Returns the sequence number of that head when every read
+    /// gives what the process saw; fails with `TXN.READ_SET_CHANGED` naming the reads
+    /// that a commit since the snapshot changed.
+    pub(crate) fn ranges_unchanged(
+        &mut self,
+        branch: &str,
+        ranges: &[RangeRead],
+    ) -> Result<u64, BpaError> {
+        let (head, cseq) = {
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            let head = repo.head(branch)?;
+            let m = repo.meta(head)?;
+            (m.commit_id, m.cseq)
+        };
+        let mut changed = Vec::new();
+        for r in ranges {
+            let mut input = r.input.clone();
+            let now = match r.kind {
+                "balance" => {
+                    input["time"] = json!(cseq);
+                    let t = self.ledger_totals(&input)?;
+                    json!({"totals": t["totals"], "entries": t["entries"]})
+                }
+                _ => {
+                    input["commit"] = json!(head);
+                    self.authz.origin = r.origin.clone();
+                    let q = self.query(&input);
+                    self.authz.origin = None;
+                    q?["objects"].clone()
+                }
+            };
+            if now != r.seen {
+                changed.push(match r.kind {
+                    "balance" => json!({"kind": "balance", "class": input["class"],
+                        "ledger_key": input["ledger_key"]}),
+                    _ => json!({"kind": "query", "from": input["from"], "where": input["where"]}),
+                });
+            }
+        }
+        if changed.is_empty() {
+            Ok(cseq)
+        } else {
+            Err(BpaError::with_details(
+                "TXN.READ_SET_CHANGED",
+                json!({"reads": changed}),
+            ))
+        }
+    }
 }
 
 impl<'a> EngineHost<'a> {
@@ -108,6 +184,7 @@ impl<'a> EngineHost<'a> {
             reference: None,
             deferring: None,
             logic_schemas: None,
+            ranges: Vec::new(),
         }
     }
 
@@ -1397,10 +1474,17 @@ impl<'a> EngineHost<'a> {
             .unwrap_or_else(|| core.asof());
         self.state(core)?;
         let (branch, cseq) = self.coord.clone().expect("coordinate");
-        let r = self
-            .e
-            .ledger_totals(&json!({"class": cls, "ledger_key": a["ledger_key"],
-            "branch": branch, "time": cseq, "asof": asof}))?;
+        let mut input = json!({"class": cls, "ledger_key": a["ledger_key"],
+            "branch": branch, "time": cseq, "asof": asof});
+        let r = self.e.ledger_totals(&input)?;
+        // the read set of a serializable process (STD-TXN-022, finding LV-23)
+        input.as_object_mut().map(|m| m.remove("time"));
+        self.ranges.push(RangeRead {
+            kind: "balance",
+            input,
+            origin: None,
+            seen: json!({"totals": r["totals"], "entries": r["entries"]}),
+        });
         let n = r["entries"].as_u64().unwrap_or_default();
         core.per_item(d, n)?;
         let c = self.e.registry.class(&cls)?;
@@ -1748,11 +1832,24 @@ impl<'a> EngineHost<'a> {
             .unwrap_or_default();
         self.permit(core, &d.authorization, &from, None)?;
         // the rows are filtered with the origin of the instruction (PH-3 step 3)
-        self.e.authz.origin = Self::origin_of(core);
+        let origin = Self::origin_of(core);
+        self.e.authz.origin = origin.clone();
         let r = self.e.query(&input);
         self.e.authz.origin = None;
         let r = r?;
         let items = r["objects"].clone();
+        // the read set of a serializable process (STD-TXN-022, finding LV-23): a page
+        // read through a cursor stays at the commit of its cursor and is not repeated
+        if input.get("cursor").is_none_or(Value::is_null) {
+            let mut again = input.clone();
+            again.as_object_mut().map(|m| m.remove("commit"));
+            self.ranges.push(RangeRead {
+                kind: "query",
+                input: again,
+                origin,
+                seen: items.clone(),
+            });
+        }
         core.per_item(d, items.as_array().map_or(0, Vec::len) as u64)?;
         let mut out = json!({"items": items, "evaluated_at": r["evaluated_at"]});
         if let Some(c) = r.get("cursor").filter(|c| !c.is_null()) {
@@ -2645,8 +2742,14 @@ impl Engine {
                 self.rules.consulted.clear();
                 let mut host = EngineHost::new(self);
                 host.deferring = defer.then(Vec::new);
-                let (result, rt) = start(&mut core, &mut host, i)?;
+                let (result, rt, sz) = start(&mut core, &mut host, i)?;
                 let mut flow = std::mem::take(&mut host.flow);
+                // STD-TXN-022: the request or the function declares the mode
+                let serializable = sz || i.get("serializable") == Some(&Value::Bool(true));
+                let ranges = match serializable {
+                    true => std::mem::take(&mut host.ranges),
+                    false => Vec::new(),
+                };
                 // STD-LGS-040 (1.0-rc10): the table versions the cascades and the guards
                 // of the run consulted through `decide`
                 for t in std::mem::take(&mut host.e.rules.consulted) {
@@ -2665,7 +2768,11 @@ impl Engine {
                     machine
                         .fire(crate::process::Event::CommitStaged)
                         .map_err(invariant)?;
-                    let validated = self.validate_deferred(&core, i, &p, &flow);
+                    let validated = match ranges.is_empty() {
+                        true => Ok(0),
+                        false => self.ranges_unchanged(&branch, &ranges),
+                    }
+                    .and_then(|_| self.validate_deferred(&core, serializable, &p, &flow));
                     {
                         use crate::process::Event;
                         let events: Vec<Event> = match &validated {
@@ -2745,7 +2852,7 @@ impl Engine {
                         .fire(crate::process::Event::CommitStaged)
                         .map_err(invariant)?;
                     let mut pc = p.p.clone();
-                    pc["serializable"] = i.get("serializable").cloned().unwrap_or(json!(false));
+                    pc["serializable"] = json!(serializable);
                     pc["reads"] = json!(core.reads);
                     // a simulation re-run releases nothing (STD-LGS-044, DSN-DVM-760): its
                     // effects stay captured in its journal
@@ -2766,31 +2873,53 @@ impl Engine {
                         pc[crate::sagas::OUTCOME_MEMBER] =
                             crate::sagas::outcome(k, "ok", result.clone(), Some(&p.id));
                     }
-                    let pr = Process {
+                    let mut pr = Process {
                         id: p.id.clone(),
                         explicit: p.explicit,
                         p: pc,
                     };
                     let meta = self.branch_meta(&branch)?;
-                    let input = json!({"branch": branch, "changes": core.uow, "process": pr.p,
-                        "returned": result});
                     let refs = self.refs_indexed(&branch)?;
-                    let committed = commit_on(
-                        self.store.as_mut(),
-                        &self.registry,
-                        &self.now,
-                        &input,
-                        &pr,
-                        false,
-                        &meta,
-                        self.max_inputs,
-                        idem.clone(),
-                        false,
-                        self.max_violations,
-                        &mut self.rules,
-                        Some(&flow),
-                        refs,
-                    );
+                    let mut races = 0;
+                    let committed = loop {
+                        // STD-TXN-022 (finding LV-23): the totals and the query results
+                        // the process read are compared at the head; the commit extends
+                        // exactly that head, else they are compared again
+                        if !ranges.is_empty() {
+                            match self.ranges_unchanged(&branch, &ranges) {
+                                Ok(at) => pr.p["reads_at"] = json!(at),
+                                Err(e) => break Err(e),
+                            }
+                        }
+                        let input = json!({"branch": branch, "changes": core.uow,
+                            "process": pr.p, "returned": result});
+                        let c = commit_on(
+                            self.store.as_mut(),
+                            &self.registry,
+                            &self.now,
+                            &input,
+                            &pr,
+                            false,
+                            &meta,
+                            self.max_inputs,
+                            idem.clone(),
+                            false,
+                            self.max_violations,
+                            &mut self.rules,
+                            Some(&flow),
+                            refs,
+                        );
+                        match c {
+                            Err(e)
+                                if e.code == "TXN.READ_SET_CHANGED"
+                                    && e.message == RANGE_RACE
+                                    && races < RANGE_RACES =>
+                            {
+                                races += 1;
+                            }
+                            c => break c,
+                        }
+                    };
 
                     // staged → flushing → committed; a conflict re-runs or aborts, a storage
                     // failure aborts, any other error is the pre-lock validation failing
@@ -3201,8 +3330,13 @@ impl Engine {
 }
 
 /// Start a run: a port on a target, or an exported function of an asset. Returns the
-/// result and whether the function is retryable.
-fn start(core: &mut Core, host: &mut EngineHost<'_>, i: &Value) -> Result<(Value, bool), BpaError> {
+/// result and whether the function is retryable (STD-TXN-023) and serializable
+/// (STD-TXN-022).
+fn start(
+    core: &mut Core,
+    host: &mut EngineHost<'_>,
+    i: &Value,
+) -> Result<(Value, bool, bool), BpaError> {
     let (res, asset, fname) = if let Some(port) = s(i, "port") {
         core.frames.push(Frame {
             asset: json!({"capabilities": ["run"], "abi": "1.0"}),
@@ -3244,10 +3378,12 @@ fn start(core: &mut Core, host: &mut EngineHost<'_>, i: &Value) -> Result<(Value
         let res = program::run_function(core, host, frame, &args)?;
         (res, asset, fname)
     };
-    let retryable = asset["source"]["functions"]
-        .get(&fname)
-        .is_some_and(|f| f["retryable"] == json!(true));
-    Ok((res, retryable))
+    let declares = |member: &str| {
+        asset["source"]["functions"]
+            .get(&fname)
+            .is_some_and(|f| f[member] == json!(true))
+    };
+    Ok((res, declares("retryable"), declares("serializable")))
 }
 
 /// Run `f` with the decision tables, else the calendars and rates, as the reference data

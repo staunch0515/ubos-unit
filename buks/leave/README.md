@@ -71,6 +71,7 @@ of version 1.1:
 | `sheets/lifecycle.yaml`, `sheets/escalation.yaml` | configuration objects shipped as `object` items: the lifecycle `leave-request` and the workflow `leave-escalation` |
 | `sheets/access.yaml` | the access policies of the Buk, six `Policy` objects shipped as `object` items (see "Access" below); the same file in both versions |
 | `tests/shipped.yaml` (and `tests/reason.yaml` in 1.1) | the scenarios of the Buk (`kind: buk`), which run at every installation (LV-1) |
+| `tests/concurrency.yaml` (2.0) | submissions of one employee at the same moment (LV-23, part 4d); a test on the installed fixture, not shipped |
 | `tests/scenarios.yaml` | SCN-601 … SCN-607 on a small organisation at one instant |
 | `tests/acceptance.yaml` | the tests that need the clock: the escalation workflow, the holiday table, the year-end close and the period of the ledger |
 
@@ -400,7 +401,7 @@ kernel's checks.
 | `self_approval`, `not_current_approver` (approval) | `IAM.DENIED` (`sod: maker_checker`, `approval: not_eligible`) | the approval rule of the kernel |
 | `self_approval`, `not_current_approver` (rejection) | `FLOW.GUARD_FAILED` | guards of `LeaveRequest.decline` |
 | `not_requester` | `FLOW.GUARD_FAILED` | guard of `LeaveRequest.withdraw` |
-| `not_pending`, `not_cancellable` | `FLOW.PORT_UNAVAILABLE` | the kernel, as in 1.x; a decision on a pending change that has ended answers its state and changes nothing |
+| `not_pending`, `not_cancellable` | `FLOW.PORT_UNAVAILABLE` | the kernel, as in 1.x; a decision on a pending change that has ended is refused by the routes of the Server with `FLOW.TRANSITION_NOT_ALLOWED` and its state, and changes nothing (LV-21, part 4d) |
 | `invalid_period`, `no_business_days`, `insufficient_balance`, `leave_started`, `hr_approver_is_head`, `year_not_closed`, `year_not_ended`, `already_opened` | as in 1.x | the logic (`fail`) |
 
 ### Balances from the ledger (LV-10)
@@ -490,13 +491,32 @@ kernel's evidence. Checks added for 2.0: the upgrade plan; nothing rewritten by 
 upgrade; `migrate` (requests taken over, idempotent, ended requests and the ledger
 untouched); the list of the requests read through the lenses; the pending change of a
 request taken over; a reassignment and its return; the applied change with its evidence
-and a second decision; the port `approve` without a granted step; the list equal to the
-single reads; every approval under 2.0 proven by the kernel's evidence.
+and a second decision, which is refused with the state `applied`; the port `approve`
+without a granted step; the list equal to the single reads; every approval under 2.0
+proven by the kernel's evidence.
 
 Result with 2.0 (PH-3 step 4), in memory and on PostgreSQL 16: 92 checks pass, 45 of 45
 requests, 90 of 90 ledger entries and 24 of 24 balance rows equal the expected results;
 1 request taken over at the upgrade, 11 approvals of pending changes, 5 escalations, the
 10 refusals of the sample with their codes and the refusals of the policies of step 3.
+
+**The count of timers.** The report counts the work timers fired while the clock goes
+through the year (`timers_fired`): 47 on both backends. Step 4 reported 46 in memory and
+40 on PostgreSQL with the same outcomes. No timer fired twice and none was missed: the
+count was that of the ticks of the request that moved the clock, and the leader's loop of
+the Server ticks every second as well, so a timer that fell due with the new instant was
+fired by whichever came first — more often by the loop on PostgreSQL, where the request
+takes longer to reach its own tick. Since part 4d (DEC-121) `run.timers` of `POST clock`
+counts the timers the node applied on the VAE from just before the clock changed to the
+end of the run, whoever ticked, so the same business time gives the same count.
+
+### Part 4d (DEC-121): LV-21, LV-22, LV-23
+
+| Finding | Since part 4d |
+|---|---|
+| LV-21 | resolved at the Server: approve, reject, withdraw and reassign on a pending change that ended answer `FLOW.TRANSITION_NOT_ALLOWED` (HTTP 409) with `{pending_change_id, state}`. The conformance adapter keeps the answer of BPA 1.0-rc12 (the state, no error) unless the request carries `refuse_ended: true`; the refusal becomes the rule with 1.0-rc13. The demonstration checks the refusal of a second approval. |
+| LV-22 | resolved: the branch a scenario with a clock runs on in its isolated sandbox has no expiry. `leave-year` starts on 3 January 2000, grants the year, and closes it after the clock has moved to its end. |
+| LV-23 | resolved: the ports `request` and `request_leave` are declared `serializable` and `retryable` in `logic/leave.yaml`. The kernel then compares what the submission read — the total of `read.balance`, the result of each query, the objects — again at its commit (`TXN.READ_SET_CHANGED`) and runs the submission again on the new state, where it is accepted or refused with `insufficient_balance`. `tests/concurrency.yaml` (not shipped) sends four submissions of two days at once against five days: two are accepted, two refused; on PostgreSQL (`forge test v2.0 --backend postgres --database …`) the four run in parallel on connections of their own. Before the change the same test gave one accepted submission and three `MODEL.KEY_CONFLICT`: the slug of a request counts the requests of the employee, so two submissions of one employee at the same moment collided on the slug before they could both reserve days — the balance was protected by accident, and the loser got an error that says nothing. With other slugs both would have been accepted, as the kernel test `crates/ubos-dvm/tests/read_sets.rs` shows with neutral data. |
 
 ### The findings of 1.x in 2.0
 
@@ -525,6 +545,10 @@ None names leave; each is a separate commit.
 | K-2 | The workflow instances a deferred process creates with `run.workflow` run after the commit that applies its pending change, and an instance created by `run.workflow` runs in the role of the principal who created it, as one of `start_workflow` does (`execution.rs`, `pending.rs`) | STD-ISA-056 instances of a deferred process were created by the applying commit and never advanced; under policy access their actions had no role |
 | K-3 | A scenario with a clock runs on a feature branch of its isolated VAE, not on its `main` (`packages.rs`), at an installation and in `forge test` | on `main` every port of a Buk failed with `LOGIC.UNVERIFIED_ASSET`: the isolated VAE holds no verification record |
 | K-4 | Route `POST /api/v1/pending/{vae}/changes/{id}/reassign {to, comment?}` of the Server (`crates/ubos-node/src/pending.rs`) | `reassign_pending_change` was reachable through the conformance adapter only |
+| K-5 (4d) | The read set of a serializable process holds the totals read with `read.balance` and the results of the queries of its logic; they are compared at the head before the commit, and a function declares `serializable: true` as it declares `retryable` (`execution.rs`, `stateful.rs`) | LV-23: only the versions of objects read were compared, and only a request could name the mode |
+| K-6 (4d) | `approve` and `withdraw_pending_change` with `refuse_ended: true` refuse an ended pending change with `FLOW.TRANSITION_NOT_ALLOWED` and its state; the routes of the Server ask for it (`pending.rs` of the kernel and of the Server) | LV-21 |
+| K-7 (4d) | The branch of a scenario with a clock has no expiry (`ubos-version` branch metadata `lifetime: permanent`, `packages.rs`) | LV-22 |
+| K-8 (4d) | `run.timers` of `POST clock` counts the work timers the node applied on the VAE since the clock changed, whoever ticked (`crates/ubos-node/src/server.rs`) | the count of fired timers differed between runs and backends |
 
 ## Findings
 
@@ -555,6 +579,6 @@ of 2.0.
 | LV-18 | Medium | A step of a shipped scenario cannot decide a pending change, and a `call` step does not defer. | The scenarios stop at the approval the kernel asks for; approvals run in the demonstration. | Steps `approve`, `reject` and `reassign` of a scenario (with `as`), and `defer` on a `call` step. |
 | LV-19 | Medium | The changes of a pending change are computed when it is requested and applied as they are: `today()` is the day of the request, not of the approval; a rejection of the kernel leaves the object untouched. | The pending change only marks the step as granted and starts the workflow `leave.decided`, which completes the request at the day of the approval; a rejection is a port with guards, not the kernel's `reject`. | A port to run when a pending change is applied or rejected (`on_approved`, `on_rejected` of the approval rule), in the applying process. |
 | LV-20 | Medium | No instruction reads a pending change or its approvals, and only the named approver reassigns one: a deadline cannot move a pending change to the next approver, and the logic cannot record who approved. | An escalation supersedes the step — which invalidates its pending change — and asks again for the next approver; the history names the approver assigned, and the decider is read from the evidence of the kernel. | An escalation rule of the approval requirement (`escalate_after`, `escalate_to`), and the approvals of the applying process in `ctx`. |
-| LV-21 | Low | A decision on a pending change that has ended answers its state with no error. | The demonstration treats the answer as `not_pending`. | `FLOW.TRANSITION_NOT_ALLOWED` for a decision on an ended pending change, as a reassignment answers. |
-| LV-22 | Low | The branch of a scenario lives as long as a feature branch, so a scenario with a clock cannot span a year. | `leave-year` starts on 27 December. | No expiry of the branches of an isolated sandbox. |
-| LV-23 | Medium | A balance read with `read.balance` and the pending requests found by a query are not part of the conflict check of a commit: two submissions of one employee at the same moment can both pass `insufficient_balance`. Under 1.x the update of the balance object made them conflict. | None in the Buk. | A ledger rule for the minimum total of an account (checked at commit), or a read set entry for `read.balance`. |
+| LV-21 | Low | A decision on a pending change that has ended answers its state with no error. **Resolved in part 4d** (above). | The demonstration treated the answer as `not_pending`. | `FLOW.TRANSITION_NOT_ALLOWED` for a decision on an ended pending change, as a reassignment answers. |
+| LV-22 | Low | The branch of a scenario lives as long as a feature branch, so a scenario with a clock cannot span a year. **Resolved in part 4d** (above). | `leave-year` started on 27 December. | No expiry of the branches of an isolated sandbox. |
+| LV-23 | Medium | A balance read with `read.balance` and the pending requests found by a query are not part of the conflict check of a commit: two submissions of one employee at the same moment can both pass `insufficient_balance`. Under 1.x the update of the balance object made them conflict. **Resolved in part 4d** (above). | None in the Buk. | A ledger rule for the minimum total of an account (checked at commit), or a read set entry for `read.balance`. |

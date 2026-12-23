@@ -149,12 +149,12 @@ tests:
       - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending, fields: {level: 2, approver: 1eafe000-0000-4000-8000-00000005c005, actions: 3}}}
       - {do: call, as: "did:example:leave-scn-5", target: {"$step": "r/result/object_id"}, port: reject, expect: rejected}
 
-  # SCN-607, FR-LEAVE-022, -023: the annual grant and the year-end close
-  # (the clock stands at the end of the year: the branch of a scenario lives as long as a
-  # feature branch, so a scenario does not span a year)
+  # SCN-607, FR-LEAVE-022, -023: the annual grant and the year-end close. The scenario
+  # spans the year: the grant at its beginning, the close at its end (the branch of a
+  # scenario with a clock does not expire; finding LV-22, resolved in PH-3 part 4d)
   - name: leave-year
     kind: buk
-    clock: "2000-12-27T08:00:00.000000Z"
+    clock: "2000-01-03T08:00:00.000000Z"
     steps:
       - *organisation
       - *hr
@@ -172,6 +172,7 @@ tests:
       - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f1, port: grant, error: FLOW.TRANSITION_NOT_ALLOWED}
       - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: close, error: FLOW.TRANSITION_NOT_ALLOWED}
       # a request that is still pending on 31 December is rejected with year_end
+      - {do: advance, to: "2000-12-27T08:00:00.000000Z"}
       - do: call
         as: "did:example:leave-scn-3"
         label: r

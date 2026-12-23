@@ -597,7 +597,8 @@ fn forge_check_tries_the_installation_of_a_buk() {
 /// of its isolated VAE, as a scenario without a clock runs on a sandbox branch of the
 /// target. The Buk is installed there without a verification record, so on `main` every
 /// port of it would fail with `LOGIC.UNVERIFIED_ASSET`; the branch does not expire while
-/// the clock of the scenario moves.
+/// the clock of the scenario moves — by a month, or by more than the lifetime of any
+/// branch kind (finding LV-22, DEC-121: `restocked-next-year`).
 #[test]
 fn a_clocked_buk_scenario_calls_the_ports_of_the_buk() {
     let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("forge-buk-clocked-port");
@@ -633,9 +634,12 @@ fn a_clocked_buk_scenario_calls_the_ports_of_the_buk() {
     std::fs::write(
         project.join("tests/ports.yaml"),
         format!(
-            "tests:\n  - name: restocked\n    kind: buk\n    steps:\n{}  - name: restocked-later\n    kind: buk\n    clock: 2026-03-13T09:00:00.000000Z\n    steps:\n{}",
+            "tests:\n  - name: restocked\n    kind: buk\n    steps:\n{}  - name: restocked-later\n    kind: buk\n    clock: 2026-03-13T09:00:00.000000Z\n    steps:\n{}  - name: restocked-next-year\n    kind: buk\n    clock: 2026-01-01T00:00:00.000000Z\n    steps:\n{}",
             steps(""),
-            steps("      - {do: advance, to: 2026-04-20T09:00:00.000000Z}\n")
+            steps("      - {do: advance, to: 2026-04-20T09:00:00.000000Z}\n"),
+            steps(
+                "      - {do: advance, to: 2026-12-31T23:59:00.000000Z}\n      - {do: advance, to: 2027-09-20T09:00:00.000000Z}\n"
+            )
         ),
     )
     .expect("tests");
@@ -644,7 +648,11 @@ fn a_clocked_buk_scenario_calls_the_ports_of_the_buk() {
     let test = json_of(&work, &["test", DESK, "--json"]);
     assert_eq!(test["failed"], 0, "{test}");
     assert_eq!(test["fixture_findings"], json!([]), "{test}");
-    for (name, steps) in [("restocked", 3), ("restocked-later", 4)] {
+    for (name, steps) in [
+        ("restocked", 3),
+        ("restocked-later", 4),
+        ("restocked-next-year", 5),
+    ] {
         let r = test["results"]
             .as_array()
             .expect("results")
@@ -689,7 +697,7 @@ fn a_clocked_buk_scenario_calls_the_ports_of_the_buk() {
         .filter(|r| r["result"] == "fail")
         .collect();
     assert_eq!(failed.len(), 1, "{report}");
-    assert_eq!(failed[0]["name"], "restocked-later", "{report}");
-    assert_eq!(failed[0]["failure"]["step"], 3, "{report}");
+    assert_eq!(failed[0]["name"], "restocked-next-year", "{report}");
+    assert_eq!(failed[0]["failure"]["step"], 4, "{report}");
     assert_eq!(failed[0]["failure"]["actual"], 4, "{report}");
 }

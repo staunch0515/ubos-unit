@@ -20,6 +20,11 @@
 //! facade. A read brings the pending change up to date first: an expired one answers
 //! `expired`, one whose bases moved `invalidated` (STD-TXN-060).
 //!
+//! A decision — approve, reject, withdraw, reassign — on a pending change that has ended
+//! (applied, rejected, withdrawn, expired or invalidated) is refused with
+//! `FLOW.TRANSITION_NOT_ALLOWED` (HTTP 409) whose details name the pending change and its
+//! state (finding LV-21, DEC-121): the routes ask the kernel with `refuse_ended`.
+//!
 //! Every request runs on the VAE's actor as the principal of the caller's session.
 //! Identity never comes from the request: the approver of a decision is the session's
 //! principal with its role and authentication level, and a body that names `approver`,
@@ -244,6 +249,12 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
     if !readable(vae, &caller, &view)? {
         return Err(BpaError::new("IAM.NOT_FOUND", "unknown pending change"));
     }
+    // a decision on a pending change that ended is refused with its state
+    // (`FLOW.TRANSITION_NOT_ALLOWED`; finding LV-21, DEC-121)
+    let mut id = id;
+    if action != Action::Read {
+        id["refuse_ended"] = json!(true);
+    }
     match action {
         Action::Read => Ok(view),
         Action::Withdraw => {
@@ -460,9 +471,27 @@ mod tests {
             .call("read", &json!({"branch": BRANCH, "object_id": ITEM}))
             .expect("item");
         assert_eq!(item["body"]["status"], json!("settled"));
-        // a decision on a pending change that ended answers with its state
-        let again = act(&mut vae, CAROL, Action::Reject, &id, json!({})).expect("late decision");
-        assert_eq!(again["state"], json!("applied"));
+        // a decision on a pending change that ended is refused with its state (LV-21)
+        for (who, action) in [
+            (CAROL, Action::Reject),
+            (BOB, Action::Approve),
+            (ALICE, Action::Withdraw),
+        ] {
+            let e = act(&mut vae, who, action, &id, json!({})).expect_err("late decision");
+            assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{action:?}: {e}");
+            assert_eq!(
+                e.details,
+                Some(json!({"pending_change_id": id, "state": "applied"})),
+                "{action:?}"
+            );
+        }
+        let read = act(&mut vae, CAROL, Action::Read, &id, json!({})).expect("read");
+        assert_eq!(read["state"], json!("applied"));
+        assert_eq!(
+            read["approvals"].as_array().map(Vec::len),
+            Some(1),
+            "{read}"
+        );
     }
 
     #[test]
@@ -481,9 +510,18 @@ mod tests {
         )
         .expect("withdraw");
         assert_eq!(gone["state"], json!("withdrawn"));
+        // withdrawn: neither decided nor withdrawn again (LV-21)
+        for (who, action) in [(BOB, Action::Approve), (ALICE, Action::Withdraw)] {
+            let e = act(&mut vae, who, action, &id, json!({})).expect_err("withdrawn");
+            assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{action:?}: {e}");
+            assert_eq!(e.details.unwrap_or_default()["state"], json!("withdrawn"));
+        }
         let id = request(&mut vae, ALICE);
         let no = act(&mut vae, BOB, Action::Reject, &id, json!({"comment": "no"})).expect("reject");
         assert_eq!(no["state"], json!("rejected"));
+        let e = act(&mut vae, CAROL, Action::Approve, &id, json!({})).expect_err("rejected");
+        assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{e}");
+        assert_eq!(e.details.unwrap_or_default()["state"], json!("rejected"));
         let item = vae
             .call("read", &json!({"branch": BRANCH, "object_id": ITEM}))
             .expect("item");

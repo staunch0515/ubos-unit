@@ -1098,6 +1098,7 @@ impl<'a> Repo<'a> {
             active_at: now.map(str::to_string),
             parent_line: pl,
             created_from,
+            permanent: false,
         };
         self.put_branch_meta(name, &meta)?;
         Ok(json!({"head": head_cseq}))

@@ -215,8 +215,12 @@ assets:
 
         # The ports request_leave and request_leave_with_reason of 1.x: the call is the
         # one of the port request, whose guard refuses a request for another employee.
+        # The process of a call is that of the function it starts with, so the mode of
+        # the port request is declared here as well.
         request_leave:
           params: [leave_type, first_day, last_day, reason_code]
+          serializable: true
+          retryable: true
           body:
             - {do: read.get, args: {target: 'self_id'}, as: me}
             - do: run.port
@@ -232,8 +236,19 @@ assets:
         # stores nothing. The submission starts the approval workflow of the request,
         # which asks for the approval of its first step and escalates it. The result is
         # the request.
+        #
+        # The available balance is a read, not a write: the total of the ledger account
+        # (`read.balance`) less the days of the pending requests a query finds. The
+        # submission is therefore serializable (STD-TXN-022): what it read — the total,
+        # the result of the queries, the objects — is compared again at its commit, and a
+        # submission that another one overtook runs again on the new state
+        # (`retryable`, STD-TXN-023), where it is accepted or refused with
+        # insufficient_balance. Two submissions at the same moment cannot both pass the
+        # check (finding LV-23).
         request:
           params: [leave_type, first_day, last_day, reason_code]
+          serializable: true
+          retryable: true
           body:
             - {do: read.get, args: {target: 'self_id'}, as: me}
             - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}

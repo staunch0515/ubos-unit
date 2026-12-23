@@ -1219,8 +1219,9 @@ impl Engine {
     /// One scenario with a clock on this VAE, the isolated sandbox of
     /// [`Engine::buk_isolated`]: on a branch of it, as a scenario without a clock runs on a
     /// sandbox branch of the target — the logic of a Buk that is installed without a
-    /// verification record runs there, and a feature branch outlives a sandbox while the
-    /// clock moves (PH-3 step 4). What the failing step gave, as [`Engine::buk_scenario`].
+    /// verification record runs there (PH-3 step 4). The branch has no expiry: the clock
+    /// of a scenario may move by any time, and the sandbox is discarded with the scenario
+    /// (finding LV-22, DEC-121). What the failing step gave, as [`Engine::buk_scenario`].
     fn buk_scenario_isolated(
         &mut self,
         arch: &Value,
@@ -1228,7 +1229,10 @@ impl Engine {
         findings: &mut Vec<Value>,
     ) -> Option<Value> {
         let sb = "feature/scenario";
-        match self.other("create_branch", &json!({"name": sb, "from": "main"})) {
+        let made = self
+            .other("create_branch", &json!({"name": sb, "from": "main"}))
+            .and_then(|_| self.branch_permanent(sb));
+        match made {
             Ok(_) => self.buk_scenario(sb, arch, sc, findings),
             Err(e) => {
                 findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}));

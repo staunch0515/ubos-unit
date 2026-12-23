@@ -676,10 +676,17 @@ class Demo:
         if not self.decided_twice:
             self.decided_twice = True
             st, w = self.http("POST", "%s/%s/approve" % (PENDING, pc), {}, token)
+            named = w.get("details") or w.get("explanation") or {}
+            st2, now = self.http("GET", "%s/%s" % (PENDING, pc), token=token)
             check("%s %s: the pending change is applied by the approval, with the approver as evidence; a second "
-                  "decision answers its state and changes nothing" % (day, s["id"]),
+                  "decision is refused with its state (FLOW.TRANSITION_NOT_ALLOWED, applied) and changes nothing"
+                  % (day, s["id"]),
                   v.get("state") == "applied" and self.evidence[step] == [self.did[actor]]
-                  and st == 200 and w.get("state") == "applied" and w.get("approvals") == v.get("approvals"), (v, st, w))
+                  and st == 409 and w.get("code") == "FLOW.TRANSITION_NOT_ALLOWED"
+                  and isinstance(named, dict) and named.get("state") == "applied"
+                  and st2 == 200 and now.get("state") == "applied" and now.get("approvals") == v.get("approvals"),
+                  (v, st, w, st2, now))
+            self.calls += 2
             r, e = self.port(s["employee"], s["object_id"], "approve")
             check("%s %s: the port approve itself approves nothing: without a granted step it is refused"
                   % (day, s["id"]), e is not None and e["code"] in ("FLOW.GUARD_FAILED", "FLOW.PORT_UNAVAILABLE"), (r, e))

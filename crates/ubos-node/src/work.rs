@@ -495,6 +495,44 @@ mod tests {
         assert_eq!(released[3]["payload"]["to"], ANN);
     }
 
+    /// DEC-121 item 1d: the node counts the work timers it applies on a VAE whoever ticks
+    /// — the leader's loop or a run of the due work on request —, so the counts a run
+    /// reports since a snapshot (`run.timers` of `POST clock`) do not depend on which of
+    /// the two came first.
+    #[test]
+    fn the_work_timers_a_node_applies_are_counted_whoever_ticks() {
+        use crate::server::host_call;
+        let (mut vae, clock, _rec) = vae();
+        let counts =
+            |vae: &mut Vae| host_call(vae, "host.work_counts", &json!({})).expect("counts");
+        let since = counts(&mut vae);
+        run(
+            &mut vae,
+            request(
+                "POST",
+                "tasks",
+                who(ANN),
+                &[],
+                json!({"task_type": "review",
+                "assignee": {"principal": BOB}, "due_at": "2026-03-14T09:00:00.000000Z",
+                "escalation": [{"after": "P1D", "action": "notify", "to": ANN}]}),
+            ),
+        )
+        .expect("create");
+        // nothing is due: a tick counts nothing
+        host_call(&mut vae, "host.work_tick", &json!({})).expect("tick");
+        assert_eq!(counts(&mut vae), since);
+        // the clock moves; the leader's loop ticks before the run on request does
+        clock.set("2026-03-15T09:00:00.000000Z");
+        let leader = host_call(&mut vae, "host.work_tick", &json!({})).expect("leader tick");
+        assert_eq!(leader["applied"].as_array().map(Vec::len), Some(2));
+        let own = host_call(&mut vae, "host.work_tick", &json!({})).expect("own tick");
+        assert_eq!(own["applied"], json!([]), "a timer is applied once");
+        let now = counts(&mut vae);
+        let delta = |k: &str| now[k].as_u64().expect(k) - since[k].as_u64().expect(k);
+        assert_eq!((delta("applied"), delta("fired")), (2, 0), "{now}");
+    }
+
     #[test]
     fn a_principal_manages_its_own_delegations() {
         let (mut vae, _, _) = vae();

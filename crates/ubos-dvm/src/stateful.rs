@@ -617,6 +617,17 @@ impl Engine {
         Ok(m)
     }
 
+    /// Take the expiry from a branch (STD-VER-011 gives default lifetimes): the branch of
+    /// an isolated sandbox that lives as long as its run (finding LV-22, DEC-121).
+    pub(crate) fn branch_permanent(&mut self, name: &str) -> Result<(), BpaError> {
+        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+        let mut m = repo.branch_meta(name)?;
+        m.permanent = true;
+        repo.put_branch_meta(name, &m)?;
+        self.branch_cache.insert(name.to_string(), m);
+        Ok(())
+    }
+
     /// `commit` (STD-TXN-001…024, STD-KIND-020…025, STD-TIME-011, -030).
     pub fn commit(&mut self, input: &Value) -> Result<Value, BpaError> {
         let platform = std::mem::take(&mut self.system_write);
@@ -1690,6 +1701,17 @@ fn commit_changes(
     let mut derived: Vec<Value> = Vec::new();
     let mut logic: BTreeSet<String> = BTreeSet::new();
     let mut result = json!({"cseq": tx.cseq, "versions": {}, "entries": {}, "retroactive": []});
+    // STD-TXN-022 (finding LV-23): the totals and query results a serializable process
+    // read were compared at the head `reads_at`; a commit that extends another head (a
+    // writer of the store came between) has them compared again by its executor
+    if let Some(at) = process.p.get("reads_at").and_then(Value::as_u64)
+        && at != tx.base
+    {
+        return Err(BpaError::new(
+            "TXN.READ_SET_CHANGED",
+            crate::execution::RANGE_RACE,
+        ));
+    }
     if let Some(p) = input.get("process")
         && p.get("serializable") == Some(&Value::Bool(true))
     {

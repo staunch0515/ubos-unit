@@ -1,0 +1,35 @@
+# Finding LV-23 (DEC-121, PH-3 part 4d): submissions of one employee at the same moment.
+# The available balance of a submission is read, not written — the total of the ledger
+# account and the pending requests a query finds — so the port request is serializable and
+# retryable (logic/leave.yaml): of several submissions that together exceed the balance,
+# those the balance holds are accepted and the others are refused with
+# insufficient_balance, whatever their order.
+#
+# A test of `kind: scenario` on the installed fixture; it is not shipped with the Buk. On
+# PostgreSQL (`forge test v2.0 --backend postgres --database …`) the submissions of the
+# `concurrent` step run at once, every writer on a connection of its own; in memory they
+# run one after the other.
+tests:
+  - name: leave-concurrent-submissions
+    kind: scenario
+    fixture: installed
+    clock: "2000-01-03T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/race, from: main}}
+      - op: commit
+        input:
+          principal: null
+          branch: feature/race
+          changes:
+            - {op: create, class: Department, object_id: 1eafe000-0000-4000-8000-00000005c1d1, slug: leave-race-a, body: {code: LEAVE-RACE-A, name: Race department A, head: "ubos://acme/Employee/leave-race-1", manager: "ubos://acme/Employee/leave-race-2"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c101, slug: leave-race-1, body: {code: LEAVE-RACE-1, name: Head of A, department: "ubos://acme/Department/leave-race-a", principal: "did:example:leave-race-1"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c102, slug: leave-race-2, body: {code: LEAVE-RACE-2, name: Manager of A, department: "ubos://acme/Department/leave-race-a", principal: "did:example:leave-race-2"}}
+            - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c103, slug: leave-race-3, body: {code: LEAVE-RACE-3, name: Staff of A, department: "ubos://acme/Department/leave-race-a", principal: "did:example:leave-race-3"}}
+      - {op: execute, input: {ctx: {principal: "did:example:leave-race-2", role: leave.hr}, branch: feature/race, target: 1eafe000-0000-4000-8000-000000000002, port: set_hr_approver, params: {employee: 1eafe000-0000-4000-8000-00000005c102}}}
+      - {op: execute, input: {ctx: {principal: "did:example:leave-race-2", role: leave.hr}, branch: feature/race, target: 1eafe000-0000-4000-8000-00000005c103, port: open_balance, params: {leave_type: annual, days: 5}}, expect: {match: subset, result: {result: 5}}}
+      # four submissions of two days each against five days: two are accepted
+      - concurrent: 4
+        op: execute
+        input: {ctx: {principal: "did:example:leave-race-3", role: leave.employee}, branch: feature/race, target: 1eafe000-0000-4000-8000-00000005c103, port: request, params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-11"}}
+        expect: {match: subset, result: {ok: 2, errors: {RULE.INVARIANT_VIOLATED: 2}}}
+      - {op: execute, input: {ctx: {principal: "did:example:leave-race-2", role: leave.hr}, branch: feature/race, target: 1eafe000-0000-4000-8000-00000005c103, port: balance, params: {leave_type: annual}}, expect: {match: subset, result: {result: {fields: {balance: 5, reserved: 4}}}}}
