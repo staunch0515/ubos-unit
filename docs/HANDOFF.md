@@ -127,9 +127,8 @@ finance `errors: 0`.
 and reads its balances from the ledger; the demonstration installs 1.0, upgrades to 1.1 and
 2.0 during the year and equals the expected results in memory and on PostgreSQL (92 of 92
 checks); 311 workspace tests pass on both backends. Steps 1–3 are done (DEC-117…DEC-120; PK-3
-moved to step 6). **Next: the owner decides the dispositions of the step 4 findings
-LV-16…LV-23 (report `docs/reports/ph3-step4-report-zh.md`; the recommendation is a small
-part 4d for LV-23, LV-21, LV-22 and the timer count before step 5, the generated Web UI).**
+moved to step 6). The dispositions are DEC-121; part 4d (LV-23 read sets, LV-21, LV-22,
+timer count) is done. **Next: the plan of step 5, the generated Web UI, to the owner.**
 The leftovers of step 3 are in PH3-3 of the progress log; the clause findings of steps 3 and
 4 go to 1.0-rc13 with BPA 1.0 final (step 7). PH-3 was re-baselined around usable small
 packages by DEC-116 (plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`).
@@ -379,8 +378,8 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
    step 2, which also dispositions the findings of PH-2 steps 7 and 22 with the target PH-3.
 17. **Owner, after PH-3 step 3**: the plan of step 4 was confirmed (DEC-120). The tags
    `bpa-v1.0.0-rc9` to `bpa-v1.0.0-rc12` are still to be signed.
-18. **Owner, after PH-3 step 4**: decide the dispositions of LV-16…LV-23 and of the rc13
-   clause findings (report `docs/reports/ph3-step4-report-zh.md`).
+18. **Owner, after PH-3 step 4**: dispositions decided (DEC-121); part 4d done. Next: confirm
+   the plan of step 5 (the generated Web UI).
 
 ## 5. Open items
 
