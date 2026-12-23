@@ -43,6 +43,7 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#request_leave
+        ui: {hidden: true}
         params:
           - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
           - {name: first_day, label: First day, description: First day of leave, type: date, required: true}
@@ -54,6 +55,7 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#request_leave
+        ui: {hidden: true}
         params:
           - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
           - {name: first_day, label: First day, description: First day of leave, type: date, required: true}
@@ -61,7 +63,8 @@ classes:
           - {name: reason_code, label: Reason, description: "Why the leave is taken: none, vacation, family, medical or other", type: enum, required: true, constraints: {allowed_values: [none, vacation, family, medical, other]}}
       # version 2.0: the submission with its guard. The ports of 1.x stay as they were
       # declared — a changed or a removed port is a breaking change of the class (finding
-      # LV-16) — and pass the call on to this one.
+      # LV-16) — and pass the call on to this one; a generated user interface offers this
+      # one only (`ui: {hidden: true}` on the two ports of 1.x, PH-3 part 5c, DEC-123).
       - name: request
         description: Submit a leave request for oneself (FR-LEAVE-031...033, -041, -051); the guard refuses a request for another employee (not_self); the result is the request
         kind: command
@@ -144,12 +147,14 @@ classes:
         kind: command
         permission: leave.administer
         impl: leave.logic#setup
+        ui: {hidden: true}
         params: []
       - name: escalate
         description: The step of the escalation workflow — reassign the request to the next approver of its ladder when its current approver did not decide in time (FR-LEAVE-044); the result is the due day the workflow waits for next, or null
         kind: command
         permission: leave.escalate
         impl: leave.logic#escalate
+        ui: {hidden: true}
         params:
           - {name: request, label: Request, description: Object identifier of the leave request, type: text, required: true}
 

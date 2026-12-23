@@ -144,7 +144,8 @@ Three deviations from the requirements, each with its finding:
    no action where both apply.
 2. The refusal `insufficient_balance` does not state the days requested and the days
    available (FR-LEAVE-033): the message of a refusal is a constant (LV-11). The port
-   `Employee.balance` gives both figures.
+   `Employee.balance` gives both figures. In 2.0 the details of the refusal state them
+   (`requested`, `available`; part 5c, DEC-123); the message stays the constant.
 3. A refused action leaves nothing behind, so the Buk keeps no record of refused attempts
    (SCN-604, postcondition 1); they are in the audit trail of the platform, if it records
    refused calls.
@@ -443,17 +444,57 @@ step or an action directly; `leave-approval-steps` lets employees and HR read an
 the pending changes of approval steps — which of them is the approver is the approval
 rule's decision, not the policy's.
 
+**What people read (PH-3 part 5c, DEC-123).** A generated user interface shows a person
+the records the policies let that person read, so 2.0 ships those policies as well; an
+organisation that installs the Buk adds none to let people use the Web UI:
+
+| Policy | Content |
+|---|---|
+| `leave-approval-steps` | `approve` on `LeaveStep` for `leave.employee` and `leave.hr` (no longer `read`) |
+| `leave-own-record-read` | `read` and `read_history` of the `Employee` whose `principal` is the caller |
+| `leave-request-readers` | `read` and `read_history` of a `LeaveRequest` and a `LeaveStep` for its requester and for the approvers of its ladder: `resource.readers.contains(context.principal)` — a policy reads a list of texts as a set (DSN-DVM-802) |
+| `leave-lists` | `read` of the classes `LeaveRequest` and `LeaveStep` (the lists; the rows are those the person may read) and of the leave types and the departments |
+| `leave-hr-reads` | `read` and `read_history` of every record of the leave system for `leave.hr` |
+| `leave-hr-leave-types` | `create` and `update` of `LeaveType` for `leave.hr` (FR-LEAVE-012) |
+
+`LeaveRequest.readers` and `LeaveStep.readers` hold the principals of the approvers of the
+ladder. The submission writes them (`migrate` for a request of 1.x that is not ended), so
+an approver reads a request from its submission on and keeps reading it after the
+decision, the escalation or a reassignment — `approver_principal` names the current
+approver only and is emptied by a decision. A person an approval is passed on to who is
+not on the ladder decides it without reading the request (the Web UI offers the people
+who may read and approve).
+
+**Ports kept out of user interfaces (DEC-123).** A port whose declaration says
+`ui: {hidden: true}` is no entry of the navigation and no action of a generated page, and
+the UI routes do not run it; it stays a port for workflows, logic and the API. Marked:
+`LeaveRequest.submit`, `status`, `approve`, `reject`, `cancel`, `escalate`, `close_year`,
+`ask`, `overdue`; `LeaveStep.grant`; `Employee.request_leave`,
+`request_leave_with_reason`; `LeavePolicy.setup`, `escalate`. People use
+`Employee.request`, `balance`, `approvers`, `LeaveRequest.decline`, `withdraw`, and HR
+`bind`, `open_balance`, `set_hr_approver`, `migrate`, `LeaveYear.grant`, `close`. A change
+of the member `ui` alone is an annotation of a port, so marking the ports of 1.x is no
+breaking change of their classes.
+
+**Refusals at their fields (DEC-123).** The refusals of a submission name the parameters
+they are about in the details of the `fail` — `invalid_period`, `no_business_days` and
+`insufficient_balance` name `first_day` and `last_day` (`details.fields`), and
+`insufficient_balance` states the days `requested` and `available`; a leave type the
+organisation does not keep is refused with `unknown_leave_type`
+(`MODEL.REFERENCE_INVALID`, `details.field: leave_type`). A form shows each at its field.
+
 ### The upgrade 1.1 → 2.0
 
 `forge verify --previous` and the installation accept 2.0 as an upgrade of 1.1: one class
 is added (`LeaveStep`), `Employee`, `LeavePolicy` and `LeaveRequest` get ports and
-`LeaveRequest` four fields with the lens `2 → 3` (`requester` defaults to empty), and four
-configuration objects are added (the approval sheet, two workflows, a policy). The upgrade
-rewrites nothing. Then an administrator who is not an approver calls
+`LeaveRequest` five fields with the lens `2 → 3` (`requester` defaults to empty), and nine
+configuration objects are added (the approval sheet, two workflows, six policies). The
+upgrade rewrites nothing. Then an administrator who is not an approver calls
 `LeavePolicy.migrate` once:
 
 - every request that is pending or approved gets its `requester` (the guards compare it
-  with the caller);
+  with the caller) and its `readers`; a request that ended under 1.x is not rewritten, so
+  only HR reads it in the Web UI;
 - every pending request gets its approval step — the approver, the level and the dates it
   had under 1.1 — and its `leave.approval` instance, which asks for the approval: the
   request waits in a pending change of the kernel from then on. The caller of `migrate`

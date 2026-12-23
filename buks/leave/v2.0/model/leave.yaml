@@ -103,7 +103,7 @@ classes:
     parent: DataObject
     kind: definition
     # version 2 (Buk 1.1) adds reason_code, version 3 (Buk 2.0) the requester, the
-    # principal of the current approver, the approval step and the chain; the lenses at
+    # principal of the current approver, the approval step, the chain and the readers; the lenses at
     # the end of this file read the requests written under versions 1 and 2
     # (FR-LEAVE-051)
     schema_version: 3
@@ -132,6 +132,7 @@ classes:
       - {name: approver_principal, label: Principal of the current approver, description: The principal (DID) of the employee who decides next, type: text}
       - {name: step, label: Approval step, description: Object identifier of the approval step (LeaveStep) the request waits for, type: text}
       - {name: chain, label: Chain, description: Identifier of the instance of the approval workflow that asks for the approval of the current step and escalates it, type: text}
+      - {name: readers, label: Approvers who may read it, description: "The principals (DIDs) of the approvers of the ladder: they read the request and its history from its submission on, also after they decided it (policy leave-request-readers); written at the submission", type: list, constraints: {item_type: {type: text}}}
     validations:
       - name: invalid_period
         rule: "this.first_day <= this.last_day and year(this.first_day) == year(this.submitted_on) and year(this.last_day) == year(this.submitted_on)"
@@ -147,6 +148,7 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#submit
+        ui: {hidden: true}
         states: [pending]
         guards: ["this.days is null"]
         params: []
@@ -155,12 +157,14 @@ classes:
         kind: query
         permission: leave.read
         impl: leave.logic#status
+        ui: {hidden: true}
         params: []
       - name: approve
         description: Approve the request as its current approver; the last approval deducts the days (FR-LEAVE-042, -043)
         kind: command
         permission: leave.decide
         impl: leave.logic#approve
+        ui: {hidden: true}
         states: [pending]
         transition: approve
         params: []
@@ -169,6 +173,7 @@ classes:
         kind: command
         permission: leave.decide
         impl: leave.logic#reject
+        ui: {hidden: true}
         states: [pending]
         transition: reject
         params: []
@@ -177,6 +182,7 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#cancel
+        ui: {hidden: true}
         states: [pending, approved]
         transition: cancel
         params: []
@@ -185,12 +191,14 @@ classes:
         kind: command
         permission: leave.escalate
         impl: leave.logic#escalate_request
+        ui: {hidden: true}
         params: []
       - name: close_year
         description: Reject the request with the reason year_end on the last day of the year (FR-LEAVE-023); called by the year-end close
         kind: command
         permission: leave.year.close
         impl: leave.logic#reject_year_end
+        ui: {hidden: true}
         states: [pending]
         transition: reject
         params:
@@ -200,6 +208,13 @@ classes:
       # version 2.0. The ports of 1.x above stay as they were declared (finding LV-16):
       # reject and cancel pass the call on to decline and withdraw, whose guards name who
       # may act; approve completes a step the kernel approved; escalate does nothing.
+      #
+      # `ui: {hidden: true}` (PH-3 part 5c, DEC-123) keeps a port out of generated user
+      # interfaces: the ports a workflow or another port calls (submit, approve, ask,
+      # overdue, escalate, close_year), and the ports of 1.x that pass the call on to a
+      # port of 2.0 (reject, cancel) or that a page replaces (status). People decline and
+      # withdraw; they approve in their inbox. A change of `ui` alone is an annotation of
+      # a port, not a breaking change.
       - name: decline
         description: Reject the request as its current approver (FR-LEAVE-042, -043); the guards refuse the requester (self_approval) and everyone who is not the current approver (not_current_approver)
         kind: command
@@ -223,6 +238,7 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#ask
+        ui: {hidden: true}
         params:
           - {name: chain, label: Chain, description: Identifier of the workflow instance that asks, type: text, required: true}
       - name: overdue
@@ -230,6 +246,7 @@ classes:
         kind: command
         permission: leave.escalate
         impl: leave.logic#overdue
+        ui: {hidden: true}
         params:
           - {name: chain, label: Chain, description: Identifier of the workflow instance that waited, type: text, required: true}
 
@@ -257,12 +274,14 @@ classes:
       - {name: assigned_on, label: Assigned on, description: The day the approver was assigned, type: date, required: true}
       - {name: due_on, label: Due on, description: The business day at whose end the step escalates, type: date, required: true}
       - {name: outcome, label: Outcome, description: "open; granted by the approval; rejected; superseded by an escalation, a cancellation or the year-end close", type: enum, required: true, constraints: {allowed_values: [open, granted, rejected, superseded]}}
+      - {name: readers, label: Approvers who may read it, description: "The principals (DIDs) of the approvers of the ladder of the request, who read the step as they read the request", type: list, constraints: {item_type: {type: text}}}
     ports:
       - name: grant
         description: Grant the step (FR-LEAVE-042). The approval rule of the kernel requires the approval of the approver the step names, so the call is stored as a pending change and takes effect when the approver approved; then the request moves on (the workflow leave.decided calls its port approve)
         kind: command
         permission: leave.request
         impl: leave.logic#grant_step
+        ui: {hidden: true}
         guards: ['this.outcome == "open"', "ctx.principal == this.asked_by"]
         params: []
 

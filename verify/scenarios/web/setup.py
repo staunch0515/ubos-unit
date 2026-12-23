@@ -11,11 +11,13 @@ person needs to use the leave system in a browser:
      (`leave.employee`; the HR approver `leave.hr`);
   2. the publisher and the verifier trusted; `leave-2.0.0.buk` staged, approved and merged;
   3. the departments, the employees bound to their principals, the leave years, the
-     holidays, the HR approver, the opening balances and the annual grant;
-  4. the read policies of the organisation (`POLICIES`): the Buk grants its ports, and an
-     organisation that lets people use a generated UI also grants what the UI reads — the
-     own record, the own requests and those one decides, their history, the leave types;
-  5. the clock set to a working day (`--date`).
+     holidays, the HR approver, the opening balances and the annual grant (`--no-grant`
+     leaves the grant to the HR approver, who posts it in the browser);
+  4. the clock set to a working day (`--date`).
+
+What people read in the generated UI — the own record, the own requests and those one is
+an approver of, their history, the leave types — is granted by the policies the Buk ships
+(`buks/leave/v2.0/sheets/access.yaml`, PH-3 part 5c, DEC-123): this script adds no policy.
 
 It then writes a JSON description (`--info FILE`, or standard output): the URL of the
 client, the tenant, the VAE, the administrator and the sign-in name and password of every
@@ -28,7 +30,7 @@ reads the description and stops the process when it is done:
 As a module, `start(args)` returns `(node, info)`; `node.stop()` stops the Server.
 
 Usage:
-  setup.py [--backend memory|postgres] [--database "host=… user=… dbname=…"] [--date 2027-03-01]
+  setup.py [--backend memory|postgres] [--database "host=… user=… dbname=…"] [--date 2027-03-01] [--no-grant]
            [--web DIR] [--binary ubos-server] [--forge forge] [--work DIR] [--info FILE] [--keep]
 
 Standard library only; the helpers are those of `verify/scenarios/server/scn_packages.py`
@@ -44,7 +46,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -57,32 +58,6 @@ PASSWORD = "Employee-pass-1"
 YEAR = 2027
 POLICY = "1eafe000-0000-4000-8000-000000000002"
 CALENDAR = "1eafe000-0000-4000-8000-000000000001"
-
-# What the organisation grants besides the ports of the Buk, so that a generated UI can
-# show people their own data (Cedar; one Policy object each). Nothing here lets anybody
-# write: every change still goes through a port of the Buk or an approval of the kernel.
-ROLES = 'principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr"'
-READS = '[UBOS::Action::"read", UBOS::Action::"read_history"]'
-POLICIES = [
-    ("ui-own-record", "People read their own employee record and its history",
-     'permit(principal, action in %s, resource is UBOS::Model::Employee) when { (%s) && resource has principal '
-     '&& resource.principal == context.principal };' % (READS, ROLES)),
-    ("ui-own-requests", "People read the leave requests they made and those they decide, with their history",
-     'permit(principal, action in %s, resource is UBOS::Model::LeaveRequest) when { (%s) && ((resource has requester '
-     '&& resource.requester == context.principal) || (resource has approver_principal '
-     '&& resource.approver_principal == context.principal)) };' % (READS, ROLES)),
-    ("ui-request-list", "People open the list of leave requests; the rows are those they may read",
-     'permit(principal, action == UBOS::Action::"read", resource == UBOS::Class::"LeaveRequest") when { %s };' % ROLES),
-    ("ui-reference-data", "People read the leave types and the departments",
-     'permit(principal, action == UBOS::Action::"read", resource) when { (%s) && (resource in UBOS::Class::"LeaveType" '
-     '|| resource in UBOS::Class::"Department") };' % ROLES),
-    ("ui-steps-history", "People read the history of the approval steps they may read",
-     'permit(principal, action == UBOS::Action::"read_history", resource is UBOS::Model::LeaveStep) when { %s };' % ROLES),
-    ("ui-hr", "HR reads every record of the leave system with its history",
-     'permit(principal in UBOS::Role::"leave.hr", action in %s, resource) when { resource in UBOS::Class::"Employee" '
-     '|| resource in UBOS::Class::"LeaveRequest" || resource in UBOS::Class::"LeaveYear" '
-     '|| resource in UBOS::Class::"LeavePolicy" || resource in UBOS::Class::"LeaveAction" };' % READS),
-]
 
 
 def oid(kind, n):
@@ -236,25 +211,10 @@ def prepare(a, node):
     for t in org["leave_types"]:
         for emp, days in org["opening_balances"][t["id"]].items():
             port(hr, emp_oid[emp], "open_balance", {"leave_type": t["id"], "days": days})
-    port(hr, oid("00", YEAR), "grant")
+    if getattr(a, "grant", True):
+        port(hr, oid("00", YEAR), "grant")
 
-    # 4. the read policies of the organisation
-    changes = [{"op": "create", "class": "Policy", "object_id": oid("ac", n), "slug": name,
-                "body": {"name": name, "description": text, "source": source}}
-               for n, (name, text, source) in enumerate(POLICIES, 1)]
-    r = maker.mutate({"commit": {"changes": changes, "message": "read policies of the organisation"}})
-    if r["type"] != "result":
-        # policies on main go through a change set
-        cs, branch = str(uuid.uuid4()), "feature/ui-policies"
-        must(maker.mutate({"create_branch": {"name": branch}})["type"] == "result", "the policy branch", r)
-        r = maker.mutate({"commit": {"changes": changes, "message": "read policies of the organisation"}}, branch)
-        must(r["type"] == "result", "the policies", r)
-        r = maker.mutate({"change_set": {"action": "open", "id": cs, "source": branch, "target": "main",
-                                         "title": "read policies of the organisation"}})
-        must(r["type"] == "result", "the change set of the policies", r)
-        change_set(maker, checker, cs, "policies")
-
-    # 5. a working day
+    # 4. a working day
     st, r = http("POST", "/api/v1/admin/clock", {"set": a.date + "T09:00:00.000000Z", "run": True})
     must(st == 200 and r.get("run", {}).get("quiescent"), "the clock at %s" % a.date, r)
 
@@ -283,6 +243,8 @@ def main():
     ap.add_argument("--backend", choices=["memory", "postgres"])
     ap.add_argument("--database", help='PostgreSQL connection string without a password')
     ap.add_argument("--date", default="%d-03-01" % YEAR, help="the day of the test clock (default 2027-03-01)")
+    ap.add_argument("--no-grant", dest="grant", action="store_false",
+                    help="do not post the annual grant of 2027 (the scenarios post it in the browser)")
     ap.add_argument("--web", default=os.path.join(ROOT, "clients", "web", "dist"),
                     help="the built web client (default clients/web/dist; '' serves none)")
     ap.add_argument("--binary")

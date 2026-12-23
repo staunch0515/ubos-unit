@@ -130,6 +130,7 @@ assets:
           params: [request, requester, approver, level, day, due]
           body:
             - {do: read.get, args: {target: 'params.approver'}, as: a}
+            - {do: read.get, args: {target: 'params.request'}, as: asked}
             - {let: due, value: 'params.due'}
             - if: 'due is null'
               then:
@@ -148,6 +149,7 @@ assets:
                   assigned_on: 'params.day'
                   due_on: 'due'
                   outcome: '"open"'
+                  readers: 'asked.fields.readers'
               as: step
             - do: commit.update
               args:
@@ -160,6 +162,19 @@ assets:
                   due_on: 'due'
                   step: 'step.object_id'
             - {return: 'step.object_id'}
+
+        # The principals of the approvers of a ladder: who reads a request and its steps
+        # beside the requester (policy leave-request-readers, PH-3 part 5c).
+        readers_of:
+          params: [ladder]
+          body:
+            - {let: readers, value: '[]'}
+            - each: person
+              in: 'params.ladder'
+              body:
+                - {do: read.get, args: {target: 'person'}, as: member}
+                - {let: readers, value: 'concat(readers, [member.fields.principal])'}
+            - {return: 'readers'}
 
         # FR-LEAVE-033: the days of the pending requests of an employee for a leave type,
         # without the request `except`.
@@ -251,7 +266,11 @@ assets:
           retryable: true
           body:
             - {do: read.get, args: {target: 'self_id'}, as: me}
-            - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}
+            # a leave type the organisation does not keep is refused at its field
+            - try:
+                - {do: read.get, args: {target: 'concat("ubos://acme/LeaveType/", params.leave_type)'}, as: lt}
+              catch:
+                - {fail: MODEL.REFERENCE_INVALID, message: "unknown_leave_type: the organisation keeps no leave type with this code", details: {field: '"leave_type"'}}
             - do: search.query
               args:
                 query:
@@ -380,7 +399,8 @@ assets:
                 - if: 'q.fields.requester == "" and (q.state == "pending" or q.state == "approved")'
                   then:
                     - {do: read.get, args: {target: 'q.fields.employee'}, as: e}
-                    - {do: commit.update, args: {target: 'p', set: {requester: 'e.fields.principal'}}}
+                    - {call: readers_of, args: ['q.fields.ladder is null ? [] : q.fields.ladder'], as: readers}
+                    - {do: commit.update, args: {target: 'p', set: {requester: 'e.fields.principal', readers: 'readers'}}}
                     - if: 'q.state == "pending"'
                       then:
                         - {do: sys.uuid, as: chain}
@@ -421,7 +441,7 @@ assets:
             - {do: read.get, args: {target: 'self_id'}, as: r}
             - {let: today, value: 'this.submitted_on'}
             - if: 'this.first_day > this.last_day or year(this.first_day) != year(today) or year(this.last_day) != year(today)'
-              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_period: the first day is after the last day, or a day lies outside the calendar year of the submission"}]
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_period: the first day is after the last day, or a day lies outside the calendar year of the submission", details: {fields: '["first_day", "last_day"]'}}]
             - {let: day, value: 'this.first_day'}
             - {let: days, value: '0'}
             - repeat: 'days_between(this.first_day, this.last_day) + 1'
@@ -430,7 +450,7 @@ assets:
                   then: [{let: days, value: 'days + 1'}]
                 - {let: day, value: 'add_days(day, 1)'}
             - if: 'days == 0'
-              then: [{fail: RULE.VALIDATION_FAILED, message: "no_business_days: the period holds no business day"}]
+              then: [{fail: RULE.VALIDATION_FAILED, message: "no_business_days: the period holds no business day", details: {fields: '["first_day", "last_day"]'}}]
             - {do: read.get, args: {target: 'this.leave_type'}, as: lt}
             - {do: read.get, args: {target: 'this.employee'}, as: e}
             - do: read.balance
@@ -438,7 +458,7 @@ assets:
               as: account
             - {call: reserved, args: ['this.employee', 'lt.object_id', 'self_id'], as: pending}
             - if: 'days > floor(decimal(account.totals.days)) - pending'
-              then: [{fail: RULE.INVARIANT_VIOLATED, message: "insufficient_balance: the days requested exceed the available balance (balance minus the days of pending requests)"}]
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "insufficient_balance: the days requested exceed the available balance (balance minus the days of pending requests)", details: {fields: '["first_day", "last_day"]', requested: 'days', available: 'floor(decimal(account.totals.days)) - pending'}}]
             - {do: run.port, args: {target: 'this.employee', port: '"approvers"', params: {}}, as: ladder}
             - if: 'count(ladder, a -> true) == 0'
               then: [{fail: RULE.NO_MATCH, message: "no_approver: the organisation names no approver for the requester"}]
@@ -457,10 +477,11 @@ assets:
             - if: 'levels.head_required and head in ladder and ladder[0] != head'
               then: [{let: steps, value: 'ladder[1] == head ? [0, 1] : [0, 2]'}]
             - {do: sys.uuid, as: chain}
+            - {call: readers_of, args: ['ladder'], as: readers}
             - do: commit.update
               args:
                 target: 'self_id'
-                set: {days: 'days', ladder: 'ladder', steps: 'steps', chain: 'chain', actions: 'this.actions + 1'}
+                set: {days: 'days', ladder: 'ladder', steps: 'steps', chain: 'chain', readers: 'readers', actions: 'this.actions + 1'}
             - {call: assign, args: ['self_id', 'this.requester', 'ladder[0]', '0', 'today', 'null']}
             - {call: log, args: ['self_id', 'this.actions + 1', '"submit"', 'this.employee', 'today', '0', 'null', 'ladder[0]']}
             - {return: 'days'}

@@ -572,11 +572,12 @@ class Demo:
         lenses = [c.get("lens") for c in plan.get("class_changes", []) if c.get("lens")]
         cats = plan.get("categories", {})
         check("the upgrade to 2.0.0 is staged: the class LeaveStep is added, Employee, LeavePolicy and LeaveRequest "
-              "change (new ports and fields; no port of 1.x changes), one lens, 4 new configuration objects (the "
-              "approval sheet, two workflows, a policy)",
+              "change (new ports and fields; no port of 1.x changes but for the mark that keeps the internal ones "
+              "out of user interfaces), one lens, 9 new configuration objects (the approval sheet, two workflows, "
+              "six policies — one for the approvals, five for what people read and for the leave types HR keeps)",
               st == 200 and r["action"] == "upgrade" and plan.get("from_version") == "1.1.0"
               and changed == ["Employee", "LeavePolicy", "LeaveRequest"] and len(lenses) == 1
-              and cats.get("classes", {}).get("add") == 1 and cats.get("other", {}).get("add") == 4, (st, r))
+              and cats.get("classes", {}).get("add") == 1 and cats.get("other", {}).get("add") == 9, (st, r))
         self.change_set(r["change_set"], "upgrade to 2.0")
         self.installed("2.0.0", ["install", "upgrade", "upgrade"], self.records["2.0.0"]["verified_by"])
         after = self.stored()
