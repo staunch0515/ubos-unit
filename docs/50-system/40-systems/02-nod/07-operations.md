@@ -59,6 +59,7 @@ and all egress passes the allow-list proxy.
 | RB-21 telemetry loss | spans dropped or export failing | restore the collector or turn the export off |
 
 - **Phase note:** PH-3 step 6, part 6a (DEC-124): for the single-node production deployment the runbooks RB-04 … RB-07, RB-11 and RB-13 … RB-21 are written out with diagnosis and remediation in `crates/ubos-node/packaging/monitoring/runbooks.md`, one per alert rule of `ubos-alerts.yml`; RB-12 for the single node is the return to the earlier version of DSN-NOD-635, written out in the installation guide (`crates/ubos-node/packaging/INSTALL.md`, section 11). RB-13 … RB-21 are added by this step.
+- **Phase note:** DEC-125 (PH-3 step 6, part 6d): the link of an alert rule to its runbook (`runbook_url`) and the link of the dashboard are `${RUNBOOK_BASE}/runbooks.md#rb-NN`; `RUNBOOK_BASE` is the `https` address under which the operator publishes the runbooks, substituted when the rule file and the dashboard are installed (installation guide, section 9), with the documentation of the package on the host as the default. `crates/ubos-node/ops/monitoring_check.py` checks that every link, with an `https` prefix substituted, ends in an existing runbook anchor.
 
 ## 4. Monitoring
 

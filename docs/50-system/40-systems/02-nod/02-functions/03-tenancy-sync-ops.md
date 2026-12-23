@@ -703,6 +703,7 @@ Reading order:
 - **Verification:** FAULT, SCN
 - **Origin:** FR-OPS-034
 - **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a). The heads are verified by the new binary before the node is started rather than after, so that a deployment whose heads do not verify never serves; the automatic rollback of a cluster within a watch window (DSN-NOD-632) follows in PH-4.
+- **Phase note:** DEC-125 (PH-3 step 6, part 6d): the command is run by root, which stops and starts the service and replaces the binary; what it writes under `backup.dir` (base backup, restore point, marker, report) it returns to the account that owns `backup.dir` — the service account — before the node is started and when the command ends, also after a failed step, and the installed binary and the kept earlier one take the owner of the binary they replace. Entries of other accounts (the WAL archive) are not touched.
 
 ## Cluster coordination and admin endpoint
 

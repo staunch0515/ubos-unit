@@ -145,6 +145,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-09]
 - **Verification:** SCN, FAULT
 - **Origin:** NEW
 - **Phase note:** Added by DEC-116 (PH-3 re-baselined around usable small packages): the upgrade of the single-node production deployment; rolling upgrades of a cluster (FR-OPS-031 … FR-OPS-033) follow in PH-4.
+- **Phase note:** DEC-125 (PH-3 step 6, part 6d; accepted as built): the in-place upgrade verifies the head roots of every VAE against those recorded before the upgrade **before** it starts the new version — after the storage migrations and the installation of the new binary, by the new binary, while the node is still stopped — and not after the start as the statement orders the steps. A deployment whose heads do not verify is therefore never served; the start of the node, which must answer, is the last step (DSN-NOD-633, DSN-NOD-635).
 
 ## CAP-OPS-04 — Telemetry
 

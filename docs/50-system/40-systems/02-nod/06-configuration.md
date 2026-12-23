@@ -19,7 +19,7 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `listen.ubtp` | 0.0.0.0:7443 | address | no | DSN-NOD-010 |
 | `listen.rest` | same port, path `/v1` | address | no | DSN-NOD-030 |
 | `listen.admin` | 127.0.0.1:7444 | management address | no | DSN-NOD-641 |
-| `tls.cert`, `tls.key` | — | file or KMS reference | yes | DSN-NOD-010 |
+| `tls.certificate`, `tls.key` | — | paths (PEM chain and private key), or KMS references in the editions that have a key service; both or neither; required in the `production` preset; read again on reload | yes | DSN-NOD-010, DSN-NOD-608 (DEC-124, DEC-125) |
 | `database.url` | — | reference | no | CTR-005 |
 | `database.pool_size` | 4 × cores | 4–512 | no | DSN-NOD-001 |
 | `blobs.backend` | fs | fs, s3, azure, gcs | no | CTR-006 |
@@ -58,7 +58,6 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `server.tls_certificate` | — | path | yes | DSN-NOD-614 |
 | `server.preset` | dev | dev, server, production | no | DSN-NOD-004, DSN-NOD-607 (DEC-124) |
 | `server.public_url` | — | URL (`https` in the `production` preset); the address people and clients use | no | DSN-NOD-607 (DEC-124) |
-| `tls.certificate`, `tls.key` | — | paths (PEM chain and private key); both or neither; required in the `production` preset; read again on reload | yes | DSN-NOD-608 (DEC-124) |
 | `telemetry.metrics_listen` | — | address (loopback in the `production` preset); Prometheus text format at `/metrics` | no | DSN-NOD-617 (DEC-124) |
 | `server.tenants` | [] (every tenant of the database) | list of tenant slugs (at most 1024) | no | DSN-NOD-008 (DEC-124) |
 | `server.web_root` | — | path (absolute; the built web client, served at `/app`) | yes | IF-NOD-078 (DEC-122) |
@@ -84,6 +83,7 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `production` | computed from the policy set | refused | TLS 1.3 only, terminated by the Server (DSN-NOD-608) | written by `ubos-server bootstrap` only | refused with every finding named (DSN-NOD-607) |
 
 - **Phase note:** Added by DEC-124 (PH-3 step 6, part 6a): the `production` preset of FR-OPS-014. The row `tls.cert`, `tls.key` of the table above names the keys of the multi-edition design; the single-node Server reads `tls.certificate` and `tls.key`.
+- **Phase note:** DEC-125 (PH-3 step 6, part 6d): the configuration key of the certificate is `tls.certificate` in every edition. The row of the key table that read `tls.cert`, `tls.key` is aligned and holds what the row added by DEC-124 said; the distinction of the note above no longer applies, and no implementation reads `tls.cert`.
 
 ## Presets
 
