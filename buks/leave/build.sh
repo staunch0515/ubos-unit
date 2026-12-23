@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Build the `leave` Buk, versions 1.0 and 1.1 (DEC-111, PH-2 step 22a):
+# Build the `leave` Buk, versions 1.0, 1.1 (DEC-111, PH-2 step 22a) and 2.0 (DEC-120,
+# PH-3 step 4):
 #
-#   forge check, forge test, forge pack, forge sign and forge verify for both versions,
-#   then forge verify --previous for 1.1 (the upgrade from 1.0: lenses and scenarios).
+#   forge check, forge test, forge pack, forge sign and forge verify for every version,
+#   then forge verify --previous for 1.1 (the upgrade from 1.0) and for 2.0 (the upgrade
+#   from 1.1): lenses and scenarios.
+#
+# The tests of 2.0 are the scenarios the Buk ships (tests/shipped.yaml). They need the
+# Buk installed — its approval sheet, its workflows — a clock and a principal per step,
+# so they run where `forge verify` installs the archive, not on the fixture of
+# `forge test` (finding LV-3).
 #
 # The archives, the publisher document and the verification records are written to
 # dist/ (not committed). The build is reproducible: the same sources give the same
@@ -29,10 +36,10 @@ fi
 
 mkdir -p dist
 rm -f dist/leave-*.buk dist/leave-*.verification.json dist/publisher.json dist/verifier.json
-for v in 1.0 1.1; do
+for v in 1.0 1.1 2.0; do
   echo "== leave $v =="
   "$FORGE" check "v$v"
-  "$FORGE" test "v$v"
+  if [ "$v" != 2.0 ]; then "$FORGE" test "v$v"; fi
   "$FORGE" pack "v$v" --out "dist/leave-$v.0.buk"
   "$FORGE" sign "dist/leave-$v.0.buk" --key keys/demo-publisher.key --publisher dist/publisher.json
   "$FORGE" verify "dist/leave-$v.0.buk" --publishers dist/publisher.json \
@@ -43,9 +50,13 @@ echo "== leave 1.1 as the upgrade of 1.0 =="
 "$FORGE" verify dist/leave-1.1.0.buk --previous dist/leave-1.0.0.buk --publishers dist/publisher.json \
   --key keys/demo-verifier.key --did did:web:verifier.leave.ubos.example --verifier dist/verifier.json \
   --at "$AT" --out dist/leave-1.1.0.upgrade.verification.json
+echo "== leave 2.0 as the upgrade of 1.1 =="
+"$FORGE" verify dist/leave-2.0.0.buk --previous dist/leave-1.1.0.buk --publishers dist/publisher.json \
+  --key keys/demo-verifier.key --did did:web:verifier.leave.ubos.example --verifier dist/verifier.json \
+  --at "$AT" --out dist/leave-2.0.0.upgrade.verification.json
 
 echo "== built =="
-for v in 1.0 1.1; do
+for v in 1.0 1.1 2.0; do
   python3 - "dist/leave-$v.0.buk" <<'PY'
 import json, sys
 a = json.load(open(sys.argv[1]))

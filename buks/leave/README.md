@@ -6,13 +6,15 @@ leave-request system of the requirements FR-LEAVE-011 … FR-LEAVE-052
 SCN-608 (`docs/50-system/10-requirements/04-scenarios/07-leave.md`). It is a Forge project:
 declarations, host-tier logic, seed data and tests. The kernel holds no leave-specific
 code (MET-BIZ-005, EXIT-2-21); what the kernel could not do is recorded as the findings
-LV-1 … LV-15 at the end of this file.
+LV-1 … LV-23 at the end of this file. Version 2.0 (PH-3 step 4, DEC-120) is the same
+system built on the kernel's approval rules and ledger reads; see "Version 2.0" below.
 
 | Path | Content |
 |---|---|
 | `v1.0/` | the Forge project of version 1.0.0 |
 | `v1.1/` | the Forge project of version 1.1.0: version 1.0 plus the reason of a request (`reason_code`, FR-LEAVE-051) |
-| `build.sh` | checks, tests, packs, signs and verifies both versions, then verifies 1.1 as the upgrade of 1.0 |
+| `v2.0/` | the Forge project of version 2.0.0: the same requirements, with approvals by the approval rules of the kernel, balances read from the ledger, guards that name who may act, and the scenarios shipped with the Buk ("Version 2.0" below) |
+| `build.sh` | checks, tests, packs, signs and verifies every version, then verifies 1.1 as the upgrade of 1.0 and 2.0 as the upgrade of 1.1 |
 | `keys/` | the demonstration keys `build.sh` signs with — published, **not secrets** (`keys/README.md`) |
 | `dist/` | the built archives, the publisher document and the verification records; written by `build.sh`, not committed |
 | `sample/` | the sample organisation Harbor Lane Studio and its expected results (DEC-110), independent of this implementation |
@@ -34,7 +36,7 @@ own, which a VAE trusts with the role `verifier`. The result in `dist/`:
 
 | File | Content |
 |---|---|
-| `leave-1.0.0.buk`, `leave-1.1.0.buk` | the signed archives |
+| `leave-1.0.0.buk`, `leave-1.1.0.buk`, `leave-2.0.0.buk` | the signed archives |
 | `publisher.json` | the DID document of the publisher, to be trusted by a VAE before it installs the Buk |
 | `verifier.json` | the DID document of the verifier `did:web:verifier.leave.ubos.example`, to be trusted by a VAE with the role `verifier` before `main` admits its records |
 | `leave-1.0.0.verification.json`, `leave-1.1.0.verification.json` | the verification records of a fresh installation |
@@ -363,10 +365,168 @@ days of a refused request are not read back; its refusal reason and code are.
 results with `sample/expected-*.csv`; a `forge test` fixture cannot hold it, because its
 branches end after 180 days.
 
+## Version 2.0
+
+Version 2.0 (PH-3 step 4, DEC-120 item 2) implements the same requirements FR-LEAVE-011 …
+FR-LEAVE-052 for the same sample organisation and the same expected results. What changed
+is how the Buk is built: the kernel implements BPA 1.0-rc12 and the policy security of
+step 3, so the workarounds of the findings LV-5 and LV-10 are gone, and 2.0 upgrades a VAE
+that holds the data of 1.1.
+
+### Approvals by the kernel (LV-5)
+
+| Part | Where | What it does |
+|---|---|---|
+| Approval step | class `LeaveStep` (`model/leave.yaml`) | one assignment of a request to an approver: the request, the principal of the requester, the principal of the approver, the level, the dates, the outcome |
+| Approval rule | governance sheet `leave.approvals` (`sheets/approval.yaml`): `LeaveStep { approvals: {count: 1, approvers: "this.approver"}; }` | the port `grant` of a step needs one approval, by the approver the step names — derived from the object (STD-LGS-041 of 1.0-rc12) |
+| Asking | workflow `leave.approval`, started by the submission (`run.workflow`); its step `ask` is a deferring request (`defer: true`) | the kernel stores the call as a **pending change** (STD-TXN-060) with the approver as the only principal of its requirement |
+| Deciding | `POST /api/v1/pending/{vae}/changes/{id}/approve` as the approver | the kernel checks the approver (`IAM.DENIED` with `approval: not_eligible` for anyone else, `sod: maker_checker` for the requester), applies the change and records who approved, when, on what preview (STD-LGS-043) |
+| Completing | workflow `leave.decided`, started by the applied change; it calls the port `approve` of the request | at the day of the approval: the next step of the ladder with its own `leave.approval` instance, or the deduction of the days and the state `approved`. The port refuses unless the step is granted, so a request cannot be approved except through its pending change |
+| Reassigning | `POST …/changes/{id}/reassign {to}` as the approver | the approver passes the approval to a colleague (STD-LGS-041 `reassign_pending_change`) |
+| Rejecting | port `decline` (and `reject` of 1.x, which passes the call on), guards `ctx.principal != this.requester` and `ctx.principal == this.approver_principal` | ends the request and its step; the changed step invalidates the pending change |
+| Escalating | the timer of `leave.approval`, then the port `overdue` | the step is superseded (its pending change invalidated), the next approver of the ladder gets a new step, and the workflow asks again |
+
+The approvers come from the organisation as before: the decision tables
+`leave-approver-ladder` and `leave-approval-levels` give the ladder and the steps of a
+request; each step names one approver, and its approval rule reads that name. The logic no
+longer compares the caller with anybody: `not_self`, `self_approval` and
+`not_current_approver` of a rejection and `not_requester` are guards
+(`FLOW.GUARD_FAILED`, the details name the guard), and for an approval they are the
+kernel's checks.
+
+| Refusal in 2.0 | Code | By |
+|---|---|---|
+| `not_self` | `FLOW.GUARD_FAILED` | guard of `Employee.request` |
+| `self_approval`, `not_current_approver` (approval) | `IAM.DENIED` (`sod: maker_checker`, `approval: not_eligible`) | the approval rule of the kernel |
+| `self_approval`, `not_current_approver` (rejection) | `FLOW.GUARD_FAILED` | guards of `LeaveRequest.decline` |
+| `not_requester` | `FLOW.GUARD_FAILED` | guard of `LeaveRequest.withdraw` |
+| `not_pending`, `not_cancellable` | `FLOW.PORT_UNAVAILABLE` | the kernel, as in 1.x; a decision on a pending change that has ended answers its state and changes nothing |
+| `invalid_period`, `no_business_days`, `insufficient_balance`, `leave_started`, `hr_approver_is_head`, `year_not_closed`, `year_not_ended`, `already_opened` | as in 1.x | the logic (`fail`) |
+
+### Balances from the ledger (LV-10)
+
+The logic reads the balance of an account with `read.balance` (STD-ISA-037) and counts
+the days of the pending requests from the requests. Nothing writes a `LeaveBalance`
+object; the class stays declared as it was, so the objects of 1.x stay readable, and
+nothing reads them. `Employee.balance` answers `{fields: {employee_code, leave_type_code,
+balance, reserved}}` as before. An opening balance is the first entry of an account
+(`already_opened` when the account has entries); the year-end close reads every balance at
+31 December.
+
+### Ports
+
+The ports of 1.x are declared as they were — a changed or a removed port is a breaking
+change of the class, which an upgrade refuses (finding LV-16) — and pass the call on to
+the ports of 2.0, which carry the guards:
+
+| Port of 2.0 | Guards | Port of 1.x that calls it |
+|---|---|---|
+| `Employee.request {leave_type, first_day, last_day, reason_code?}` | `ctx.principal == this.principal` | `request_leave`, `request_leave_with_reason` |
+| `LeaveRequest.decline` | `ctx.principal != this.requester`, `ctx.principal == this.approver_principal` | `reject` |
+| `LeaveRequest.withdraw` | `ctx.principal == this.requester` | `cancel` |
+| `LeaveRequest.ask {chain}`, `LeaveRequest.overdue {chain}` | — (steps of the workflow `leave.approval`; a call with another chain than the one of the request does nothing) | — |
+| `LeaveStep.grant` | `this.outcome == "open"`, `ctx.principal == this.asked_by`; needs the approval of `this.approver` | — |
+| `LeavePolicy.migrate` | — (permission `leave.administer`) | — |
+
+`LeaveRequest.approve` completes a granted step (called by `leave.decided`);
+`LeaveRequest.escalate`, `LeavePolicy.escalate` and `LeavePolicy.setup` do nothing in 2.0.
+The logic uses `call` for its shared parts (`post`, `log`, `assign`, `reserved`), typed
+dates and a map literal (LV-7, LV-8, LV-14 of 1.x, resolved by 1.0-rc12).
+
+### Access (`sheets/access.yaml`)
+
+The policies of step 3, adapted: the roles `leave.employee`, `leave.hr` and `leave.jobs`
+are permitted the ports by their permissions; what the logic reads and writes is permitted
+by its origin (`leave-logic`), so no role writes a ledger entry, a request, an approval
+step or an action directly; `leave-approval-steps` lets employees and HR read and decide
+the pending changes of approval steps — which of them is the approver is the approval
+rule's decision, not the policy's.
+
+### The upgrade 1.1 → 2.0
+
+`forge verify --previous` and the installation accept 2.0 as an upgrade of 1.1: one class
+is added (`LeaveStep`), `Employee`, `LeavePolicy` and `LeaveRequest` get ports and
+`LeaveRequest` four fields with the lens `2 → 3` (`requester` defaults to empty), and four
+configuration objects are added (the approval sheet, two workflows, a policy). The upgrade
+rewrites nothing. Then an administrator who is not an approver calls
+`LeavePolicy.migrate` once:
+
+- every request that is pending or approved gets its `requester` (the guards compare it
+  with the caller);
+- every pending request gets its approval step — the approver, the level and the dates it
+  had under 1.1 — and its `leave.approval` instance, which asks for the approval: the
+  request waits in a pending change of the kernel from then on. The caller of `migrate`
+  asks for these approvals, so the caller cannot give them;
+- the escalation instances of 1.x end at their next timer (`LeavePolicy.escalate` does
+  nothing); ended requests, the ledger and the `LeaveBalance` objects are not touched.
+
+### Scenarios shipped with the Buk (`v2.0/tests/shipped.yaml`)
+
+Five scenarios of the kind `buk`, each with a `clock`: they run in an isolated sandbox
+with the Buk installed, at their own date, with their own organisation, a principal per
+step (`as`) and references between steps (`$step`) — at `forge verify` and at every
+installation and upgrade (STD-PKG-003 of 1.0-rc12; LV-1 of 1.x).
+
+| Scenario | Covers |
+|---|---|
+| `leave-approvers` | SCN-601, FR-LEAVE-011, -041: the ladder of every role, `hr_approver_is_head` |
+| `leave-request` | SCN-602, FR-LEAVE-021, -031 … -033: the balance from the ledger, `already_opened`, `not_self` (also behind the port of 1.x), `invalid_period`, `no_business_days`, `insufficient_balance` with reserved days, the approval step of a submission, `RULE.DECISION_REQUIRES` for a `grant` that does not defer, the port `approve` without a granted step |
+| `leave-decisions` | SCN-604, SCN-606, FR-LEAVE-034, -042, -043: `self_approval` and `not_current_approver` of a rejection, a rejection, `not_pending`, `not_cancellable`, `not_requester`, a cancellation |
+| `leave-escalation` | SCN-605, FR-LEAVE-044: nothing before the end of the due day; the head, then the HR approver, then nobody; the superseded steps |
+| `leave-year` | SCN-607, FR-LEAVE-022, -023: the grant once, `year_not_closed`, `year_not_ended`, a pending request rejected with `year_end`, the lapse, the grant of the next year |
+
+A step of a scenario cannot decide a pending change (LV-18), so the approvals themselves —
+SCN-601, SCN-603 and the deductions — run in the demonstration. `build.sh` does not run
+`forge test` for 2.0: the scenarios need the Buk installed, which the fixture of `forge
+test` does not do (LV-3).
+
+### The demonstration with 2.0
+
+`demo/run.py` installs 1.0, upgrades to 1.1 on 2027-07-01 and to 2.0 on 2027-08-24 — a day
+on which a request of 1.1 is in flight (R030) — and compares the same three tables. From
+that day a submission is one call (the logic starts the workflow), an approval is the
+approval of a pending change as the approver, and the decider of a step is read from the
+kernel's evidence. Checks added for 2.0: the upgrade plan; nothing rewritten by the
+upgrade; `migrate` (requests taken over, idempotent, ended requests and the ledger
+untouched); the list of the requests read through the lenses; the pending change of a
+request taken over; a reassignment and its return; the applied change with its evidence
+and a second decision; the port `approve` without a granted step; the list equal to the
+single reads; every approval under 2.0 proven by the kernel's evidence.
+
+### The findings of 1.x in 2.0
+
+| Finding | In 2.0 |
+|---|---|
+| LV-1 | resolved: scenarios with a clock, a principal per step and step references (1.0-rc12), after the kernel fix K-3 below |
+| LV-2 | remains: the Buk is built for the authority `acme` |
+| LV-3 | remains until `forge test` installs the packed archive (FG-2, step 4a): 2.0 has no test that needs the fixture, and the port `setup` does nothing |
+| LV-4 | remains: links written by the logic are object identifiers in text fields |
+| LV-5 | resolved: approval rule with approvers derived from the object, reassignment, `ctx.principal` in guards; what the rules cannot state is LV-17 … LV-21 |
+| LV-6 | resolved: `target_expr` of a workflow action, `run.workflow` in the logic, the steps run as the requester |
+| LV-7, LV-8, LV-11, LV-14 | resolved by 1.0-rc12 and used: `call`, typed fields and `date()`, details of a failure, map literals |
+| LV-9 | resolved for an added optional parameter; every other change of a port is still breaking (LV-16) |
+| LV-10 | resolved: `read.balance`; no balance objects |
+| LV-12 | resolved in step 3: the origin of an instruction in the policies |
+| LV-13 | remains: the schedules are objects of the node, created by the demonstration |
+| LV-15 | remains: the logic is host tier with L1 expressions |
+
+### Generic changes of the kernel made for 2.0
+
+None names leave; each is a separate commit.
+
+| No. | Change | Why |
+|---|---|---|
+| K-1 | A workflow `action` step may carry `defer: true` and then runs as a deferring request, as a saga step may since 1.0-rc11 (`crates/ubos-dvm/src/workflows.rs`) | a workflow could not ask for an approval: its action failed with `RULE.DECISION_REQUIRES` |
+| K-2 | The workflow instances a deferred process creates with `run.workflow` run after the commit that applies its pending change, and an instance created by `run.workflow` runs in the role of the principal who created it, as one of `start_workflow` does (`execution.rs`, `pending.rs`) | STD-ISA-056 instances of a deferred process were created by the applying commit and never advanced; under policy access their actions had no role |
+| K-3 | A scenario with a clock runs on a feature branch of its isolated VAE, not on its `main` (`packages.rs`); `forge pack` ships the `clock` of a scenario (`crates/ubos-forge/src/pack.rs`) | on `main` every port of a Buk failed with `LOGIC.UNVERIFIED_ASSET` (the isolated VAE holds no verification record), and Forge dropped the member |
+| K-4 | Route `POST /api/v1/pending/{vae}/changes/{id}/reassign {to, comment?}` of the Server (`crates/ubos-node/src/pending.rs`) | `reassign_pending_change` was reachable through the conformance adapter only |
+
 ## Findings
 
 Each finding names what the kernel or Forge could not do for this Buk, the workaround used
-here and the smallest generic change that would remove it. Nothing in `crates/` was changed.
+here and the smallest generic change that would remove it. Nothing in `crates/` was changed
+for 1.x; the generic changes made for 2.0 are listed above. LV-16 … LV-23 are the findings
+of 2.0.
 
 | No. | Severity | Finding | Workaround in the Buk | Recommended generic fix |
 |---|---|---|---|---|
@@ -385,3 +545,11 @@ here and the smallest generic change that would remove it. Nothing in `crates/` 
 | LV-13 | Low | `Schedule` and `Subscription` are classes of the node, not of BPA: a Buk cannot ship a schedule that `forge verify` knows. | The demonstration creates the schedules for `grant` and `close`. | A schedule as an item kind of a Buk. |
 | LV-14 | Low | Small gaps met on the way: L1 has no list concatenation and no map literal, so a program cannot build a list result (the history is a query, not a port); an integer becomes a decimal only through `round(x, 0)`; the `ledger_key` of `commit.append` is not copied into the body; `advance` of `forge test` does not fire workflow timers (`set_now` does); the fixture of a test is created at the clock the previous test ended with; a subset match compares lists position by position and in full. | Stated in comments where met. | — |
 | LV-15 | Low | L2 has no date or calendar function and is not enabled in `forge verify` (FG-12). | The logic is host tier with L1 expressions. | Date and calendar functions in L2; L2 in the clean VAE of `forge verify`. |
+| LV-16 | Medium | Every change of a declared port other than an added optional parameter is `breaking` — its description, its guards, its states, its removal — and an upgrade with a breaking change is refused (`MODEL.MIGRATION_REQUIRED`). (The removal of a class was not tried.) | The ports of 1.x are kept word for word and pass the call on to new ports that carry the guards; `LeaveBalance` stays declared. | Classify a changed description or label of a port as an annotation; let a major version retire a port or a class and add guards, with the plan showing it. |
+| LV-17 | Medium | A governance sheet selects a class, not a port: `approvals` on a class makes every command port of it require the approval, and a decision's `when` cannot name the port. | The port that needs the approval (`grant`) is the only command port of a class of its own, `LeaveStep`. | A port qualifier in a selector, or the port in the context of a decision. |
+| LV-18 | Medium | A step of a shipped scenario cannot decide a pending change, and a `call` step does not defer. | The scenarios stop at the approval the kernel asks for; approvals run in the demonstration. | Steps `approve`, `reject` and `reassign` of a scenario (with `as`), and `defer` on a `call` step. |
+| LV-19 | Medium | The changes of a pending change are computed when it is requested and applied as they are: `today()` is the day of the request, not of the approval; a rejection of the kernel leaves the object untouched. | The pending change only marks the step as granted and starts the workflow `leave.decided`, which completes the request at the day of the approval; a rejection is a port with guards, not the kernel's `reject`. | A port to run when a pending change is applied or rejected (`on_approved`, `on_rejected` of the approval rule), in the applying process. |
+| LV-20 | Medium | No instruction reads a pending change or its approvals, and only the named approver reassigns one: a deadline cannot move a pending change to the next approver, and the logic cannot record who approved. | An escalation supersedes the step — which invalidates its pending change — and asks again for the next approver; the history names the approver assigned, and the decider is read from the evidence of the kernel. | An escalation rule of the approval requirement (`escalate_after`, `escalate_to`), and the approvals of the applying process in `ctx`. |
+| LV-21 | Low | A decision on a pending change that has ended answers its state with no error. | The demonstration treats the answer as `not_pending`. | `FLOW.TRANSITION_NOT_ALLOWED` for a decision on an ended pending change, as a reassignment answers. |
+| LV-22 | Low | The branch of a scenario lives as long as a feature branch, so a scenario with a clock cannot span a year. | `leave-year` starts on 27 December. | No expiry of the branches of an isolated sandbox. |
+| LV-23 | Medium | A balance read with `read.balance` and the pending requests found by a query are not part of the conflict check of a commit: two submissions of one employee at the same moment can both pass `insufficient_balance`. Under 1.x the update of the balance object made them conflict. | None in the Buk. | A ledger rule for the minimum total of an account (checked at commit), or a read set entry for `read.balance`. |

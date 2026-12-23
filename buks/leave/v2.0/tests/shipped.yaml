@@ -1,0 +1,190 @@
+# The scenarios of the Buk (STD-PKG-003 of BPA 1.0-rc12): `forge pack` ships them, and
+# `forge verify` and every installation and upgrade run them. Each has a clock, so it runs
+# in an isolated sandbox with the Buk installed — its approval sheet, its workflows, its
+# lifecycle — at its own date and with its own organisation, whatever the VAE holds
+# (finding LV-1 of 1.x). A step runs as the principal it names (`as`) and uses the results
+# of earlier steps (`$step`).
+#
+# A step of a scenario cannot decide a pending change (finding LV-18), so the scenarios go
+# up to the approval the kernel asks for and show every other outcome: refusals,
+# rejections, cancellations, escalations, the grant and the close of a year. The approvals
+# themselves — SCN-601, -603, and the deductions of the other scenarios — run in the
+# demonstration (demo/run.py), on a Server, through the routes of pending changes.
+tests:
+  # SCN-601, FR-LEAVE-011, -041: the organisation and the approver ladder
+  - name: leave-approvers
+    kind: buk
+    clock: "2000-01-03T08:00:00.000000Z"
+    steps:
+      - &organisation
+        do: commit
+        changes:
+          - {op: create, class: Department, object_id: 1eafe000-0000-4000-8000-00000005c0d1, slug: leave-scn-a, body: {code: LEAVE-SCN-A, name: Scenario department A, head: "ubos://acme/Employee/leave-scn-1", manager: "ubos://acme/Employee/leave-scn-2"}}
+          - {op: create, class: Department, object_id: 1eafe000-0000-4000-8000-00000005c0d2, slug: leave-scn-b, body: {code: LEAVE-SCN-B, name: Scenario department B, head: "ubos://acme/Employee/leave-scn-4", manager: "ubos://acme/Employee/leave-scn-5"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c001, slug: leave-scn-1, body: {code: LEAVE-SCN-1, name: Head of A, department: "ubos://acme/Department/leave-scn-a", principal: "did:example:leave-scn-1"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c002, slug: leave-scn-2, body: {code: LEAVE-SCN-2, name: Manager of A, department: "ubos://acme/Department/leave-scn-a", principal: "did:example:leave-scn-2"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c003, slug: leave-scn-3, body: {code: LEAVE-SCN-3, name: Staff of A, department: "ubos://acme/Department/leave-scn-a", principal: "did:example:leave-scn-3"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c004, slug: leave-scn-4, body: {code: LEAVE-SCN-4, name: Head of B, department: "ubos://acme/Department/leave-scn-b", principal: "did:example:leave-scn-4"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c005, slug: leave-scn-5, body: {code: LEAVE-SCN-5, name: Manager of B, department: "ubos://acme/Department/leave-scn-b", principal: "did:example:leave-scn-5"}}
+          - {op: create, class: Employee, object_id: 1eafe000-0000-4000-8000-00000005c006, slug: leave-scn-6, body: {code: LEAVE-SCN-6, name: Staff of B, department: "ubos://acme/Department/leave-scn-b", principal: "did:example:leave-scn-6"}}
+      # a department head is not the HR approver (hr_approver_is_head)
+      - {do: call, target: 1eafe000-0000-4000-8000-000000000002, port: set_hr_approver, params: {employee: 1eafe000-0000-4000-8000-00000005c004}, error: RULE.VALIDATION_FAILED}
+      - &hr {do: call, target: 1eafe000-0000-4000-8000-000000000002, port: set_hr_approver, params: {employee: 1eafe000-0000-4000-8000-00000005c005}, expect: 1eafe000-0000-4000-8000-00000005c005}
+      # staff: manager, head, HR approver; the manager: head, HR approver; the head: HR approver
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c002, 1eafe000-0000-4000-8000-00000005c001, 1eafe000-0000-4000-8000-00000005c005]}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c002, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c001, 1eafe000-0000-4000-8000-00000005c005]}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c001, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c005]}
+      # staff of the HR approver: the HR approver once, then the head; the HR approver: his head
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c006, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c005, 1eafe000-0000-4000-8000-00000005c004]}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c005, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c004]}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c004, port: approvers, expect: [1eafe000-0000-4000-8000-00000005c005]}
+
+  # SCN-602, FR-LEAVE-021, -031...033: the balance read from the ledger, who submits, and
+  # the refusals of a submission; the submission asks the manager for the approval
+  - name: leave-request
+    kind: buk
+    clock: "2000-01-03T08:00:00.000000Z"
+    steps:
+      - *organisation
+      - *hr
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: null}
+      - &opening {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: open_balance, params: {leave_type: annual, days: 3}, expect: 3}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: open_balance, params: {leave_type: annual, days: 3}, error: TXN.ALREADY_EXISTS}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {employee_code: LEAVE-SCN-3, leave_type_code: annual, balance: 3, reserved: 0}}}
+      # an employee submits requests for themselves only (not_self): the guard of the port,
+      # also behind the ports of 1.x
+      - {do: call, as: "did:example:leave-scn-2", target: 1eafe000-0000-4000-8000-00000005c003, port: request, params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-11"}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:leave-scn-2", target: 1eafe000-0000-4000-8000-00000005c003, port: request_leave, params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-11"}, error: FLOW.GUARD_FAILED}
+      # invalid_period, no_business_days (a weekend), insufficient_balance
+      - {do: call, as: "did:example:leave-scn-3", target: 1eafe000-0000-4000-8000-00000005c003, port: request, params: {leave_type: annual, first_day: "2000-01-11", last_day: "2000-01-10"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:leave-scn-3", target: 1eafe000-0000-4000-8000-00000005c003, port: request, params: {leave_type: annual, first_day: "2000-01-08", last_day: "2000-01-09"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:leave-scn-3", target: 1eafe000-0000-4000-8000-00000005c003, port: request, params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-13"}, error: RULE.INVARIANT_VIOLATED}
+      # two days, with a reason: pending with the manager; the days are reserved
+      - do: call
+        as: "did:example:leave-scn-3"
+        label: r
+        target: 1eafe000-0000-4000-8000-00000005c003
+        port: request
+        params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-11", reason_code: family}
+        expect: {fields: {days: 2, reason_code: family, requester: "did:example:leave-scn-3", approver: 1eafe000-0000-4000-8000-00000005c002, approver_principal: "did:example:leave-scn-2", steps: [0], level: 0, submitted_on: "2000-01-03", due_on: "2000-01-05"}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 3, reserved: 2}}}
+      - {do: call, as: "did:example:leave-scn-3", target: 1eafe000-0000-4000-8000-00000005c003, port: request, params: {leave_type: annual, first_day: "2000-01-17", last_day: "2000-01-18"}, error: RULE.INVARIANT_VIOLATED}
+      # the approval step of the request: open, for the manager, asked for by the requester
+      - {do: read, object: {"$step": "r/result/fields/step"}, expect: {request: {"$step": "r/result/object_id"}, outcome: open, level: 0, approver: "did:example:leave-scn-2", requester: "did:example:leave-scn-3", asked_by: "did:example:leave-scn-3"}}
+      # the port grant of a step needs the approval of its approver (the approval rule of
+      # the kernel): a call that does not defer is refused, whoever makes it
+      - {do: call, as: "did:example:leave-scn-3", target: {"$step": "r/result/fields/step"}, port: grant, error: RULE.DECISION_REQUIRES}
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "r/result/fields/step"}, port: grant, error: RULE.DECISION_REQUIRES}
+      # and the port approve of the request completes a granted step only
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "r/result/object_id"}, port: approve, error: FLOW.GUARD_FAILED}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending}}
+
+  # SCN-604, SCN-606, FR-LEAVE-034, -042, -043: who rejects and who cancels (guards)
+  - name: leave-decisions
+    kind: buk
+    clock: "2000-01-03T08:00:00.000000Z"
+    steps:
+      - *organisation
+      - *hr
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: open_balance, params: {leave_type: annual, days: 10}, expect: 10}
+      - &two_days
+        do: call
+        as: "did:example:leave-scn-3"
+        label: r
+        target: 1eafe000-0000-4000-8000-00000005c003
+        port: request
+        params: {leave_type: annual, first_day: "2000-01-10", last_day: "2000-01-11"}
+        expect: {fields: {days: 2}}
+      # self_approval, not_current_approver: guards of the rejection, also behind the port of 1.x
+      - {do: call, as: "did:example:leave-scn-3", target: {"$step": "r/result/object_id"}, port: decline, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:leave-scn-1", target: {"$step": "r/result/object_id"}, port: decline, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:leave-scn-3", target: {"$step": "r/result/object_id"}, port: reject, error: FLOW.GUARD_FAILED}
+      # the manager rejects: the request and its step are ended, nothing is reserved
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "r/result/object_id"}, port: reject, expect: rejected}
+      - {do: read, object: {"$step": "r/result/fields/step"}, expect: {outcome: rejected}}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: rejected, fields: {decided_on: "2000-01-03"}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 10, reserved: 0}}}
+      # not_pending, not_cancellable: the state of the request, by the kernel
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "r/result/object_id"}, port: reject, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:leave-scn-3", target: {"$step": "r/result/object_id"}, port: cancel, error: FLOW.PORT_UNAVAILABLE}
+      # a second request: only the requester cancels (not_requester)
+      - do: call
+        as: "did:example:leave-scn-3"
+        label: c
+        target: 1eafe000-0000-4000-8000-00000005c003
+        port: request
+        params: {leave_type: annual, first_day: "2000-01-17", last_day: "2000-01-21"}
+        expect: {fields: {days: 5, steps: [0, 1]}}
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "c/result/object_id"}, port: withdraw, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "c/result/object_id"}, port: cancel, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:leave-scn-3", target: {"$step": "c/result/object_id"}, port: cancel, expect: cancelled}
+      - {do: read, object: {"$step": "c/result/fields/step"}, expect: {outcome: superseded}}
+      - {do: call, target: {"$step": "c/result/object_id"}, port: status, expect: {state: cancelled, fields: {cancelled_on: "2000-01-03"}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 10, reserved: 0}}}
+
+  # SCN-605, FR-LEAVE-044: an undecided request goes to the next approver of the ladder at
+  # the end of the second business day; the clock of the sandbox moves
+  - name: leave-escalation
+    kind: buk
+    clock: "2000-01-03T08:00:00.000000Z"
+    steps:
+      - *organisation
+      - *hr
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: open_balance, params: {leave_type: annual, days: 10}, expect: 10}
+      - *two_days
+      # Monday 3 January: due at the end of Wednesday 5; nothing moves before
+      - {do: advance, to: "2000-01-05T23:00:00.000000Z"}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending, fields: {level: 0, approver: 1eafe000-0000-4000-8000-00000005c002, due_on: "2000-01-05"}}}
+      # Thursday 6: the head, due at the end of Monday 10 (two business days)
+      - {do: advance, to: "2000-01-06T00:00:01.000000Z"}
+      - {do: call, label: e1, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending, fields: {level: 1, approver: 1eafe000-0000-4000-8000-00000005c001, approver_principal: "did:example:leave-scn-1", assigned_on: "2000-01-06", due_on: "2000-01-10"}}}
+      - {do: read, object: {"$step": "r/result/fields/step"}, expect: {outcome: superseded}}
+      - {do: read, object: {"$step": "e1/result/fields/step"}, expect: {outcome: open, level: 1, approver: "did:example:leave-scn-1", asked_by: "did:example:leave-scn-3"}}
+      # the manager no longer decides (not_current_approver)
+      - {do: call, as: "did:example:leave-scn-2", target: {"$step": "r/result/object_id"}, port: reject, error: FLOW.GUARD_FAILED}
+      # Tuesday 11: the HR approver, the last of the ladder; then the request stays
+      - {do: advance, to: "2000-01-11T00:00:01.000000Z"}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending, fields: {level: 2, approver: 1eafe000-0000-4000-8000-00000005c005, assigned_on: "2000-01-11", due_on: "2000-01-13"}}}
+      - {do: advance, to: "2000-01-20T00:00:01.000000Z"}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: pending, fields: {level: 2, approver: 1eafe000-0000-4000-8000-00000005c005, actions: 3}}}
+      - {do: call, as: "did:example:leave-scn-5", target: {"$step": "r/result/object_id"}, port: reject, expect: rejected}
+
+  # SCN-607, FR-LEAVE-022, -023: the annual grant and the year-end close
+  # (the clock stands at the end of the year: the branch of a scenario lives as long as a
+  # feature branch, so a scenario does not span a year)
+  - name: leave-year
+    kind: buk
+    clock: "2000-12-27T08:00:00.000000Z"
+    steps:
+      - *organisation
+      - *hr
+      - do: commit
+        changes:
+          - {op: create, class: LeaveYear, object_id: 1eafe000-0000-4000-8000-00000005c0f0, slug: "2000", body: {year: 2000, start: "2000-01-01", end: "2001-01-01", state: open}}
+          - {op: create, class: LeaveYear, object_id: 1eafe000-0000-4000-8000-00000005c0f1, slug: "2001", body: {year: 2001, start: "2001-01-01", end: "2002-01-01", state: open}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: open_balance, params: {leave_type: annual, days: 4}, expect: 4}
+      # 6 employees, 2 leave types; once
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: grant, expect: 12}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: grant, expect: 0}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 19, reserved: 0}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: sick}, expect: {fields: {balance: 10}}}
+      # year_not_closed, year_not_ended
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f1, port: grant, error: FLOW.TRANSITION_NOT_ALLOWED}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: close, error: FLOW.TRANSITION_NOT_ALLOWED}
+      # a request that is still pending on 31 December is rejected with year_end
+      - do: call
+        as: "did:example:leave-scn-3"
+        label: r
+        target: 1eafe000-0000-4000-8000-00000005c003
+        port: request
+        params: {leave_type: annual, first_day: "2000-12-29", last_day: "2000-12-29"}
+        expect: {fields: {days: 1}}
+      - {do: advance, to: "2000-12-31T23:55:00.000000Z"}
+      # the lapse above the carry-over limit: annual 19 → 5 and 15 → 5 (6 accounts), sick 10 → 0 (6)
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: close, expect: 12}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f0, port: close, expect: 0}
+      - {do: call, target: {"$step": "r/result/object_id"}, port: status, expect: {state: rejected, fields: {reason: year_end, decided_on: "2000-12-31"}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 5, reserved: 0}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: sick}, expect: {fields: {balance: 0}}}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c0f1, port: grant, expect: 12}
+      - {do: call, target: 1eafe000-0000-4000-8000-00000005c003, port: balance, params: {leave_type: annual}, expect: {fields: {balance: 5}}}
