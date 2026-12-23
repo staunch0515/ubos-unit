@@ -557,6 +557,8 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
         // the task, queue and delegation operations of the work route group and the
         // due-date and escalation job (PH-2 step 4d, DEC-101)
         "host.work" => crate::work::call(vae, input),
+        // the routes of the generated Web UI (PH-3 step 5, DEC-122)
+        "host.ui" => crate::ui::call(vae, input),
         "host.work_tick" => {
             let t = crate::work::tick(vae)?;
             let count = |k: &str| t[k].as_array().map_or(0, Vec::len) as u64;
@@ -1373,6 +1375,12 @@ impl Server {
                 axum::routing::any(pending_api),
             )
             .route("/api/v1/work/{vae}/{*rest}", axum::routing::any(work_api))
+            .route("/api/v1/ui", get(ui_index))
+            .route("/api/v1/ui/{vae}/{*rest}", axum::routing::any(ui_api))
+            .route("/", get(web_root))
+            .route("/app", get(web_root))
+            .route("/app/", get(web_index))
+            .route("/app/{*path}", get(web_file))
             .route("/api/v1/admin/{*rest}", axum::routing::any(admin_api))
             .layer(DefaultBodyLimit::max(MAX_FRAME))
             .layer(axum::middleware::from_fn_with_state(self.clone(), cors))
@@ -3348,7 +3356,9 @@ impl Server {
         let edge = self.tracer.child(incoming.as_ref());
         let dvm = self.tracer.child(Some(&edge));
         let t0 = crate::telemetry::now_ns();
-        let host_op = if crate::work::handles(route.op) {
+        let host_op = if crate::ui::handles(route.op) {
+            "host.ui"
+        } else if crate::work::handles(route.op) {
             "host.work"
         } else {
             "host.ledger"
@@ -3566,6 +3576,358 @@ async fn work_api(
         Ok(v) => Json(v).into_response(),
         Err(e) => problem_response(&e),
     }
+}
+
+// ---- routes of the generated Web UI (PH-3 step 5, part 5a, DEC-122) ----
+
+impl Server {
+    /// The names of the principals an answer of the UI group mentions, as `principals:
+    /// {did: name}`: a client shows who asked, who approved and who changed an object by
+    /// name. Only principals of the caller's tenant that the answer already names.
+    async fn name_principals(self: &Shared, headers: &HeaderMap, vae: &str, answer: &mut Value) {
+        fn collect(v: &Value, out: &mut std::collections::BTreeSet<String>) {
+            match v {
+                Value::String(t) if t.starts_with("did:") && out.len() < 500 => {
+                    out.insert(t.clone());
+                }
+                Value::Array(a) => a.iter().for_each(|x| collect(x, out)),
+                Value::Object(m) => m.values().for_each(|x| collect(x, out)),
+                _ => {}
+            }
+        }
+        let mut dids = std::collections::BTreeSet::new();
+        collect(answer, &mut dids);
+        if dids.is_empty() || !answer.is_object() {
+            return;
+        }
+        let Ok(key) = facade_session(self, headers, vae, "").await else {
+            return;
+        };
+        let tenant = self
+            .sessions
+            .lock()
+            .expect("sessions")
+            .get(&key)
+            .map(|e| e.tenant.clone());
+        let Some(tenant) = tenant else { return };
+        let Ok(id) = self.identity_async(&tenant).await else {
+            return;
+        };
+        let names = blocking(move || {
+            let mut names = Map::new();
+            for d in dids {
+                if let Ok(p) = id.principal(&d)
+                    && let Some(n) = p["name"].as_str()
+                {
+                    names.insert(d, json!(n));
+                }
+            }
+            Ok(names)
+        })
+        .await;
+        if let Ok(names) = names {
+            answer["principals"] = Value::Object(names);
+        }
+    }
+
+    /// `POST execute` of the UI group: the parameters are checked against the declaration
+    /// of the port, then the port is executed as a `mutate` of the facade — the same
+    /// request as `POST /api/v1/{vae}/{class}/{slug}/{port}`, with the object named by its
+    /// identifier. A refusal is a problem with `errors`: one entry per field the
+    /// parameters fail on, or one for the whole form (`field: null`).
+    async fn ui_execute(
+        self: &Shared,
+        headers: &HeaderMap,
+        source: &str,
+        vae: &str,
+        input: Value,
+    ) -> Response {
+        let refused = |e: &BpaError, errors: Value| -> Response {
+            let status = StatusCode::from_u16(status_of(e.code))
+                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+            let mut p = problem(e);
+            p["errors"] = errors;
+            (
+                status,
+                [(header::CONTENT_TYPE, "application/problem+json")],
+                Json(p),
+            )
+                .into_response()
+        };
+        let mut check = json!({"object": input["object"], "port": input["port"],
+            "params": input.get("params").cloned().filter(|p| !p.is_null()).unwrap_or_else(|| json!({}))});
+        if let Some(b) = input.get("branch").filter(|b| !b.is_null()) {
+            check["branch"] = b.clone();
+        }
+        let route = crate::ui::find("POST", "port").expect("the port route");
+        let form = match self
+            .ledger_request(headers, source, vae, route, check.clone())
+            .await
+        {
+            Ok(f) => f,
+            Err(e) => return problem_response(&e),
+        };
+        if form["errors"].as_array().is_some_and(|e| !e.is_empty()) {
+            let mut e = BpaError::with_details(
+                "MODEL.CONSTRAINT_VIOLATED",
+                json!({"message": "the parameters of the port are not valid"}),
+            );
+            e.message = "the parameters of the port are not valid".into();
+            return refused(&e, form["errors"].clone());
+        }
+        let key = match facade_session(self, headers, vae, source).await {
+            Ok(k) => k,
+            Err(e) => return problem_response(&e),
+        };
+        let n = {
+            let mut sessions = self.sessions.lock().expect("sessions");
+            match sessions.get_mut(&key) {
+                Some(e) => {
+                    e.own += 1;
+                    e.own
+                }
+                None => 0,
+            }
+        };
+        let mut body = json!({"vae": vae, "port": {"target": form["object_id"], "name": check["port"],
+            "params": check["params"]}});
+        if let Some(b) = check.get("branch") {
+            body["branch"] = b.clone();
+        }
+        if let Some(k) = header(headers, "idempotency-key") {
+            body["idempotency_key"] = json!(k);
+        }
+        let message = json!({"v": ubos_proto::VERSION, "id": format!("ui-{n}"), "type": "mutate", "body": body});
+        let (_, frames) = self.handle(Some(key), None, source, message).await;
+        let Some(f) = frames.into_iter().next() else {
+            return problem_response(&BpaError::new("NOD.STORAGE_UNAVAILABLE", "no response"));
+        };
+        if f["type"] == json!("error") {
+            let code: &'static str = f["body"]["code"]
+                .as_str()
+                .unwrap_or("NOD.STORAGE_UNAVAILABLE")
+                .to_string()
+                .leak();
+            let mut e = BpaError::with_details(code, f["body"]["details"].clone());
+            let error = crate::ui::error_of(&f["body"], &form["fields"]);
+            e.message = error["message"].as_str().unwrap_or_default().to_string();
+            return refused(&e, json!([error]));
+        }
+        let mut answer = f["body"].clone();
+        self.name_principals(headers, vae, &mut answer).await;
+        // a `require` decision stored a pending change: accepted, not yet applied
+        if answer.get("pending").is_some_and(|p| !p.is_null()) {
+            return (StatusCode::ACCEPTED, Json(answer)).into_response();
+        }
+        Json(answer).into_response()
+    }
+}
+
+/// `GET /api/v1/ui` (IF-NOD-071): where a signed-in client works — the tenant of its
+/// bearer token and the VAEs of that tenant, the default one first. A principal belongs
+/// to a tenant, not to a VAE, so a client cannot tell the VAE from its sign-in.
+async fn ui_index(
+    State(s): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(token) = bearer_token(&headers) else {
+        return problem_response(&BpaError::with_details(
+            "IAM.DENIED",
+            json!({"reason": "bearer_required"}),
+        ));
+    };
+    let tenant = token.split('.').next().unwrap_or_default().to_string();
+    let id = match s.identity_async(&tenant).await {
+        Ok(i) => i,
+        Err(e) => return problem_response(&e),
+    };
+    let source = peer.ip().to_string();
+    let authn = match blocking(move || id.validate(&token, &source)).await {
+        Ok(a) => a,
+        Err(e) => return problem_response(&e),
+    };
+    let (me, slug) = (s.clone(), tenant.clone());
+    let record = blocking(move || me.source.tenant_record(&slug))
+        .await
+        .ok()
+        .flatten();
+    let mut vaes: Vec<String> = record
+        .as_ref()
+        .and_then(|r| r["vaes"].as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    if vaes.is_empty() && tenant == s.default_tenant {
+        vaes.push(s.default_authority.clone());
+    }
+    // the default VAE of the Server first, when the tenant has it
+    if let Some(i) = vaes.iter().position(|v| *v == s.default_authority) {
+        vaes.swap(0, i);
+    }
+    Json(
+        json!({"tenant": tenant, "principal": authn.principal["did"], "vaes": vaes,
+        "catalogue_version": crate::ui::CATALOGUE}),
+    )
+    .into_response()
+}
+
+/// The route group of the generated Web UI under `/api/v1/ui/{vae}` (JSON in, JSON out;
+/// RFC 9457 problems): the session, the navigation, the view payloads, the inbox, the
+/// history of an object and the forms and the execution of ports, each decided by the
+/// kernel for the principal of the caller's session. The routes are documented in
+/// [`crate::ui`].
+async fn ui_api(
+    State(s): State<Shared>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    headers: HeaderMap,
+    Path((vae, rest)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+    body: Bytes,
+) -> Response {
+    let source = peer.ip().to_string();
+    let input = match crate::ui::input_of(method.as_str(), &q, &body) {
+        Ok(i) => i,
+        Err(e) => return problem_response(&e),
+    };
+    if method == Method::POST && rest.trim_matches('/') == "execute" {
+        return s.ui_execute(&headers, &source, &vae, input).await;
+    }
+    let Some(route) = crate::ui::find(method.as_str(), &rest) else {
+        return problem_response(&BpaError::new("IAM.NOT_FOUND", "unknown route"));
+    };
+    match s
+        .ledger_request(&headers, &source, &vae, route, input)
+        .await
+    {
+        // a form that was not saved: its errors per field, and nothing was written
+        Ok(v) if route.op == "ui.save" && v["saved"] != json!(true) => {
+            let mut e = BpaError::with_details(
+                "MODEL.CONSTRAINT_VIOLATED",
+                json!({"message": "the values of the form are not valid"}),
+            );
+            e.message = "the values of the form are not valid".into();
+            let mut p = problem(&e);
+            p["errors"] = v["errors"].clone();
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                [(header::CONTENT_TYPE, "application/problem+json")],
+                Json(p),
+            )
+                .into_response()
+        }
+        Ok(mut v) => {
+            s.name_principals(&headers, &vae, &mut v).await;
+            Json(v).into_response()
+        }
+        Err(e) if route.op == "ui.save" => {
+            // a refusal of the commit: one error of the whole form
+            let mut p = problem(&e);
+            p["errors"] = json!([crate::ui::error_of(&p, &json!([]))]);
+            let status = StatusCode::from_u16(status_of(e.code))
+                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+            (
+                status,
+                [(header::CONTENT_TYPE, "application/problem+json")],
+                Json(p),
+            )
+                .into_response()
+        }
+        Err(e) => problem_response(&e),
+    }
+}
+
+// ---- the built web client as static files (PH-3 step 5, DEC-122) ----
+
+/// The media type of a file of the web client, by its extension.
+fn media_type(path: &std::path::Path) -> &'static str {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or_default()
+    {
+        "html" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" | "map" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        "txt" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+/// A file of the directory `server.web_root` under `/app`: the built web client. A path
+/// without a file extension answers `index.html` (the client routes by itself); a path
+/// that leaves the directory, a hidden file and a missing file are not found. Files under
+/// `assets/` carry a content hash in their name and are cached; `index.html` is not.
+async fn web_serve(s: &Shared, path: &str) -> Response {
+    let not_found = || problem_response(&BpaError::new("IAM.NOT_FOUND", "not found"));
+    let cfg = s.config();
+    let Some(root) = cfg.text("server.web_root") else {
+        return not_found();
+    };
+    let mut file = std::path::PathBuf::from(root);
+    let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+    if parts
+        .iter()
+        .any(|p| p.starts_with('.') || p.contains('\\') || p.contains('\0'))
+    {
+        return not_found();
+    }
+    let page = parts.last().is_none_or(|p| !p.contains('.'));
+    if page {
+        file.push("index.html");
+    } else {
+        parts.iter().for_each(|p| file.push(p));
+    }
+    let read = {
+        let file = file.clone();
+        tokio::task::spawn_blocking(move || std::fs::read(file)).await
+    };
+    let Ok(Ok(bytes)) = read else {
+        return not_found();
+    };
+    let cache = if parts.first() == Some(&"assets") && !page {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
+    (
+        [
+            (header::CONTENT_TYPE, media_type(&file)),
+            (header::CACHE_CONTROL, cache),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+            ),
+        ],
+        bytes,
+    )
+        .into_response()
+}
+
+/// `/` and `/app`: to the web client at `/app/` when the node serves one.
+async fn web_root(State(s): State<Shared>) -> Response {
+    if s.config().text("server.web_root").is_none() {
+        return problem_response(&BpaError::new("IAM.NOT_FOUND", "not found"));
+    }
+    (StatusCode::SEE_OTHER, [(header::LOCATION, "/app/")]).into_response()
+}
+
+async fn web_index(State(s): State<Shared>) -> Response {
+    web_serve(&s, "").await
+}
+
+async fn web_file(State(s): State<Shared>, Path(path): Path<String>) -> Response {
+    web_serve(&s, &path).await
 }
 
 // ---- identity helpers and API (step 14c) ----

@@ -56,6 +56,7 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `telemetry.otlp_endpoint` | — | URL | yes | DSN-NOD-610 |
 | `telemetry.attribute_allowlist` | built-in | list | yes | DSN-NOD-611 |
 | `server.tls_certificate` | — | path | yes | DSN-NOD-614 |
+| `server.web_root` | — | path (absolute; the built web client, served at `/app`) | yes | IF-NOD-078 (DEC-122) |
 | `selfcheck.interval_secs` | 60 | 5–3600 | yes | DSN-NOD-614 |
 | `selfcheck.disk_min_free_mb` | 1024 | 0–10000000 | yes | DSN-NOD-614 |
 | `backup.wal_archive` | — | target reference | no | DSN-NOD-620 |

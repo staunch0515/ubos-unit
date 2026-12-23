@@ -162,6 +162,7 @@ Conventions used below:
 
 ### IF-DVM-014 — `resolve_view`
 - **Kind:** library API
+- **Phase note:** PH-3 step 5, part 5a (DEC-122): the payload names the widget of each field from the widget catalogue 1.0 (DSN-WSP-002) — `text`, `number` (integer), `decimal`, `date`, `instant`, `enum`, `reference`; `money`, `checkbox`, `list` and `json` name widgets the catalogue 1.0 does not hold, which a client renders read-only. The data of an object stored under an earlier schema version is read through the lenses of the class (STD-CLS-061). The guards of the actions are evaluated with the principal of the request in their context. Two operations serve the generated Web UI beside the payload (IF-NOD-071, IF-NOD-072): `navigation` — the classes and ports a principal may use — and `related` — the class, title and state of the objects a payload names, as far as the principal may read them; neither writes a denial to the security log.
 - **Caller → Callee:** NOD → DVM
 - **Request:** `{ ctx, uri, view_kind: detail | form | list | card, device class, staged_edits? }`
 - **Response:** `ViewPayload { view_id, data, field_states, actions, violations }`

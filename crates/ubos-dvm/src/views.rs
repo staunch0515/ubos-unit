@@ -39,16 +39,20 @@ fn list(v: Option<&Value>) -> BTreeSet<String> {
         .collect()
 }
 
-/// The widget a generated view uses for a field type (a hint for clients; FR-UX-012).
+/// The widget a generated view uses for a field type, by its name in the widget catalogue
+/// 1.0 (DSN-WSP-002, FR-UX-012, FR-UX-014): `text`, `number`, `decimal`, `date`, `instant`,
+/// `enum` and `reference` are widgets of the catalogue; a client renders a name its
+/// catalogue does not hold with its generic read-only widget.
 fn widget(t: &str) -> &'static str {
     match t {
         "text" => "text",
-        "integer" | "decimal" => "number",
+        "integer" => "number",
+        "decimal" => "decimal",
         "money" => "money",
         "boolean" => "checkbox",
-        "enum" => "select",
+        "enum" => "enum",
         "date" => "date",
-        "instant" => "datetime",
+        "instant" => "instant",
         "reference" => "reference",
         "list" => "list",
         _ => "json",
@@ -243,10 +247,23 @@ impl Engine {
             }
         }
         // the body, with the staged edits (DSN-DVM-921)
-        let head_body: Map<String, Value> = object
-            .as_ref()
-            .and_then(|(_, v)| v["body"].as_object().cloned())
-            .unwrap_or_default();
+        // a version stored in another schema version is seen through its lenses, as a read
+        // gives it (STD-CLS-061)
+        let head_body: Map<String, Value> = match &object {
+            Some((_, v)) => {
+                let stored = v["body"].as_object().cloned().unwrap_or_default();
+                match (
+                    v.get("schema_version").and_then(Value::as_i64),
+                    self.registry.schema_version(&class),
+                ) {
+                    (Some(from), Ok(to)) if from != to => {
+                        self.registry.lens_body(&class, &stored, from, to)?
+                    }
+                    _ => stored,
+                }
+            }
+            None => Map::new(),
+        };
         let staged = input.get("staged").and_then(Value::as_object).cloned();
         let mut body = head_body.clone();
         if let Some(st_) = &staged {
@@ -397,7 +414,12 @@ impl Engine {
             Some(oid) if staged.is_none() => {
                 let mut permit = |perm: &str, _: &str| perms.get(perm).copied().unwrap_or(true);
                 let p: Permit<'_> = &mut permit;
-                let a = self.actions_in(&st, &branch, oid, &ctx, Some(p), None)?;
+                // the guards of a port name the caller (`ctx.principal`, STD-ISA-050)
+                let mut actx = ctx.clone();
+                if let Some(pr) = &principal {
+                    actx.insert("principal".into(), json!(pr.id));
+                }
+                let a = self.actions_in(&st, &branch, oid, &actx, Some(p), None)?;
                 a["actions"].clone()
             }
             _ => json!([]),
@@ -455,5 +477,182 @@ impl Engine {
         // DSN-DVM-922: the hash of the payload for the evidence of what a user saw
         payload["payload_hash"] = json!(content_id("ubos.chunk.v1", &payload)?);
         Ok(payload)
+    }
+
+    /// `navigation {branch?, principal?, role?, …}` (DSN-WSP-101, FR-UX-021): the classes
+    /// the principal may use on a branch, each with the ports it is permitted — what a
+    /// client builds its navigation from. A class is listed when the principal may read
+    /// it (the class, or at least one of its objects) or create an object of it; a port
+    /// when its permission is granted on the class. Whether a port is available on one
+    /// object — its states, its guards and the policies that name the object — is the
+    /// answer of the view of that object (`actions`). Abstract classes are not listed.
+    /// Nothing is written: the probes are not denials, so they are not in the security log.
+    pub fn navigation(&mut self, input: &Value) -> Result<Value, BpaError> {
+        let branch = s(input, "branch").unwrap_or("main").to_string();
+        let principal = Engine::principal_of(input);
+        let set = match &principal {
+            Some(_) => self.policy_set_at(&branch, None)?,
+            None => None,
+        };
+        let open = !self.authz.policy_access || self.authz.suspended;
+        let ctx = self.access_ctx(input, &branch)?;
+        let vae = self.store.authority();
+        let classes: Vec<ubos_model::Class> = self
+            .registry
+            .classes()
+            .filter(|c| !c.is_abstract)
+            .cloned()
+            .collect();
+        let mut out = Vec::new();
+        for c in classes {
+            let resource = Resource::Class {
+                name: c.name.clone(),
+            };
+            let may = |action: &str| -> Result<bool, BpaError> {
+                Ok(match (&principal, &set) {
+                    (Some(p), Some(set)) => {
+                        ubos_authz::authorize(&set.0, &set.1, p, action, &resource, &vae, &ctx)?
+                            .allow
+                    }
+                    (Some(_), None) => open,
+                    (None, _) => true,
+                })
+            };
+            let read = may("read")?;
+            let create = may("create")? && c.kind.as_deref() != Some("ledger");
+            let mut ports = Vec::new();
+            for (name, p) in &c.ports {
+                let permission = s(&p.decl, "permission").unwrap_or("none");
+                if permission != "none" && !may(permission)? {
+                    continue;
+                }
+                let mut port = json!({"name": name,
+                    "label": p.decl.get("label").cloned().unwrap_or_else(|| json!(name)),
+                    "kind": p.decl.get("kind").cloned().unwrap_or_else(|| json!("command")),
+                    "params": p.decl.get("params").cloned().unwrap_or_else(|| json!([]))});
+                if let Some(d) = p.decl.get("description").filter(|d| !d.is_null()) {
+                    port["description"] = d.clone();
+                }
+                ports.push(port);
+            }
+            // a class none of whose objects the principal may read is not shown, unless
+            // an object of it can be created
+            let visible = read
+                || create
+                || (c.kind.as_deref() != Some("ledger") && {
+                    let mut q = json!({"branch": branch, "from": c.name, "only": true, "limit": 1});
+                    for k in Engine::PRINCIPAL_CONTEXT {
+                        if let Some(v) = input.get(k) {
+                            q[k] = v.clone();
+                        }
+                    }
+                    self.query(&q)
+                        .ok()
+                        .and_then(|r| r["objects"].as_array().map(|a| !a.is_empty()))
+                        .unwrap_or(false)
+                });
+            if !visible {
+                continue;
+            }
+            let decl = self.registry.decl(&c.name).ok();
+            let text = |k: &str| {
+                decl.and_then(|d| d.get(k))
+                    .filter(|v| !v.is_null())
+                    .cloned()
+            };
+            let mut item = json!({"class": c.name,
+                "label": text("label").unwrap_or_else(|| json!(c.name)),
+                "kind": c.kind, "read": read, "create": create, "ports": ports});
+            for k in ["description", "namespace"] {
+                if let Some(v) = text(k) {
+                    item[k] = v;
+                }
+            }
+            out.push(item);
+        }
+        Ok(json!({"branch": branch, "classes": out}))
+    }
+
+    /// `related {branch?, objects: [object id | URI], principal?, …}` (DSN-WSP-107): what a
+    /// client shows for the objects a view names — the value of a reference, or of a
+    /// field that holds an object identifier: `{items: {<as named>: {object_id, class,
+    /// label, slug, title, state?}}}` for those that exist on the branch and that the
+    /// principal may read. The title is the object's `name`, `title`, `label` or `code`,
+    /// else its slug. An object the principal may not read is left out, without a denial
+    /// in the security log: a view that names it is not an attempt to read it.
+    pub fn related(&mut self, input: &Value) -> Result<Value, BpaError> {
+        let branch = s(input, "branch").unwrap_or("main").to_string();
+        let principal = Engine::principal_of(input);
+        let set = match &principal {
+            Some(_) => self.policy_set_at(&branch, None)?,
+            None => None,
+        };
+        let open = !self.authz.policy_access || self.authz.suspended;
+        let ctx = self.access_ctx(input, &branch)?;
+        let vae = self.store.authority();
+        let mut items = Map::new();
+        let names: Vec<String> = list(input.get("objects")).into_iter().collect();
+        for name in names {
+            let oid = if name.starts_with("ubos://") {
+                let mut uri = name.clone();
+                if !uri.contains("branch=") {
+                    uri.push(if uri.contains('?') { '&' } else { '?' });
+                    uri.push_str(&format!("branch={branch}"));
+                }
+                match self.resolve(&json!(uri)) {
+                    Ok(r) => match s(&r, "object_id") {
+                        Some(o) => o.to_string(),
+                        None => continue,
+                    },
+                    Err(_) => continue,
+                }
+            } else {
+                name.clone()
+            };
+            let found = {
+                let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+                match repo.object_at(&branch, None, &oid) {
+                    Ok(Some(o)) => {
+                        let v = repo.version(&o.head)?;
+                        (v["tombstone"] != json!(true)).then_some((o, v))
+                    }
+                    _ => None,
+                }
+            };
+            let Some((o, v)) = found else {
+                continue;
+            };
+            let allowed = match (&principal, &set) {
+                (Some(p), Some(set)) => {
+                    let resource = self.object_resource(&branch, &oid, &o, &v)?;
+                    ubos_authz::authorize(&set.0, &set.1, p, "read", &resource, &vae, &ctx)?.allow
+                }
+                (Some(_), None) => open,
+                (None, _) => true,
+            };
+            if !allowed {
+                continue;
+            }
+            let title = ["name", "title", "label", "code"]
+                .iter()
+                .find_map(|k| v["body"].get(*k).and_then(Value::as_str))
+                .filter(|t| !t.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| o.slug.clone());
+            let label = self
+                .registry
+                .decl(&o.class)
+                .ok()
+                .and_then(|d| s(d, "label"))
+                .unwrap_or(&o.class)
+                .to_string();
+            let mut item = json!({"object_id": oid, "class": o.class, "label": label,
+                "slug": o.slug, "title": title});
+            if let Some(st) = state_of(&v) {
+                item["state"] = json!(st);
+            }
+            items.insert(name, item);
+        }
+        Ok(json!({ "items": items }))
     }
 }

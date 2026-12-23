@@ -364,6 +364,98 @@ node behaviour.
 - **Authorization:** an administrator's bearer token of the tenant; a change of the clock is written to the security log (`admin.clock`).
 - **Satisfies:** FR-EVT-041, FR-EVT-043, FR-EVT-044, FR-FLOW-081, FR-FLOW-082
 
+## Generated Web UI (`/api/v1/ui/{vae}`)
+
+The routes a web client that renders only what the Server tells it (DSN-WSP-001) needs: one answer per screen with the model, the data, the field states and the actions of the signed-in principal. Every answer carries `catalogue_version` — the widget catalogue its `widget` names come from (DSN-WSP-002; `1.0`: `text`, `number`, `decimal`, `date`, `instant`, `enum`, `reference`; a client renders any other name read-only) — and `principals`, the display names of the principals the answer mentions. A request names its branch with `branch` (default `main`).
+
+### IF-NOD-071 — UI session and navigation
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `GET /api/v1/ui` (no VAE: where the signed-in client works); under `/api/v1/ui/{vae}`: `GET session`; `GET navigation` with the query `branch?`.
+- **Response:** `GET /api/v1/ui`: `{ tenant, principal, vaes }` — the tenant of the bearer token and its VAEs, the default VAE of the Server first (a principal belongs to a tenant, not to a VAE, so a sign-in does not name one). `session`: `{ vae, principal, principal_kind, role?, auth_level?, access }` with `access` the access mode of the VAE (`policy` or `open`). `navigation`: `{ branch, classes: [{ class, label, description?, namespace?, kind, read, create, ports: [{ name, label, kind, params, description? }] }] }` — the classes that are not abstract and that the principal may read or create at class level or of which the principal may read at least one object, each with the ports whose permission the principal holds at class level (DSN-WSP-101). A probe of the navigation writes no denial to the security log.
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more — `explanation.reason` says `bearer_required`, `invalid_token` or why the session ended; a credential scoped without `read`), `IAM.NOT_FOUND` (an unknown VAE, route or branch; an object the caller may not read), `LOGIC.PARAMETER_FORBIDDEN` (a request that names `principal`, `role` or another member of the execution context: identity comes from the session)
+- **Idempotency:** reads; no state changes.
+- **Authorization:** a bearer token of a sign-in (`POST /api/v1/identity/sign-in`, DEC-078) or a scoped credential with the scope `read`; every decision is taken by the policy set for the principal of the session under the access mode `policy` (DSN-DVM-820)
+- **Satisfies:** FR-UX-021, FR-UX-011
+
+### IF-NOD-072 — View payloads: detail, form, card and list
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `POST view { object?, class?, mode?, staged?, where?, order_by?, limit?, cursor?, device?, locale?, branch? }`. `object` is an object identifier or a `ubos://` address; `mode` is `detail` (default for an object), `form`, `card` or `list` (default for a class). `staged` holds the values a form has not yet saved. A list takes the predicate `where`, `order_by`, `limit` (50 by default, at most 200) and the `cursor` of the page before.
+- **Response:** for an object or the form of a new object: the view payload of IF-DVM-014 — `{ class, mode, view, fields: [{ name, type, label, required, read_only, widget, description?, constraints?, masked? }], data, actions, permissions }` — read through the lenses of the class (STD-CLS-061), with `label` and `description` of the class, `title`, `slug` and `state` of the object, and `related`: for every value that names an object the principal may read, `{ object_id, class, label, slug, title, state? }`. Each action is `{ port, kind, available, callable, reason?, guards?, decision?, requires_approval?, params, description?, transition?, to? }`: `reason` is `state`, `permission`, `guard` or `decision`; a port whose decision requires an approval is `callable` and `requires_approval`. Guards are evaluated for the principal of the session. With `staged`, `errors: [{ field, code, severity, message }]` lists the errors of the staged values per field (DSN-WSP-104). For a list: `{ class, mode: "list", label, description?, view, fields, permissions, rows: [{ object_id, class, data, version_hash, state?, title, slug }], related, cursor? }` — the rows are the objects the principal may read, each with the fields the principal may see (DSN-WSP-106).
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more — `explanation.reason` says `bearer_required`, `invalid_token` or why the session ended; a credential scoped without `read`), `IAM.NOT_FOUND` (an unknown VAE, route or branch; an object the caller may not read), `LOGIC.PARAMETER_FORBIDDEN` (a request that names `principal`, `role` or another member of the execution context: identity comes from the session), `MODEL.INVALID_VALUE` (an unknown mode, a request that names neither an object nor a class), `QRY.INVALID` (a predicate or ordering that is not valid)
+- **Idempotency:** reads; no state changes.
+- **Authorization:** a bearer token of a sign-in (`POST /api/v1/identity/sign-in`, DEC-078) or a scoped credential with the scope `read`; every decision is taken by the policy set for the principal of the session under the access mode `policy` (DSN-DVM-820)
+- **Satisfies:** FR-UX-011, FR-UX-012, FR-UX-013, FR-UX-031, FR-UX-032, FR-UX-033
+
+### IF-NOD-073 — Inbox
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `GET inbox` with the query `limit?`, `branch?`.
+- **Response:** `{ principal, tasks, approvals, requested, counts: { tasks, approvals, requested, overdue } }`. `tasks` are the tasks of the principal's inbox (FR-FLOW-054; none for a principal who may not read tasks). `approvals` are the pending changes that wait for the principal's approval: those whose requirements name the principal, and those with an unnamed requirement the principal is permitted to approve; the initiator is never listed for the own change. `requested` are the pending changes the principal initiated. Each is `{ pending_change_id, state, target_branch, initiator, requested_at, expires_at, approvals, reassignments, subjects: [{ step, port?, port_label?, count, principals?, roles?, object_id?, card? }] }` with `card` the card view payload of the subject as the principal may see it (DSN-WSP-112). The decisions are those of the pending-change routes: `POST /api/v1/pending/{vae}/changes/{id}/approve`, `…/reject`, `…/reassign`, `…/withdraw`; the task transitions are those of the work routes.
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more — `explanation.reason` says `bearer_required`, `invalid_token` or why the session ended; a credential scoped without `read`), `IAM.NOT_FOUND` (an unknown VAE, route or branch; an object the caller may not read), `LOGIC.PARAMETER_FORBIDDEN` (a request that names `principal`, `role` or another member of the execution context: identity comes from the session)
+- **Idempotency:** reads; no state changes.
+- **Authorization:** a bearer token of a sign-in (`POST /api/v1/identity/sign-in`, DEC-078) or a scoped credential with the scope `read`; every decision is taken by the policy set for the principal of the session under the access mode `policy` (DSN-DVM-820)
+- **Satisfies:** FR-FLOW-053, FR-FLOW-054
+
+### IF-NOD-074 — Object history
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `GET history` with the query `object` (an identifier or a `ubos://` address) and `branch?`.
+- **Response:** `{ object_id, class, label, title, slug, state?, items: [{ at, commit_id, by, on_behalf_of?, op, changes?: [{ field, label, path, type, widget, old?, new? }], state?: { from, to }, valid?, message?, reason?, approvals?: [{ approver, decision, at }], channel? }], segments, cursor? }` — the audit trail of the object in commit order (FR-AUD-011) as a timeline: who, when, what and why of each change, the approvals of the pending change a commit applied (STD-LGS-043), and the valid-time segments of the object (DSN-WSP-108). A change of a field the principal may not see is left out; of a masked field only that it changed.
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more — `explanation.reason` says `bearer_required`, `invalid_token` or why the session ended; a credential scoped without `read`), `IAM.NOT_FOUND` (an unknown VAE, route or branch; an object the caller may not read), `LOGIC.PARAMETER_FORBIDDEN` (a request that names `principal`, `role` or another member of the execution context: identity comes from the session) — an object whose history the principal may not read (`read_history`) answers `IAM.NOT_FOUND`
+- **Idempotency:** reads; no state changes.
+- **Authorization:** a bearer token of a sign-in (`POST /api/v1/identity/sign-in`, DEC-078) or a scoped credential with the scope `read`; every decision is taken by the policy set for the principal of the session under the access mode `policy` (DSN-DVM-820)
+- **Satisfies:** FR-UX-051, FR-AUD-011
+
+### IF-NOD-075 — Port form and live validation
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `POST port { object, port, params?, branch? }`.
+- **Response:** `{ object_id, class, label, title, port, port_label, kind, description?, fields, available, reason?, guards?, decision?, requires_approval? }` with `fields` the parameters of the port as form fields (name, type, label, required, widget, constraints, description). With `params`, `errors: [{ field, code, severity, message }]` lists per field what the declaration of the port refuses: a required parameter that is missing (`MODEL.CONSTRAINT_VIOLATED`), a value that is not of the declared type (`MODEL.INVALID_VALUE`), a value outside `allowed_values`, `min`, `max` or `max_length`, a parameter the port does not declare. Nothing is executed (DSN-WSP-104).
+- **Errors:** RFC 9457 problem details: `IAM.DENIED` (no bearer token, or one that is not valid any more — `explanation.reason` says `bearer_required`, `invalid_token` or why the session ended; a credential scoped without `read`), `IAM.NOT_FOUND` (an unknown VAE, route or branch; an object the caller may not read), `LOGIC.PARAMETER_FORBIDDEN` (a request that names `principal`, `role` or another member of the execution context: identity comes from the session) — a port the object does not have, or that the principal is not permitted, answers `IAM.NOT_FOUND`
+- **Idempotency:** reads; no state changes.
+- **Authorization:** a bearer token of a sign-in (`POST /api/v1/identity/sign-in`, DEC-078) or a scoped credential with the scope `read`; every decision is taken by the policy set for the principal of the session under the access mode `policy` (DSN-DVM-820)
+- **Satisfies:** FR-UX-031, FR-UX-033
+
+### IF-NOD-076 — Port execution with per-field errors
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `POST execute { object, port, params?, branch? }`.
+- **Response:** `200 { result, replayed, … }` — the answer of the port as the `mutate` of the facade gives it; `202` with `pending: { pending_change_id, … }` when the rules require an approval and the call is stored as a pending change (STD-TXN-060).
+- **Errors:** RFC 9457 problem details with the member `errors: [{ field, code, severity, message }]`: `422` with the errors of IF-NOD-075 when the parameters do not fit the declaration (the port is not called); the refusal of the kernel or of the logic of the port (`LOGIC.GUARD_FAILED`, `LOGIC.PORT_FAILED`, `MODEL.CONSTRAINT_VIOLATED`, `IAM.DENIED`, `TXN.CONFLICT`, …) with one error whose `field` is `null` unless the refusal names a parameter; `IAM.NOT_FOUND` for a port or an object the principal may not use
+- **Idempotency:** as the `mutate` of the facade: the header `Idempotency-Key` makes a repeated call answer the first result (`replayed: true`).
+- **Authorization:** as IF-NOD-071, with a scope that admits mutations; the permission of the port, its guards and the approval rules are decided by the kernel for the principal of the session
+- **Satisfies:** FR-UX-031, FR-UX-033, FR-FLOW-024
+
+### IF-NOD-077 — Saving the form of an object
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `POST save { class?, object?, staged, slug?, base?, message?, branch? }` — `class` for a new object, `object` for the change of one; `staged` the values of the form (`null` clears a field); `base` the version the form was read at (default: the current version).
+- **Response:** `{ saved: true, object_id, class, commits }` — one commit of the principal: a new object with the staged values (its slug is `slug`, else its identifier), or the object with the staged values over its stored ones.
+- **Errors:** RFC 9457 problem details with the member `errors`: `422 MODEL.CONSTRAINT_VIOLATED` with the errors of the staged values per field as the form reports them (IF-NOD-072), including a value for a field the principal does not see or may not write — nothing is written; the refusal of the commit (`IAM.DENIED`, `TXN.CONFLICT`, `MODEL.CONSTRAINT_VIOLATED`, `LOGIC.GUARD_FAILED`) with one error of the whole form
+- **Idempotency:** not idempotent for a new object without `slug` (each call creates one); an update on a `base` that is no longer current answers `TXN.CONFLICT`.
+- **Authorization:** as IF-NOD-076; the commit is decided by the policy set (`create`, `update` and the field rules of the class)
+- **Satisfies:** FR-UX-031, FR-UX-012
+
+### IF-NOD-078 — Static files of the web client
+- **Kind:** HTTP endpoint
+- **Phase note:** Added in PH-3 step 5, part 5a (DEC-122): BPA 1.0 has no UBTP request kind for view payloads, so the Server exposes what the generated Web UI needs as the route group `/api/v1/ui/{vae}` of its REST facade; the group is generic and names no class of any Buk.
+- **Caller → Callee:** web client → NOD
+- **Request:** `GET /app/` and `GET /app/{path}`; `GET /` and `GET /app` redirect to `/app/` (`303`). The files are those of the directory `server.web_root` (`ubos-server --web DIR` in the dev mode): the built client of `clients/web`.
+- **Response:** the file with its media type; `Cache-Control: no-cache` for `index.html` and `public, max-age=31536000, immutable` for the fingerprinted files under `assets/`; `X-Content-Type-Options: nosniff` and a content security policy that admits only the origin itself (`default-src 'self'`, no framing). A path without a file extension that names no file answers `index.html`, so that an address of the client's own router loads the client.
+- **Errors:** `404` when no directory is configured, for a file that does not exist, for a hidden file and for a path that leaves the directory
+- **Idempotency:** reads; no state changes.
+- **Authorization:** none: the files hold no data; every request of the client carries the bearer token of its sign-in (DEC-078: no cookie)
+- **Satisfies:** FR-UX-011
+
 ## Operator CLI (`ubos-node`)
 
 ### IF-NOD-070 — Operator commands

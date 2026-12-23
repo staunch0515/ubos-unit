@@ -105,6 +105,11 @@ fn load(
         "vae = {}\n",
         q(opt("--vae").unwrap_or_else(|| "acme".into()))
     );
+    if let Some(w) = opt("--web") {
+        // the built web client (`clients/web/dist`), served at /app
+        let dir = std::fs::canonicalize(&w).unwrap_or_else(|e| fail(format!("--web {w}: {e}")));
+        t += &format!("web_root = {}\n", q(dir.to_string_lossy().into_owned()));
+    }
     if let (Some(db), false) = (opt("--database"), flag("--memory")) {
         t += &format!("[database]\nurl = {}\n", q(db));
         if std::env::var("UBOS_ROOT_KEK").is_ok() {

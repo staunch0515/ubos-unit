@@ -85,7 +85,7 @@ const fn key(
 /// The log levels.
 pub const LEVELS: &[&str] = &["error", "warn", "info", "debug", "trace"];
 
-/// The schema of `ubos.toml` (schema version 1; 26 keys).
+/// The schema of `ubos.toml` (schema version 1; 27 keys).
 pub const SCHEMA: &[Key] = &[
     key(
         "server.listen",
@@ -233,6 +233,13 @@ pub const SCHEMA: &[Key] = &[
         Some("[]"),
         true,
         "the web origins whose browsers may call the node (CORS); none by default",
+    ),
+    key(
+        "server.web_root",
+        Kind::Path,
+        None,
+        true,
+        "the directory of the built web client, served at /app (PH-3 step 5; DSN-WSP-001); none by default",
     ),
     key(
         "server.tls_certificate",

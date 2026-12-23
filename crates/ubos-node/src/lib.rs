@@ -36,6 +36,7 @@ pub mod schedule;
 pub mod server;
 pub mod services;
 pub mod telemetry;
+pub mod ui;
 pub mod work;
 
 use db::Db;
