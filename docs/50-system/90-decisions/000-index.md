@@ -50,6 +50,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-124 | PH-3 step 5 closed with four owner decisions, and the step 6 plan: single-node production deployment (6a) and the step 6 leftovers (6b), then the verification on a fresh host in the container (6c) | Accepted |
 | DEC-125 | PH-3 parts 6a–6c closed with thirteen owner decisions; part 6d (runbook link prefix, ownership after `upgrade`, `tls.certificate`, Phase note of FR-OPS-034) closes step 6; items for step 7 and step 8 fixed | Accepted |
 | DEC-126 | PH-3 step 6 closed on the simulated host; the step 7 plan: 7a BPA 1.0-rc13 with every accumulated clause need, 7b the kernel claims rc13 (standard schedules in the `leave` Buk, branch policy rule), 7c the full-scale edge benchmark, 7d BPA 1.0 final from rc13 when 7b finds no new clause issue | Accepted |
+| DEC-127 | PH-3 parts 7a and 7c closed; part 7e added to step 7 after 7b: the cost of policy decisions in queries (one decision per page where the policy set allows it, entities built once per request) so that MET-PERF-016 is met under policy access | Accepted |
 
 ---
 
@@ -760,3 +761,13 @@ DEC-090 on follow.
   4. **7d — BPA 1.0 final:** when 7b finds no new clause issue, BPA 1.0 is released with the content of rc13 (no rc14); the owner signs `bpa-v1.0.0`.
 - **Consequences:** EXIT-3-17 is the exit of step 7; step 8 (acceptance on the real host) follows.
 - **Affects:** UBS-PH-3, EXIT-3-17, DEC-117, DEC-119, DEC-121, DEC-122, DEC-124, DEC-125
+
+### DEC-127 — PH-3 parts 7a and 7c closed; part 7e
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Part 7a opened BPA 1.0-rc13 on rc12 (255 clauses, 26 changed in place, 79 new and 8 superseded vectors, 217 of 217 MUST clauses covered; `standard/release/1.0-rc13/notes.md`); the current kernel passes 2,589 and fails 30 of its vectors in memory, the work list of 7b, which has started. Part 7a added the rule that a shipped scenario with a deferring call or a decision step states a `clock`. Part 7c ran the edge benchmark at full scale (`verify/reports/ph3-7c/README.md`): under policy access the first page of 100 rows has p95 108 ms and the second 182 ms, missing MET-PERF-016 (≤ 100 ms), capacity falls by about 32 %, MET-PERF-017 is met at 468 ms with little margin; the cause is one full Cedar decision per candidate row. The owner confirmed part 7e with the default suggestion.
+- **Decision:**
+  1. **Part 7a closed** with the `clock` rule of shipped scenarios accepted; the eight superseded vectors (VER-CONF-2193, -2194, -2195, -2198, -2200, -2208, -2210, -2838) replace the two DEC-122 expected.
+  2. **Part 7c closed;** MET-PERF-016 reads as not met under policy access until 7e.
+  3. **Part 7e, after 7b:** (a) where the policy set permits `read` on a class for the principal without looking at the resource, a query page is decided once (partial evaluation with the resource unknown, the option DEC-074 item 1 left open); otherwise row by row as today; (b) the principal entities, context and action of a decision are built once per request and only the resource per row. No change of semantics: the same rows are returned and the same refusals are logged. The benchmark is run again at full scale under policy access; the target is MET-PERF-016 met for `eq`, `range` and `page2` on the workstation and MET-PERF-017 with margin.
+- **Consequences:** Step 7 ends with 7d (BPA 1.0 final) after 7b and 7e.
+- **Affects:** UBS-PH-3, MET-PERF-016, MET-PERF-017, DEC-074, DEC-126
