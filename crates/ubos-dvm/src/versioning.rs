@@ -580,6 +580,8 @@ impl Engine {
             return Ok(json!({"cseq": cseq, "merged": false}));
         };
         let t = plan.target_state.clone();
+        // STD-PKG-051: an installation does not reach a protected line by a merge
+        self.buk_merge_check(target, &t, &plan.tx.state)?;
         let changed: Vec<String> = plan
             .tx
             .state
@@ -812,6 +814,11 @@ impl Engine {
                 && let Err(e) = self.validate_state(&mut tx, &t_state)
             {
                 validation.push(json!({"code": e.code}));
+            }
+            // STD-PKG-051: reported as a validation finding, so that such a change set
+            // cannot be submitted
+            if let Err(e) = self.buk_merge_check(target, &t_state, &st) {
+                validation.push(json!({"code": e.code, "details": e.details}));
             }
         }
         let changes = Repo::new(self.store.as_mut(), &self.registry).diff_states_in(

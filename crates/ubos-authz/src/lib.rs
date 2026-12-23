@@ -13,6 +13,15 @@
 //! permissions declared in the model, and `query`, `merge`, `approve` and `export`. The
 //! context carries `principal_kind`, `channel`, `vae`, `branch_kind` and, when given,
 //! `role` and `auth_level` (the decision context of STD-LGS-031).
+//!
+//! PH-3 step 3 (DEC-119 item 4): the named permissions of the kernel's operations
+//! ([`PERMISSIONS`]: branches, change sets, packages, workflows, the ledger) are actions
+//! too, decided on the branch they act on, so that a policy set grants them; the context
+//! carries `principal`, the DID of the principal (a policy compares it with a field of the
+//! resource), and for an instruction that logic runs the origin keys of STD-LGS-020 —
+//! `origin` (`port` or `logic`; `commit` for a change given in a commit without logic),
+//! `origin_port` (`Class.port`) and `origin_asset` (the name of the logic asset) — so that
+//! a policy permits the reads and writes of a class through its ports only (finding DM-7).
 
 use cedar_policy::{
     Authorizer, Context, Decision as CedarDecision, Entities, EntityUid, Policy, PolicyId,
@@ -46,6 +55,54 @@ pub const ACTIONS: &[&str] = &[
     "merge",
     "approve",
     "export",
+];
+
+/// The named permissions of the kernel's operations (STD-PROTO-014, STD-PKG-022): what a
+/// session needs beyond the authorization actions. Each is an action of the entity model,
+/// decided on the branch the operation acts on (PH-3 step 3, findings PK-12 and DM-7).
+pub const PERMISSIONS: &[&str] = &[
+    "commit.raw",
+    "branch.create",
+    "branch.merge",
+    "changeset.approve",
+    "revert",
+    "buk.install",
+    "buk.upgrade",
+    "buk.remove",
+    "change.approve",
+    "delegation.give",
+    "workflow.start",
+    "event.deliver",
+    "task.complete",
+    "rule.test",
+    "period.close",
+    "ledger.match",
+    "restate",
+    "ledger.ingest",
+    "projection.rebuild",
+    // the work routes of a host (tasks, queues, delegations)
+    "task.create",
+    "task.work",
+    "task.reassign",
+    "task.read",
+    "queue.define",
+    "delegation.read",
+    "delegation.write",
+    "delegation.admin",
+];
+
+/// The context keys of a decision: `(key, required)`.
+const CONTEXT: &[(&str, bool)] = &[
+    ("principal", true),
+    ("principal_kind", true),
+    ("channel", true),
+    ("vae", true),
+    ("branch_kind", true),
+    ("role", false),
+    ("auth_level", false),
+    ("origin", false),
+    ("origin_port", false),
+    ("origin_asset", false),
 ];
 
 /// Classification levels whose fields policies may read (STD-FND-027; DSN-DVM-802).
@@ -121,7 +178,11 @@ fn visible_fields(reg: &Registry, class: &str) -> Vec<(String, String)> {
 
 /// Generate the entity model of a registry (DSN-DVM-802).
 pub fn model_of(reg: &Registry) -> Result<Model, BpaError> {
-    let mut actions: BTreeSet<String> = ACTIONS.iter().map(|a| (*a).to_string()).collect();
+    let mut actions: BTreeSet<String> = ACTIONS
+        .iter()
+        .chain(PERMISSIONS)
+        .map(|a| (*a).to_string())
+        .collect();
     let mut classes: Vec<String> = Vec::new();
     let mut visible: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     for c in reg.classes() {
@@ -143,9 +204,11 @@ pub fn model_of(reg: &Registry) -> Result<Model, BpaError> {
     text.push_str("  entity VAE;\n");
     text.push_str("  entity Branch in [VAE] { name: String, kind: String };\n");
     text.push_str("  entity Class in [VAE] { name: String };\n");
-    text.push_str(
-        "  type Ctx = { principal_kind: String, channel: String, vae: String, branch_kind: String, role?: String, auth_level?: String };\n",
-    );
+    let keys: Vec<String> = CONTEXT
+        .iter()
+        .map(|(k, required)| format!("{k}{}: String", if *required { "" } else { "?" }))
+        .collect();
+    text.push_str(&format!("  type Ctx = {{ {} }};\n", keys.join(", ")));
     let mut resources: Vec<String> = vec!["VAE".into(), "Branch".into(), "Class".into()];
     resources.extend(classes.iter().map(|c| format!("UBOS::Model::{c}")));
     let acts: Vec<String> = actions.iter().map(|a| format!("\"{a}\"")).collect();
@@ -414,18 +477,14 @@ pub fn authorize(
         .map_err(|e| invalid(format!("entities: {e}")))?;
     let action_uid = uid("UBOS::Action", action)?;
     let mut ctx = Map::new();
-    for k in [
-        "principal_kind",
-        "channel",
-        "vae",
-        "branch_kind",
-        "role",
-        "auth_level",
-    ] {
-        if let Some(v) = context.get(k).filter(|v| v.is_string()) {
-            ctx.insert(k.to_string(), v.clone());
+    for (k, _) in CONTEXT {
+        if let Some(v) = context.get(*k).filter(|v| v.is_string()) {
+            ctx.insert((*k).to_string(), v.clone());
         }
     }
+    // the principal of the decision is the principal of the request, whatever the
+    // caller's context says
+    ctx.insert("principal".to_string(), json!(principal.id));
     ctx.entry("principal_kind".to_string())
         .or_insert_with(|| json!(principal.kind));
     ctx.entry("vae".to_string()).or_insert_with(|| json!(vae));

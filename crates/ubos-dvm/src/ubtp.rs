@@ -408,6 +408,44 @@ impl Engine {
         ))
     }
 
+    /// Whether the session holds a named permission on a branch: by its grants, and by
+    /// the policy set of the branch where the grants are computed from it (PH-3 step 3,
+    /// findings PK-12 and DM-7; STD-PROTO-014).
+    fn session_permitted(
+        &mut self,
+        session: &Session,
+        branch: &str,
+        permission: &str,
+    ) -> Result<bool, BpaError> {
+        let mut who = session.who(json!({}));
+        if let Some(g) = &session.grants {
+            who["grants"] = json!(g);
+        }
+        self.permitted(&who, branch, permission)
+    }
+
+    /// The branch a versioning request acts on, for its permission: the target the change
+    /// set was opened with (never the branch the message names, whose policies could be
+    /// another line's), the target of an `open`, else the body's branch.
+    fn permission_branch(
+        &mut self,
+        kind: &str,
+        v: &Map<String, Value>,
+        branch: &str,
+    ) -> Result<String, BpaError> {
+        if kind != "change_set" {
+            return Ok(branch.to_string());
+        }
+        let id = v.get("id").and_then(Value::as_str).unwrap_or_default();
+        let opened = self
+            .store
+            .change_set_rec(id)?
+            .and_then(|r| r.get("target").and_then(Value::as_str).map(str::to_string));
+        Ok(opened
+            .or_else(|| v.get("target").and_then(Value::as_str).map(str::to_string))
+            .unwrap_or_else(|| branch.to_string()))
+    }
+
     /// The next process identifier of the binding: the reference scheme over the engine's
     /// process counter, which the implicit processes of other operations advance too.
     fn next_pid(&mut self) -> String {
@@ -455,7 +493,7 @@ impl Engine {
         if let Some(g) = &session.grants {
             i.insert("grants".into(), json!(g));
         }
-        let i = Value::Object(i);
+        let i = session.who(Value::Object(i));
         let r = if kind == "buk_install" {
             self.buk_install(&i)?
         } else {
@@ -584,9 +622,7 @@ impl Engine {
                 Some(ch) => ch.clone(),
                 None => return Err(invalid("commit is {changes}")),
             };
-            if let Some(g) = &session.grants
-                && !g.iter().any(|x| x == "commit.raw")
-            {
+            if !self.session_permitted(session, &branch, "commit.raw")? {
                 return Err(err(
                     "IAM.DENIED",
                     "raw commits need the commit.raw permission",
@@ -701,13 +737,14 @@ impl Engine {
         if b.get("validate_only") == Some(&json!(true)) {
             return Err(invalid("validate_only applies to port and commit"));
         }
-        if let (Some(g), Some(p)) = (&session.grants, permission(kind, &v))
-            && !g.iter().any(|x| x == p)
-        {
-            return Err(err(
-                "IAM.DENIED",
-                &format!("{kind} needs the {p} permission"),
-            ));
+        if let Some(p) = permission(kind, &v) {
+            let on = self.permission_branch(kind, &v, branch)?;
+            if !self.session_permitted(session, &on, p)? {
+                return Err(err(
+                    "IAM.DENIED",
+                    &format!("{kind} needs the {p} permission"),
+                ));
+            }
         }
         let before = self.branch_heads()?;
         let mut pid = None;
@@ -878,9 +915,8 @@ impl Engine {
                 "the principal and the branch come from the session and the message",
             ));
         }
-        if let Some(g) = &session.grants
-            && let Some(perm) = work_permission(kind)
-            && !g.iter().any(|x| x == perm)
+        if let Some(perm) = work_permission(kind)
+            && !self.session_permitted(session, branch, perm)?
         {
             return Err(err(
                 "IAM.DENIED",
@@ -963,9 +999,7 @@ impl Engine {
             ));
         }
         let perm = ledger_permission(kind);
-        if let Some(g) = &session.grants
-            && !g.iter().any(|x| x == perm)
-        {
+        if !self.session_permitted(session, branch, perm)? {
             return Err(err(
                 "IAM.DENIED",
                 &format!("{kind} needs the {perm} permission"),
@@ -1258,6 +1292,22 @@ impl Engine {
             all.extend(WORK_QUERIES);
             all.extend(PACKAGE_QUERIES);
             let k = one_of(b, &all, "query carries exactly one request kind")?;
+            // PH-3 step 3: where grants come from the policy set, these reads are decided
+            // as `read` on the class they name, or on the branch; a reflection of a class
+            // and the dispatch of a port show the model, which the class reads decide
+            if !matches!(k, "class" | "dispatch") {
+                let (branch, _) = Self::coords(b);
+                let class = b[k]
+                    .get("class")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                if !self.read_permitted(&session.who(json!({})), &branch, class.as_deref())? {
+                    return Err(BpaError::with_details(
+                        "IAM.DENIED",
+                        json!({"permission": "read", "request": k}),
+                    ));
+                }
+            }
             if PACKAGE_QUERIES.contains(&k) {
                 // STD-PROTO-015 (1.0-rc12, finding SV-6): the Buks of the branch and one
                 // of them

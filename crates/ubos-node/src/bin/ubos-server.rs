@@ -15,7 +15,7 @@
 //! ubos-server migrate --config ubos.toml | version
 //!
 //! ubos-server [--listen 127.0.0.1:8080] [--database URL | --memory [--genesis FILE]]
-//!             [--tenant SLUG] [--vae AUTHORITY] [--preset dev|server]
+//!             [--tenant SLUG] [--vae AUTHORITY] [--preset dev|server] [--access open|policy]
 //!             [--admin USERNAME:PASSWORD]                        (development, no file)
 //! ```
 //!
@@ -44,7 +44,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use ubos_dvm::types::BpaError;
 use ubos_node::config::Config;
-use ubos_node::server::{NodeVaes, Preset, Server, VaeHandle, memory_vae_with};
+use ubos_node::server::{Access, NodeVaes, Preset, Server, VaeHandle, memory_vae_with};
 use ubos_node::services::{MemEventLog, MemJobQueue};
 
 fn fail(e: impl std::fmt::Display) -> ! {
@@ -94,6 +94,9 @@ fn load(
         "preset = {}\n",
         q(opt("--preset").unwrap_or_else(|| "dev".into()))
     );
+    if let Some(a) = opt("--access") {
+        t += &format!("access = {}\n", q(a));
+    }
     t += &format!(
         "tenant = {}\n",
         q(opt("--tenant").unwrap_or_else(|| "acme".into()))
@@ -152,6 +155,32 @@ fn classes(opt: &dyn Fn(&str) -> Option<String>) -> Option<Value> {
     })
 }
 
+/// Where the grants of a principal come from (PH-3 step 3, FR-OPS-014): the policy set in
+/// the `server` preset; open in the `dev` preset unless `server.access` says policy.
+fn access_of(cfg: &Config) -> Access {
+    let preset = match cfg.text("server.preset") {
+        Some("server") => Preset::Server,
+        _ => Preset::Dev,
+    };
+    match cfg.text("server.access") {
+        Some("open") => Access::Open,
+        Some(_) => Access::Policy,
+        None => Access::of(preset),
+    }
+}
+
+/// Where grants come from the policy set, a VAE without any policy gets the
+/// administrators' policy before its genesis branches are created: a branch carries the
+/// policies of `main` from where it was created.
+fn first_policy(vae: &mut ubos_dvm::host::Vae, access: Access) -> Result<(), BpaError> {
+    if access == Access::Policy {
+        // the clock is read by the first kernel call
+        vae.call("branch_info", &json!({"branch": "main"}))?;
+        vae.engine_mut().ensure_admin_policy("admin")?;
+    }
+    Ok(())
+}
+
 /// Create the genesis branches a VAE lacks.
 fn genesis_branches(
     call: &mut dyn FnMut(&str, &Value) -> Result<Value, BpaError>,
@@ -176,6 +205,7 @@ fn ensure_tenant(
     authority: &str,
     classes: Option<&Value>,
     admin: Option<&str>,
+    access: Access,
 ) -> Result<Value, BpaError> {
     if let Some(c) = classes {
         ubos_node::genesis::check_project_classes(c)?;
@@ -205,6 +235,7 @@ fn ensure_tenant(
             }
             vae.call("load_genesis", &g)?;
         }
+        first_policy(&mut vae, access)?;
         genesis_branches(&mut |op, input| vae.call(op, input), c)?;
     }
     Ok(report)
@@ -265,7 +296,14 @@ fn bootstrap(cfg: &Config, classes: Option<Value>, new_invitation: bool) -> i32 
         cfg.text("server.vae").unwrap_or("acme"),
     );
     let user = cfg.text("bootstrap.admin_username").unwrap_or("admin");
-    let prov = match ensure_tenant(&node, tenant, authority, classes.as_ref(), Some(user)) {
+    let prov = match ensure_tenant(
+        &node,
+        tenant,
+        authority,
+        classes.as_ref(),
+        Some(user),
+        access_of(cfg),
+    ) {
         Ok(p) => p,
         Err(e) => {
             print(&report);
@@ -850,6 +888,7 @@ fn main() {
     let tenant = cfg.text("server.tenant").unwrap_or("acme").to_string();
     let authority = cfg.text("server.vae").unwrap_or("acme").to_string();
     let classes = classes(&opt);
+    let access = access_of(&cfg);
     let server = match database(&cfg) {
         None => {
             let events = Arc::new(MemEventLog::default());
@@ -865,6 +904,7 @@ fn main() {
                         g["value_types"] = vt.clone();
                     }
                     v.call("load_genesis", &g)?;
+                    first_policy(&mut v, access)?;
                     genesis_branches(&mut |op, input| v.call(op, input), &c)?;
                 }
                 Ok(v)
@@ -885,7 +925,7 @@ fn main() {
         Some((url, root)) => {
             let node = ubos_node::Node::connect_with_root(&url, root).unwrap_or_else(|e| fail(e));
             dev_fixtures(&cfg, Some(&node));
-            match ensure_tenant(&node, &tenant, &authority, classes.as_ref(), None) {
+            match ensure_tenant(&node, &tenant, &authority, classes.as_ref(), None, access) {
                 Ok(r) => {
                     let created = r["steps"].as_array().is_some_and(|a| {
                         a.iter()
@@ -905,6 +945,7 @@ fn main() {
             )
         }
     };
+    server.set_access(access);
     let who = format!(
         "start:{}",
         std::env::var("USER").unwrap_or_else(|_| "operator".into())
@@ -953,7 +994,14 @@ fn main() {
             }
         });
     }
-    eprintln!("ubos-server listening on {listen} ({preset:?} preset)");
+    eprintln!(
+        "ubos-server listening on {listen} ({preset:?} preset, grants: {})",
+        match access {
+            Access::Open =>
+                "open — a principal without grants is unrestricted where no policy exists",
+            Access::Policy => "computed from the policy set",
+        }
+    );
     if let Err(e) = rt.block_on(server.serve(listen)) {
         fail(e);
     }

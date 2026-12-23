@@ -40,10 +40,14 @@
 //! {revert: {change_set}}` takes a merged installation back.
 //!
 //! **Authorization.** The operator API admits administrators only: the `admin` role and,
-//! for a scoped credential, the `admin` scope. The kernel's permission of the operation
-//! (`buk.install`, `buk.upgrade`, `buk.remove`) is passed as held by the administrator;
-//! computing the grants from the policy set of the target is PH-3 (DEC-109 item 4,
-//! finding PK-12). The principal of the staging is the administrator: it is the maker of
+//! for a scoped credential, the `admin` scope. That is the node's check; the kernel's
+//! permission of the operation (`buk.install`, `buk.upgrade`, `buk.remove`, STD-PKG-022)
+//! is computed from the policy set of the target where the Server computes grants from
+//! policies (PH-3 step 3, DEC-119 item 4; finding PK-12): the staging is made with the
+//! whole principal of the session — DID, kind, role and authentication level — and an
+//! administrator whom no policy of the target grants the permission is refused with
+//! `IAM.DENIED`. With open access (the `dev` preset) the permission is held by the
+//! administrator. The principal of the staging is the administrator: it is the maker of
 //! the change set. Identity never comes from the request: a body that names `principal`,
 //! `grants`, `signer` or another member of the execution context is refused
 //! (STD-CTX-002). Every mutation and every verification is written to the tenant's
@@ -95,8 +99,9 @@ pub const ROUTES: &[Route] = &[
     route("POST", "buks/configure", "buk_configure", true),
 ];
 
-/// The permissions of the kernel's package operations (STD-PKG-022), which the Server
-/// passes as held by an administrator until it computes them (PK-12, PH-3).
+/// The permissions of the kernel's package operations (STD-PKG-022) that the operator
+/// API lets an administrator use; the kernel also asks the policy set of the target
+/// where grants are computed from policies (PK-12).
 pub const GRANTS: &[&str] = &["buk.install", "buk.upgrade", "buk.remove"];
 
 /// The members of a request body that come from the session or the node, never from the
@@ -234,6 +239,12 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
                 input["change_set"] = json!(crate::uuid()?);
             }
             input["principal"] = json!(by);
+            // the principal of the session, for the policies of the target (PK-12)
+            for k in ["principal_kind", "role", "auth_level"] {
+                if let Some(v) = request["who"].get(k).filter(|v| v.is_string()) {
+                    input[k] = v.clone();
+                }
+            }
             input["grants"] = json!(GRANTS);
             vae.call(op, &input)
         }

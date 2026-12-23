@@ -67,6 +67,7 @@ of version 1.1:
 | `logic/leave.yaml` | the logic asset `leave.logic`: 17 host-tier functions with L1 expressions, the implementations of the ports |
 | `seed/policy.yaml` | seed data: the leave types `annual` (15 days, 5 carried over) and `sick` (10, 0), the policy (escalation after 2 business days), the calendar `leave` (Monday to Friday, no holiday yet), the decision tables `leave-approver-ladder` and `leave-approval-levels` |
 | `sheets/lifecycle.yaml`, `sheets/escalation.yaml` | configuration objects shipped as `object` items: the lifecycle `leave-request` and the workflow `leave-escalation` |
+| `sheets/access.yaml` | the access policies of the Buk, six `Policy` objects shipped as `object` items (see "Access" below); the same file in both versions |
 | `tests/shipped.yaml` (and `tests/reason.yaml` in 1.1) | the scenarios of the Buk (`kind: buk`), which run at every installation (LV-1) |
 | `tests/scenarios.yaml` | SCN-601 … SCN-607 on a small organisation at one instant |
 | `tests/acceptance.yaml` | the tests that need the clock: the escalation workflow, the holiday table, the year-end close and the period of the ledger |
@@ -191,9 +192,37 @@ is an object identifier or a URI):
 `LeaveRequest.submit`, `LeaveRequest.escalate`, `LeaveRequest.close_year` and
 `LeavePolicy.setup` are called by other ports or by tests only. Permissions named by the
 ports: `leave.read`, `leave.request`, `leave.decide`, `leave.escalate`, `leave.administer`,
-`leave.year.grant`, `leave.year.close`. The logic writes with the authority of the caller
-(LV-12): whoever calls a port also needs the kernel's permissions for the writes the port
-makes.
+`leave.year.grant`, `leave.year.close`.
+
+**Access.** The Buk ships its policies (`sheets/access.yaml`); they take effect with the
+installation. Where a Server computes grants from the policy set (`--access policy`, the
+default outside the `dev` preset), a principal may do what these policies and those of the
+organisation permit, and nothing else. The organisation gives each principal one of the
+roles the policies name:
+
+| Role | May |
+|---|---|
+| `leave.employee` | submit and cancel requests and decide as an approver (`leave.request`, `leave.decide`, `leave.escalate` — the logic checks who the requester and the current approver are); read the own record: the approver ladder and the balance of the employee the principal is bound to (`leave.read`); start the escalation workflow of a request |
+| `leave.hr` | the same, on the record of every employee, and the administration: opening balances, the HR approver, binding principals (`leave.administer`), the grant and the close of a year |
+| `leave.jobs` | the service principal of the schedules: `leave.year.grant`, `leave.year.close`, `leave.escalate` |
+
+| Policy | Content |
+|---|---|
+| `leave-ports` | the ports of requests for `leave.employee` and `leave.hr` |
+| `leave-own-record` | `leave.read` for `leave.employee`; on an `Employee` only where `resource.principal == context.principal` |
+| `leave-hr` | `leave.read`, `leave.administer`, `leave.year.grant`, `leave.year.close` for `leave.hr` |
+| `leave-jobs` | the three permissions of the jobs for `leave.jobs` |
+| `leave-logic` | every instruction that runs as a port of the asset `leave.logic` (`context has origin_port && context.origin_asset == "leave.logic"`, the origin of STD-LGS-020) |
+| `leave-escalation-start` | `workflow.start` for `leave.employee` and `leave.hr` (LV-6) |
+
+The policy `leave-logic` answers finding LV-12: what the logic of a port reads and writes
+is permitted because it runs as a port of the Buk, and no role is permitted to write a
+balance, an entry, a request or an action directly — not HR either. The policies do not
+name the classes of the organisation's own data: who commits departments, employees,
+holidays and schedules is for the organisation's policies (in the demonstration the
+administrator, by the policy `administrators` the Server writes into a VAE without any).
+The forge tests and the scenarios of the Buk run without access control (a step can name
+a principal, not a role); the demonstration is where the policies are exercised.
 
 **The acting person.** A port compares `ctx.principal` with `Employee.principal`. At the
 adapter the caller gives `ctx: {principal: <DID>}`; a Server sets it from the
@@ -279,16 +308,23 @@ create the role `ubos_app` and the tenant, and the connection string holds no pa
 
 What it does, over HTTP only (operator routes and UBTP):
 
-1. starts `ubos-server` in the `dev` preset and sets the test clock to 2027-01-01;
-2. creates a second administrator and a principal with a session for each of the 12
-   employees;
+1. starts `ubos-server` in the `dev` preset — for its test clock — with `--access policy`,
+   so that every grant is computed from the policy set, and sets the clock to 2027-01-01;
+2. creates a second administrator, a principal with a session for each of the 12
+   employees — role `leave.employee`, the HR approver `leave.hr` —, the service principal
+   of the schedules (`leave.jobs`) and a principal without a role;
 3. trusts the publisher and the verifier, stages the installation of `leave-1.0.0.buk` with
    its verification record, and takes its change set through submit, approval by the second
    administrator and merge;
-4. commits the departments, the employees, the 8 holidays, the leave years 2027 and 2028,
-   names the HR approver, creates the `PlatformSchedule` objects `leave-grant-2027` (1 January,
-   00:05) and `leave-close-2027` (31 December, 23:55), posts the opening balances and lets
-   the grant job run at its slot;
+4. commits the departments, the employees, the 8 holidays, the leave years 2027 and 2028
+   and the `PlatformSchedule` objects `leave-grant-2027` (1 January, 00:05) and
+   `leave-close-2027` (31 December, 23:55) as the administrator; names the HR approver
+   and posts the opening balances as HR; lets the grant job run at its slot as the service
+   principal; then checks that what no policy grants is refused: an employee reading the
+   balance or the approver ladder of a colleague, posting an opening balance, naming the
+   HR approver, posting the grant, writing a balance directly (HR as well), reading
+   balances, a colleague's record or a ledger account directly, staging a Buk, creating a
+   branch; and a principal without a role calling a port, querying and committing;
 5. goes through 2027 day by day: the clock is set to the day with `run: true`, so the
    escalation timers fire first; then the submissions and the actions of the day are sent
    as the employees who make them, an escalation workflow is started for every stored
@@ -345,7 +381,7 @@ here and the smallest generic change that would remove it. Nothing in `crates/` 
 | LV-9 | Medium | Every change of a class declaration needs the next schema version, and a new optional parameter of a port is classified `breaking` (`MODEL.MIGRATION_REQUIRED`). `forge verify` reports the first as `MODEL.INVALID_VALUE` without the message. | Version 1.1 adds the port `request_leave_with_reason`; `Employee` goes to schema version 2 without a change of its fields. | Classify an added optional parameter as compatible; carry the message of an error into the findings of `forge verify`. |
 | LV-10 | Medium | Logic cannot read a ledger balance: no instruction sums entries or reads a projection. | `LeaveBalance` objects hold the balance and the reserved days; the logic writes them in the commit of every posting, and the tests compare them with the projection. | An instruction that reads the balance of a ledger key. |
 | LV-11 | Low | `fail` takes a constant message and no details. | The refusal `insufficient_balance` names the rule; the figures are read with `Employee.balance`. | `message` as an expression, or a `details` member. |
-| LV-12 | Medium | The writes of a port's logic are authorised as writes of the caller (seen in the code of the kernel, not tested with policies): a policy cannot allow the writes of a class only through its ports. Whoever may approve can also write the working fields of a request or append an entry directly; only the state and the read-only fields are protected. | The lifecycle protects the state, the period, the days and the balance of a request. | A context member that names the port and asset a write comes from, usable in policy conditions. |
+| LV-12 | Medium | The writes of a port's logic are authorised as writes of the caller (seen in the code of the kernel, not tested with policies): a policy cannot allow the writes of a class only through its ports. Whoever may approve can also write the working fields of a request or append an entry directly; only the state and the read-only fields are protected. | The lifecycle protects the state, the period, the days and the balance of a request. | A context member that names the port and asset a write comes from, usable in policy conditions. **Built in PH-3 (steps 2c and 3):** `origin`, `origin_port` and `origin_asset`; the policy `leave-logic` uses them and the demonstration checks the refusals. |
 | LV-13 | Low | `Schedule` and `Subscription` are classes of the node, not of BPA: a Buk cannot ship a schedule that `forge verify` knows. | The demonstration creates the schedules for `grant` and `close`. | A schedule as an item kind of a Buk. |
 | LV-14 | Low | Small gaps met on the way: L1 has no list concatenation and no map literal, so a program cannot build a list result (the history is a query, not a port); an integer becomes a decimal only through `round(x, 0)`; the `ledger_key` of `commit.append` is not copied into the body; `advance` of `forge test` does not fire workflow timers (`set_now` does); the fixture of a test is created at the clock the previous test ended with; a subset match compares lists position by position and in full. | Stated in comments where met. | — |
 | LV-15 | Low | L2 has no date or calendar function and is not enabled in `forge verify` (FG-12). | The logic is host tier with L1 expressions. | Date and calendar functions in L2; L2 in the clean VAE of `forge verify`. |

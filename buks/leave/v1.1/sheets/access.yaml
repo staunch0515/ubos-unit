@@ -1,0 +1,70 @@
+# The access policies of the leave Buk (PH-3 step 3, DEC-119; findings DM-7, LV-12):
+# configuration objects of the class Policy, one Cedar policy each. They take effect with
+# the installation. Where a Server computes grants from the policy set, a principal may
+# do what these policies and those of the organisation permit, and nothing else.
+#
+# Roles (the role of a principal is given by the organisation's identity):
+#
+#   leave.employee   submit and cancel own requests, decide as an approver, read the own
+#                    record (approver ladder, balance) and the status of requests
+#   leave.hr         the same, and the administration of the Buk: opening balances, the
+#                    HR approver, binding principals, the grant and the close of a year,
+#                    the record of every employee
+#   leave.jobs       the service principal of the schedules: grant, close, escalation
+#
+# A port is permitted by its permission. What the logic of a port reads and writes is
+# permitted because it runs as a port of this Buk (the origin of an instruction,
+# STD-LGS-020): no role may write a balance, an entry, a request or an action directly.
+objects:
+  - object_id: 1eafe000-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: leave-ports
+    body:
+      name: leave-ports
+      description: Employees and HR submit, cancel and decide leave requests (the logic checks who the requester and the current approver are) and read the status of a request
+      source: >-
+        permit(principal, action in [UBOS::Action::"leave.request", UBOS::Action::"leave.decide", UBOS::Action::"leave.escalate"], resource)
+        when { principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: leave-own-record
+    body:
+      name: leave-own-record
+      description: An employee reads the own record only — the approver ladder and the balance of the employee the principal is bound to — and the status of requests
+      source: >-
+        permit(principal in UBOS::Role::"leave.employee", action == UBOS::Action::"leave.read", resource)
+        when { if resource is UBOS::Model::Employee then resource has principal && resource.principal == context.principal else true };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: leave-hr
+    body:
+      name: leave-hr
+      description: HR administers the Buk and reads the record of every employee
+      source: >-
+        permit(principal in UBOS::Role::"leave.hr", action in [UBOS::Action::"leave.read", UBOS::Action::"leave.administer", UBOS::Action::"leave.year.grant", UBOS::Action::"leave.year.close"], resource);
+  - object_id: 1eafe000-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: leave-jobs
+    body:
+      name: leave-jobs
+      description: The service principal of the schedules posts the annual grant, closes the year and escalates overdue requests
+      source: >-
+        permit(principal in UBOS::Role::"leave.jobs", action in [UBOS::Action::"leave.year.grant", UBOS::Action::"leave.year.close", UBOS::Action::"leave.escalate"], resource);
+  - object_id: 1eafe000-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: leave-logic
+    body:
+      name: leave-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "leave.logic" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: leave-escalation-start
+    body:
+      name: leave-escalation-start
+      description: Whoever submits a request starts its escalation workflow (finding LV-6 — until the submission starts it itself)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr" };

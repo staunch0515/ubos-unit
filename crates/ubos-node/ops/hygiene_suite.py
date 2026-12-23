@@ -135,7 +135,9 @@ def scenario(env, canaries):
     call(env, "POST", "/api/v1/admin/config", {"document": doc.replace('level = "debug"', 'level = "debug"\n')}, second)
     call(env, "POST", "/api/v1/admin/config", {"document": doc + "\n[nope]\nx = 1\n"}, second)
     call(env, "PUT", "/api/v1/admin/tenant", {"plan": "standard"}, second)
-    # a policy on a branch, and a request it denies
+    # a policy on a branch, and a request it denies. Since PH-3 step 3 the grants of the
+    # server preset come from the policy set and the administrator is granted by the
+    # policy `administrators`, so the branch's policy forbids rather than not permits
     pid = "01890a5d-ac96-7019-8000-000000000001"
     frames = ubtp(env, second,
          {"v": "1.0", "id": "b", "type": "mutate", "body": {"vae": "acme", "create_branch": {"name": "feature/sec", "from": "main"}}},
@@ -144,7 +146,7 @@ def scenario(env, canaries):
               "body": {"name": "Person one"}},
              {"op": "create", "class": "Policy", "object_id": pid, "slug": "people-only",
               "body": {"name": "people-only", "description": "hygiene suite",
-                       "source": "permit(principal, action, resource) when { resource is UBOS::Model::Organisation };"}}]}}},
+                       "source": "forbid(principal, action, resource) unless { resource is UBOS::Model::Organisation };"}}]}}},
          {"v": "1.0", "id": "r", "type": "query", "body": {"vae": "acme", "branch": "feature/sec", "read": "ubos://acme/Person/p1"}},
          {"v": "1.0", "id": "w", "type": "mutate", "body": {"vae": "acme", "branch": "feature/sec", "commit": {"changes": [
              {"op": "create", "class": "Person", "object_id": "01890a5d-ac96-7019-8000-000000000003", "slug": "p2",

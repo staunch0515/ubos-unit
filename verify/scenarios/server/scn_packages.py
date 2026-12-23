@@ -75,6 +75,8 @@ class Node:
         args = [a.binary, "--listen", self.addr, "--preset", "dev", "--tenant", self.tenant, "--vae", "acme",
                 "--admin", "%s:%s" % ADMIN]
         args += ["--database", a.database] if a.database else ["--memory"]
+        # where grants come from (PH-3 step 3): the default of the `dev` preset is open
+        args += ["--access", a.access] if getattr(a, "access", None) else []
         self.log = open(os.path.join(work, "server.log"), "w")
         self.proc = subprocess.Popen(args, stdout=self.log, stderr=subprocess.STDOUT)
         until = time.time() + 120

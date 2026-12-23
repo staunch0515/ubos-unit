@@ -508,6 +508,8 @@ impl Engine {
         for k in [
             "principal",
             "principal_kind",
+            // the role the process ran in: its reads are authorized again (PH-3 step 3)
+            "role",
             "auth_level",
             "asof",
             "locale",

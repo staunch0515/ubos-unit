@@ -149,7 +149,8 @@ const RC2_CLAUSES: &[&str] = &[
     // BPA 1.0-rc11 (PH-2 step 7c, DEC-107, DEC-108): Buk packages — manifest, archive,
     // content, provenance; ranges, resolution, conflicts; installation, plan, permissions,
     // namespaces; upgrade, rollback, removal; the verification record. Not claimed in
-    // PH-2 (DEC-108): STD-PKG-024, -032, -041, -051, STD-ISA-101, STD-TXN-052
+    // PH-2 (DEC-108): STD-PKG-024, -032, -041, STD-ISA-101, STD-TXN-052 (STD-PKG-051 is
+    // claimed since PH-3 step 3, below)
     "STD-PKG-001",
     "STD-PKG-002",
     "STD-PKG-003",
@@ -186,11 +187,13 @@ const RC2_CLAUSES: &[&str] = &[
     "STD-CTX-024",
     "STD-ISA-010",
     // BPA 1.0-rc12, PH-3 step 2b (DEC-118): an object created again after a revert emptied
-    // its timeline (CL-1) and schedules. STD-PKG-051 stays unclaimed: the record states
-    // `previous_root` and `dependency_roots` (DM-1), the check of a direct merge into a
-    // protected line (VER-CONF-6578) is PH-3 step 3
+    // its timeline (CL-1) and schedules
     "STD-OBJ-013",
     "STD-TXN-095",
+    // PH-3 step 3 (DEC-119 item 4): verified Buks on protected lines — the record states
+    // `previous_root` and `dependency_roots` (DM-1, built in step 2b) and an installation
+    // reaches `main` or `release` only by its own change set (PK-5, VER-CONF-6578)
+    "STD-PKG-051",
 ];
 
 /// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3

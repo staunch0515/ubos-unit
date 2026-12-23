@@ -85,7 +85,7 @@ const fn key(
 /// The log levels.
 pub const LEVELS: &[&str] = &["error", "warn", "info", "debug", "trace"];
 
-/// The schema of `ubos.toml` (schema version 1; 25 keys).
+/// The schema of `ubos.toml` (schema version 1; 26 keys).
 pub const SCHEMA: &[Key] = &[
     key(
         "server.listen",
@@ -100,6 +100,13 @@ pub const SCHEMA: &[Key] = &[
         Some("\"server\""),
         false,
         "the edition preset (DSN-NOD-004)",
+    ),
+    key(
+        "server.access",
+        Kind::Choice(&["open", "policy"]),
+        None,
+        false,
+        "where grants come from: policy (computed from the policy set for every request; a principal without a grant is allowed nothing; the server preset) or open (the default of the dev preset, refused by the server preset)",
     ),
     key(
         "server.tenant",
@@ -522,6 +529,9 @@ impl Config {
                     errors.push(json!({"key": k, "message": "a dev preset fixture; refused by the server preset"}));
                 }
             }
+        }
+        if get("server.preset") != Some("dev") && get("server.access") == Some("open") {
+            errors.push(json!({"key": "server.access", "message": "open access is a dev preset setting; the server preset computes grants from the policy set"}));
         }
         if let Some(t) = get("dev.test_clock")
             && ubos_dvm::types::time::parse_instant(t).is_err()

@@ -404,7 +404,23 @@ fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value, BpaError> 
             vae.engine_mut().workflow_tasks = input["workflow_tasks"].as_bool().unwrap_or(true);
             // the platform classes of step 15b (DEC-076)
             let platform = crate::platform::ensure(vae).err().map(|e| e.to_string());
-            Ok(json!({"ok": true, "platform_error": platform}))
+            // PH-3 step 3: grants computed from the policy set; a VAE without any policy
+            // gets the administrators policy, or nobody could write the first one
+            let mut out = json!({"ok": true, "platform_error": platform});
+            if let Some(policy) = input["policy_access"].as_bool() {
+                vae.engine_mut().authz.policy_access = policy;
+                if policy {
+                    // the clock is read by the first kernel call
+                    let made = vae
+                        .call("branch_info", &json!({"branch": "main"}))
+                        .and_then(|_| vae.engine_mut().ensure_admin_policy("admin"));
+                    match made {
+                        Ok(m) => out["admin_policy"] = json!(m),
+                        Err(e) => out["access_error"] = json!(e.to_string()),
+                    }
+                }
+            }
+            Ok(out)
         }
         "host.tick" => vae.tick().map(|n| json!({"pending": n})),
         "host.release" => {
@@ -561,6 +577,36 @@ pub enum Preset {
     Dev,
     /// Server: the credentials of local identity only.
     Server,
+}
+
+/// Where the grants of a principal come from (PH-3 step 3, DEC-119 item 4; FR-OPS-014,
+/// FR-PKG-032; findings PK-12, DM-7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    /// Unrestricted where nothing restricts: a principal without grants on a branch
+    /// without policies may do everything (development and the suites of the mechanisms).
+    Open,
+    /// Computed from the policy set for every request: a principal is allowed what the
+    /// policies of the branch grant, and nothing without a grant. The default of the
+    /// `server` preset.
+    Policy,
+}
+
+impl Access {
+    /// The default of a preset.
+    pub fn of(preset: Preset) -> Access {
+        match preset {
+            Preset::Dev => Access::Open,
+            Preset::Server => Access::Policy,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Access::Open => "open",
+            Access::Policy => "policy",
+        }
+    }
 }
 
 /// What the Server serves: the VAEs it can open, by `(tenant, authority)`, and the
@@ -883,6 +929,8 @@ impl Modes {
 pub struct Server {
     source: Box<dyn VaeSource>,
     preset: Preset,
+    /// Where grants come from; set before the first request ([`Server::set_access`]).
+    access: std::sync::RwLock<Access>,
     /// Default tenant and authority of requests that name none.
     default_tenant: String,
     default_authority: String,
@@ -951,6 +999,7 @@ impl Server {
         Arc::new(Server {
             source,
             preset,
+            access: std::sync::RwLock::new(Access::of(preset)),
             default_tenant: tenant.to_string(),
             default_authority: authority.to_string(),
             vaes: Mutex::new(HashMap::new()),
@@ -1013,6 +1062,7 @@ impl Server {
                 leases: Arc::new(MemLeases::default()),
             }),
             preset,
+            access: std::sync::RwLock::new(Access::of(preset)),
             default_tenant: tenant.to_string(),
             default_authority: authority.to_string(),
             vaes: Mutex::new(HashMap::new()),
@@ -1042,6 +1092,24 @@ impl Server {
             deliver_now: tokio::sync::Notify::new(),
             release_now: tokio::sync::Notify::new(),
         })
+    }
+
+    /// Where the grants of a principal come from.
+    pub fn access(&self) -> Access {
+        *self.access.read().expect("access")
+    }
+
+    /// Choose where grants come from, before the Server serves: the default is that of
+    /// the preset ([`Access::of`]). VAEs already open keep what they were opened with.
+    pub fn set_access(&self, access: Access) {
+        *self.access.write().expect("access") = access;
+    }
+
+    /// The members of `host.mode` every call carries.
+    fn host_mode(&self, auto_tick: bool) -> Value {
+        json!({"claimed_release": true, "auto_tick": auto_tick,
+            "policy_access": self.access() == Access::Policy,
+            "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")})
     }
 
     /// This node's identifier (lease and claim holder).
@@ -1351,11 +1419,18 @@ impl Server {
             &self.node_id,
             crate::leases::LEASE_MS,
         )?;
-        h.call_blocking(
-            "host.mode",
-            json!({"claimed_release": true, "auto_tick": held.is_some(),
-                "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")}),
-        )?;
+        let mode = h.call_blocking("host.mode", self.host_mode(held.is_some()))?;
+        if let Some(e) = mode["access_error"].as_str() {
+            return Err(BpaError::new(
+                "NOD.STORAGE_UNAVAILABLE",
+                format!("the policy set of {key} cannot be prepared: {e}"),
+            ));
+        }
+        if mode["admin_policy"] == json!(true) {
+            eprintln!(
+                "ubos-server: {key} had no policy; the policy \"administrators\" was written (the role admin may do everything)"
+            );
+        }
         self.leaders.lock().expect("leaders").insert(
             key.clone(),
             Leader {
@@ -2131,13 +2206,7 @@ impl Server {
         };
         let held = now.held;
         if held != was {
-            let _ = h
-                .call(
-                    "host.mode",
-                    json!({"claimed_release": true, "auto_tick": held,
-                        "pending_change_expiry_days": self.config().int("txn.pending_change_expiry_days")}),
-                )
-                .await;
+            let _ = h.call("host.mode", self.host_mode(held)).await;
         }
         self.leaders
             .lock()
@@ -3796,7 +3865,7 @@ async fn admin_api(
     }
     // the package operations (PH-2 step 22b, DEC-111; IF-NOD-067, -068)
     if p.first() == Some(&"buks") {
-        return match admin_buks(&s, &tenant, &vae, &key, &method, &rest, &q, &body, &me.did).await {
+        return match admin_buks(&s, &tenant, &vae, &key, &method, &rest, &q, &body, &me).await {
             Ok(v) => Json(v).into_response(),
             Err(e) => problem_response(&e),
         };
@@ -4301,8 +4370,9 @@ async fn admin_buks(
     path: &str,
     q: &HashMap<String, String>,
     body: &Value,
-    by: &str,
+    me: &Authenticated,
 ) -> Result<Value, BpaError> {
+    let by = me.did.as_str();
     let route = crate::buks::find(method.as_str(), path)
         .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown admin route"))?;
     let input = crate::buks::input_of(route, q, body)?;
@@ -4320,7 +4390,7 @@ async fn admin_buks(
     let out = h
         .call(
             "host.buks",
-            json!({"op": route.op, "input": input, "by": by}),
+            json!({"op": route.op, "input": input, "by": by, "who": me.in_process()}),
         )
         .await;
     if (route.mutating || route.op == "buk_verify")
@@ -4970,7 +5040,9 @@ impl Server {
         };
         (
             ready,
-            json!({"status": status, "checks": checks, "modes": modes}),
+            // FR-OPS-014: a Server says which preset it runs in and where grants come from
+            json!({"status": status, "checks": checks, "modes": modes,
+                "preset": format!("{:?}", self.preset).to_lowercase(), "access": self.access().name()}),
         )
     }
 
@@ -5480,6 +5552,7 @@ impl Server {
         m.insert(
             "runtime".into(),
             json!({"node": self.node_id, "preset": format!("{:?}", self.preset),
+            "access": self.access().name(),
             "gauges": self.gauges(), "leaders": self.leaders.lock().expect("leaders").len()}),
         );
         m.insert("database".into(), database.unwrap_or(Value::Null));

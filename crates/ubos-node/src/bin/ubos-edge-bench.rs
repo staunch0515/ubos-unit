@@ -506,6 +506,10 @@ fn setup(url: &str, objects: u64, workers: usize) -> Result<Env, BpaError> {
         &es,
         "acme",
     );
+    // the benchmark measures the edge with its PH-1 access: its tenants are seeded before
+    // the Server opens them and carry no policy (grants from the policy set are measured
+    // with the production preset)
+    server.set_access(ubos_node::server::Access::Open);
     let mut dids = Vec::new();
     for t in [&es, &fas, &fbs] {
         dids.push(

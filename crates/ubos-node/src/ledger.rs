@@ -362,15 +362,30 @@ impl Caller {
         ))
     }
 
-    /// A permission of the credential that no policy action stands for (STD-PROTO-014).
-    pub(crate) fn holds(&self, permission: &str) -> Result<(), BpaError> {
-        match &self.grants {
-            Some(g) if !g.iter().any(|x| x == permission) => Err(BpaError::with_details(
-                "IAM.DENIED",
-                json!({"permission": permission, "reason": "not_granted"}),
-            )),
-            _ => Ok(()),
+    /// A named permission of the caller on a branch (STD-PROTO-014): held by the
+    /// credential's permissions and, where grants are computed from the policy set, by
+    /// the policies of the branch (PH-3 step 3).
+    pub(crate) fn holds(
+        &self,
+        vae: &mut Vae,
+        branch: &str,
+        permission: &str,
+    ) -> Result<(), BpaError> {
+        let mut who = json!({});
+        self.onto(&mut who);
+        if let Some(g) = &self.grants {
+            who["grants"] = json!(g);
         }
+        if vae
+            .engine_mut()
+            .holds_permission(&who, branch, permission)?
+        {
+            return Ok(());
+        }
+        Err(BpaError::with_details(
+            "IAM.DENIED",
+            json!({"permission": permission, "reason": "not_granted"}),
+        ))
     }
 }
 
@@ -470,7 +485,7 @@ fn run(vae: &mut Vae, request: &Value) -> Result<(Value, bool), BpaError> {
     // the clock is read by the first kernel call; the branch must exist either way
     vae.call("branch_info", &json!({"branch": branch}))?;
     if op == "restate" {
-        caller.holds("branch.create")?;
+        caller.holds(vae, &branch, "branch.create")?;
     }
     // a query: the credential's permissions here, the policies filter its rows in the
     // kernel (DSN-DVM-820)

@@ -76,8 +76,9 @@ pub struct EngineHost<'a> {
     /// The policy set of the branch at the snapshot, resolved on the first enforcement
     /// (`None` inside: no policies, grants only; DSN-DVM-801, step 13b).
     policies: Option<Option<crate::authz::PolicySet>>,
-    /// Decisions of this attempt by `(action, class, object)` (DSN-DVM-806).
-    decisions: BTreeMap<(String, String, Option<String>), Option<&'static str>>,
+    /// Decisions of this attempt by `(action, class, object, origin)` (DSN-DVM-806); the
+    /// origin is the port and the asset of the frame that asks (PH-3 step 3).
+    decisions: BTreeMap<(String, String, Option<String>, String), Option<&'static str>>,
     /// The stored calendars and rates at the pinned snapshot and the valid time of the
     /// process, resolved when an expression first names one (DSN-DVM-410, -447): the
     /// key is `(pinned commit, asof)`.
@@ -189,6 +190,21 @@ impl<'a> EngineHost<'a> {
 
     // ---- authorization (STD-ISA-005; DSN-DVM-801, -804, -806, -807; step 13b) ----
 
+    /// Where an instruction runs (STD-LGS-020 since 1.0-rc12; PH-3 step 3): `{origin,
+    /// origin_port?, origin_asset}` of the logic frame that runs it — the port whose logic
+    /// it is and the asset of that logic — or nothing for the request itself and for an
+    /// evaluation, whose frames have no logic asset.
+    fn origin_of(core: &Core) -> Option<Value> {
+        let f = core.frames.last()?;
+        let asset = f.asset.get("name").filter(|a| a.is_string())?;
+        let mut o = json!({"origin": if f.origin_port.is_some() { "port" } else { "logic" },
+            "origin_asset": asset});
+        if let Some(p) = &f.origin_port {
+            o["origin_port"] = json!(p);
+        }
+        Some(o)
+    }
+
     /// Authorize an action of the process on a class or an object: the grants of the
     /// process (STD-ISA-005) and, when the branch holds a policy set, the policies — on
     /// the resource and on the branch (DSN-DVM-807). A denial is `IAM.DENIED`, or
@@ -213,7 +229,15 @@ impl<'a> EngineHost<'a> {
         let Some(set) = self.policies.as_ref().and_then(|p| p.clone()) else {
             return Ok(());
         };
-        let key = (action.to_string(), cls.to_string(), oid.map(str::to_string));
+        // STD-LGS-020 (1.0-rc12), PH-3 step 3: where the instruction runs — the port whose
+        // logic runs it and the asset of that logic; nothing for the request itself
+        let origin = Self::origin_of(core);
+        let key = (
+            action.to_string(),
+            cls.to_string(),
+            oid.map(str::to_string),
+            origin.as_ref().map(Value::to_string).unwrap_or_default(),
+        );
         if let Some(code) = self.decisions.get(&key) {
             return match code {
                 None => Ok(()),
@@ -239,6 +263,14 @@ impl<'a> EngineHost<'a> {
             .unwrap_or_default();
         if let Some(a) = s(&core.context, "auth_level") {
             ctx.insert("auth_level".into(), json!(a));
+        }
+        for (k, v) in origin
+            .as_ref()
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            ctx.insert(k.clone(), v.clone());
         }
         let branch = core.branch.clone();
         let kind = self.e.branch_meta(&branch)?.kind;
@@ -1715,7 +1747,11 @@ impl<'a> EngineHost<'a> {
             })
             .unwrap_or_default();
         self.permit(core, &d.authorization, &from, None)?;
-        let r = self.e.query(&input)?;
+        // the rows are filtered with the origin of the instruction (PH-3 step 3)
+        self.e.authz.origin = Self::origin_of(core);
+        let r = self.e.query(&input);
+        self.e.authz.origin = None;
+        let r = r?;
         let items = r["objects"].clone();
         core.per_item(d, items.as_array().map_or(0, Vec::len) as u64)?;
         let mut out = json!({"items": items, "evaluated_at": r["evaluated_at"]});

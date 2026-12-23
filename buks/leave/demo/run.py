@@ -6,14 +6,22 @@ sample organisation through the API and compares every result with the expected 
 of `buks/leave/sample/` (DEC-110), which were computed independently of UBOS:
 
   1. build the Buk with `build.sh` when `dist/` is missing;
-  2. start `ubos-server` in the `dev` preset and set the test clock to 2027-01-01;
-  3. create a second administrator (maker-checker) and a principal per employee;
+  2. start `ubos-server` in the `dev` preset — for its test clock — with `--access policy`:
+     the grants of every principal are computed from the policy set, and a principal
+     without a grant is allowed nothing (PH-3 step 3, DEC-119); set the clock to 2027-01-01;
+  3. create a second administrator (maker-checker) and a principal per employee with the
+     role `leave.employee` — the HR approver with `leave.hr` — and the service principal
+     of the schedules with `leave.jobs`: the roles the policies of the Buk name;
   4. trust the publisher and the verifier, then stage, approve and merge `leave-1.0.0.buk`;
-  5. load the departments, the employees, the holidays, the leave years 2027 and 2028,
-     the HR approver, the two schedules (grant, close) and the opening balances;
+  5. load the departments, the employees, the holidays, the leave years 2027 and 2028
+     and the two schedules (grant, close) as the administrator; name the HR approver and
+     post the opening balances as HR; then show that what the policies do not grant is
+     refused: an employee posting a balance, reading a colleague's balance, writing a
+     balance or reading the ledger directly, using the operator routes, approving a
+     change set, and a principal without a role doing anything;
   6. go through 2027 day by day: set the clock to the day with `run: true` (escalation
      timers and schedule slots fire before the answer), submit, approve, reject and
-     cancel as the employees, start the escalation workflow of every request, check the
+     cancel as the employees — each call as the principal of the employee who acts, start the escalation workflow of every request, check the
      code of every refusal, upgrade to 1.1 on 2027-07-01 through the same maker-checker
      path, read the balances at every month end, close the year on 31 December;
   7. compare the request outcomes, every ledger entry and every balance with
@@ -186,8 +194,11 @@ class Demo:
         self.sessions["admin"] = sp.Ubtp(node, self.admin)
         self.sessions["checker"] = sp.Ubtp(node, node.sign_in(*sp.CHECKER))
         made = 0
+        self.hr = self.org["hr_approver"]
         for e in self.org["employees"]:
-            st, p = ident("POST", "principals", {"kind": "human", "name": e["name"]})
+            # the roles the policies of the Buk name (sheets/access.yaml)
+            role = "leave.hr" if e["id"] == self.hr else "leave.employee"
+            st, p = ident("POST", "principals", {"kind": "human", "name": e["name"], "role": role})
             st2, _ = ident("POST", "principals/%s/password" % p.get("did"),
                            {"username": e["id"].lower(), "password": EMPLOYEE_PASSWORD})
             if st == 200 and st2 == 200:
@@ -198,8 +209,17 @@ class Demo:
               % (len(self.org["employees"]), self.org["hr_approver"]),
               made == len(self.org["employees"]) and self.org["hr_approver"] in self.sessions
               and all(self.sessions[e].principal == d for e, d in self.did.items()), made)
-        st, r = self.http("POST", "/api/v1/identity/principals", {"kind": "service", "name": "leave-jobs"}, self.admin)
+        st, r = self.http("POST", "/api/v1/identity/principals",
+                          {"kind": "service", "name": "leave-jobs", "role": "leave.jobs"}, self.admin)
         self.jobs_did = r["did"]
+        # a principal who signs in and has no role: no policy grants it anything
+        _, p = ident("POST", "principals", {"kind": "human", "name": "Guest"})
+        ident("POST", "principals/%s/password" % p["did"], {"username": "guest", "password": EMPLOYEE_PASSWORD})
+        self.guest_token = node.sign_in("guest", EMPLOYEE_PASSWORD)
+        self.sessions["guest"] = sp.Ubtp(node, self.guest_token)
+        st, r = self.http("GET", "/readyz")
+        check("the Server computes grants from the policy set (readiness: access policy)",
+              st == 200 and r.get("access") == "policy", (st, r))
 
     # ---- 4: trust, verification, installation -------------------------------------------
     def change_set(self, cs, what):
@@ -235,9 +255,10 @@ class Demo:
               and len(rec["checks"]) == 10 and all(c["result"] == "pass" for c in rec["checks"]), rec)
         st, r = self.admin_api("POST", "buks/install", {"archive": self.archives["1.0.0"], "verifications": [rec]})
         plan = r.get("plan", {}).get("categories", {})
-        check("the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 2 configuration objects",
+        check("the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 8 configuration "
+              "objects (the lifecycle, the workflow and the 6 access policies)",
               st == 200 and r["action"] == "install" and r["version"] == "1.0.0" and plan["classes"]["add"] == 10
-              and plan["logic"]["add"] == 1 and plan["seeds"]["add"] == 6 and plan["other"]["add"] == 2, (st, r))
+              and plan["logic"]["add"] == 1 and plan["seeds"]["add"] == 6 and plan["other"]["add"] == 8, (st, r))
         self.change_set(r["change_set"], "installation")
         self.installed("1.0.0", ["install"], verifier["id"])
 
@@ -285,12 +306,12 @@ class Demo:
 
         hr = org["hr_approver"]
         head = org["departments"][0]["head"]
-        r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[head]})
+        r, e = self.port(hr, POLICY, "set_hr_approver", {"employee": self.emp_oid[head]})
         check("a department head is refused as the HR approver (hr_approver_is_head)",
               e is not None and e["code"] == "RULE.VALIDATION_FAILED"
               and str(detail(e)).startswith("hr_approver_is_head"), (r, e))
-        r, e = self.port("admin", POLICY, "set_hr_approver", {"employee": self.emp_oid[hr]})
-        check("the HR approver is %s" % hr, r == self.emp_oid[hr], (r, e))
+        r, e = self.port(hr, POLICY, "set_hr_approver", {"employee": self.emp_oid[hr]})
+        check("the HR approver is %s, named by HR (role leave.hr)" % hr, r == self.emp_oid[hr], (r, e))
         ladders = {}
         for emp in self.emp_oid:
             r, e = self.port(emp, uri % ("Employee", emp.lower()), "approvers")
@@ -308,11 +329,11 @@ class Demo:
         opened = 0
         for t in org["leave_types"]:
             for emp, days in org["opening_balances"][t["id"]].items():
-                r, e = self.port("admin", self.emp_oid[emp], "open_balance", {"leave_type": t["id"], "days": days})
+                r, e = self.port(hr, self.emp_oid[emp], "open_balance", {"leave_type": t["id"], "days": days})
                 opened += e is None
-        check("the opening balances of 1 January are posted (%d accounts)" % opened,
+        check("the opening balances of 1 January are posted by HR (%d accounts)" % opened,
               opened == len(self.emp_oid) * len(TYPES), opened)
-        r, e = self.port("admin", self.emp_oid[head], "open_balance", {"leave_type": "annual", "days": 1})
+        r, e = self.port(hr, self.emp_oid[head], "open_balance", {"leave_type": "annual", "days": 1})
         check("an opening balance is posted once (already_opened)",
               e is not None and e["code"] == "TXN.ALREADY_EXISTS", (r, e))
 
@@ -323,6 +344,72 @@ class Demo:
         n = len(self.emp_oid) * len(TYPES)
         check("the grant job of %d ran at its slot and posted %d grants" % (YEAR, n),
               job is not None and job["state"] == "done" and job["result"]["result"] == n, (r, job))
+
+    # ---- 5b: what the policy set does not grant is refused (PH-3 step 3) ------------------
+    def refusals(self):
+        """Requests beyond the policies of the Buk (sheets/access.yaml) and of the VAE. A
+        principal who may not read an object learns nothing of it: the refusal of a port on
+        it is IAM.NOT_FOUND (DSN-DVM-804), otherwise IAM.DENIED."""
+        staff = [e["id"] for e in self.org["employees"]
+                 if e["id"] != self.hr and all(e["id"] not in (d["head"], d["manager"]) for d in self.org["departments"])]
+        a, b = staff[0], staff[1]
+        refused = lambda e, codes=("IAM.DENIED", "IAM.NOT_FOUND"): e is not None and e["code"] in codes  # noqa: E731
+        r, e = self.port(a, self.emp_oid[a], "balance", {"leave_type": "annual"})
+        check("%s reads the own balance (policy leave-own-record)" % a, e is None and r["fields"]["employee_code"] == a, (r, e))
+        r, e = self.port(a, self.emp_oid[b], "balance", {"leave_type": "annual"})
+        check("%s reading the balance of %s is refused" % (a, b), r is None and refused(e), (r, e))
+        r, e = self.port(a, self.emp_oid[b], "approvers")
+        check("%s reading the approver ladder of %s is refused" % (a, b), r is None and refused(e), (r, e))
+        r, e = self.port(a, self.emp_oid[a], "open_balance", {"leave_type": "annual", "days": 30})
+        check("%s posting an opening balance for themselves is refused (leave.administer is HR's)" % a,
+              r is None and refused(e), (r, e))
+        r, e = self.port(a, POLICY, "set_hr_approver", {"employee": self.emp_oid[a]})
+        check("%s naming themselves HR approver is refused (finding DM-7)" % a, r is None and refused(e), (r, e))
+        r, e = self.port(a, oid("00", YEAR), "grant")
+        check("%s posting the annual grant is refused" % a, r is None and refused(e), (r, e))
+        # the writes of the ports are not the caller's own: nothing is written directly
+        bal = [x for x in self.query({"query": {"from": "LeaveBalance", "limit": 1000}})
+               if x["body"]["employee"] == self.emp_oid[a] and x["body"]["leave_type_code"] == "annual"][0]
+        change = [{"op": "update", "class": "LeaveBalance", "object_id": bal["object_id"], "base": bal["version_hash"],
+                   "body": dict(bal["body"], balance=99)}]
+        for who in (a, self.hr):
+            self.calls += 1
+            r = self.sessions[who].mutate({"commit": {"changes": change, "message": "more days"}})
+            check("%s writing a balance directly is refused: balances change through the ports only (finding LV-12)" % who,
+                  r["type"] == "error" and r["body"]["code"] == "IAM.DENIED", r)
+        self.calls += 3
+        r = self.sessions[a].send("query", {"query": {"from": "LeaveBalance", "limit": 1000}, "branch": "main"})
+        check("%s listing the balances directly sees none" % a,
+              r["type"] == "error" or r["body"]["items"] == [], r)
+        r = self.sessions[a].send("query", {"read": "ubos://acme/Employee/" + b.lower(), "branch": "main"})
+        check("%s reading the record of %s directly is refused" % (a, b),
+              r["type"] == "error" and r["body"]["code"] == "IAM.NOT_FOUND", r)
+        r = self.sessions[a].send("query", {"ledger": {"class": "LeaveEntry", "ledger_key": {"leave_type": "annual", "account": b}},
+                                            "branch": "main"})
+        check("%s reading the ledger account of %s directly is refused" % (a, b),
+              r["type"] == "error" or r["body"]["items"] == [], r)
+        # the operator routes and the change sets
+        st, r = self.http("POST", "/api/v1/admin/buks/install", {"archive": self.archives["1.1.0"]},
+                          self.node.sign_in(a.lower(), EMPLOYEE_PASSWORD))
+        check("%s staging a Buk on the operator route is refused" % a, st == 403 and r["code"] == "IAM.DENIED", (st, r))
+        self.calls += 2
+        r = self.sessions[a].mutate({"buk_install": {"archive": self.archives["1.1.0"], "change_set": str(uuid.uuid4()),
+                                                     "verifications": [self.records["1.1.0"]]}})
+        check("%s staging the upgrade over UBTP is refused: no policy grants buk.upgrade (finding PK-12)" % a,
+              r["type"] == "error" and r["body"]["code"] == "IAM.DENIED", r)
+        r = self.sessions[a].mutate({"create_branch": {"name": "feature/mine"}})
+        check("%s creating a branch is refused" % a, r["type"] == "error" and r["body"]["code"] == "IAM.DENIED", r)
+        # a principal without a role
+        g = self.sessions["guest"]
+        self.calls += 3
+        r = g.mutate({"port": {"target": self.emp_oid[a], "name": "request_leave",
+                               "params": {"leave_type": "annual", "first_day": "%d-03-01" % YEAR, "last_day": "%d-03-02" % YEAR}}})
+        check("a principal without a role is refused a port", r["type"] == "error"
+              and r["body"]["code"] in ("IAM.DENIED", "IAM.NOT_FOUND"), r)
+        r = g.send("query", {"query": {"from": "Employee", "limit": 1000}, "branch": "main"})
+        check("a principal without a role sees no object", r["type"] == "error" or r["body"]["items"] == [], r)
+        r = g.mutate({"commit": {"changes": change, "message": "more days"}})
+        check("a principal without a role writes nothing", r["type"] == "error" and r["body"]["code"] == "IAM.DENIED", r)
 
     def ladder(self, emp):
         e = next(x for x in self.org["employees"] if x["id"] == emp)
@@ -492,7 +579,7 @@ class Demo:
         for emp in self.emp_oid:
             for t in TYPES:
                 out[(emp, t)] = proj.get((emp, t), 0)
-                r, e = self.port("admin", self.emp_oid[emp], "balance", {"leave_type": t})
+                r, e = self.port(self.hr, self.emp_oid[emp], "balance", {"leave_type": t})
                 kept[(emp, t)] = r["fields"]["balance"] if r else None
         if out != kept:
             check("the projection leave-balance equals the balances the logic keeps", False,
@@ -534,7 +621,7 @@ class Demo:
     def close(self):
         last = datetime.date(YEAR, 12, 31)
         year = oid("00", YEAR)
-        r, e = self.port("admin", oid("00", YEAR + 1), "grant")
+        r, e = self.port(self.hr, oid("00", YEAR + 1), "grant")
         check("the grant of %d is refused before the close of %d (year_not_closed)" % (YEAR + 1, YEAR),
               e is not None and e["code"] == "FLOW.TRANSITION_NOT_ALLOWED"
               and str(detail(e)).startswith("year_not_closed"), (r, e))
@@ -705,6 +792,7 @@ def main():
     ap.add_argument("--forge", help="forge (default: target/debug/forge, built when missing)")
     ap.add_argument("--work", help="working directory of the Server log (default: a temporary directory)")
     a = ap.parse_args()
+    a.access = "policy"       # grants computed from the policy set (PH-3 step 3)
     a.backend = a.backend or ("postgres" if a.database else "memory")
     if a.backend == "postgres" and not a.database:
         ap.error("--backend postgres needs --database")
@@ -720,7 +808,8 @@ def main():
     try:
         try:
             for name, step in [("principals", demo.principals), ("install", demo.install),
-                               ("organisation", demo.organisation), ("year", demo.year), ("close", demo.close)]:
+                               ("organisation", demo.organisation), ("refusals", demo.refusals),
+                               ("year", demo.year), ("close", demo.close)]:
                 print("%s (%s)" % (name, title), flush=True)
                 demo.timed(name, step)
             print("comparison with buks/leave/sample (%s)" % title, flush=True)
@@ -734,7 +823,8 @@ def main():
         ok = not failed and failure is None and len(comparison) == 3
         states = [s.get("state") or "refused" for s in demo.requests.values()]
         report = {
-            "suite": "leave-demo", "scenario": "VER-SCN-2300", "backend": a.backend, "result": "pass" if ok else "fail",
+            "suite": "leave-demo", "scenario": "VER-SCN-2300", "backend": a.backend, "access": a.access,
+            "result": "pass" if ok else "fail",
             "failure": failure, "seconds": round(time.time() - started, 1), "timings": demo.timings,
             "archives": {v: {"root": x["root"], "verification_record": demo.records[v]["record_id"],
                              "verified_by": demo.records[v]["verified_by"]} for v, x in demo.archives.items()},

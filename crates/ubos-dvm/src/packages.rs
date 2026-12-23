@@ -366,6 +366,54 @@ impl Engine {
         Ok(out)
     }
 
+    /// STD-PKG-051 (PH-3 step 3, finding PK-5): an installation reaches `main` or
+    /// `release` only by its own change set or by bootstrap. A merge whose result would
+    /// add an installed Buk, or change the version, the status, the items, the classes or
+    /// the lock of an installation of the target, is refused with `PKG.NOT_VERIFIED`; the
+    /// record a loader branch stages (a new record with the status `staged`, or the
+    /// member `staged` of an existing one) is what the Buk's own change set brings.
+    /// Configuration values are not compared (STD-PKG-024).
+    pub(crate) fn buk_merge_check(
+        &mut self,
+        target: &str,
+        before: &ubos_version::State,
+        merged: &ubos_version::State,
+    ) -> Result<(), BpaError> {
+        let kind = self.branch_meta(target)?.kind;
+        if !PROTECTED_LINES.contains(&kind.as_str()) {
+            return Ok(());
+        }
+        let facts = |b: &Value| -> Vec<Value> {
+            ["version", "status", "items", "classes", "lock"]
+                .iter()
+                .map(|k| b.get(*k).cloned().unwrap_or(Value::Null))
+                .collect()
+        };
+        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+        for (oid, o) in &merged.objects {
+            if o.class != RECORD {
+                continue;
+            }
+            let was = before.objects.get(oid);
+            if was.is_some_and(|w| w.head == o.head) {
+                continue;
+            }
+            let now = repo.version(&o.head)?["body"].clone();
+            let same = match was {
+                Some(w) => facts(&repo.version(&w.head)?["body"]) == facts(&now),
+                None => s(&now, "status") == Some("staged"),
+            };
+            if !same {
+                return Err(bad(
+                    "PKG.NOT_VERIFIED",
+                    json!({"buk": now.get("name"),
+                        "reason": "an installation reaches a protected line by its own change set"}),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn buk_installed(&mut self, branch: &str) -> Result<BTreeMap<String, Value>, BpaError> {
         Ok(self
             .buk_records(branch)?
@@ -570,14 +618,17 @@ impl Engine {
 
     // ---- staging ----
 
-    fn buk_authorize(i: &Value, action: &str) -> Result<(), BpaError> {
-        match i.get("grants").filter(|g| !g.is_null()) {
-            Some(g) if !list(g).any(|x| x.as_str() == Some(permission(action))) => Err(bad(
-                "IAM.DENIED",
-                json!({"permission": permission(action), "principal": i.get("principal")}),
-            )),
-            _ => Ok(()),
+    /// STD-PKG-022: the principal who stages the operation holds its permission — in the
+    /// `grants` the caller gives and, where the grants are computed from the policy set
+    /// (PH-3 step 3, finding PK-12), by the policies of the target.
+    fn buk_authorize(&mut self, i: &Value, target: &str, action: &str) -> Result<(), BpaError> {
+        if self.permitted(i, target, permission(action))? {
+            return Ok(());
         }
+        Err(bad(
+            "IAM.DENIED",
+            json!({"permission": permission(action), "principal": i.get("principal")}),
+        ))
     }
 
     /// An archive that may be installed: sound, signed by its trusted publisher and, for a
@@ -1181,7 +1232,22 @@ impl Engine {
     }
 
     /// One scenario on the branch `sb` of this VAE; its first failing step is a finding.
+    /// The steps run without access control (PH-3 step 3): a step names at most the DID
+    /// it runs as (`as`), never a role, so the policies of the sandbox — those of the
+    /// target and those the Buk ships — could not grant it anything.
     fn buk_scenario(&mut self, sb: &str, arch: &Value, sc: &Value, findings: &mut Vec<Value>) {
+        let before = std::mem::replace(&mut self.authz.suspended, true);
+        self.buk_scenario_steps(sb, arch, sc, findings);
+        self.authz.suspended = before;
+    }
+
+    fn buk_scenario_steps(
+        &mut self,
+        sb: &str,
+        arch: &Value,
+        sc: &Value,
+        findings: &mut Vec<Value>,
+    ) {
         let name = s(&arch["manifest"], "name").unwrap_or_default();
         if sc
             .get("configuration")
@@ -1696,7 +1762,7 @@ impl Engine {
         let version = s(&m, "version").unwrap_or_default().to_string();
         let cur = self.buk_installed(&target)?.remove(&name);
         let action = if cur.is_some() { "upgrade" } else { "install" };
-        Self::buk_authorize(i, action)?;
+        self.buk_authorize(i, &target, action)?;
         if cur
             .as_ref()
             .is_some_and(|c| c["version"] == m["version"] && c["archive_root"] == arch["root"])
@@ -1880,7 +1946,7 @@ impl Engine {
         let name = s(i, "buk").unwrap_or_default().to_string();
         let now = self.now.clone();
         Repo::new(self.store.as_mut(), &self.registry).check_active(&target, &now)?;
-        Self::buk_authorize(i, "remove")?;
+        self.buk_authorize(i, &target, "remove")?;
         let installed = self.buk_installed(&target)?;
         let Some(cur) = installed.get(&name) else {
             return Err(not_found("the Buk is not installed on the branch"));

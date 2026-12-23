@@ -7,6 +7,27 @@
 //! instruction-level enforcement is the executor's (`execution.rs`, `permit`). Without a
 //! policy set on the branch the kernel keeps the `grants` of STD-ISA-005, so the released
 //! vectors stand; with one, anything not permitted is denied (FR-IAM-041).
+//!
+//! **Grants from the policy set** (PH-3 step 3, DEC-119 item 4; findings PK-12, DM-7,
+//! LV-12; FR-PKG-032, FR-OPS-014). A host that restricts its principals sets
+//! [`Cache::policy_access`]. Then the grants of a principal are what the policy set of the
+//! branch gives it, computed for every request:
+//!
+//! * a branch without an enabled policy has the empty policy set, which permits nothing —
+//!   a principal without a grant is allowed nothing;
+//! * the named permissions of the operations (`ubos_authz::PERMISSIONS`: `branch.merge`,
+//!   `changeset.approve`, `buk.install`, `workflow.start`, …) are decided as actions on
+//!   the branch the operation acts on ([`Engine::permitted`]); a `grants` list, when the
+//!   host gives one (a scoped credential), narrows them further and never widens them;
+//! * the decision context of an instruction carries where it runs: `origin`,
+//!   `origin_port` and `origin_asset` (STD-LGS-020 since 1.0-rc12), so that the policies
+//!   a Buk ships permit the reads and writes of its classes through its ports only.
+//!
+//! Without the setting (the conformance adapter, the `dev` preset with open access) the
+//! named permissions are checked against `grants` alone, as STD-PKG-022 and STD-ISA-005
+//! describe the adapter. The scenarios of a Buk (STD-PKG-003) run without access control
+//! ([`Cache::suspended`]): a step names at most the DID it runs as, not a role, and the
+//! sandbox of a trial is discarded.
 
 use crate::stateful::Engine;
 use serde_json::{Map, Value, json};
@@ -27,10 +48,21 @@ fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
 pub struct Cache {
     model: Option<(String, Arc<Model>)>,
     sets: HashMap<String, Arc<Compiled>>,
+    /// Whether the grants of every principal are computed from the policy set (PH-3 step
+    /// 3): a branch without policies permits nothing and the named permissions are
+    /// decided by the policies. Set by a host; off in the conformance adapter.
+    pub policy_access: bool,
+    /// Set while the scenarios of a Buk run on their sandbox (STD-PKG-003): no policy is
+    /// enforced there.
+    pub(crate) suspended: bool,
+    /// The origin of the instruction whose host-level read is being answered (the rows of
+    /// a `search` in logic): `{origin, origin_port?, origin_asset}`, set by the executor
+    /// for that call and added to its decision context.
+    pub(crate) origin: Option<Value>,
 }
 
 impl Cache {
-    /// Forget everything (the registry changed).
+    /// Forget the compiled state (the registry changed); the settings stay.
     pub fn clear(&mut self) {
         self.model = None;
         self.sets.clear();
@@ -86,7 +118,7 @@ impl Engine {
         &mut self,
         sources: Vec<(String, String)>,
     ) -> Result<Option<PolicySet>, BpaError> {
-        if sources.is_empty() {
+        if self.authz.suspended || (sources.is_empty() && !self.authz.policy_access) {
             return Ok(None);
         }
         let model = self.authz_model()?;
@@ -236,7 +268,84 @@ impl Engine {
                 ctx.insert(k.into(), json!(v));
             }
         }
+        // never from the input: the executor names the origin of its own instruction
+        if let Some(o) = self.authz.origin.as_ref().and_then(Value::as_object) {
+            for (k, v) in o {
+                ctx.insert(k.clone(), v.clone());
+            }
+        }
         Ok(ctx)
+    }
+
+    /// Whether the principal of a host or adapter input holds a named permission
+    /// (`ubos_authz::PERMISSIONS`) on a branch (PH-3 step 3; findings PK-12, DM-7): the
+    /// `grants` of the input, when it gives a list, must name it; and where the grants are
+    /// computed from the policy set ([`Cache::policy_access`]) the policies of the branch
+    /// must permit it as an action on the branch — an input without a principal holds
+    /// nothing there. A denial by policy is in the decision log.
+    pub(crate) fn permitted(
+        &mut self,
+        input: &Value,
+        branch: &str,
+        permission: &str,
+    ) -> Result<bool, BpaError> {
+        if let Some(g) = input.get("grants").and_then(Value::as_array)
+            && !g.iter().any(|x| x.as_str() == Some(permission))
+        {
+            return Ok(false);
+        }
+        if !self.authz.policy_access || self.authz.suspended {
+            return Ok(true);
+        }
+        let Some(principal) = Engine::principal_of(input) else {
+            return Ok(false);
+        };
+        let Some(set) = self.policy_set_at(branch, None)? else {
+            return Ok(false);
+        };
+        let ctx = self.access_ctx(input, branch)?;
+        let res = Resource::Branch {
+            name: branch.to_string(),
+            kind: self.branch_meta(branch)?.kind,
+        };
+        Ok(self
+            .decide_access(&set, branch, &principal, permission, &res, &ctx, None)?
+            .allow)
+    }
+
+    /// Whether the principal of `input` may read on `branch` what a request outside the
+    /// object reads answers (PH-3 step 3): the entries, totals and projections of a
+    /// ledger class — `read` on the class — or, without a class, the records of the
+    /// branch itself (commits, processes, previews) — `read` on the branch. Decided only
+    /// where grants are computed from the policy set.
+    pub(crate) fn read_permitted(
+        &mut self,
+        input: &Value,
+        branch: &str,
+        class: Option<&str>,
+    ) -> Result<bool, BpaError> {
+        if !self.authz.policy_access || self.authz.suspended {
+            return Ok(true);
+        }
+        let Some(principal) = Engine::principal_of(input) else {
+            return Ok(false);
+        };
+        let Some(set) = self.policy_set_at(branch, None)? else {
+            return Ok(false);
+        };
+        let ctx = self.access_ctx(input, branch)?;
+        let res = match class {
+            Some(name) => Resource::Class {
+                name: name.to_string(),
+            },
+            None => Resource::Branch {
+                name: branch.to_string(),
+                kind: self.branch_meta(branch)?.kind,
+            },
+        };
+        Ok(self
+            .decide_access(&set, branch, &principal, "read", &res, &ctx, None)?
+            .allow)
     }
 
     /// The object resource of an object state and its head version.
@@ -300,7 +409,9 @@ impl Engine {
         let Some(set) = self.policy_set_at(branch, None)? else {
             return Ok(());
         };
-        let ctx = self.access_ctx(input, branch)?;
+        let mut ctx = self.access_ctx(input, branch)?;
+        // STD-LGS-020 (1.0-rc12): a change given in a commit without logic
+        ctx.insert("origin".into(), json!("commit"));
         let kind = self.branch_meta(branch)?.kind;
         let changes = input
             .get("changes")
@@ -350,6 +461,59 @@ impl Engine {
             self.enforce(&set, branch, &principal, action, &on_branch, &ctx)?;
         }
         Ok(())
+    }
+
+    /// The name of the policy [`Engine::ensure_admin_policy`] writes.
+    pub const ADMIN_POLICY: &'static str = "administrators";
+
+    /// Whether the principal of a host input holds a named permission on a branch
+    /// ([`Engine::permitted`]), for the hosts' own routes.
+    pub fn holds_permission(
+        &mut self,
+        input: &Value,
+        branch: &str,
+        permission: &str,
+    ) -> Result<bool, BpaError> {
+        self.permitted(input, branch, permission)
+    }
+
+    /// The first policy of a VAE whose grants come from the policy set (PH-3 step 3,
+    /// FR-OPS-014): when `main` holds no `Policy` object at all — a VAE in which nobody
+    /// could do anything, not even write the first policy — the policy `administrators`
+    /// is written by the platform, as at bootstrap: the role `role` may do everything.
+    /// The policy is an ordinary object: a change set narrows, disables or replaces it.
+    /// Returns whether it was written.
+    pub fn ensure_admin_policy(&mut self, role: &str) -> Result<bool, BpaError> {
+        let any = |e: &mut Engine| -> Result<bool, BpaError> {
+            let mut repo = Repo::new(e.store.as_mut(), &e.registry);
+            let c = repo.ordinal("main", None)?;
+            Ok(!repo.objects_in("main", c, Some("Policy"))?.is_empty())
+        };
+        if any(self)? {
+            return Ok(false);
+        }
+        let oid = "0b005700-0000-4000-8000-000000000001";
+        let source = format!(
+            "permit(principal in UBOS::Role::{}, action, resource);",
+            serde_json::to_string(role).unwrap_or_default()
+        );
+        let before = self.registry.packages.clone();
+        self.registry.packages.applying = true;
+        let r = self.commit(&json!({"branch": "main", "process": {"kind": "kernel"},
+            "changes": [{"op": "create", "class": "Policy", "object_id": oid,
+                "slug": Self::ADMIN_POLICY,
+                "body": {"name": Self::ADMIN_POLICY, "source": source,
+                    "description": "The administrators of the VAE may do everything (written at bootstrap; change it by a change set)"}}]}));
+        self.registry.packages.applying = before.applying;
+        match r {
+            Ok(_) => Ok(true),
+            // another handle of the VAE wrote it between the check and the commit (two
+            // first openings at the same time): the policy is there
+            Err(e) => match any(self) {
+                Ok(true) => Ok(false),
+                _ => Err(e),
+            },
+        }
     }
 
     /// `authorize` (adapter operation, kernel-only): decide `{branch, principal, action,

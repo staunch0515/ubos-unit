@@ -777,6 +777,89 @@ fn server_cases() -> Result<Vec<ServerCase>, BpaError> {
         check(st == 200, "but can read through the facade")?;
         Ok(json!({}))
     });
+    // PH-3 step 3 (DEC-119 item 4; FR-OPS-014): a Server outside the dev preset computes
+    // grants from the policy set, says so, and refuses every request of a principal
+    // without a grant; the administrators' policy written at bootstrap grants the role
+    // `admin` (the case before this one commits as the administrator)
+    case("no_grant_no_request", &mut || {
+        let (st, r) = http_json(&addr, "GET", "/readyz", None, &Value::Null)?;
+        check(
+            st == 200 && r["preset"] == "server" && r["access"] == "policy",
+            "readiness names the preset and where grants come from",
+        )?;
+        let user = id.create_principal("human", "nora", None, None)?;
+        let did = user["did"].as_str().unwrap_or_default().to_string();
+        id.set_password("nora", &did, PW)?;
+        let (_, s) = http_json(
+            &addr,
+            "POST",
+            "/api/v1/identity/sign-in",
+            None,
+            &json!({"username": "nora", "password": PW}),
+        )?;
+        let tok = s["token"].as_str().unwrap_or_default().to_string();
+        let msg = |id: &str, kind: &str, body: Value| json!({"v": "1.0", "id": id, "type": kind, "body": body});
+        let (_, r) = http_json(
+            &addr,
+            "POST",
+            "/ubtp/v1",
+            None,
+            &json!([
+                hs(json!({"kind": "bearer", "token": tok})),
+                msg(
+                    "c",
+                    "mutate",
+                    json!({"vae": "acme", "branch": "main", "commit": {"changes": [
+                    {"op": "create", "class": "Customer", "object_id": "01890a5d-ac96-7001-8000-000000000002", "slug": "mine", "body": {"name": "Mine"}}]}})
+                ),
+                msg(
+                    "b",
+                    "mutate",
+                    json!({"vae": "acme", "branch": "main", "create_branch": {"name": "feature/mine"}})
+                ),
+                msg(
+                    "q",
+                    "query",
+                    json!({"vae": "acme", "branch": "main", "query": {"from": "Customer", "limit": 10}})
+                ),
+                msg(
+                    "r",
+                    "query",
+                    json!({"vae": "acme", "branch": "main", "read": "ubos://acme/Customer/acme"})
+                ),
+                msg(
+                    "i",
+                    "query",
+                    json!({"vae": "acme", "branch": "main", "commit_info": {}})
+                ),
+            ]),
+        )?;
+        let rs = &r["responses"];
+        check(
+            rs[0]["type"] == "result",
+            "a principal without a role opens a session",
+        )?;
+        check(rs[1]["body"]["code"] == "IAM.DENIED", "and commits nothing")?;
+        check(rs[2]["body"]["code"] == "IAM.DENIED", "creates no branch")?;
+        check(
+            rs[3]["type"] == "error" || rs[3]["body"]["items"] == json!([]),
+            "sees no object in a query",
+        )?;
+        check(rs[4]["body"]["code"] == "IAM.NOT_FOUND", "reads no object")?;
+        check(
+            rs[5]["body"]["code"] == "IAM.DENIED",
+            "reads no record of the branch",
+        )?;
+        let (st, _) = http_json(
+            &addr,
+            "GET",
+            "/api/v1/acme/Customer/acme",
+            Some(&tok),
+            &Value::Null,
+        )?;
+        check(st != 200, "and reads nothing through the facade")?;
+        Ok(json!({}))
+    });
     // DSN-NOD-106 acceptance 1 (single node): revocation closes the open connections
     case("revocation_closes_connections", &mut || {
         let user = id.create_principal("human", "hana", None, None)?;

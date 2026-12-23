@@ -217,9 +217,9 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         _ => json!({}),
     };
     let caller = Caller::of(vae, &request["who"]);
-    caller.holds(permission(op))?;
     // the clock is read by the first kernel call
     vae.call("branch_info", &json!({"branch": BRANCH}))?;
+    caller.holds(vae, BRANCH, permission(op))?;
     vae.engine_mut().ensure_work_classes()?;
     match op {
         "delegation" | "revoke_delegation" | "delegations" => {

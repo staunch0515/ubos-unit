@@ -682,8 +682,26 @@ impl Engine {
             initiator,
             None,
         )?;
+        // PH-3 step 3: an action step runs as the principal who started the instance
+        // (finding LV-6), in the role and the kind that principal started it with; they
+        // are kept beside the instance, whose class is that of STD-TXN-090
+        let mut who = Map::new();
+        for k in ["principal_kind", "role"] {
+            if let Some(v) = s(&i["process"], k).or_else(|| s(&i["ctx"], k)) {
+                who.insert(k.to_string(), json!(v));
+            }
+        }
+        if !who.is_empty() {
+            self.store
+                .put_meta(&Self::wf_who_key(&branch, &iid), &Value::Object(who))?;
+        }
         self.wf_run(&branch, &iid)?;
         self.workflow(&json!({"branch": branch, "instance": iid}))
+    }
+
+    /// The key of the principal context an instance was started with.
+    fn wf_who_key(branch: &str, iid: &str) -> String {
+        format!("workflow:who:{branch}:{iid}")
     }
 
     /// The body of a new instance of the definition version `version`.
@@ -809,9 +827,12 @@ impl Engine {
             },
             _ => st["target"].clone(),
         };
-        match self.execute(&json!({"branch": branch, "target": target,
-            "port": st["port"], "params": params, "process": process}))
-        {
+        let mut input = json!({"branch": branch, "target": target,
+            "port": st["port"], "params": params, "process": process});
+        if let Some(who) = self.store.meta(&Self::wf_who_key(branch, iid))? {
+            input["ctx"] = who;
+        }
+        match self.execute(&input) {
             Ok(out) => Ok(Ok(out["result"].clone())),
             // a failure of the node is not an outcome of the step
             Err(e) if e.code.starts_with("NOD.") => Err(e),
