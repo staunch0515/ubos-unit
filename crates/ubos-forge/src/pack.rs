@@ -213,7 +213,8 @@ pub fn items(project: &Project, buk_name: &str) -> Result<Vec<Value>, BpaError> 
         }
         let name = text_of(&t.value, "name").ok_or_else(|| source(t, "a test has a name"))?;
         let mut content = Map::new();
-        for k in ["name", "configuration", "steps"] {
+        // `clock`: a scenario that runs in an isolated sandbox (STD-PKG-003 since 1.0-rc12)
+        for k in ["name", "configuration", "clock", "steps"] {
             if let Some(v) = t.value.get(k).filter(|v| !v.is_null()) {
                 content.insert(k.into(), v.clone());
             }

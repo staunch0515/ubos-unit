@@ -1196,7 +1196,18 @@ impl Engine {
         for (n, sc) in scenarios.iter().enumerate() {
             if let Some(clock) = s(sc, "clock") {
                 match self.buk_isolated(branch, arch, clock) {
-                    Ok(mut iso) => iso.buk_scenario("main", arch, sc, &mut findings),
+                    // on a branch of the isolated VAE, as a scenario without a
+                    // clock runs on a sandbox branch of the target: the logic of a Buk that is
+                    // installed without a verification record runs there, and a feature branch
+                    // does not expire while the clock of the scenario moves (PH-3 step 4)
+                    Ok(mut iso) => {
+                        let sb = "feature/scenario";
+                        match iso.other("create_branch", &json!({"name": sb, "from": "main"})) {
+                            Ok(_) => iso.buk_scenario(sb, arch, sc, &mut findings),
+                            Err(e) => findings
+                                .push(json!({"scenario": sc["name"], "step": 0, "got": e.code})),
+                        }
+                    }
                     Err(e) => {
                         findings.push(json!({"scenario": sc["name"], "step": 0, "got": e.code}))
                     }
