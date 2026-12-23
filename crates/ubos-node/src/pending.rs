@@ -13,6 +13,7 @@
 //! | `POST changes/{id}/approve` | `approve` | mutation | `{preview?, comment?, signature?, on_behalf_of?}` |
 //! | `POST changes/{id}/reject` | `approve` with `decision: reject` | mutation | `{preview?, comment?}` |
 //! | `POST changes/{id}/withdraw` | `withdraw_pending_change` | mutation | `{reason?}` |
+//! | `POST changes/{id}/reassign` | `reassign_pending_change` | mutation | `{to, comment?}` |
 //!
 //! Answers are the view of the pending change (`{items}` for the list); errors are RFC
 //! 9457 problems with the `code` and `explanation` extensions, as on the rest of the
@@ -27,7 +28,8 @@
 //!
 //! Authorization ([`call`]): the requester of a pending change may read and withdraw it.
 //! Anyone else needs, on every object its requirements name and on the target branch,
-//! the `read` action to read it and the `approve` action to decide on it — the
+//! the `read` action to read it and the `approve` action to decide on it or to pass
+//! the place among its approvers to another principal — the
 //! permissions of the credential first (the scopes of an API key, STD-ISA-005), then the
 //! policy set of the branch (default deny once the branch holds policies; a denial is
 //! written to the security log). A pending change the caller may not read is
@@ -56,6 +58,8 @@ pub enum Action {
     Reject,
     /// `POST changes/{id}/withdraw`.
     Withdraw,
+    /// `POST changes/{id}/reassign` (STD-LGS-041 since 1.0-rc12; PH-3 step 4).
+    Reassign,
 }
 
 impl Action {
@@ -67,12 +71,16 @@ impl Action {
             Action::Approve => "approve",
             Action::Reject => "reject",
             Action::Withdraw => "withdraw",
+            Action::Reassign => "reassign",
         }
     }
 
     /// Whether the request can change the VAE.
     pub fn mutates(self) -> bool {
-        matches!(self, Action::Approve | Action::Reject | Action::Withdraw)
+        matches!(
+            self,
+            Action::Approve | Action::Reject | Action::Withdraw | Action::Reassign
+        )
     }
 
     fn of(name: &str) -> Option<Action> {
@@ -82,6 +90,7 @@ impl Action {
             Action::Approve,
             Action::Reject,
             Action::Withdraw,
+            Action::Reassign,
         ]
         .into_iter()
         .find(|a| a.name() == name)
@@ -110,6 +119,7 @@ pub fn find(method: &str, path: &str) -> Option<(Action, Option<String>)> {
                 "approve" => Action::Approve,
                 "reject" => Action::Reject,
                 "withdraw" => Action::Withdraw,
+                "reassign" => Action::Reassign,
                 _ => return None,
             };
             Some((action, Some((*id).to_string())))
@@ -243,6 +253,19 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
                 i["reason"] = r.clone();
             }
             vae.call("withdraw_pending_change", &i)
+        }
+        Action::Reassign => {
+            // the approver who passes the place on is the session's principal; whether it
+            // holds one and whether `to` may take it is the kernel's decision
+            permit(vae, &caller, &view, "approve")?;
+            let mut i = id;
+            i["principal"] = json!(caller.principal);
+            for k in ["to", "comment"] {
+                if let Some(v) = input.get(k).filter(|v| !v.is_null()) {
+                    i[k] = v.clone();
+                }
+            }
+            vae.call("reassign_pending_change", &i)
         }
         Action::Approve | Action::Reject => {
             permit(vae, &caller, &view, "approve")?;
