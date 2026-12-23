@@ -751,7 +751,13 @@ impl Ui<'_> {
                     .filter(|(_, v)| !v.is_null())
                     .map(|(k, v)| (k.clone(), v.clone()))
                     .collect();
-                let slug = s(input, "slug").filter(|x| !x.is_empty()).unwrap_or(&oid);
+                // the name of the object in its URI: the one the request gives, else the
+                // value of the key of its class, else its identifier
+                let keyed = key_slug(&vae.engine_mut().registry, &class, &body);
+                let slug = s(input, "slug")
+                    .filter(|x| !x.is_empty())
+                    .or(keyed.as_deref())
+                    .unwrap_or(&oid);
                 (
                     oid.clone(),
                     json!({"op": "create", "object_id": oid, "class": class, "slug": slug, "body": body}),
@@ -1153,6 +1159,50 @@ fn check_values(fields: &Value, values: &Value, known_only: bool) -> Vec<Value> 
     out
 }
 
+/// The slug of a new object from the key of its class (finding O-3 of PH-3 step 5; PH-3
+/// step 6b, DEC-124): the value of the first key of the class (STD-CLS-001 `keys`, along
+/// the linearization) that is one field with a text or whole-number value, as a slug —
+/// lower case, every run of other characters one `-`, at most 63 characters. An object
+/// whose class declares `keys: [[code]]` is then `ubos://<vae>/<Class>/<code>`, the name
+/// logic and people address it by. None when the class has no such key or the value
+/// leaves no slug; the object is then named by its identifier.
+pub(crate) fn key_slug(
+    registry: &ubos_dvm::model::Registry,
+    class: &str,
+    body: &Map<String, Value>,
+) -> Option<String> {
+    registry
+        .unique_keys(class)
+        .into_iter()
+        .filter_map(|(_, fields)| match fields.as_slice() {
+            [one] => body.get(one),
+            _ => None,
+        })
+        .find_map(|v| {
+            let text = match v {
+                Value::String(t) => t.clone(),
+                Value::Number(n) if n.is_i64() || n.is_u64() => n.to_string(),
+                _ => return None,
+            };
+            let mut out = String::new();
+            for c in text.trim().chars().flat_map(char::to_lowercase) {
+                if c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' {
+                    out.push(c);
+                } else if !out.is_empty() && !out.ends_with('-') {
+                    out.push('-');
+                }
+            }
+            let out: String = out
+                .trim_start_matches('_')
+                .chars()
+                .take(63)
+                .collect::<String>()
+                .trim_end_matches('-')
+                .to_string();
+            (!out.is_empty()).then_some(out)
+        })
+}
+
 /// A violation or a refusal of the kernel as the errors of a form: `{field, code, severity,
 /// message}` each. A refusal that lists violations (`details.violations`) gives the errors
 /// of each of them. The fields of one refusal are those `named` gives for it — the kernel's
@@ -1161,6 +1211,26 @@ fn check_values(fields: &Value, values: &Value, known_only: bool) -> Vec<Value> 
 /// the validation it names reads — as far as the form holds them: one error at each. A
 /// refusal that names no field of the form is the error of the one field whose name its
 /// rule or its message holds as a word, else an error of the whole form (`field: null`).
+/// An error carries as `details` what the refusal states besides — the members of its
+/// details with a text, number or boolean value that are not one of [`STRUCTURAL`] — so
+/// that a page shows them with the message (finding O-6 of PH-3 step 5; DEC-124).
+/// The members of the details of a refusal that say where it applies or repeat what an
+/// error of a form already carries; the other members with a plain value are what the
+/// refusal states, the `details` of the error.
+const STRUCTURAL: &[&str] = &[
+    "class",
+    "field",
+    "fields",
+    "parameter",
+    "path",
+    "message",
+    "violations",
+    "rule",
+    "name",
+    "code",
+    "severity",
+];
+
 pub(crate) fn errors_of(
     v: &Value,
     fields: &Value,
@@ -1198,9 +1268,24 @@ pub(crate) fn errors_of(
         .flatten()
         .filter_map(|f| s(f, "name"))
         .collect();
+    // what the refusal states besides its fields and its message (the days requested
+    // and the days available of a refused request): shown with the message
+    let stated: Map<String, Value> = details
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(k, x)| {
+            !STRUCTURAL.contains(&k.as_str()) && (x.is_string() || x.is_number() || x.is_boolean())
+        })
+        .map(|(k, x)| (k.clone(), x.clone()))
+        .collect();
     let error = |field: Option<&str>| {
-        json!({"field": field, "code": s(v, "code").unwrap_or("RULE.VALIDATION_FAILED"),
-            "severity": s(v, "severity").unwrap_or("error"), "message": message})
+        let mut e = json!({"field": field, "code": s(v, "code").unwrap_or("RULE.VALIDATION_FAILED"),
+            "severity": s(v, "severity").unwrap_or("error"), "message": message});
+        if !stated.is_empty() {
+            e["details"] = json!(stated);
+        }
+        e
     };
     let at: Vec<String> = named(v)
         .into_iter()

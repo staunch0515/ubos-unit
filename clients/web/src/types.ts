@@ -50,6 +50,8 @@ export interface FieldError {
   code: string;
   severity: string;
   message: string;
+  /** What the refusal states besides its message (for example `requested`, `available`). */
+  details?: Record<string, string | number | boolean>;
 }
 
 interface Named {

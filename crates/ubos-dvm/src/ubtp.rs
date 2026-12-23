@@ -1293,12 +1293,15 @@ impl Engine {
             all.extend(PACKAGE_QUERIES);
             let k = one_of(b, &all, "query carries exactly one request kind")?;
             // PH-3 step 3: where grants come from the policy set, these reads are decided
-            // as `read` on the class they name, or on the branch; a reflection of a class
-            // and the dispatch of a port show the model, which the class reads decide
-            if !matches!(k, "class" | "dispatch") {
+            // as `read` on the class they name, or on the branch. The reflection of a
+            // class (`class {name}`) and the dispatch of a port (`dispatch {class, port}`)
+            // show the model of that class, and are decided as `read` on it too (PH-3
+            // step 6b, DEC-124): who may read no object of a class does not learn its
+            // fields, its ports and where its logic is.
+            {
                 let (branch, _) = Self::coords(b);
                 let class = b[k]
-                    .get("class")
+                    .get(if k == "class" { "name" } else { "class" })
                     .and_then(Value::as_str)
                     .map(str::to_string);
                 if !self.read_permitted(&session.who(json!({})), &branch, class.as_deref())? {

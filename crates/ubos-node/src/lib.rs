@@ -658,8 +658,8 @@ impl Node {
     /// The `(tenant slug, authority)` of the active VAEs with work for the Server: effects
     /// released but not acknowledged, became-effective timers due within `horizon_secs`
     /// (NR-DUR-006, NR-PERF-012), jobs queued or running, or schedules (step 15d: missed
-    /// slots are computed after a full outage, DSN-NOD-226). The owner role reads across
-    /// tenants.
+    /// slots are computed after a full outage, DSN-NOD-226) — those of the platform and
+    /// those of the standard, by their cursors. The owner role reads across tenants.
     pub fn vaes_with_work(&self, horizon_secs: i64) -> Result<Vec<(String, String)>, BpaError> {
         let rows = self.db.query(
             "SELECT t.slug, v.authority FROM vae v JOIN tenant t ON t.tenant_id = v.tenant_id \
@@ -668,7 +668,9 @@ impl Node {
                OR EXISTS (SELECT 1 FROM timer m WHERE m.tenant_id = v.tenant_id AND m.vae_id = v.vae_id AND m.fired_at IS NULL \
                           AND m.due_at < now() + make_interval(secs => $1::bigint)) \
                OR EXISTS (SELECT 1 FROM job j WHERE j.tenant_id = v.tenant_id AND j.vae_id = v.vae_id AND j.state IN ('queued', 'running')) \
-               OR EXISTS (SELECT 1 FROM schedule_cursor c WHERE c.tenant_id = v.tenant_id AND c.vae_id = v.vae_id)) \
+               OR EXISTS (SELECT 1 FROM schedule_cursor c WHERE c.tenant_id = v.tenant_id AND c.vae_id = v.vae_id) \
+               OR EXISTS (SELECT 1 FROM kernel_meta k WHERE k.tenant_id = v.tenant_id AND k.vae_id = v.vae_id \
+                          AND k.key LIKE 'node:schedule:cursor:%')) \
              ORDER BY t.slug, v.authority",
             &[db::Param::Int(horizon_secs)],
         )?;

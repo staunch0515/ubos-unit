@@ -444,6 +444,9 @@ pub struct ChangeSetRow {
     pub opened_by: Option<String>,
     /// The principal that last submitted it.
     pub submitted_by: Option<String>,
+    /// Every other member of the record, as given (finding PK-10): a JSON object in
+    /// text, or `None` when the record has no other member.
+    pub members: Option<String>,
 }
 
 /// A pending-change row (`pending_change`; STD-TXN-060, DSN-DVM-550).

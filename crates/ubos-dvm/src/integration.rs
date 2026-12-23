@@ -368,8 +368,10 @@ fn plus(now: &str, duration: &str) -> Result<String, BpaError> {
 /// from the second attempt on the key also names the attempt: two calls of one process
 /// never share a key. Since 1.0-rc11 (finding F-2) the standard fixes the form: the first
 /// attempt keeps `comp:<process>:<seq>`, attempt `n` uses `comp:<process>:<seq>:<n>`.
-/// `round` counts the rounds of calls of the process record from 0, so round `r` is
-/// attempt `r + 1`.
+/// `round` is the attempt of the process counted from 0, so round `r` is attempt `r + 1`:
+/// the executor passes the attempt to the call record ([`Engine::call_begin`]; finding
+/// K11-2 of PH-2 step 7, PH-3 step 6b), so that an attempt that made no call still
+/// counts.
 pub fn compensation_key(process: &str, seq: u64, round: u64) -> String {
     match round {
         0 => format!("comp:{process}:{seq}"),
@@ -665,23 +667,32 @@ impl Engine {
     /// operation, request, compensation}`. The record of the process is created with its
     /// first call. A record left by an earlier process of the same identifier is decided
     /// first and then replaced. Returns the attempt (`round`) the call belongs to.
+    ///
+    /// `attempt` is the attempt of the process that makes the call, from 1 (STD-TXN-023).
+    /// The round of the call is that attempt counted from 0 (STD-TXN-051 since
+    /// 1.0-rc11: attempt `n` compensates under `comp:<process>:<seq>:<n>`), also when
+    /// the earlier attempts made no call (finding K11-2). It is never lower than the
+    /// record's own count, which goes on over an earlier process of the same identifier,
+    /// so that no key repeats.
     pub(crate) fn call_begin(
         &mut self,
         process: &str,
         branch: &str,
         mut call: Value,
+        attempt: u64,
     ) -> Result<u64, BpaError> {
+        let of_attempt = attempt.saturating_sub(1);
         for _ in 0..CAS_ATTEMPTS {
             let lease = self.call_lease()?;
             match self.store.connector_calls_rec(process)? {
                 None => {
-                    call["round"] = json!(0);
+                    call["round"] = json!(of_attempt);
                     call["state"] = json!("calling");
                     let rec = json!({"process_id": process, "branch": branch, "state": "open",
-                        "lease_until": lease, "revision": 1, "round": 0, "calls": [call.clone()],
-                        "compensations": []});
+                        "lease_until": lease, "revision": 1, "round": of_attempt,
+                        "calls": [call.clone()], "compensations": []});
                     if self.store.put_connector_calls_rec(process, &rec, None)? {
-                        return Ok(0);
+                        return Ok(of_attempt);
                     }
                 }
                 Some(mut rec) => {
@@ -699,7 +710,12 @@ impl Engine {
                         rec["round"] = json!(rec["round"].as_u64().unwrap_or(0) + 1);
                         rec["calls"] = json!([]);
                     }
-                    let round = rec["round"].as_u64().unwrap_or(0);
+                    let mut round = rec["round"].as_u64().unwrap_or(0);
+                    // the first call of a later attempt: the round is the attempt
+                    if of_attempt > round && rec["calls"].as_array().is_none_or(Vec::is_empty) {
+                        round = of_attempt;
+                        rec["round"] = json!(round);
+                    }
                     call["round"] = json!(round);
                     call["state"] = json!("calling");
                     rec["lease_until"] = json!(lease);

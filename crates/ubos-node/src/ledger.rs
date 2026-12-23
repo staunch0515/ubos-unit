@@ -249,6 +249,36 @@ pub(crate) struct Caller {
     pub(crate) grants: Option<Vec<String>>,
 }
 
+/// The principal a request acts for, as the Server knows it (`acted_for: {did, roles}`
+/// of a request with `on_behalf_of`; PH-3 step 6b, DEC-124): its roles are written to the
+/// kernel's directory of principals (STD-ISA-071), from which the kernel takes the roles
+/// of a principal acted for (STD-LGS-041). The identity of the tenant is where a
+/// principal has its role — one role, the one a session of it would carry —, and without
+/// this entry a delegate could not work a task assigned to the role of the delegator.
+/// The clearances of an entry stay as they are.
+pub(crate) fn acted_for(vae: &mut Vae, request: &Value) -> Result<(), BpaError> {
+    let Some(did) = s(&request["acted_for"], "did").filter(|d| !d.is_empty()) else {
+        return Ok(());
+    };
+    let mut roles: Vec<String> = request["acted_for"]["roles"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    roles.sort();
+    let entry = vae.engine_mut().directory_entry(did)?;
+    if entry.as_ref().map(|e| &e["roles"]) == Some(&json!(roles)) {
+        return Ok(());
+    }
+    let mut i = json!({"did": did, "roles": roles});
+    if let Some(c) = entry.as_ref().and_then(|e| e.get("clearances")) {
+        i["clearances"] = c.clone();
+    }
+    vae.call("principal", &i).map(|_| ())
+}
+
 impl Caller {
     pub(crate) fn of(vae: &mut Vae, who: &Value) -> Caller {
         Caller {

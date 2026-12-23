@@ -60,6 +60,7 @@ Secrets are references (`env:`, `file:`, `kms:`), never inline (DSN-NOD-605). Th
 | `server.public_url` | — | URL (`https` in the `production` preset); the address people and clients use | no | DSN-NOD-607 (DEC-124) |
 | `tls.certificate`, `tls.key` | — | paths (PEM chain and private key); both or neither; required in the `production` preset; read again on reload | yes | DSN-NOD-608 (DEC-124) |
 | `telemetry.metrics_listen` | — | address (loopback in the `production` preset); Prometheus text format at `/metrics` | no | DSN-NOD-617 (DEC-124) |
+| `server.tenants` | [] (every tenant of the database) | list of tenant slugs (at most 1024) | no | DSN-NOD-008 (DEC-124) |
 | `server.web_root` | — | path (absolute; the built web client, served at `/app`) | yes | IF-NOD-078 (DEC-122) |
 | `selfcheck.interval_secs` | 60 | 5–3600 | yes | DSN-NOD-614 |
 | `selfcheck.disk_min_free_mb` | 1024 | 0–10000000 | yes | DSN-NOD-614 |

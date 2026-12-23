@@ -507,6 +507,7 @@ AI implementer:
   1. Given a crash between merge validation and flush, when recovered, then neither the merge commit nor the merged state exists.
 - **Verification:** FAULT
 - **Origin:** FR-VER-056, STD-VER-056
+- **Phase note:** PH-3 step 6b (DEC-124; findings PK-3 and PK-10 of PH-2 step 7): the merge of a change set that installs or upgrades a Buk on a protected line is one transaction of the store. The store interface has `tx_begin`, `tx_commit` and `tx_rollback`; the memory store keeps a copy of its state, the PostgreSQL store pins one connection whose transaction contains the transactions of the single writes (they become savepoints). The merge commit, the registry of installations, the records of the Buk and of the change set are written inside it; a failure at any point after the trial — also a crash of the node — leaves the line, the change set (`approved`) and the registry as they were, and the merge can be asked for again. What the engine holds of the VAE in memory (registry, instances, indexes, projections, the caches of rules and policies) is restored with the rollback. A store without transactions runs the steps as before. The PostgreSQL store keeps a change-set record as it was given (`change_set.members`, migration 0032), so a host reads back every member it wrote, as from the memory store.
 
 ## Diff
 

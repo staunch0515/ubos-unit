@@ -23,6 +23,10 @@ pub struct Engine {
     pub registry: Registry,
     /// Set by `system_commit` for the one commit it makes.
     pub(crate) system_write: bool,
+    /// Set for the one commit by which the kernel records the work of a task it has
+    /// decided the caller may do ([`Engine::task_claim`] and the like): the assignment
+    /// is the grant, so the policy set is not asked about the task record (O-9).
+    pub(crate) work_decided: bool,
     /// The re-evaluation mode of the process a restatement re-runs (STD-TIME-041).
     pub(crate) logic_mode: Option<crate::periods::LogicMode>,
     /// The recorded journal of the historical process a simulation re-runs (STD-LGS-044):
@@ -92,6 +96,14 @@ pub struct Engine {
     /// evaluated again after the commit of the step, so that an action step does not
     /// meet the recomputation of its own instance.
     pub(crate) calendar_hold: Option<BTreeSet<String>>,
+    /// Set while a step of the store is open ([`Engine::atomic`]).
+    pub(crate) in_store_tx: bool,
+    /// Verification only (VER-FAULT, finding PK-3): the name of a point at which the
+    /// engine fails once with `NOD.STORAGE_UNAVAILABLE`, as a store that stops answering
+    /// would make it fail. The points: `buk.merge.applied` — after the merge of a Buk
+    /// change set applied what it staged and before its last record is written.
+    #[doc(hidden)]
+    pub fail_at: Option<String>,
 }
 
 /// `(class, row name)` of the implicit rows of the field index.
@@ -108,6 +120,20 @@ fn s<'a>(v: &'a Value, k: &str) -> Option<&'a str> {
     v.get(k).and_then(Value::as_str)
 }
 
+impl Engine {
+    /// Fail once at a named point when verification asked for it ([`Engine::fail_at`]).
+    pub(crate) fn fail_point(&mut self, name: &str) -> Result<(), BpaError> {
+        if self.fail_at.as_deref() == Some(name) {
+            self.fail_at = None;
+            return Err(BpaError::with_details(
+                "NOD.STORAGE_UNAVAILABLE",
+                json!({"fail_at": name}),
+            ));
+        }
+        Ok(())
+    }
+}
+
 fn tl_err(e: ubos_time::TimelineError) -> BpaError {
     BpaError::new(e.0, "timeline operation rejected")
 }
@@ -117,6 +143,7 @@ impl Engine {
     pub fn new(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -145,6 +172,8 @@ impl Engine {
             rule_test_trial: false,
             workflow_tasks: false,
             calendar_hold: None,
+            in_store_tx: false,
+            fail_at: None,
         };
         e.reset()?;
         Ok(e)
@@ -155,6 +184,7 @@ impl Engine {
     pub fn attach(store: Box<dyn Store>, classes: &Value) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -183,6 +213,8 @@ impl Engine {
             rule_test_trial: false,
             workflow_tasks: false,
             calendar_hold: None,
+            in_store_tx: false,
+            fail_at: None,
         };
         e.load_genesis(classes, None)?;
         e.load_schema_steps()?;
@@ -332,6 +364,7 @@ impl Engine {
     pub fn open_existing(store: Box<dyn Store>) -> Result<Engine, BpaError> {
         let mut e = Engine {
             system_write: false,
+            work_decided: false,
             logic_mode: None,
             simulation: None,
             store,
@@ -360,6 +393,8 @@ impl Engine {
             rule_test_trial: false,
             workflow_tasks: false,
             calendar_hold: None,
+            in_store_tx: false,
+            fail_at: None,
         };
         if e.store.branch("main")?.is_none() {
             Repo::new(e.store.as_mut(), &e.registry).init()?;
@@ -631,6 +666,7 @@ impl Engine {
     /// `commit` (STD-TXN-001…024, STD-KIND-020…025, STD-TIME-011, -030).
     pub fn commit(&mut self, input: &Value) -> Result<Value, BpaError> {
         let platform = std::mem::take(&mut self.system_write);
+        let decided = std::mem::take(&mut self.work_decided);
         if !platform
             && input["changes"]
                 .as_array()
@@ -672,7 +708,9 @@ impl Engine {
             return Err(BpaError::new("VER.BRANCH_ARCHIVED", branch));
         }
         // DSN-DVM-801, -807 (step 13b): a host commit with a principal is authorized
-        self.enforce_commit(input, &branch)?;
+        if !(platform && decided) {
+            self.enforce_commit(input, &branch)?;
+        }
         if p.p.get("abort") == Some(&json!(true)) {
             crate::versioning::record(self.store.as_mut(), &p, "aborted", None, 0)?;
             return Ok(json!({"state": "aborted"}));
@@ -721,6 +759,52 @@ impl Engine {
             self.calendar_changed(&branch)?;
         }
         Ok(r)
+    }
+
+    /// Run `f` as one step of the store (PH-3 step 6b, DEC-124; finding PK-3 of PH-2 step
+    /// 7c): the commits and records `f` writes become durable together when it succeeds,
+    /// and when it fails the store is as it was before — on the memory store and on
+    /// PostgreSQL alike ([`Store::tx_begin`]). What the engine holds of the VAE in memory
+    /// follows the store: the declarations, the process counter, the index horizons and
+    /// the projections return to what they were, and what was compiled from the state —
+    /// rule sets, policy sets, branch metadata — is read again. A step inside a step
+    /// joins the outer one. On a store without transactions (a wrapper of a tool) `f`
+    /// simply runs.
+    pub(crate) fn atomic<T>(
+        &mut self,
+        f: impl FnOnce(&mut Engine) -> Result<T, BpaError>,
+    ) -> Result<T, BpaError> {
+        if self.in_store_tx || !self.store.tx_begin()? {
+            return f(self);
+        }
+        self.in_store_tx = true;
+        let registry = self.registry.clone();
+        let instances = self.instances.clone();
+        let index_since = self.index_since.clone();
+        let projections = self.projections.clone();
+        let r = f(self);
+        self.in_store_tx = false;
+        let end = match &r {
+            Ok(_) => self.store.tx_commit(),
+            Err(_) => self.store.tx_rollback(),
+        };
+        if r.is_err() || end.is_err() {
+            // the process counter does not go back: an identifier handed out in the step
+            // is not handed out again
+            self.registry = registry;
+            self.instances = instances;
+            self.index_since = index_since;
+            self.projections = projections;
+            self.rules.clear();
+            self.authz.clear();
+            self.branch_cache.clear();
+        }
+        // a failed rollback or commit of the store is the error to report
+        match (r, end) {
+            (Ok(v), Ok(())) => Ok(v),
+            (Err(e), Ok(())) => Err(e),
+            (_, Err(e)) => Err(e),
+        }
     }
 
     /// Several commits as one group (DSN-DVM-006): each commit reads the results of the

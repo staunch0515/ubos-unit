@@ -1144,29 +1144,42 @@ impl Engine {
                     self.buk_merge_try(&oid, st)?;
                 }
                 let evidence = crate::approvals::evidence_of("change_set_id", &rec);
-                let res = self.merge_into(&source, &target, i, Some((&oid, evidence)))?;
-                let head = Repo::new(self.store.as_mut(), &self.registry).head(&target)?;
-                let mut cs = self
-                    .store
-                    .change_set_rec(&oid)?
-                    .unwrap_or_else(|| json!({"target": target}));
-                cs["merge"] = json!(head);
-                self.store.put_change_set_rec(&oid, &cs)?;
-                if let Some(st) = &staged {
-                    self.buk_merged(&oid, st)?;
-                }
-                let merged_commit = match res.get("commit_id") {
-                    Some(c) if !c.is_null() => c.clone(),
-                    _ => json!(
-                        Repo::new(self.store.as_mut(), &self.registry)
-                            .commit(head)?
-                            .commit_id
-                    ),
+                let apply = |e: &mut Engine, body: &mut serde_json::Map<String, Value>| {
+                    let res = e.merge_into(&source, &target, i, Some((&oid, evidence)))?;
+                    let head = Repo::new(e.store.as_mut(), &e.registry).head(&target)?;
+                    let mut cs = e
+                        .store
+                        .change_set_rec(&oid)?
+                        .unwrap_or_else(|| json!({"target": target}));
+                    cs["merge"] = json!(head);
+                    e.store.put_change_set_rec(&oid, &cs)?;
+                    if let Some(st) = &staged {
+                        e.buk_merged(&oid, st)?;
+                    }
+                    let merged_commit = match res.get("commit_id") {
+                        Some(c) if !c.is_null() => c.clone(),
+                        _ => json!(
+                            Repo::new(e.store.as_mut(), &e.registry)
+                                .commit(head)?
+                                .commit_id
+                        ),
+                    };
+                    body.insert("state".into(), json!("merged"));
+                    body.insert("merged_commit".into(), merged_commit);
+                    e.cs_write(&oid, body)?;
+                    e.change_set_tasks(&oid, body)?;
+                    Ok::<Value, BpaError>(res)
                 };
-                body.insert("state".into(), json!("merged"));
-                body.insert("merged_commit".into(), merged_commit);
-                self.cs_write(&oid, &body)?;
-                self.change_set_tasks(&oid, &body)?;
+                // STD-PKG-020 (PH-3 step 6b, DEC-124; finding PK-3): the merge of a Buk
+                // change set — the merge commit, the declarations and the commits that
+                // apply what it staged, its records and the new state of the change set —
+                // is one step of the store. A failure anywhere in it, after the trial
+                // passed as well, leaves the target and the change set as they were.
+                let res = if staged.is_some() {
+                    self.atomic(|e| apply(e, &mut body))?
+                } else {
+                    apply(self, &mut body)?
+                };
                 let mut extra = json!({"cseq": res["cseq"]});
                 if let Some(t) = res.get("rule_tests") {
                     extra["rule_tests"] = t.clone();

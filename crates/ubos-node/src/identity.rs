@@ -802,6 +802,13 @@ impl Identity {
 
     /// Create a principal: a registered-form DID, `invited` for a human (active once a
     /// credential is set), `active` for a service or agent.
+    ///
+    /// A principal has at most one role (PH-3 step 6b, DEC-124): the role of its
+    /// sessions, of the processes it starts (`role` of the execution context, STD-CTX-001)
+    /// and of the principal a policy decides about. A person who does the work of two
+    /// roles is given a role that the policies grant both to — policies name roles, and
+    /// a policy may name several. Where the principal is acted for, the Server states
+    /// this role to the kernel's directory of principals ([`crate::ledger::acted_for`]).
     pub fn create_principal(
         &self,
         kind: &str,

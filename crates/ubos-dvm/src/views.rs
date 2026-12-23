@@ -341,7 +341,7 @@ impl Engine {
         // do decides the field states and the actions
         let principal = Engine::principal_of(input);
         let set = match &principal {
-            Some(_) => self.policy_set_in(&st)?,
+            Some(_) => self.policy_set_in(&st, &branch)?,
             None => None,
         };
         let ctx = self.access_ctx(input, &branch)?;

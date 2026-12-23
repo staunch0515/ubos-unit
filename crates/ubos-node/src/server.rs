@@ -427,6 +427,11 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
                         Ok(m) => out["admin_policy"] = json!(m),
                         Err(e) => out["access_error"] = json!(e.to_string()),
                     }
+                    // the default policy of the work classes, once per VAE (O-9)
+                    match vae.engine_mut().ensure_task_policy() {
+                        Ok(m) => out["task_policy"] = json!(m),
+                        Err(e) => out["access_error"] = json!(e.to_string()),
+                    }
                 }
             }
             Ok(out)
@@ -463,6 +468,16 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
             crate::platform::run_schedule(vae, &input["job"], &input["principal"])
         }
         "host.schedules" => crate::platform::schedules(vae, input["known"].as_str()),
+        "host.standard_schedules" => {
+            crate::platform::standard_schedules(vae, input["known"].as_str())
+        }
+        "host.standard_due" => crate::platform::standard_due(
+            vae,
+            input["schedules"].as_array().map_or(&[], Vec::as_slice),
+        ),
+        "host.fire_standard" => {
+            crate::platform::fire_standard(vae, &input["job"], &input["principal"])
+        }
         "host.verify_roots" => {
             let head = vae.call("branch_info", &json!({"branch": "main"}))?["cseq"]
                 .as_u64()
@@ -1053,6 +1068,8 @@ pub struct Server {
     budgets: Mutex<HashMap<String, (f64, std::time::Instant)>>,
     /// The schedules of each VAE's `main` as last read, with main's head (FR-EVT-042).
     schedule_cache: Mutex<HashMap<String, (String, Vec<Value>)>>,
+    /// The standard schedules of each VAE's `main` at the head they were read at.
+    standard_cache: Mutex<HashMap<String, (String, Vec<Value>)>>,
     /// Wakes the delivery worker after a release that enqueued deliveries.
     deliver_now: tokio::sync::Notify,
     /// Wakes the releaser after a commit.
@@ -1099,6 +1116,7 @@ impl Server {
             config_log: Mutex::new(Vec::new()),
             budgets: Mutex::new(HashMap::new()),
             schedule_cache: Mutex::new(HashMap::new()),
+            standard_cache: Mutex::new(HashMap::new()),
             deliver_now: tokio::sync::Notify::new(),
             release_now: tokio::sync::Notify::new(),
         })
@@ -1162,6 +1180,7 @@ impl Server {
             config_log: Mutex::new(Vec::new()),
             budgets: Mutex::new(HashMap::new()),
             schedule_cache: Mutex::new(HashMap::new()),
+            standard_cache: Mutex::new(HashMap::new()),
             deliver_now: tokio::sync::Notify::new(),
             release_now: tokio::sync::Notify::new(),
         })
@@ -1371,8 +1390,27 @@ impl Server {
         }
     }
 
+    /// Whether this node serves a tenant (`server.tenants`; PH-3 step 6b, DEC-124): every
+    /// tenant of the database when the list is empty. A node opens, works and answers for
+    /// the tenants it serves only — the work of the others (their events, timers, jobs
+    /// and schedules) is that of the nodes that serve them, and to this node they are
+    /// unknown.
+    fn serves(&self, tenant: &str) -> bool {
+        match self
+            .config()
+            .get("server.tenants")
+            .and_then(Value::as_array)
+        {
+            Some(l) if !l.is_empty() => l.iter().any(|x| x.as_str() == Some(tenant)),
+            _ => true,
+        }
+    }
+
     /// The identity of a tenant (opened once; `IAM.NOT_FOUND` for an unknown tenant).
     pub fn identity(&self, tenant: &str) -> Result<Arc<Identity>, BpaError> {
+        if !self.serves(tenant) {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown tenant"));
+        }
         if let Some(i) = self.identities.lock().expect("identities").get(tenant) {
             return Ok(i.clone());
         }
@@ -1601,6 +1639,9 @@ impl Server {
 
     /// The VAE of a tenant and authority (opened once; DSN-NOD-008).
     fn vae(&self, tenant: &str, authority: &str) -> Result<VaeHandle, BpaError> {
+        if !self.serves(tenant) {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown tenant or VAE"));
+        }
         let key = format!("{tenant}/{authority}");
         if let Some(h) = self.vaes.lock().expect("vaes").get(&key) {
             return Ok(h.clone());
@@ -1650,6 +1691,10 @@ impl Server {
             }
         };
         for (t, a) in list {
+            // the work of a tenant this node does not serve is another node's
+            if !self.serves(&t) {
+                continue;
+            }
             if self
                 .vaes
                 .lock()
@@ -1920,9 +1965,15 @@ impl Server {
                     .as_str()
                     .unwrap_or_default()
                     .to_string();
+                // a slot of a standard schedule is fired by the kernel (STD-TXN-095)
+                let op = if job["payload"]["standard"] == json!(true) {
+                    "host.fire_standard"
+                } else {
+                    "host.run_schedule"
+                };
                 match self.job_principal(&tenant, &run_as, true).await {
                     Ok(pr) => h
-                        .call("host.run_schedule", json!({"job": job, "principal": pr}))
+                        .call(op, json!({"job": job, "principal": pr}))
                         .await
                         .map_err(|e| (e, false)),
                     Err(e) => Err(e),
@@ -2189,9 +2240,10 @@ impl Server {
         key: &str,
         h: &VaeHandle,
     ) -> Result<usize, BpaError> {
+        let standard = self.evaluate_standard(key, h).await?;
         let items = self.schedules_now(key, h).await?;
         if items.is_empty() {
-            return Ok(0);
+            return Ok(standard);
         }
         let (me, k) = (self.clone(), key.to_string());
         let id = self
@@ -2233,6 +2285,64 @@ impl Server {
             let (st, slots) = (store.clone(), ev.firing);
             blocking(move || crate::schedule::mark_fired(st.as_ref(), &sid, &slots)).await?;
         }
+        if n > 0 {
+            self.deliver_now.notify_one();
+        }
+        Ok(n + standard)
+    }
+
+    /// Drive the schedules of the standard on a VAE's `main` (STD-TXN-095; PH-3 step 6b,
+    /// DEC-124): the objects of the class `Schedule`, read again only when main's head
+    /// moved, are evaluated at the node's clock by the kernel's own rule (`schedule_due`:
+    /// cron or business calendar, time zone, window, misfire policy), and each slot due
+    /// becomes a job that fires it (`fire_schedule`). A VAE without such schedules costs
+    /// one read of main's head. Returns the jobs enqueued.
+    async fn evaluate_standard(self: &Shared, key: &str, h: &VaeHandle) -> Result<usize, BpaError> {
+        let known = self
+            .standard_cache
+            .lock()
+            .expect("standard cache")
+            .get(key)
+            .map(|c| c.0.clone());
+        let r = h
+            .call("host.standard_schedules", json!({"known": known}))
+            .await?;
+        if r["unchanged"] != json!(true) {
+            self.standard_cache.lock().expect("standard cache").insert(
+                key.to_string(),
+                (
+                    r["head"].as_str().unwrap_or_default().to_string(),
+                    r["items"].as_array().cloned().unwrap_or_default(),
+                ),
+            );
+        }
+        let ids = self
+            .standard_cache
+            .lock()
+            .expect("standard cache")
+            .get(key)
+            .map(|c| c.1.clone())
+            .unwrap_or_default();
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        let r = h
+            .call("host.standard_due", json!({"schedules": ids}))
+            .await?;
+        for f in r["failed"].as_array().into_iter().flatten() {
+            self.log_error(
+                "schedule",
+                format!(
+                    "schedule {key} {}",
+                    f["schedule"].as_str().unwrap_or_default()
+                ),
+                &BpaError::new(
+                    "NOD.STORAGE_UNAVAILABLE",
+                    f["error"].as_str().unwrap_or_default(),
+                ),
+            );
+        }
+        let n = r["enqueued"].as_u64().unwrap_or(0) as usize;
         if n > 0 {
             self.deliver_now.notify_one();
         }
@@ -2432,11 +2542,30 @@ impl Server {
     /// The identity of a tenant, opened off the runtime (the node's registry blocks on
     /// its database).
     async fn identity_async(self: &Shared, tenant: &str) -> Result<Arc<Identity>, BpaError> {
+        if !self.serves(tenant) {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown tenant"));
+        }
         if let Some(i) = self.identities.lock().expect("identities").get(tenant) {
             return Ok(i.clone());
         }
         let (me, t) = (self.clone(), tenant.to_string());
         blocking(move || me.identity(&t)).await
+    }
+
+    /// The principal a request acts for (`on_behalf_of`) with the role the tenant's
+    /// identity gives it: `{did, roles}` for the kernel's directory of principals
+    /// ([`crate::ledger::acted_for`]). None without `on_behalf_of` or for a principal the
+    /// identity does not know as active.
+    async fn acted_for(self: &Shared, tenant: &str, input: &Value) -> Option<Value> {
+        let did = input.get("on_behalf_of")?.as_str()?.to_string();
+        let id = self.identity_async(tenant).await.ok()?;
+        let d = did.clone();
+        let p = blocking(move || id.principal(&d)).await.ok()?;
+        if p["state"] != json!("active") {
+            return None;
+        }
+        let roles: Vec<&str> = p["role"].as_str().into_iter().collect();
+        Some(json!({"did": did, "roles": roles}))
     }
 
     /// A VAE, opened off the runtime.
@@ -3515,7 +3644,11 @@ impl Server {
             json!({"by": who["principal"], "vae": vae, "branch": input.get("branch"),
                 "time": input.get("time"), "name": input.get("name"), "mode": input.get("mode")})
         });
+        let acted_for = self.acted_for(&tenant, &input).await;
         let mut request = json!({"op": route.op, "input": input, "who": who, "mutating": mutating});
+        if let Some(a) = acted_for {
+            request["acted_for"] = a;
+        }
         if mutating && let Some(k) = header(headers, "idempotency-key") {
             request["idempotency_key"] = json!(k);
         }
@@ -3616,7 +3749,7 @@ impl Server {
         input: Value,
     ) -> Result<Value, BpaError> {
         let key = facade_session(self, headers, vae, source).await?;
-        let (handle, who, principal) = {
+        let (handle, who, principal, key_tenant) = {
             let sessions = self.sessions.lock().expect("sessions");
             let e = sessions
                 .get(&key)
@@ -3629,6 +3762,7 @@ impl Server {
                     .as_ref()
                     .map(|a| a.principal.clone())
                     .unwrap_or_else(|| key.clone()),
+                e.tenant.clone(),
             )
         };
         let mutating = action.mutates();
@@ -3653,7 +3787,11 @@ impl Server {
                     "message": "the node is read-only: the database does not accept writes; reads work"}),
             ));
         }
-        let request = json!({"action": action.name(), "input": input, "who": who});
+        let acted_for = self.acted_for(&key_tenant, &input).await;
+        let mut request = json!({"action": action.name(), "input": input, "who": who});
+        if let Some(a) = acted_for {
+            request["acted_for"] = a;
+        }
         let incoming = header(headers, "traceparent")
             .as_deref()
             .and_then(crate::telemetry::Context::parse);

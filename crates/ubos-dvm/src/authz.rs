@@ -136,29 +136,52 @@ impl Engine {
 
     /// The policy set in force on a branch at an ordinal (`None` when the branch holds
     /// no enabled policy).
+    ///
+    /// The policies of a branch are its own `Policy` objects: a branch takes those of the
+    /// line it was made from and changes them like any other configuration. Where the
+    /// grants come from the policy set, a branch that holds no `Policy` object at all — a
+    /// branch of a VAE that was made before its policies were, which would permit
+    /// nothing to anybody, not even the change that gives it policies — is governed by
+    /// the policy set of `main` as it is now (PH-3 step 6b, DEC-124: the path of an
+    /// existing VAE into policy access). A branch whose policies are disabled or ended
+    /// holds policies and permits nothing.
     pub(crate) fn policy_set_at(
         &mut self,
         branch: &str,
         cseq: Option<u64>,
     ) -> Result<Option<PolicySet>, BpaError> {
+        let inherit = self.authz.policy_access && !self.authz.suspended && branch != "main";
         let sources = {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
             let c = match cseq {
                 Some(c) => c,
                 None => repo.ordinal(branch, None)?,
             };
-            let objects: Vec<(String, ubos_version::ObjectState)> = repo
+            let mut objects: Vec<(String, ubos_version::ObjectState)> = repo
                 .objects_in(branch, c, Some("Policy"))?
                 .into_iter()
                 .collect();
+            if objects.is_empty() && inherit {
+                let c = repo.ordinal("main", None)?;
+                objects = repo
+                    .objects_in("main", c, Some("Policy"))?
+                    .into_iter()
+                    .collect();
+            }
             policy_sources(&mut repo, &objects)?
         };
         self.compiled_for(sources)
     }
 
-    /// The policy set in force in a materialised state.
-    pub(crate) fn policy_set_in(&mut self, st: &State) -> Result<Option<PolicySet>, BpaError> {
-        let objects: Vec<(String, ubos_version::ObjectState)> = st
+    /// The policy set in force in a materialised state of a branch; a branch without any
+    /// policy is governed as [`Engine::policy_set_at`] says.
+    pub(crate) fn policy_set_in(
+        &mut self,
+        st: &State,
+        branch: &str,
+    ) -> Result<Option<PolicySet>, BpaError> {
+        let inherit = self.authz.policy_access && !self.authz.suspended && branch != "main";
+        let mut objects: Vec<(String, ubos_version::ObjectState)> = st
             .objects
             .iter()
             .filter(|(_, o)| o.class == "Policy")
@@ -166,6 +189,13 @@ impl Engine {
             .collect();
         let sources = {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            if objects.is_empty() && inherit {
+                let c = repo.ordinal("main", None)?;
+                objects = repo
+                    .objects_in("main", c, Some("Policy"))?
+                    .into_iter()
+                    .collect();
+            }
             policy_sources(&mut repo, &objects)?
         };
         self.compiled_for(sources)
@@ -492,19 +522,16 @@ impl Engine {
         if any(self)? {
             return Ok(false);
         }
-        let oid = "0b005700-0000-4000-8000-000000000001";
         let source = format!(
             "permit(principal in UBOS::Role::{}, action, resource);",
             serde_json::to_string(role).unwrap_or_default()
         );
-        let before = self.registry.packages.clone();
-        self.registry.packages.applying = true;
-        let r = self.commit(&json!({"branch": "main", "process": {"kind": "kernel"},
-            "changes": [{"op": "create", "class": "Policy", "object_id": oid,
-                "slug": Self::ADMIN_POLICY,
-                "body": {"name": Self::ADMIN_POLICY, "source": source,
-                    "description": "The administrators of the VAE may do everything (written at bootstrap; change it by a change set)"}}]}));
-        self.registry.packages.applying = before.applying;
+        let r = self.platform_policy(
+            "0b005700-0000-4000-8000-000000000001",
+            Self::ADMIN_POLICY,
+            &source,
+            "The administrators of the VAE may do everything (written at bootstrap; change it by a change set)",
+        );
         match r {
             Ok(_) => Ok(true),
             // another handle of the VAE wrote it between the check and the commit (two
@@ -514,6 +541,67 @@ impl Engine {
                 _ => Err(e),
             },
         }
+    }
+
+    /// Write a policy of the platform on `main`, as the kernel.
+    fn platform_policy(
+        &mut self,
+        oid: &str,
+        name: &str,
+        source: &str,
+        description: &str,
+    ) -> Result<Value, BpaError> {
+        let before = self.registry.packages.clone();
+        self.registry.packages.applying = true;
+        let r = self.commit(&json!({"branch": "main", "process": {"kind": "kernel"},
+            "changes": [{"op": "create", "class": "Policy", "object_id": oid, "slug": name,
+                "body": {"name": name, "source": source, "description": description}}]}));
+        self.registry.packages.applying = before.applying;
+        r
+    }
+
+    /// The name of the default policy of the work classes.
+    pub const TASK_POLICY: &'static str = "task-workers";
+
+    /// The default policy of the work classes (finding O-9 of PH-3 step 5; PH-3 step 6b,
+    /// DEC-124): where the grants come from the policy set, every principal holds
+    /// `task.work` — it may claim, release and complete tasks. Which task a principal may
+    /// work is not the policy's to say: the kernel admits the assignee of the task, a
+    /// member of its queue, the owner (`not_eligible` otherwise), so the assignment is
+    /// the grant and the policy only opens the routes. Written once per VAE, also for a
+    /// VAE that existed before (the record `policy:default:task-workers` of the settings
+    /// says so): an organisation that ends or replaces the policy keeps its choice. The
+    /// policy is an ordinary object: a change set narrows it to roles. Returns whether it
+    /// was written.
+    pub fn ensure_task_policy(&mut self) -> Result<bool, BpaError> {
+        let key = format!("policy:default:{}", Self::TASK_POLICY);
+        if self.store.meta(&key)?.is_some() {
+            return Ok(false);
+        }
+        let source = "permit(principal, action == UBOS::Action::\"task.work\", resource);";
+        let oid = "0b005700-0000-4000-8000-000000000002";
+        let r = self.platform_policy(
+            oid,
+            Self::TASK_POLICY,
+            source,
+            "Every principal may work the tasks assigned to it: claim, release, complete (the kernel admits only the assignee of a task; written by the platform, change it by a change set)",
+        );
+        let written = match r {
+            Ok(_) => true,
+            // the organisation has a policy of this name: the default is not written
+            Err(e) if matches!(e.code, "TXN.ALREADY_EXISTS" | "MODEL.KEY_CONFLICT") => false,
+            // another handle of the VAE wrote it between the check and the commit
+            Err(e) => {
+                let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+                let c = repo.ordinal("main", None)?;
+                if repo.object_at("main", Some(c), oid)?.is_none() {
+                    return Err(e);
+                }
+                false
+            }
+        };
+        self.store.put_meta(&key, &json!({"written": written}))?;
+        Ok(written)
     }
 
     /// `authorize` (adapter operation, kernel-only): decide `{branch, principal, action,

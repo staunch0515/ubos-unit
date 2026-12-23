@@ -58,6 +58,8 @@ pub enum Kind {
     Name,
     /// A list of web origins `http[s]://host[:port]` (at most 64).
     Origins,
+    /// A list of tenant slugs (at most 1,024; each as [`Kind::Name`]).
+    Names,
 }
 
 /// A key of the schema.
@@ -123,6 +125,13 @@ pub const SCHEMA: &[Key] = &[
         Some("\"acme\""),
         false,
         "the default tenant",
+    ),
+    key(
+        "server.tenants",
+        Kind::Names,
+        Some("[]"),
+        false,
+        "the tenants this node serves: it opens, works (events, timers, jobs, schedules) and answers for these tenants only; empty: every tenant of the database (PH-3 step 6b)",
     ),
     key(
         "server.vae",
@@ -469,18 +478,30 @@ fn check_value(k: &Key, v: &Value) -> Result<(), String> {
             }
         }
         Kind::Name => {
-            let t = text()?;
-            let ok = !t.is_empty()
-                && t.len() <= 63
-                && t.chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-                && !t.starts_with('-');
-            if !ok {
+            if !is_name(text()?) {
                 return Err("a name of 1 to 63 characters a-z, 0-9 and -".into());
+            }
+        }
+        Kind::Names => {
+            let list = v.as_array().ok_or("a list of tenant slugs")?;
+            if list.len() > 1024 {
+                return Err("at most 1024 tenants".into());
+            }
+            if !list.iter().all(|x| x.as_str().is_some_and(is_name)) {
+                return Err("tenant slugs of 1 to 63 characters a-z, 0-9 and -".into());
             }
         }
     }
     Ok(())
+}
+
+/// A tenant slug or a VAE authority.
+fn is_name(t: &str) -> bool {
+    !t.is_empty()
+        && t.len() <= 63
+        && t.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !t.starts_with('-')
 }
 
 /// A validated configuration: every key of [`SCHEMA`] with its value (defaults filled in)

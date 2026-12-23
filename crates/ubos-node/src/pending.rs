@@ -280,6 +280,8 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         }
         Action::Approve | Action::Reject => {
             permit(vae, &caller, &view, "approve")?;
+            // the roles of the principal acted for, as the tenant's identity has them
+            crate::ledger::acted_for(vae, request)?;
             let mut i = id;
             i["approver"] = json!(caller.principal);
             i["decision"] = json!(action.name());

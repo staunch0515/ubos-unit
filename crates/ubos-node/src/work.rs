@@ -39,7 +39,10 @@
 //! - the permission of the route, when the credential is scoped (an API key; STD-ISA-005);
 //! - the policy set of `main`: `read` on the class `Task` (on `WorkQueue` for the queue
 //!   routes), decided by the kernel like the reads of the ledger group; a principal who may
-//!   not see tasks gets `IAM.NOT_FOUND`;
+//!   not see tasks gets `IAM.NOT_FOUND`. Not on the claim, the release and the completion
+//!   of a task: there the assignment is the grant (the kernel's eligibility), and the
+//!   default policy `task-workers` gives every principal `task.work` (PH-3 step 6b,
+//!   DEC-124; DSN-DVM-743);
 //! - the kernel's own rules for each operation: eligibility for a claim, the owner for a
 //!   release and a completion, a supervisor of the queue or the creator for a
 //!   reassignment and a cancellation (the route asks for `task.reassign` first);
@@ -228,9 +231,16 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         "queue" | "queues" | "queue_define" => {
             caller.permit(vae, BRANCH, "read", &Resource::Class(QUEUE_CLASS.into()))?;
         }
+        // working a task is the assignee's (finding O-9; PH-3 step 6b, DEC-124): the
+        // kernel admits the assignee, a member of the queue, the owner and refuses
+        // everybody else (`not_eligible`), so the assignment is what lets a principal
+        // see and work the one task; reading the tasks of others stays a policy's
+        "task_claim" | "task_release" | "task_complete" => {}
         _ => caller.permit(vae, BRANCH, "read", &Resource::Class(TASK_CLASS.into()))?,
     }
     caller.onto(&mut input);
+    // the roles of the principal acted for, as the tenant's identity has them
+    crate::ledger::acted_for(vae, request)?;
     if request["mutating"] == json!(true) && !matches!(op, "delegation" | "revoke_delegation") {
         // the delegation directory makes no commit; every other mutation is a recorded
         // process of the caller
@@ -531,6 +541,75 @@ mod tests {
         let now = counts(&mut vae);
         let delta = |k: &str| now[k].as_u64().expect(k) - since[k].as_u64().expect(k);
         assert_eq!((delta("applied"), delta("fired")), (2, 0), "{now}");
+    }
+
+    /// PH-3 step 6b (DEC-124): a principal has its role in the tenant's identity; the
+    /// Server states the role of a principal acted for (`acted_for`), and the kernel's
+    /// directory then gives it for the eligibility of the delegate.
+    #[test]
+    fn a_delegate_works_a_task_of_the_role_of_the_principal_acted_for() {
+        let (mut vae, _clock, _rec) = vae();
+        let t = run(
+            &mut vae,
+            request(
+                "POST",
+                "tasks",
+                who(ANN),
+                &[],
+                json!({"task_type": "review", "assignee": {"role": "desk.lead"}}),
+            ),
+        )
+        .expect("task");
+        let id = t["task_id"].as_str().expect("task id").to_string();
+        run(
+            &mut vae,
+            request(
+                "POST",
+                "delegations",
+                who(ANN),
+                &[],
+                json!({"delegate": BOB}),
+            ),
+        )
+        .expect("delegation");
+        let claim = || {
+            request(
+                "POST",
+                "tasks/claim",
+                who(BOB),
+                &[],
+                json!({"task_id": id, "on_behalf_of": ANN}),
+            )
+        };
+        // the kernel's directory does not know the role of the delegator
+        let e = run(&mut vae, claim()).expect_err("not eligible");
+        assert_eq!(e.code, "IAM.DENIED", "{e:?}");
+        // the Server states it from the identity
+        let mut r = claim();
+        r["acted_for"] = json!({"did": ANN, "roles": ["desk.lead"]});
+        let c = run(&mut vae, r).expect("claim");
+        assert_eq!(
+            (c["owner"].as_str(), c["on_behalf_of"].as_str()),
+            (Some(BOB), Some(ANN))
+        );
+        // the entry keeps the clearances it had and follows the identity
+        let entry = vae.engine_mut().directory_entry(ANN).expect("entry");
+        assert_eq!(
+            entry,
+            Some(json!({"did": ANN, "clearances": ["internal"], "roles": ["desk.lead"]}))
+        );
+        vae.call(
+            "principal",
+            &json!({"did": ANN, "clearances": ["confidential"], "roles": ["desk.lead"]}),
+        )
+        .expect("clearance");
+        crate::ledger::acted_for(&mut vae, &json!({"acted_for": {"did": ANN, "roles": []}}))
+            .expect("sync");
+        let entry = vae.engine_mut().directory_entry(ANN).expect("entry");
+        assert_eq!(
+            entry,
+            Some(json!({"did": ANN, "clearances": ["confidential"], "roles": []}))
+        );
     }
 
     #[test]

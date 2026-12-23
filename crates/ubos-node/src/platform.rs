@@ -266,14 +266,79 @@ pub fn create_jobs(vae: &mut Vae, specs: &[Value]) -> Result<usize, BpaError> {
     Ok(new.len())
 }
 
-/// Commit a job object's new state (`set` merged into its body).
+/// The task type and subject kind of the task of a dead job (STD-TXN-093 since 1.0-rc12,
+/// finding K11-8): a job that is dead after its attempts is presented to the operators as
+/// a suspended workflow instance is, by a task for the role `operations`.
+pub const JOB_DEAD_TASK_KIND: &str = "job_dead";
+
+/// Commit a job object's new state (`set` merged into its body), and keep the task of a
+/// dead job with it ([`job_dead_task`]).
 pub fn job_state(vae: &mut Vae, job_id: &str, set: &Value) -> Result<(), BpaError> {
     vae.call(
         "system_commit",
         &json!({"branch": "main", "changes": [{"op": "update", "object_id": job_id, "body": set}],
             "process": {"kind": "job", "message": "job state"}}),
-    )
-    .map(|_| ())
+    )?;
+    job_dead_task(vae, job_id, set)
+}
+
+/// The task `job_dead` of a job (finding K11-8 of PH-2 step 7; PH-3 step 6b, DEC-124):
+/// opened for the role `operations` when the job becomes dead — a dead letter is a dead
+/// job — and ended when an operator retries or cancels the job. A job that dies again
+/// after a retry gets a task of its own (the identifier is derived from the job and its
+/// attempts). Made where the host serves inboxes (`workflow_tasks`), as the task of a
+/// suspended workflow instance is. The task carries the job's kind, attempts and the code
+/// of its last error, not its payload.
+fn job_dead_task(vae: &mut Vae, job_id: &str, set: &Value) -> Result<(), BpaError> {
+    use ubos_dvm::{tasks, workflows};
+    if !vae.engine_mut().workflow_tasks {
+        return Ok(());
+    }
+    let ctx = json!({"process": {"kind": "kernel"}});
+    match set["state"].as_str() {
+        Some("dead") => {
+            let job =
+                vae.call("read", &json!({"branch": "main", "object_id": job_id}))?["body"].clone();
+            let attempts = job["attempts"].as_i64().unwrap_or(0);
+            // the code of the error, the text before the first colon of what was recorded
+            let code = job["last_error"]
+                .as_str()
+                .and_then(|e| e.split(':').next())
+                .unwrap_or_default()
+                .to_string();
+            let kind = job["job_type"].as_str().unwrap_or("job").to_string();
+            let task_id = derived_uuid("job_dead", &format!("{job_id}@{attempts}"))?;
+            let i = json!({"task_id": task_id, "task_type": JOB_DEAD_TASK_KIND,
+                "assignee": {"role": workflows::OPERATIONS_ROLE},
+                "title": format!("{kind} job dead after {attempts} attempts: {code}"),
+                "subject": {"kind": JOB_DEAD_TASK_KIND, "id": job_id, "branch": "main"},
+                "attributes": {"job_type": kind, "attempts": attempts, "code": code,
+                    "poison": job["poison"] == json!(true)},
+                "process": ctx["process"]});
+            match vae.engine_mut().task_create(&i) {
+                Ok(_) => Ok(()),
+                Err(e) if e.code == "TXN.ALREADY_EXISTS" => Ok(()),
+                Err(e) => Err(e),
+            }
+        }
+        // a retry queues the job again, a cancellation ends it: the task is over
+        Some(state @ ("pending" | "cancelled")) => {
+            for t in vae.engine_mut().tasks_of(JOB_DEAD_TASK_KIND, job_id)? {
+                if !matches!(t["state"].as_str(), Some(tasks::OPEN | tasks::CLAIMED)) {
+                    continue;
+                }
+                let mut i = ctx.clone();
+                i["task_id"] = t["task_id"].clone();
+                let (end, outcome) = match state {
+                    "pending" => (tasks::COMPLETED, "retried"),
+                    _ => (tasks::CANCELLED, "cancelled"),
+                };
+                vae.engine_mut().task_close(&i, end, Some(outcome))?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The `Job` objects still pending that have no row among `known`, as specifications for
@@ -707,6 +772,147 @@ pub fn run_schedule(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Val
     )
 }
 
+// ---- the standard schedules (STD-TXN-095; PH-3 step 6b, DEC-124) ----
+
+/// The objects of the genesis class `Schedule` and of the classes below it on `main` —
+/// the schedules of the standard (STD-TXN-095), which a Buk ships and an organisation
+/// commits — and main's head; `unchanged` when the head is `known`.
+pub fn standard_schedules(vae: &mut Vae, known: Option<&str>) -> Result<Value, BpaError> {
+    let head = vae.call("branch_info", &json!({"branch": "main"}))?["head"].clone();
+    if known.is_some_and(|k| head == json!(k)) {
+        return Ok(json!({"head": head, "unchanged": true}));
+    }
+    let base = ubos_dvm::schedules::SCHEDULE_CLASS;
+    let classes: Vec<String> = {
+        let reg = &vae.engine_mut().registry;
+        reg.classes()
+            .filter(|k| k.linearization.iter().any(|x| x == base))
+            .map(|k| k.name.clone())
+            .collect()
+    };
+    let mut items = Vec::new();
+    for class in classes {
+        let ids = match vae.call("list_objects", &json!({"class": class, "branch": "main"})) {
+            Ok(v) => v["objects"].as_array().cloned().unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        items.extend(ids);
+    }
+    Ok(json!({"head": head, "items": items}))
+}
+
+/// How long the cursor of a standard schedule stays where it is while no slot falls due:
+/// the range one evaluation reads is at most this long, and the store is written once
+/// per interval and schedule, not once per second.
+const STANDARD_CURSOR_SECS: i64 = 900;
+
+fn standard_cursor(schedule: &str) -> String {
+    format!("node:schedule:cursor:{schedule}")
+}
+
+/// The job identifier of a slot of a standard schedule.
+pub fn standard_job_id(schedule: &str, slot: &str) -> Result<String, BpaError> {
+    derived_uuid("standard-schedule", &format!("{schedule}@{slot}"))
+}
+
+/// Evaluate the standard schedules `ids` of `main` at the node's clock (the node drives
+/// the schedules of the standard, STD-TXN-095): for each, the slots due since its cursor
+/// after the misfire policy (`schedule_due`) become jobs of the kind `schedule` — one per
+/// `(schedule, slot)`, run by the job worker with its retries, its dead letters and the
+/// task of a dead job — and the cursor moves to now. A schedule seen for the first time
+/// has its cursor set and fires nothing: its slots count from then on, as those of a
+/// platform schedule do (SV-5). The slots are enqueued before the cursor moves; a crash
+/// between the two enqueues the same jobs again, which is no second job, and the kernel
+/// fires a slot once whoever asks (`fire_schedule`). Returns `{enqueued, failed}`; a
+/// schedule that cannot be evaluated is listed in `failed` and does not stop the others.
+pub fn standard_due(vae: &mut Vae, ids: &[Value]) -> Result<Value, BpaError> {
+    // the clock is read by the first kernel call
+    vae.call("branch_info", &json!({"branch": "main"}))?;
+    let now = vae.engine_mut().now.clone();
+    let mut specs = Vec::new();
+    let mut moved = Vec::new();
+    let mut failed = Vec::new();
+    for id in ids {
+        let Some(oid) = id.as_str() else { continue };
+        let key = standard_cursor(oid);
+        let cursor = vae
+            .engine_mut()
+            .store
+            .meta(&key)?
+            .and_then(|c| c.as_str().map(str::to_string));
+        let Some(cursor) = cursor else {
+            moved.push(key);
+            continue;
+        };
+        // a clock set back: nothing is due until it passes the cursor again
+        if cursor >= now {
+            continue;
+        }
+        let due = match vae.call(
+            "schedule_due",
+            &json!({"branch": "main", "schedule": oid, "after": cursor}),
+        ) {
+            Ok(d) => d,
+            Err(e) => {
+                failed.push(json!({"schedule": oid, "error": e.to_string()}));
+                continue;
+            }
+        };
+        let fire = due["fire"].as_array().cloned().unwrap_or_default();
+        let skipped = due["skipped"].as_array().map_or(0, Vec::len);
+        if !fire.is_empty() {
+            let body =
+                vae.call("read", &json!({"branch": "main", "object_id": oid}))?["body"].clone();
+            for slot in &fire {
+                let slot = slot.as_str().unwrap_or_default();
+                specs.push(
+                    json!({"job_id": standard_job_id(oid, slot)?, "kind": "schedule",
+                    "queue": "schedules", "max_attempts": 3,
+                    "dedupe_key": format!("standard-schedule:{oid}@{slot}"),
+                    "payload": {"standard": true, "schedule": oid, "slot": slot,
+                        "run_as": body["run_as"]}}),
+                );
+            }
+        }
+        let old = ubos_dvm::types::time::parse_instant(&cursor)
+            .and_then(|c| Ok((ubos_dvm::types::time::parse_instant(&now)? - c).num_seconds()))
+            .unwrap_or(i64::MAX);
+        if !fire.is_empty() || skipped > 0 || old >= STANDARD_CURSOR_SECS {
+            moved.push(key);
+        }
+    }
+    let enqueued = if specs.is_empty() {
+        0
+    } else {
+        create_jobs(vae, &specs)?
+    };
+    for key in moved {
+        vae.engine_mut().store.put_meta(&key, &json!(now))?;
+    }
+    Ok(json!({"enqueued": enqueued, "failed": failed}))
+}
+
+/// Run the job of a slot of a standard schedule: the kernel fires the slot
+/// (`fire_schedule`: the target as one process of the schedule's principal, once per
+/// schedule and slot) with the principal context the tenant's identity gives for
+/// `run_as`. A slot fired before answers `duplicate`, which is done.
+pub fn fire_standard(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, BpaError> {
+    let p = &job["payload"];
+    let mut ctx = json!({"principal": principal["did"],
+        "principal_kind": principal["kind"].as_str().unwrap_or("service"),
+        "channel": "schedule"});
+    if let Some(r) = principal["role"].as_str() {
+        ctx["role"] = json!(r);
+    }
+    let mut input = json!({"branch": "main", "schedule": p["schedule"], "slot": p["slot"],
+        "ctx": ctx});
+    if let Some(g) = principal.get("grants").filter(|g| g.is_array()) {
+        input["grants"] = g.clone();
+    }
+    let r = vae.call("fire_schedule", &input)?;
+    Ok(json!({"status": r["status"], "process_id": r["process_id"], "result": r.get("result")}))
+}
+
 /// Commit a schedule's `paused` flag on `main` as an operator (FR-EVT-044).
 pub fn set_paused(
     vae: &mut Vae,
@@ -774,4 +980,94 @@ pub fn project_tenant(vae: &mut Vae, record: &Value) -> Result<bool, BpaError> {
         &json!({"branch": "main", "changes": [change], "process": {"kind": "sync", "message": "tenant projection"}}),
     )?;
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dead_tasks(vae: &mut Vae, job: &str) -> Vec<(String, String, Value)> {
+        vae.engine_mut()
+            .tasks_of(JOB_DEAD_TASK_KIND, job)
+            .expect("tasks")
+            .iter()
+            .map(|t| {
+                let text = |k: &str| t[k].as_str().unwrap_or_default().to_string();
+                (text("state"), text("outcome"), t["assignee"].clone())
+            })
+            .collect()
+    }
+
+    /// Finding K11-8 (STD-TXN-093 since 1.0-rc12): a dead job has a task `job_dead` for
+    /// the role `operations`; the task ends when an operator retries or cancels the job,
+    /// and a job that dies again has a task again.
+    #[test]
+    fn a_dead_job_is_a_task_of_the_operators() {
+        let mut vae = crate::server::memory_vae(None).expect("VAE");
+        ensure(&mut vae).expect("platform classes");
+        let job = "01890a5d-ac9f-7021-8000-000000000001";
+        create_jobs(
+            &mut vae,
+            &[
+                json!({"job_id": job, "kind": "port", "queue": "default", "max_attempts": 3,
+                "payload": {"branch": "main", "port": "none"}}),
+            ],
+        )
+        .expect("job");
+        let dead = |attempts: i64| {
+            json!({"state": "dead", "attempts": attempts, "poison": false,
+                "last_error": "LOGIC.NOT_AVAILABLE: the target is gone"})
+        };
+        // a host that serves no inbox opens no task
+        job_state(&mut vae, job, &dead(3)).expect("dead");
+        assert!(dead_tasks(&mut vae, job).is_empty());
+        vae.engine_mut().workflow_tasks = true;
+        job_state(&mut vae, job, &dead(3)).expect("dead");
+        // written again (a node that repeats the state after a crash): one task
+        job_state(&mut vae, job, &dead(3)).expect("dead again");
+        let role = json!({"role": ubos_dvm::workflows::OPERATIONS_ROLE});
+        assert_eq!(
+            dead_tasks(&mut vae, job),
+            vec![("open".to_string(), String::new(), role.clone())]
+        );
+        let t = vae
+            .engine_mut()
+            .tasks(&json!({"task_type": JOB_DEAD_TASK_KIND}))
+            .expect("tasks")["tasks"][0]
+            .clone();
+        assert_eq!(t["subject"]["id"], json!(job), "{t}");
+        assert_eq!(
+            t["attributes"],
+            json!({"job_type": "port", "attempts": 3, "code": "LOGIC.NOT_AVAILABLE", "poison": false}),
+            "{t}"
+        );
+        assert_eq!(
+            t["title"],
+            json!("port job dead after 3 attempts: LOGIC.NOT_AVAILABLE"),
+            "{t}"
+        );
+        // the operator retries: the task is completed; the job dies again: a new task
+        job_state(
+            &mut vae,
+            job,
+            &json!({"state": "pending", "attempts": 0, "poison": false}),
+        )
+        .expect("retry");
+        assert_eq!(
+            dead_tasks(&mut vae, job),
+            vec![("completed".to_string(), "retried".to_string(), role.clone())]
+        );
+        job_state(&mut vae, job, &dead(2)).expect("dead");
+        let now: Vec<String> = dead_tasks(&mut vae, job).into_iter().map(|t| t.0).collect();
+        assert_eq!(now.iter().filter(|s| *s == "open").count(), 1, "{now:?}");
+        assert_eq!(now.len(), 2, "{now:?}");
+        // the operator cancels the job: the task is cancelled
+        job_state(&mut vae, job, &json!({"state": "cancelled"})).expect("cancel");
+        let now = dead_tasks(&mut vae, job);
+        assert!(
+            now.iter().any(|t| t.0 == "cancelled" && t.1 == "cancelled"),
+            "{now:?}"
+        );
+        assert!(now.iter().all(|t| t.0 != "open"), "{now:?}");
+    }
 }
