@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (119)
+## DEC (120)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -213,4 +213,5 @@ depends_on: [UBS-IDX-00]
 | DEC-117 | BPA 1.0-rc12 and the scope of BPA 1.0 | `90-decisions/000-index.md` |
 | DEC-118 | PH-3 step 2: kernel expressiveness on BPA 1.0-rc12 | `90-decisions/000-index.md` |
 | DEC-119 | PH-3 step 2 dispositions and the step 3 plan | `90-decisions/000-index.md` |
+| DEC-120 | PH-3 step 3 closed and the step 4 plan | `90-decisions/000-index.md` |
 
