@@ -45,6 +45,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-119 | PH-3 step 2 dispositions and step 3 plan: the remaining PH-3-target findings are placed in steps 3, 4 and 6 or moved to PH-4; the node's platform class is renamed `PlatformSchedule`; step 3 builds security by policy and the protected-line check | Accepted |
 | DEC-120 | PH-3 step 3 closed without PK-3, which moves to step 6 with the other leftovers of step 3; step 4 plan: the `leave` Buk 2.0 on the kernel's approvals and ledger reads, its upgrade from 1.1, `forge test` on an installed package (FG-2, LV-3, FG-7) and K11-4, K11-10, K11-11 | Accepted |
 | DEC-121 | PH-3 step 4 dispositions: part 4d fixes LV-23 (balance reads in the commit conflict check), LV-21, LV-22 and explains the timer count before step 5; LV-16, LV-18 and ten clause findings go to 1.0-rc13 with step 7; LV-17, LV-19, LV-20 move to PH-4 | Accepted |
+| DEC-122 | PH-3 part 4d closed and the step 5 plan: a minimal Web UI generated from the model in TypeScript and React (DEC-081) in `clients/web/`, served by the Server; parts 5a (Server views, inbox, history, sessions), 5b (web client), 5c (browser scenarios SCN-601…608 on both backends) | Accepted |
 
 ---
 
@@ -699,3 +700,13 @@ DEC-090 on follow.
   3. **Moved to PH-4:** LV-17 (port selector in sheets), LV-19 (pending changes with values at decision time), LV-20 (reading and reassigning a pending change from logic); the Buk keeps its workarounds until then.
 - **Consequences:** Step 5 (the generated Web UI) starts after part 4d.
 - **Affects:** UBS-PH-3, EXIT-3-19, DEC-120
+
+### DEC-122 — PH-3 part 4d closed and the step 5 plan
+- **Date:** 2026-12-23 · **Status:** Accepted
+- **Context:** Part 4d is done (DEC-121 item 1): LV-23 reproduced and fixed (balance and query reads in the read set of a serializable process), LV-21, LV-22, the fired-timer count; 319 workspace tests and the leave demonstration (92 of 92, results equal to the expected results) pass in memory and on PostgreSQL. The owner confirmed the step 5 plan with the default suggestion.
+- **Decision:**
+  1. **Part 4d closed.** Its clause needs (the read set of STD-TXN-022, `serializable` on a function, reads of STD-ISA-037 and queries in the read set, a refused decision on an ended pending change in STD-TXN-060 superseding two rc10 vectors, the branch of a clocked scenario in STD-PKG-003) join the 1.0-rc13 list of DEC-121 item 2.
+  2. **Step 5 — a minimal generated Web UI** (EXIT-3-20; DSN-WSP-001, -002, -101, -104, -106, -107, -108, -112; FR-FLOW-054): sign-in; forms, lists and details rendered only from the view payloads of the kernel (IF-DVM-014); the inbox of my tasks and approvals; the history of an object. Technology as DSN-WSP §5 and DEC-081: TypeScript, React 19, React Aria, TanStack Table, built with Vite in `clients/web/` and served by the Server. Widget catalogue 1.0 with the widgets of small packages (text, number, decimal, date, instant, enum, reference picker, status badge, timeline, action bar); an unknown widget renders read-only. No Smart Grid, Studio or dashboards.
+  3. **Parts:** 5a — the Server's routes for view payloads, the inbox, the history and sign-in sessions; 5b — the web client and its CI build; 5c — Playwright scenarios SCN-601…SCN-608 in the browser, each actor signed in as its own principal, in memory and on PostgreSQL, and the scan for code specific to the `leave` Buk. 5a and 5b are built by one session so that the client and the routes share one contract; 5c follows.
+- **Consequences:** EXIT-3-20 is the exit of step 5.
+- **Affects:** UBS-PH-3, EXIT-3-20, DEC-081, DEC-116, DEC-121
