@@ -533,7 +533,7 @@ volume.
 |---|---|
 | the node exits with status 2 and "does not start with an insecure configuration" | every finding is listed below the message: fix each (section 4), check with `ubos-server check-config` |
 | the node exits with status 3 and "an upgrade … did not complete" | section 11, "Return to the earlier version" |
-| `tls: … the private key does not belong to the certificate` | `fullchain.pem` and `privkey.pem` are from different requests; the certificate of the Server must be the first in the chain |
+| `tls: …/fullchain.pem and …/privkey.pem: …` (the two files are named together, e.g. `KeyMismatch`) | `fullchain.pem` and `privkey.pem` are from different requests; the certificate of the Server must be the first in the chain |
 | a browser reports a protocol error | the client offers TLS 1.2 or older only; the endpoint speaks TLS 1.3 |
 | `bootstrap` stops at `extensions` | `btree_gist` is missing: install the PostgreSQL contrib package |
 | `permission denied to set role "ubos_app"` | `GRANT ubos_app TO ubos;` (section 3) |

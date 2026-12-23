@@ -1,0 +1,695 @@
+{
+ "suite": "SUITE-NOD-OPS",
+ "part": "PH-3 (step 6, DEC-124)",
+ "items": [
+  "VER-SCN-3520",
+  "VER-FAULT-2110",
+  "VER-INSP-2600"
+ ],
+ "exit": "EXIT-3-21",
+ "pass": true,
+ "checks_passed": 66,
+ "checks_total": 66,
+ "host": {
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpus": 4,
+  "simulated": "a directory tree with its own PostgreSQL cluster and a stand-in for systemctl"
+ },
+ "seconds": 617.0,
+ "versions": {
+  "under_test": "0.0.0",
+  "next": "0.0.1"
+ },
+ "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+ "selfchecks": {
+  "clock": "ok",
+  "certificate": "warning",
+  "keys": "ok",
+  "disk": "ok",
+  "backup age": "warning",
+  "wal archive": "ok",
+  "dvm verifier": "ok",
+  "isolation": "ok",
+  "telemetry export": "ok"
+ },
+ "installation": {
+  "seconds": 7.0,
+  "limit_seconds": 1800,
+  "steps": [
+   {
+    "step": "2 binary, directories, web client",
+    "seconds": 0.05
+   },
+   {
+    "step": "3 PostgreSQL cluster, role, database",
+    "seconds": 0.69
+   },
+   {
+    "step": "4 keys, certificate, configuration",
+    "seconds": 0.05
+   },
+   {
+    "step": "5 bootstrap",
+    "seconds": 3.24
+   },
+   {
+    "step": "6 service, administrator, first base backup",
+    "seconds": 2.92
+   },
+   {
+    "step": "7 checks",
+    "seconds": 0.04
+   }
+  ],
+  "timed": "from the empty host directory to a ready node with a signed-in administrator and the first base backup; scripted, without the download of the packages"
+ },
+ "leave": {
+  "version": "2.0.0",
+  "archive_root": "sha256:615531d3648cbe0b5d5621383d887bfa745e1ac17e971cd29bec9dc032e42f6c",
+  "employees": 12,
+  "install_seconds": 20.46
+ },
+ "drill": {
+  "seconds": 18.47,
+  "point": "drill-20261223T143218Z",
+  "vaes": 1,
+  "branches": 4,
+  "heads_equal": true,
+  "drill_seconds": 16,
+  "public_key": "4fcd7b565d0b6bc99f4dc2e3d6b51e45a863531d7922270c4861f250063fb555",
+  "signature": {
+   "alg": "ed25519",
+   "public_key": "4fcd7b565d0b6bc99f4dc2e3d6b51e45a863531d7922270c4861f250063fb555",
+   "content_hash": "sha256:f0ddaa6e9f0e2a4b8f6c442df60e4dabe7055b7a4b9eb7bccb740b10bcec8215",
+   "value": "a41b4abc828e690c9bce8fbca13946cde193d6d58a9112cdc98110e4888a4817c77b1b839f89108473a4cc806daea51ba3827ff1ace6bc57bdeb301035642503"
+  },
+  "report": "drill-20261223T143235.015Z.json"
+ },
+ "upgrade": {
+  "seconds": 15.85,
+  "from": "0.0.0",
+  "to": "0.0.1",
+  "point": "pre-upgrade-1798036355",
+  "steps": [
+   "new version",
+   "configuration",
+   "base backup",
+   "node stopped",
+   "restore point",
+   "migrations",
+   "install",
+   "verification",
+   "start"
+  ],
+  "command_seconds": 12.078394457,
+  "report": "upgrade-20261223T143247.350Z.json"
+ },
+ "browser_walk": {
+  "screens": 17,
+  "problems": [],
+  "request": "4ad829a9-dfe4-4cee-9b4b-02ff6f4209a9"
+ },
+ "browser_suite": {
+  "preset": "dev",
+  "checks": 82,
+  "passed": 82
+ },
+ "monitoring": {
+  "metrics": 24,
+  "alert_rules": 19,
+  "alert_rules_linked": 19,
+  "runbooks": [
+   "rb-04",
+   "rb-05",
+   "rb-06",
+   "rb-07",
+   "rb-11",
+   "rb-12",
+   "rb-13",
+   "rb-14",
+   "rb-15",
+   "rb-16",
+   "rb-17",
+   "rb-18",
+   "rb-19",
+   "rb-20",
+   "rb-21"
+  ],
+  "dashboard_panels": 24,
+  "metrics_on_dashboard": 24,
+  "metrics_in_alerts": 20,
+  "exported": {
+   "declared": 24,
+   "samples": 109,
+   "metrics_with_samples": 24,
+   "without_samples": []
+  },
+  "checks": 15,
+  "loaded_into_a_monitoring_stack": false,
+  "note": "Prometheus and Grafana are not installed on this machine: the rule file and the dashboard are checked statically, not loaded"
+ },
+ "transport": {
+  "TLS 1.0": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": true,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.1": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": true,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.2": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": false,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.3": {
+   "established": true,
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "client_cannot_offer": false,
+   "verify": "0 (ok)"
+  },
+  "plain_http_answered": false
+ },
+ "faults": [
+  {
+   "case": "failing-migration",
+   "what": "a storage migration fails after it changed the schema",
+   "seconds": 42.73,
+   "failed_step": "migrations",
+   "exit_status": 1,
+   "error": "migrations applied\nmigration 9001: injected failure after the schema was changed",
+   "marker": {
+    "state": "failed",
+    "from": "0.0.1",
+    "to": "9.9.1-fault",
+    "binary": "/var/tmp/ubos-ph3-6-26033/fault-migration/ubos-server",
+    "point": "pre-upgrade-1798036830",
+    "step": "migrations",
+    "started_at": "2026-12-23T14:40:30Z",
+    "heads": 4,
+    "error": "migrations: migrations applied\nmigration 9001: injected failure after the schema was changed",
+    "failed_at": "2026-12-23T14:40:40Z"
+   },
+   "node_refused_exit": 3,
+   "heads_before": [
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "loader/leave-2-0-0",
+     "cseq": 5,
+     "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+     "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "main",
+     "cseq": 91,
+     "head": "a30fc9ebe755f5ecb5087f4fd6b021402531c8676fe5dfe2b8632366be4bfec5",
+     "root": "2504d15f0d9c44d7a66ab52712933ab1d4f5a767eef02ae55bf29870e493b6b7"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/2",
+     "cseq": 6,
+     "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+     "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/4",
+     "cseq": 9,
+     "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+     "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+   ],
+   "heads_after": [
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "loader/leave-2-0-0",
+     "cseq": 5,
+     "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+     "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "main",
+     "cseq": 91,
+     "head": "a30fc9ebe755f5ecb5087f4fd6b021402531c8676fe5dfe2b8632366be4bfec5",
+     "root": "2504d15f0d9c44d7a66ab52712933ab1d4f5a767eef02ae55bf29870e493b6b7"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/2",
+     "cseq": 6,
+     "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+     "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/4",
+     "cseq": 9,
+     "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+     "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+   ],
+   "heads_equal": true,
+   "way_back_problems": [],
+   "report": "upgrade-20261223T144040.207Z.json"
+  },
+  {
+   "case": "killed-before-start",
+   "what": "the command is killed between the migration and the start of the new version",
+   "seconds": 36.61,
+   "failed_step": "verification",
+   "exit_status": 137,
+   "error": null,
+   "marker": {
+    "state": "running",
+    "from": "0.0.1",
+    "to": "9.9.2-fault",
+    "binary": "/var/tmp/ubos-ph3-6-26033/fault-killed/ubos-server",
+    "point": "pre-upgrade-1798036873",
+    "step": "verification",
+    "started_at": "2026-12-23T14:41:13Z",
+    "heads": 4
+   },
+   "node_refused_exit": 3,
+   "heads_before": [
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "loader/leave-2-0-0",
+     "cseq": 5,
+     "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+     "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "main",
+     "cseq": 91,
+     "head": "a30fc9ebe755f5ecb5087f4fd6b021402531c8676fe5dfe2b8632366be4bfec5",
+     "root": "2504d15f0d9c44d7a66ab52712933ab1d4f5a767eef02ae55bf29870e493b6b7"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/2",
+     "cseq": 6,
+     "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+     "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/4",
+     "cseq": 9,
+     "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+     "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+   ],
+   "heads_after": [
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "loader/leave-2-0-0",
+     "cseq": 5,
+     "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+     "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "main",
+     "cseq": 91,
+     "head": "a30fc9ebe755f5ecb5087f4fd6b021402531c8676fe5dfe2b8632366be4bfec5",
+     "root": "2504d15f0d9c44d7a66ab52712933ab1d4f5a767eef02ae55bf29870e493b6b7"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/2",
+     "cseq": 6,
+     "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+     "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+     "tenant": "acme",
+     "vae": "acme",
+     "branch": "~dropped/4",
+     "cseq": 9,
+     "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+     "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+   ],
+   "heads_equal": true,
+   "way_back_problems": [],
+   "report": ""
+  }
+ ],
+ "checks": [
+  {
+   "check": "build: two versions (0.0.0, then 0.0.1)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the binary is installed and runs",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the systemd unit of the package runs the binary with the configuration as the service user",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: a new PostgreSQL cluster (initdb)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL started with WAL archiving",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), the role ubos (not a superuser) and the database ubos",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the configuration written from ubos.production.toml.example is valid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: bootstrap creates the tenant, writes the bootstrap policy and prints the invitation (https)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the service starts and is ready over TLS in the production preset with policy access",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first administrator sets a password through the invitation and signs in",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first base backup",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the self-checks ran and none reports an error",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the web client is served at /app/ (server.web_root)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: 7 s from the empty host to a ready node with an administrator and a base backup (at most 30 minutes)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a request without a credential is refused (no anonymous access)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: the test clock is refused, for an administrator too",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a development switch in the environment stops the start (exit 2, the finding named)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a private key every user can read is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: without TLS, with open access and a test clock the node does not start, every error named",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: leave 2.0.0 is installed through a change set of two administrators, with its verification record",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the holidays of the sample are entered for 2026, the year of the run",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the leave year 2026, the year of the run, is opened",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the annual grant of 2026 is posted by the HR approver (24 grants)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R001 of E03 is submitted (2026-01-12 to 2026-01-13): 2 business days, approval steps E02 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R002 of E07 is submitted (2026-01-19 to 2026-01-23): 5 business days, approval steps E06 E05 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R003 of E11 is refused (insufficient_balance)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R004 of E11 is submitted (2026-02-02 to 2026-02-19): 14 business days, approval steps E10 E09 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R005 of E04 is submitted (2026-01-14 to 2026-01-15): 2 business days, approval steps E02 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R006 of E08 is submitted (2026-02-12 to 2026-02-13): 2 business days, approval steps E06 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R001 \u2014 two days, approved by the manager: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R002 \u2014 five days: manager, then department head: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: a base backup after the first part of the sample year",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the backups restore into an instance of its own and the heads of every VAE equal the recorded ones",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report names the point, the restore on another port of the loopback interface and the comparison",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the restored instance is stopped and its directory removed; the serving node still answers",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report is signed (Ed25519) and the signature verifies against the public key of the deployment",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: a changed report does not verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: one command \u2014 new version, configuration, base backup, node stopped, restore point, migrations, install, verification, start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the heads of every VAE equal those of the restore point taken before the migrations, the DVM roots verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the new version 0.0.1 serves (readiness, ubos_build_info), the earlier binary is kept, no marker is left",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the data and the Buk are intact \u2014 leave 2.0.0 installed, the 5 stored requests unchanged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R004 \u2014 14 business days (holiday of 15 February not counted), two levels: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R005 \u2014 sick leave, approved by the manager: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R006 \u2014 spans a weekend and the holiday of 15 February: 2 business days: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-01 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R007 of E02 is submitted (2026-03-02 to 2026-03-04): 3 business days, approval steps E01 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R007 \u2014 a manager's own request: his own approval is refused, the department head approves on the due day: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-02 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R009 of E12 is submitted (2026-03-23 to 2026-03-24): 2 business days, approval steps E10 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R009 \u2014 rejected by the manager, nothing deducted: the request is rejected",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-02 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: on the upgraded deployment, over TLS, an employee signs in and submits a request through the generated form, the approver approves it from the inbox, the history is read (17 screens, no console error)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser suite: SCN-601 \u2026 SCN-608 through the browser with the upgraded binary (dev preset, PostgreSQL): 82 of 82 checks",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "monitoring: the catalogue, the exported metrics, the dashboard and the alert rules agree; 19 of 19 alert rules link to a runbook with diagnosis and remediation",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "transport: TLS 1.3 is accepted with a verified certificate; TLS 1.2 is refused (scanned: TLS 1.2 refused)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "transport: plain HTTP on the endpoint gets no HTTP answer",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 1 (a storage migration fails after it changed the schema): the upgrade stops with a clear error naming the step, the cause and the way back",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 1: the node is stopped, the schema was changed by the failed migration, and the node refuses to start (exit 3) naming the restore point",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 1: the way back of runbook RB-12 \u2014 earlier binary, restore to the point, verification, marker cleared, start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 1: the heads of every VAE equal those before the upgrade (4 branches) and the schema change is gone",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 1: the earlier version 0.0.1 serves requests \u2014 sign-in, a read, a port call; the Buk is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 2 (the command is killed between the migration and the start of the new version): the upgrade command dies; the marker stays at the step it was in (verification)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 2: the node is stopped, the schema was changed by the failed migration, and the node refuses to start (exit 3) naming the restore point",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 2: the way back of runbook RB-12 \u2014 earlier binary, restore to the point, verification, marker cleared, start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 2: the heads of every VAE equal those before the upgrade (4 branches) and the schema change is gone",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "fault 2: the earlier version 0.0.1 serves requests \u2014 sign-in, a read, a port call; the Buk is installed",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}

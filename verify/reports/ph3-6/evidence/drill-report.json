@@ -1,0 +1,163 @@
+{
+  "kind": "restore-drill",
+  "ok": true,
+  "point": "drill-20261223T143218Z",
+  "point_at": "2026-12-23T14:32:18.954445Z",
+  "ubos_server": "0.0.0",
+  "isolated": {
+    "data_directory": "/var/tmp/ubos-ph3-6-26033/drill/drill-20261223T143225756Z",
+    "port": 34425,
+    "kept": false
+  },
+  "vaes": 1,
+  "branches": 4,
+  "heads_equal": true,
+  "mismatches": [],
+  "recorded_heads": [
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "loader/leave-2-0-0",
+      "cseq": 5,
+      "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+      "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "main",
+      "cseq": 55,
+      "head": "c772e010921142868ac68b061bb8efa48550eb977f69dab9790e5e309c953dc0",
+      "root": "4ec6f8f102530663c9ee1737cef6ffed4a2377e7ad1608a2b6ec8fdfc570483c"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "~dropped/2",
+      "cseq": 6,
+      "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+      "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "~dropped/4",
+      "cseq": 9,
+      "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+      "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+  ],
+  "restored_heads": [
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "loader/leave-2-0-0",
+      "cseq": 5,
+      "head": "5467c63cb95757aaa464740dd8612471202fe90b54bc3ea95f5f802ea1f732dc",
+      "root": "c4c54f5461e6607a5accf6f121697a8175085df20dbbf17847d38ea1a17b2ef0"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "main",
+      "cseq": 55,
+      "head": "c772e010921142868ac68b061bb8efa48550eb977f69dab9790e5e309c953dc0",
+      "root": "4ec6f8f102530663c9ee1737cef6ffed4a2377e7ad1608a2b6ec8fdfc570483c"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "~dropped/2",
+      "cseq": 6,
+      "head": "3c92a126f2a423c78f97f9455ceff264b85cc44cccd9b551931386b639beba8d",
+      "root": "42ecf6b3ec19b5b4acf11fafbf57ba6beffed769a37e739cb28a36fa97d006d5"
+    },
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "branch": "~dropped/4",
+      "cseq": 9,
+      "head": "22bec8921aafe2bac2705bb3c3c595240cdc00daae11133776b4553e579c9b15",
+      "root": "4a8eb1ae3e0d34380825dc5030d3ffeb2ba4bb11190f7cc4b02e655f36407655"
+    }
+  ],
+  "checks": [
+    {
+      "tenant": "acme",
+      "vae": "acme",
+      "ok": true,
+      "detail": {
+        "commits": 55,
+        "root_findings": 0,
+        "index_findings": 0,
+        "from": 1,
+        "to": 55
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": "restore point",
+      "ok": true,
+      "detail": {
+        "name": "drill-20261223T143218Z",
+        "at": "2026-12-23T14:32:18.954445Z",
+        "lsn": "0/6000090",
+        "wal_file": "000000010000000000000006",
+        "vaes": 4
+      },
+      "wal_switched": true
+    },
+    {
+      "step": "wal archived",
+      "ok": true,
+      "detail": "000000010000000000000006"
+    },
+    {
+      "step": "restore prepared",
+      "ok": true,
+      "detail": {
+        "base_backup": "20261223T143216.664Z",
+        "wal_staged": 2,
+        "data_directory": "/var/tmp/ubos-ph3-6-26033/drill/drill-20261223T143225756Z",
+        "port": 34425
+      }
+    },
+    {
+      "step": "restored instance",
+      "ok": true,
+      "detail": "recovered to drill-20261223T143218Z and promoted on 127.0.0.1:34425"
+    },
+    {
+      "step": "heads compared",
+      "ok": true,
+      "detail": "4 of 4 branch heads equal the recorded ones"
+    },
+    {
+      "step": "roots and indexes verified",
+      "ok": true,
+      "detail": [
+        {
+          "tenant": "acme",
+          "vae": "acme",
+          "ok": true,
+          "detail": {
+            "commits": 55,
+            "root_findings": 0,
+            "index_findings": 0,
+            "from": 1,
+            "to": 55
+          }
+        }
+      ]
+    }
+  ],
+  "verified_at": "2026-12-23T14:32:34.622Z",
+  "seconds": 16,
+  "signature": {
+    "alg": "ed25519",
+    "public_key": "4fcd7b565d0b6bc99f4dc2e3d6b51e45a863531d7922270c4861f250063fb555",
+    "content_hash": "sha256:f0ddaa6e9f0e2a4b8f6c442df60e4dabe7055b7a4b9eb7bccb740b10bcec8215",
+    "value": "a41b4abc828e690c9bce8fbca13946cde193d6d58a9112cdc98110e4888a4817c77b1b839f89108473a4cc806daea51ba3827ff1ace6bc57bdeb301035642503"
+  }
+}

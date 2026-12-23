@@ -33,6 +33,9 @@ cp "$here"/systemd/*.service "$here"/systemd/*.timer "$stage/$name/systemd/"
 cp "$here/ubos.toml.example" "$here/ubos.production.toml.example" "$here/INSTALL.md" "$stage/$name/"
 mkdir -p "$stage/$name/monitoring"
 cp "$here"/monitoring/* "$stage/$name/monitoring/"
+# the built web client, when it was built (cd clients/web && npm ci && npm run build)
+web="$here/../../../clients/web/dist"
+if [ -f "$web/index.html" ]; then cp -r "$web" "$stage/$name/web"; fi
 mkdir -p "$out"
 tar -C "$stage" -czf "$out/$name.tar.gz" "$name"
 rm -rf "$stage"
