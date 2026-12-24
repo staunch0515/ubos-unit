@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-22 (PH-3 step 1 done: BPA 1.0-rc12, DEC-117; the owner signs `bpa-v1.0.0-rc12` on the merge; next: the plan of PH-3 step 2 (kernel expressiveness) to the owner). This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-24 (PH-3 step 7 done: BPA 1.0 final, DEC-130; the owner signs `bpa-v1.0.0`; next: the plan of PH-3 step 8, acceptance on the real host, to the owner). This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
@@ -122,7 +122,7 @@ finance `errors: 0`.
 
 ## 4. Next steps
 
-**Current status (2026-12-24, DEC-129).** **PH-3 step 6 (single-node production deployment) is done on a simulated fresh host** (EXIT-3-21): the `production` preset (TLS 1.3, policy access, no test clock), the installation guide `crates/ubos-node/packaging/INSTALL.md`, the restore drill, the in-place upgrade and monitoring with runbooks pass VER-SCN-3520, VER-FAULT-2110 and VER-INSP-2600 (`verify/ops/ph3-6/run.py --browser-suite`, 66 of 66); the leftovers of steps 2, 3 and 5 are built; 372 workspace tests, the demonstration (92 of 92) and the browser scenarios (82 of 82) pass on both backends. Reports: `docs/reports/ph3-step5-report-zh.md`, `docs/reports/ph3-step6-report-zh.md`. **Next: step 7 (DEC-126, DEC-127, in progress): 7a rc13, 7c the benchmark and 7b (the kernel claims 1.0-rc13: `forge conform` 2,619 pass, 0 fail on both backends; `PlatformSchedule` retired, the `leave` Buk ships standard `Schedule` objects) are done; 7e (policy cost in queries: MET-PERF-016 and MET-PERF-017 met under policy access, `verify/reports/ph3-7e/README.md`) are done; 7d, BPA 1.0 final, is built (`standard/release/1.0/` = rc13; the kernel claims 1.0, 0 failures on both backends) but the 7 in-scope vectors of STD-CLS-023 are not run yet (the conformance adapter lacks `resolve_view`), so EXIT-3-17 is open; the owner signs `bpa-v1.0.0` after that**; the items of DEC-125 item 3 go into step 7, those of item 4 into step 8 on the real host. Steps 1–6 are done (DEC-117…DEC-125).
+**Current status (2026-12-24, DEC-130).** **PH-3 step 7 (BPA 1.0 final) is done** (EXIT-3-17): `standard/release/1.0/` is BPA 1.0, the content of 1.0-rc13 (255 clauses, 2,626 vectors, 217 of 217 MUST clauses covered; every vector and schema byte-identical to rc13, checked by the release builder). The kernel claims BPA 1.0: `forge conform --standard 1.0.0` over Core, Bitemporal, Ledger, Proof, Governance and Protocol gives 2,626 pass, 0 fail and 206 not applicable (177 optional, 29 superseded) in memory and on PostgreSQL 16 with identical results. Under policy access MET-PERF-016 and MET-PERF-017 are met (part 7e, `verify/reports/ph3-7e/README.md`). 373 workspace tests, the demonstration (97 of 97) and the browser scenarios (82 of 82) pass on both backends; the operations harness passes 66 of 66. Step 6 (single-node production deployment) is done on a simulated fresh host (EXIT-3-21). Reports: `docs/reports/ph3-step5-report-zh.md`, `docs/reports/ph3-step6-report-zh.md`, `docs/reports/ph3-step7-report-zh.md`. **Next: the owner signs `bpa-v1.0.0`; step 8 (acceptance on the real production host) — its plan goes to the owner first.** Deferred to PH-4: a page wholly refused by a row policy (`eq_denied`, DEC-129), the Web UI view-mode names and field order (DEC-130 report), the genesis removal of `PlatformSchedule` (FR-PKG-073). Steps 1–7 are done (DEC-117…DEC-130).
 The leftovers of step 3 are in PH3-3 of the progress log; the clause findings of steps 3 and
 4 go to 1.0-rc13 with BPA 1.0 final (step 7). PH-3 was re-baselined around usable small
 packages by DEC-116 (plan UBS-PH-3, status table `docs/reports/ph3-plan-zh.md`).
@@ -378,8 +378,9 @@ PH-0 accepted (DEC-037). PH-1 started (DEC-038); gate-1a steps and status in
 20. **Owner, after PH-3 step 5**: the four decisions and the plan of step 6 confirmed (DEC-124);
    the real production host for the acceptance (step 8) is to be provided.
 21. **Owner, after PH-3 parts 6a–6c**: the thirteen points decided (DEC-125); part 6d done.
-22. **Owner, after PH-3 step 6**: the plan of step 7 confirmed (DEC-126); provide the real production host
-   for step 8; sign the tags `bpa-v1.0.0-rc9` … `rc12`.
+22. **Owner, after PH-3 step 7**: sign the tags `bpa-v1.0.0-rc9` … `rc13` and `bpa-v1.0.0` (BPA 1.0 final,
+   on the branch head after the step 7 records; `docs/reports/ph3-step7-report-zh.md` §5); provide the real
+   production host for step 8; confirm the plan of step 8.
 
 ## 5. Open items
 
