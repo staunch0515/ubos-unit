@@ -23,6 +23,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-127 | PH-3 parts 7a and 7c closed; part 7e added to step 7 after 7b: the cost of policy decisions in queries (one decision per page where the policy set allows it, entities built once per request) so that MET-PERF-016 is met under policy access | Accepted |
 | DEC-128 | PH-3 part 7b closed: the kernel claims BPA 1.0-rc13; service principals registered under a DID of a VAE authority of the tenant; the operations hold of a standard `Schedule` is a node setting, not a commit; `PlatformSchedule` stays declared in genesis until FR-PKG-073 | Accepted |
 | DEC-129 | PH-3 part 7e closed: the open option of DEC-074 item 1 taken as a static analysis of the compiled policy set; a page wholly refused by a row policy (`eq_denied`) deferred to PH-4; `ubos-bench query` and the row-by-row switch fixed in 7d; 7d started | Accepted |
+| DEC-130 | PH-3 part 7d: the 7 in-scope vectors of STD-CLS-023 are run before the tag — the conformance adapter resolves views with the kernel; `forge conform` checks the six profiles of BPA 1.0 by default; the informative sentence on STD-TXN-095 stays in the clause source and the notes | Accepted |
 
 ---
 
@@ -147,3 +148,13 @@ follow.
      - the owner signs `bpa-v1.0.0`.
 - **Consequences:** Step 7 ends with 7d; step 8 (acceptance on the real host) follows.
 - **Affects:** UBS-PH-3, EXIT-3-17, MET-PERF-016, MET-PERF-017, DSN-DVM-806, DSN-DVM-820, DEC-074, DEC-126, DEC-127, DEC-128
+
+### DEC-130 — PH-3 part 7d: STD-CLS-023 before the tag
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Context:** Part 7d built `standard/release/1.0/`, which is 1.0-rc13 released as 1.0. Every vector and schema is byte-identical to rc13. The kernel claims 1.0: `forge conform --standard 1.0.0` gives 2,619 pass, 213 not applicable and 0 fail on both backends. Of the 213 vectors not applicable, 177 belong to the optional parts and 29 are superseded. The other 7 (VER-CONF-0770…0776, STD-CLS-023 view resolution) are in the scope of BPA 1.0, but they are not run, because the kernel's conformance adapter has no `resolve_view` operation. DEC-117 made STD-CLS-023 PH-3 work before 1.0 final, so EXIT-3-17 ("100% of the vectors in its scope pass") is not met yet. The owner confirmed the default suggestion.
+- **Decision:**
+  1. **Before the tag** `bpa-v1.0.0`, the conformance adapter performs `resolve_view` with the kernel's view resolution (`crates/ubos-dvm/src/views.rs`). The 7 vectors then run and pass in memory and on PostgreSQL with identical results. The release notes' section on the conformance of the reference implementation and the manifest are rebuilt accordingly. If a vector fails because of the kernel, the kernel is fixed; if it fails because of the clause, it is reported to the owner before any change.
+  2. **`forge conform` checks the six profiles** of BPA 1.0 by default (Core, Bitemporal, Ledger, Proof, Governance, Protocol).
+  3. **The informative sentence on STD-TXN-095** (DEC-128 item 4) stays in both the clause source and the release notes.
+- **Consequences:** Step 7 (EXIT-3-17) closes when the 7 vectors pass. The owner then signs `bpa-v1.0.0`.
+- **Affects:** UBS-PH-3, EXIT-3-17, STD-CLS-023, VER-CONF-0770, VER-CONF-0776, DEC-117, DEC-126, DEC-128, DEC-129
