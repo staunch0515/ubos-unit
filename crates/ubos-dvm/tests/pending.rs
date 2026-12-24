@@ -166,6 +166,19 @@ fn approve(a: &mut Adapter, process: u32, who: &str) -> Value {
     )
 }
 
+/// A decision on a pending change that has ended is refused with its state (STD-TXN-060
+/// since 1.0-rc13, finding LV-21).
+fn refused(a: &mut Adapter, op: &str, mut input: Value, process: u32, state: &str) {
+    input["pending_change_id"] = json!(uuid(process));
+    let e = fails(a, op, input);
+    assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{op}: {e}");
+    assert_eq!(
+        e.details,
+        Some(json!({"pending_change_id": uuid(process), "state": state})),
+        "{op}"
+    );
+}
+
 fn pending(a: &mut Adapter, process: u32) -> Value {
     ok(
         a,
@@ -313,12 +326,14 @@ fn the_final_approval_applies_the_change_with_its_effects() {
             "{backend}"
         );
         // an applied pending change never changes again
-        let late = ok(
+        refused(
             a,
             "approve",
-            json!({"pending_change_id": uuid(101), "approver": BOB, "decision": "reject"}),
+            json!({"approver": BOB, "decision": "reject"}),
+            101,
+            "applied",
         );
-        assert_eq!(late, done, "{backend}");
+        assert_eq!(pending(a, 101), done, "{backend}");
         let e = fails(
             a,
             "execute",
@@ -339,8 +354,10 @@ fn a_moved_base_invalidates_for_good_and_a_rerun_is_a_new_pending_change() {
         assert_eq!(first["expires_at"], json!("2026-11-05T09:00:00.000000Z"));
         approve(a, 101, BOB);
         touch(a, "Renamed");
-        // the final approval finds the base moved: invalidated, the approvals void
-        let void = approve(a, 101, CAROL);
+        // the next decision finds the base moved: invalidated, the approvals void; the
+        // state it established stays and the decision is refused
+        refused(a, "approve", json!({"approver": CAROL}), 101, "invalidated");
+        let void = pending(a, 101);
         assert_eq!(void["state"], json!("invalidated"), "{backend}: {void}");
         assert_eq!(void["invalid_reason"], json!("TXN.HEAD_MOVED"));
         assert_eq!(void["approvals"], json!([]));
@@ -356,7 +373,7 @@ fn a_moved_base_invalidates_for_good_and_a_rerun_is_a_new_pending_change() {
         assert_eq!(effects(a, "PendingChangeInvalidated").len(), 1, "{backend}");
         // invalidation is final: no decision brings it back, even when the base returns
         touch(a, "First");
-        assert_eq!(approve(a, 101, CAROL), void, "{backend}");
+        refused(a, "approve", json!({"approver": CAROL}), 101, "invalidated");
         assert_eq!(pending(a, 101), void, "{backend}");
         // a re-run is asked by the requester on the same branch
         let rerun = |process: u32, who: &str| {
@@ -443,7 +460,8 @@ fn every_pending_change_expires() {
             })
             .expect("ids");
         assert_eq!(stored, vec![uuid(101)], "{backend}");
-        let late = approve(a, 101, BOB);
+        refused(a, "approve", json!({"approver": BOB}), 101, "expired");
+        let late = pending(a, 101);
         assert_eq!(late["state"], json!("expired"), "{backend}: {late}");
         assert_eq!(late["approvals"], json!([]));
         assert_eq!(status(a), json!("open"), "{backend}");
@@ -476,9 +494,9 @@ fn every_pending_change_expires() {
     }
 }
 
-/// Finding LV-21 (DEC-121): with `refuse_ended` a decision on a pending change that ended
-/// is refused with its state, as a reassignment is; nothing of the record changes. Without
-/// the member the answer of BPA 1.0-rc12 stays (the test below).
+/// Finding LV-21 (STD-TXN-060 since 1.0-rc13): a decision on a pending change that ended
+/// is refused with its state, as a reassignment is; nothing of the record changes. The
+/// request needs no member to ask for the refusal.
 #[test]
 fn a_decision_on_an_ended_pending_change_is_refused_with_its_state() {
     for (backend, mut a) in adapters("refused_ended") {
@@ -486,7 +504,6 @@ fn a_decision_on_an_ended_pending_change_is_refused_with_its_state() {
         start(a, "approvals: 1;");
         let refused = |a: &mut Adapter, op: &str, mut input: Value, n: u32, state: &str| {
             input["pending_change_id"] = json!(uuid(n));
-            input["refuse_ended"] = json!(true);
             let before = pending(a, n);
             let e = fails(a, op, input);
             assert_eq!(e.code, "FLOW.TRANSITION_NOT_ALLOWED", "{backend} {op}: {e}");
@@ -530,7 +547,7 @@ fn a_decision_on_an_ended_pending_change_is_refused_with_its_state() {
         assert_eq!(approve(a, 101, BOB)["state"], json!("applied"), "{backend}");
         decisions(a, 101, "applied");
         assert_eq!(status(a), json!("settled"), "{backend}");
-        // a pending change still awaits its decision with the member: it is decided
+        // a pending change that still awaits its decision is decided
         let head = ok(a, "read", json!({"branch": BRANCH, "object_id": item()}));
         let mut body = head["body"].clone();
         body["status"] = json!("open");
@@ -544,8 +561,7 @@ fn a_decision_on_an_ended_pending_change_is_refused_with_its_state() {
         let no = ok(
             a,
             "approve",
-            json!({"pending_change_id": uuid(102), "approver": BOB, "decision": "reject",
-                "refuse_ended": true}),
+            json!({"pending_change_id": uuid(102), "approver": BOB, "decision": "reject"}),
         );
         assert_eq!(no["state"], json!("rejected"), "{backend}: {no}");
         decisions(a, 102, "rejected");
@@ -554,7 +570,7 @@ fn a_decision_on_an_ended_pending_change_is_refused_with_its_state() {
         let gone = ok(
             a,
             "withdraw_pending_change",
-            json!({"pending_change_id": uuid(103), "principal": ALICE, "refuse_ended": true}),
+            json!({"pending_change_id": uuid(103), "principal": ALICE}),
         );
         assert_eq!(gone["state"], json!("withdrawn"), "{backend}: {gone}");
         decisions(a, 103, "withdrawn");
@@ -581,7 +597,8 @@ fn a_rejection_and_a_withdrawal_are_final() {
         assert_eq!(no["state"], json!("rejected"), "{backend}: {no}");
         assert_eq!(no["approvals"][1]["decision"], json!("reject"));
         assert_eq!(no["approvals"][1]["comment"], json!("not now"));
-        assert_eq!(approve(a, 101, CAROL), no, "{backend}");
+        refused(a, "approve", json!({"approver": CAROL}), 101, "rejected");
+        assert_eq!(pending(a, 101), no, "{backend}");
         assert_eq!(status(a), json!("open"), "{backend}");
         // only the requester withdraws, and only while the change is pending
         request(a, 102);
@@ -599,17 +616,15 @@ fn a_rejection_and_a_withdrawal_are_final() {
         assert_eq!(gone["state"], json!("withdrawn"), "{backend}: {gone}");
         assert_eq!(gone["withdrawn_by"], json!(ALICE), "{backend}");
         assert_eq!(gone["withdraw_reason"], json!("wrong item"), "{backend}");
-        assert_eq!(
-            approve(a, 102, BOB)["state"],
-            json!("withdrawn"),
-            "{backend}"
-        );
-        let again = ok(
+        refused(a, "approve", json!({"approver": BOB}), 102, "withdrawn");
+        assert_eq!(pending(a, 102), gone, "{backend}");
+        refused(
             a,
             "withdraw_pending_change",
-            json!({"pending_change_id": uuid(101), "principal": ALICE}),
+            json!({"principal": ALICE}),
+            101,
+            "rejected",
         );
-        assert_eq!(again["state"], json!("rejected"), "{backend}");
         // a decision is `approve` or `reject`
         request(a, 103);
         let e = fails(

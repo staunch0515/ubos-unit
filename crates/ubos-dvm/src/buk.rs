@@ -607,11 +607,17 @@ fn is_instant(v: Option<&Value>) -> bool {
 
 /// The members of a scenario and of its steps (`DAT-PkgScenario`, `DAT-PkgScenarioStep`;
 /// 1.0-rc12, finding LV-1): a scenario of 1.0-rc11 — no clock, no label, no `as` — is
-/// accepted as it was.
+/// accepted as it was. Since 1.0-rc13 (STD-PKG-003; DEC-119, finding LV-18) a step that
+/// names its principal may name the `role` it acts in, a `call` may `defer`, and the steps
+/// `approve`, `reject` and `reassign` decide a pending change; a scenario that defers or
+/// decides states a `clock`, since a pending change would outlive a sandbox branch of the
+/// target.
 fn scenario_check(c: &Value, fail: &dyn Fn(&str) -> BpaError) -> Result<(), BpaError> {
+    const DECISIONS: &[&str] = &["approve", "reject", "reassign"];
     let clock = c.get("clock").filter(|k| !k.is_null());
+    let decides = |x: &Value| s(x, "do").is_some_and(|d| DECISIONS.contains(&d));
     let kind_ok = |x: &Value| match s(x, "do") {
-        Some("commit" | "call" | "read") => true,
+        Some("commit" | "call" | "read" | "approve" | "reject" | "reassign") => true,
         Some("advance") => clock.is_some(),
         _ => false,
     };
@@ -628,9 +634,12 @@ fn scenario_check(c: &Value, fail: &dyn Fn(&str) -> BpaError) -> Result<(), BpaE
     }
     const MEMBERS: &[&str] = &["name", "configuration", "steps", "clock"];
     let plain = clock.is_none()
-        && !steps
-            .iter()
-            .any(|x| x.get("label").is_some() || x.get("as").is_some())
+        && !steps.iter().any(|x| {
+            ["label", "as", "role", "defer"]
+                .iter()
+                .any(|k| x.get(*k).is_some())
+                || decides(x)
+        })
         && only(c, MEMBERS);
     if plain {
         return Ok(());
@@ -649,12 +658,15 @@ fn scenario_check(c: &Value, fail: &dyn Fn(&str) -> BpaError) -> Result<(), BpaE
     for x in steps {
         let own: &[&str] = match s(x, "do") {
             Some("commit") => &["changes"],
-            Some("call") => &["target", "port", "params"],
+            Some("call") => &["target", "port", "params", "defer"],
             Some("read") => &["object", "asof"],
+            Some("approve" | "reject") => &["pending_change", "comment"],
+            Some("reassign") => &["pending_change", "to", "comment"],
             _ => &["to"],
         };
-        let known =
-            |k: &str| ["do", "label", "as", "expect", "error"].contains(&k) || own.contains(&k);
+        let known = |k: &str| {
+            ["do", "label", "as", "role", "expect", "error"].contains(&k) || own.contains(&k)
+        };
         if !x.as_object().is_some_and(|o| o.keys().all(|k| known(k))) {
             return Err(fail("unknown member of a scenario step"));
         }
@@ -675,10 +687,44 @@ fn scenario_check(c: &Value, fail: &dyn Fn(&str) -> BpaError) -> Result<(), BpaE
         {
             return Err(fail("the principal of a step is a DID"));
         }
+        if x.get("role")
+            .is_some_and(|r| r.as_str().is_none_or(str::is_empty) || x.get("as").is_none())
+        {
+            return Err(fail(
+                "the role of a step is a text and belongs to the principal the step names",
+            ));
+        }
+        if x.get("defer").is_some_and(|d| !d.is_boolean()) {
+            return Err(fail("defer is a boolean"));
+        }
+        if clock.is_none() && (x["defer"] == json!(true) || decides(x)) {
+            return Err(fail(
+                "a scenario that defers or decides a pending change states a clock",
+            ));
+        }
+        if decides(x) {
+            let named = match x.get("pending_change") {
+                Some(Value::String(_)) => true,
+                Some(Value::Object(o)) => o.len() == 1 && o.contains_key("$step"),
+                _ => false,
+            };
+            if x.get("as").is_none() || !named {
+                return Err(fail(
+                    "a decision step names the pending change and the principal who decides",
+                ));
+            }
+            if s(x, "do") == Some("reassign") && !s(x, "to").is_some_and(|d| d.starts_with("did:"))
+            {
+                return Err(fail("a reassign step names the new approver"));
+            }
+            if x.get("comment").is_some_and(|c| !c.is_string()) {
+                return Err(fail("the comment of a decision is a text"));
+            }
+        }
         if s(x, "do") == Some("advance") {
             let later = is_instant(x.get("to")) && s(x, "to").is_some_and(|t| t > at.as_str());
             if !later
-                || ["label", "as", "expect", "error"]
+                || ["label", "as", "role", "expect", "error"]
                     .iter()
                     .any(|k| x.get(*k).is_some())
             {

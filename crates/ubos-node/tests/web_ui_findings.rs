@@ -245,12 +245,26 @@ fn node() -> Node {
                     "variables": [{"name": "case", "type": "text"}], "start": "stamp",
                     "steps": {"stamp": {"type": "action", "target_expr": "params.case",
                         "port": "stamp", "next": "done"}, "done": {"type": "end"}}}},
+        ]);
+        vae.call("commit", &json!({"branch": BRANCH, "changes": changes}))?;
+        // the policies govern the VAE from `main`, which they reach through an approved
+        // change set: a working branch is governed by the policy set of the protected
+        // line it merges into, never by policies of its own (STD-ISA-005 since 1.0-rc13)
+        let policies = json!([
             policy(1, "desk-agents", "permit(principal in UBOS::Role::\"desk.agent\", action in [UBOS::Action::\"read\", UBOS::Action::\"create\", UBOS::Action::\"update\", UBOS::Action::\"read_history\", UBOS::Action::\"case.work\", UBOS::Action::\"release.grant\", UBOS::Action::\"approve\", UBOS::Action::\"workflow.start\"], resource);"),
             policy(2, "desk-logic", "permit(principal, action, resource) when { context has origin_port && context has origin_asset && context.origin_asset == \"acme.desk\" };"),
             // a list of texts is a set for a policy: the people a case lists read it
             policy(3, "desk-readers", "permit(principal, action in [UBOS::Action::\"read\", UBOS::Action::\"read_history\"], resource is UBOS::Model::Case) when { resource has readers && resource.readers.contains(context.principal) };"),
         ]);
-        vae.call("commit", &json!({"branch": BRANCH, "changes": changes}))?;
+        vae.call("create_branch", &json!({"name": "feature/policies", "from": "main"}))?;
+        vae.call("commit", &json!({"branch": "feature/policies", "changes": policies}))?;
+        let cs = "01890a5d-ac9f-7015-8000-0000000000c5";
+        vae.call("change_set", &json!({"action": "open", "id": cs, "source": "feature/policies",
+            "target": "main", "title": "the policies of the desk"}))?;
+        vae.call("change_set", &json!({"action": "submit", "id": cs}))?;
+        vae.call("change_set", &json!({"action": "approve", "id": cs,
+            "approver": "did:ubos:acme:01900000-0000-7000-8000-000000000021"}))?;
+        vae.call("change_set", &json!({"action": "merge", "id": cs}))?;
         let sheet = json!({"name": "acme.releases", "description": "approvals", "layer": "tenant",
             "source": "Permit { approvals: {count: 1, approvers: \"this.approver\"}; }"});
         vae.call("commit", &json!({"branch": BRANCH, "changes": [{"op": "create", "object_id": SHEET,

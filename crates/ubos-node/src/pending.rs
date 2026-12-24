@@ -23,7 +23,7 @@
 //! A decision — approve, reject, withdraw, reassign — on a pending change that has ended
 //! (applied, rejected, withdrawn, expired or invalidated) is refused with
 //! `FLOW.TRANSITION_NOT_ALLOWED` (HTTP 409) whose details name the pending change and its
-//! state (finding LV-21, DEC-121): the routes ask the kernel with `refuse_ended`.
+//! state by the kernel (STD-TXN-060 since 1.0-rc13, finding LV-21).
 //!
 //! Every request runs on the VAE's actor as the principal of the caller's session.
 //! Identity never comes from the request: the approver of a decision is the session's
@@ -248,12 +248,6 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
     let view = vae.call("pending_change", &id)?;
     if !readable(vae, &caller, &view)? {
         return Err(BpaError::new("IAM.NOT_FOUND", "unknown pending change"));
-    }
-    // a decision on a pending change that ended is refused with its state
-    // (`FLOW.TRANSITION_NOT_ALLOWED`; finding LV-21, DEC-121)
-    let mut id = id;
-    if action != Action::Read {
-        id["refuse_ended"] = json!(true);
     }
     match action {
         Action::Read => Ok(view),

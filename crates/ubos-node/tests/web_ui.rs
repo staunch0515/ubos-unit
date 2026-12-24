@@ -177,11 +177,25 @@ fn node() -> Node {
                     "count": 3, "urgent": true, "part_of": OTHER}},
             {"op": "create", "object_id": OTHER, "class": "Item", "slug": "i-2",
                 "body": {"name": "Second", "status": "open"}},
+        ]);
+        vae.call("commit", &json!({"branch": BRANCH, "changes": changes}))?;
+        // the policies govern the VAE from `main`, which they reach through an approved
+        // change set: a working branch is governed by the policy set of the protected
+        // line it merges into, never by policies of its own (STD-ISA-005 since 1.0-rc13)
+        let policies = json!([
             policy(1, "desk-agents", "permit(principal in UBOS::Role::\"desk.agent\", action in [UBOS::Action::\"read\", UBOS::Action::\"create\", UBOS::Action::\"read_history\", UBOS::Action::\"settle\", UBOS::Action::\"peek\", UBOS::Action::\"approve\"], resource);"),
             // what the logic of a port writes is permitted to whoever was permitted the port
             policy(2, "desk-logic", "permit(principal, action, resource) when { context has origin_port && context has origin_asset && context.origin_asset == \"acme.items\" };"),
         ]);
-        vae.call("commit", &json!({"branch": BRANCH, "changes": changes}))?;
+        vae.call("create_branch", &json!({"name": "feature/policies", "from": "main"}))?;
+        vae.call("commit", &json!({"branch": "feature/policies", "changes": policies}))?;
+        let cs = "01890a5d-ac9f-7004-8000-0000000000c5";
+        vae.call("change_set", &json!({"action": "open", "id": cs, "source": "feature/policies",
+            "target": "main", "title": "the policies of the desk"}))?;
+        vae.call("change_set", &json!({"action": "submit", "id": cs}))?;
+        vae.call("change_set", &json!({"action": "approve", "id": cs,
+            "approver": "did:ubos:acme:01900000-0000-7000-8000-000000000021"}))?;
+        vae.call("change_set", &json!({"action": "merge", "id": cs}))?;
         let sheet = json!({"name": "acme.approvals", "description": "approvals", "layer": "tenant",
             "source": "Item { approvals: 1; }"});
         vae.call("commit", &json!({"branch": BRANCH, "changes": [{"op": "create", "object_id": SHEET,

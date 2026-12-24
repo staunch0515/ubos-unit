@@ -669,6 +669,10 @@ impl Engine {
     pub fn start_workflow(&mut self, i: &Value) -> Result<Value, BpaError> {
         let branch = Self::wf_branch(i);
         self.wf_active(&branch)?;
+        // STD-TXN-090 since 1.0-rc13: the context of a start is `{role?, principal_kind?}`
+        if i.get("ctx").is_some_and(|c| !c.is_null() && !c.is_object()) {
+            return Err(BpaError::new("MODEL.INVALID_VALUE", "ctx is a map"));
+        }
         let initiator = s(&i["process"], "initiator")
             .or_else(|| s(i, "principal"))
             .map(str::to_string);
