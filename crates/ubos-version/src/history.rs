@@ -44,6 +44,12 @@ pub fn branch_kind(name: &str) -> &str {
     }
 }
 
+/// The key of the record that names the branch a branch was made from
+/// (`branch-source:<name>`, written since PH-3 part 7b).
+pub fn source_key(name: &str) -> String {
+    format!("branch-source:{name}")
+}
+
 /// A resolved parent line.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParentLine {
@@ -160,6 +166,29 @@ impl Repo<'_> {
         self.head(name)?;
         let v = self.store.branch_meta_rec(name)?;
         Ok(BranchMeta::from_json(name, v))
+    }
+
+    /// The branch a branch was made from or, with a parent line (STD-VER-080), the branch
+    /// of that line; `None` for `main` and for an unknown branch. A branch made before the
+    /// source was recorded answers with the branch of the commit it was made at.
+    pub fn branch_source(&mut self, name: &str) -> Result<Option<String>, BpaError> {
+        if let Some(s) = self.store.meta(&source_key(name))?
+            && let Some(s) = s.as_str()
+        {
+            return Ok(Some(s.to_string()));
+        }
+        let line = self
+            .store
+            .branch_meta_rec(name)?
+            .and_then(|m| m["parent_line"]["branch"].as_str().map(str::to_string));
+        if line.is_some() {
+            return Ok(line);
+        }
+        Ok(self
+            .store
+            .branch(name)?
+            .and_then(|b| b.parent)
+            .map(|(p, _)| p))
     }
 
     /// Store the metadata of a branch.

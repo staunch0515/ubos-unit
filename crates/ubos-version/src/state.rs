@@ -1089,6 +1089,12 @@ impl<'a> Repo<'a> {
                 if !self.store.create_branch(name, &r)? {
                     return Err(BpaError::new("TXN.ALREADY_EXISTS", "branch exists"));
                 }
+                // the branch it was made from, by name: `parent` names the branch of the
+                // commit, which is another one when the source has no commit of its own
+                // yet (a release line just made from `main`). The policy set of a working
+                // branch is that of the line it was made from (STD-ISA-005).
+                self.store
+                    .put_meta(&crate::history::source_key(name), &json!(source))?;
                 (c.cseq, id, None)
             }
         };

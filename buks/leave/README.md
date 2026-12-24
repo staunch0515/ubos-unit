@@ -87,7 +87,7 @@ of version 1.1:
 | Decision tables | `leave-approver-ladder` (hit policy `collect`: the roles that decide, in escalation order, by the role of the requester) and `leave-approval-levels` (`unique`: whether the department head is needed as well, by the days); evaluated with `run.decision`; both are data the organisation changes |
 | Business calendar | `BusinessCalendar` `leave`: `is_business_day` counts the days of a request, `add_business_days` gives the due day of a step |
 | Workflow with a `due` timer | `leave-escalation`: timer on the due day of the request (a timer on a day is due when the day has ended), action (the port `escalate`), decision (wait again or end) |
-| Scheduled jobs (DEC-076) | the ports `LeaveYear.grant` and `LeaveYear.close` are idempotent job targets; the schedules themselves are objects of the node, created by the demonstration (LV-13) |
+| Scheduled jobs (DEC-076) | the ports `LeaveYear.grant` and `LeaveYear.close` are idempotent job targets. Version 2.0 ships their schedules, `leave-grant` and `leave-close`, as objects of the genesis class `Schedule` (STD-TXN-095, `sheets/schedules.yaml`; PH-3 part 7b, DEC-126); 1.x ships none (LV-13) and the organisation writes its own |
 | Lens | version 1.1: `default reason_code none` from schema version 1 to 2 of `LeaveRequest` |
 | Approvals, segregation of duties | **not** the kernel's approval rules (LV-5): the approver ladder, the current approver and the two refusals `self_approval` and `not_current_approver` are logic of the ports `approve` and `reject` |
 
@@ -265,10 +265,33 @@ its calls.
    the year it belongs to.
 4. `LeaveYear.grant` on Y+1.
 
-The two jobs are `PlatformSchedule` objects of the node that call `grant` (1 January) and `close`
-(31 December, end of day); the demonstration creates them (LV-13). A schedule names one
-target, so each leave year has its own two schedules (finding DM-2 of step 22c); the grant
-schedule of a year fires again a year later and posts nothing.
+The two jobs are schedules of the standard (STD-TXN-095), objects of the genesis class
+`Schedule` which the node drives: `grant` at 00:05 on 1 January and `close` at 23:55 on
+31 December, UTC.
+
+- **Version 2.0 ships them** (`sheets/schedules.yaml`; PH-3 part 7b, DEC-126): `leave-grant`
+  and `leave-close`. The target of a firing is computed from its slot — the leave year of
+  the slot's date, `ubos://acme/LeaveYear/<year>` — so the two schedules serve every year
+  and nobody writes a schedule for a new year (findings LV-13 and DM-2 resolved). The
+  organisation writes the `LeaveYear` objects; a firing for a year that does not exist is a
+  failed job, retried and then reported by the node.
+- **The principal of the firings.** Both schedules name `run_as`
+  `did:ubos:acme:1eafe000-0000-4000-8000-0000000000f1`: a DID of the authority the Buk is
+  built for, as its URIs are. The organisation registers a service principal under that
+  DID with the role `leave.jobs` (`POST /api/v1/identity/principals {did, kind: "service",
+  name, role: "leave.jobs"}`; the Server takes a given DID of the directory's authority or
+  of a VAE of the tenant, for a service or agent principal); the policy `leave-jobs`
+  permits that role the two ports. Until the principal exists the job of a slot ends dead
+  for want of it, and an operator retries it.
+- **Under 1.x** the Buk ships no schedule. The organisation writes its own `Schedule`
+  objects, one per job and year because their target is constant, on a branch and through
+  a change set: a schedule is configuration (STD-VER-012). The demonstration writes
+  `leave-grant-2027` this way; its close of 2027 and its grant of 2028 are fired by the
+  schedules of 2.0, which is installed by then. A schedule of one year fires again a year
+  later and posts nothing.
+
+The class `PlatformSchedule` of the node, which carried the schedules until PH-3 step 6, is
+retired (DEC-126).
 
 **Reading results.**
 
@@ -316,13 +339,15 @@ What it does, over HTTP only (operator routes and UBTP):
    so that every grant is computed from the policy set, and sets the clock to 2027-01-01;
 2. creates a second administrator, a principal with a session for each of the 12
    employees — role `leave.employee`, the HR approver `leave.hr` —, the service principal
-   of the schedules (`leave.jobs`) and a principal without a role;
+   of the schedules (`leave.jobs`, under the DID the schedules of 2.0 name) and a principal
+   without a role;
 3. trusts the publisher and the verifier, stages the installation of `leave-1.0.0.buk` with
    its verification record, and takes its change set through submit, approval by the second
    administrator and merge;
-4. commits the departments, the employees, the 8 holidays, the leave years 2027 and 2028
-   and the `PlatformSchedule` objects `leave-grant-2027` (1 January, 00:05) and
-   `leave-close-2027` (31 December, 23:55) as the administrator; names the HR approver
+4. commits the departments, the employees, the 8 holidays and the leave years 2027 and
+   2028 as the administrator, and brings the `Schedule` object `leave-grant-2027`
+   (1 January, 00:05) to `main` through a change set the second administrator approves;
+   names the HR approver
    and posts the opening balances as HR; lets the grant job run at its slot as the service
    principal; then checks that what no policy grants is refused: an employee reading the
    balance or the approver ladder of a colleague, posting an opening balance, naming the
@@ -536,7 +561,11 @@ and a second decision, which is refused with the state `applied`; the port `appr
 without a granted step; the list equal to the single reads; every approval under 2.0
 proven by the kernel's evidence.
 
-Result with 2.0 (PH-3 step 4), in memory and on PostgreSQL 16: 92 checks pass, 45 of 45
+Result with 2.0 (PH-3 step 4; the schedules of the standard since part 7b), in memory and
+on PostgreSQL 16: 97 checks pass — 92 until part 7b; the registration of the service
+principal under its DID, the refusal of a DID of another authority and the change set of
+the organisation's schedule add seven checks, the two direct commits of schedules are
+gone —, 45 of 45
 requests, 90 of 90 ledger entries and 24 of 24 balance rows equal the expected results;
 1 request taken over at the upgrade, 11 approvals of pending changes, 5 escalations, the
 10 refusals of the sample with their codes and the refusals of the policies of step 3.
@@ -573,7 +602,7 @@ end of the run, whoever ticked, so the same business time gives the same count.
 | LV-9 | resolved for an added optional parameter; every other change of a port is still breaking (LV-16) |
 | LV-10 | resolved: `read.balance`; no balance objects |
 | LV-12 | resolved in step 3: the origin of an instruction in the policies |
-| LV-13 | remains: the schedules are objects of the node, created by the demonstration |
+| LV-13 | resolved in PH-3 part 7b (DEC-126): 2.0 ships the schedules `leave-grant` and `leave-close` as `Schedule` objects of the standard, with the leave year of a firing computed from its slot (DM-2) |
 | LV-15 | remains: the logic is host tier with L1 expressions |
 
 ### Generic changes of the kernel made for 2.0

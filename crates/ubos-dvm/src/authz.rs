@@ -153,9 +153,9 @@ impl Engine {
             if ubos_version::PROTECTED.contains(&ubos_version::branch_kind(&at)) {
                 return Ok(at);
             }
-            match self.store.branch(&at)?.and_then(|b| b.parent) {
-                Some((parent, _)) => at = parent,
-                None => break,
+            match Repo::new(self.store.as_mut(), &self.registry).branch_source(&at)? {
+                Some(source) if source != at => at = source,
+                _ => break,
             }
         }
         Ok("main".to_string())

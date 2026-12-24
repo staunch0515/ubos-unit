@@ -11,7 +11,7 @@
 //! The cases drive a Server in this process (a memory VAE, or a fresh tenant of the node's
 //! PostgreSQL registry) through its bindings: UBTP over HTTP for commits and ports, the REST
 //! facade for reads and `/api/v1/admin` for the event log, jobs and schedules. The store
-//! cases call the stores directly, and the schedule cases evaluate on a simulated clock. The
+//! cases call the stores directly. The
 //! fault cases need PostgreSQL: they run nodes as child processes (this binary with
 //! `--serve`), kill them with SIGKILL and restart them.
 
@@ -22,7 +22,6 @@ use std::time::{Duration, Instant};
 use ubos_dvm::crypto;
 use ubos_dvm::types::{BpaError, canonical};
 use ubos_node::leases::{Leases, MemLeases};
-use ubos_node::schedule::{self, MemScheduleStore, PgScheduleStore, ScheduleStore};
 use ubos_node::server::{NodeVaes, Preset, Server, VaeHandle, memory_vae_with};
 use ubos_node::services::{JobStore, MemEventLog, MemJobQueue, RetryPolicy};
 
@@ -120,6 +119,15 @@ fn uuid() -> String {
 
 fn now() -> chrono::DateTime<chrono::Utc> {
     chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now())
+}
+
+/// Parse an instant (canonical, or any RFC 3339 instant).
+fn instant(t: &str) -> Result<chrono::DateTime<chrono::Utc>, BpaError> {
+    ubos_dvm::types::time::parse_instant(t).or_else(|_| {
+        chrono::DateTime::parse_from_rfc3339(t)
+            .map(|x| x.with_timezone(&chrono::Utc))
+            .map_err(|_| err(format!("{t:?} is not an instant")))
+    })
 }
 
 fn iso(t: chrono::DateTime<chrono::Utc>) -> String {
@@ -988,7 +996,7 @@ fn became_effective(e: &Env) -> Result<Value, BpaError> {
     })?
     .ok_or_else(|| err("no BecameEffective"))?;
     let at = ev[0]["released_at"].as_str().unwrap_or_default();
-    let lag = schedule::parse(at)
+    let lag = instant(at)
         .map(|t| (t - due).num_milliseconds())
         .unwrap_or(i64::MAX);
     check_v(
@@ -2025,306 +2033,79 @@ fn idempotent_execution(e: &Env) -> Result<Value, BpaError> {
     Ok(json!({"cseq": a["cseq"], "replayed": true}))
 }
 
-/// FR-EVT-041: cron and business-calendar rules in a time zone.
-fn schedule_rules(_e: &Env) -> Result<Value, BpaError> {
-    let t = |s: &str| schedule::parse(s);
-    let r = schedule::Rule::from_body(
-        &json!({"rule": {"calendar": {"weekend": ["sat", "sun"], "holidays": ["2026-11-26"]}, "at": "18:00"},
-        "time_zone": "America/New_York"}),
+// ---- schedules ----
+//
+// The node drives the schedules of the standard (STD-TXN-095): objects of the genesis class
+// `Schedule` on `main`. The rules of a schedule, its slots across a change of the clocks,
+// exactly-once firing and the misfire policies are the kernel's and are verified by the
+// conformance vectors of that clause; the cases of the platform scheduler of PH-1 that
+// tested them on a simulated clock went with it (PH-3 part 7b, DEC-126). What the node adds
+// — the cursor, the jobs, the principal of a firing, an operator's hold — is verified here
+// through the Server and by `tests/standard_schedules.rs` on the node's test clock.
+
+/// Bring changes of configuration to `main` (STD-VER-012): committed on a branch of
+/// their own and merged by an approved change set.
+fn on_main(e: &Env, changes: Value) -> Result<(), BpaError> {
+    let branch = format!("feature/cfg-{}", &uuid()[..8]);
+    let cs = uuid();
+    e.host("create_branch", json!({"name": branch, "from": "main"}))?;
+    e.host("commit", json!({"branch": branch, "changes": changes}))?;
+    e.host(
+        "change_set",
+        json!({"action": "open", "id": cs, "source": branch, "target": "main", "title": branch}),
     )?;
-    let (s, _) = r.slots(t("2026-10-30T00:00:00Z")?, t("2026-11-04T00:00:00Z")?);
-    let got: Vec<String> = s.iter().map(|x| iso(*x)).collect();
-    check_v(
-        got == [
-            "2026-10-30T22:00:00.000000Z",
-            "2026-11-02T23:00:00.000000Z",
-            "2026-11-03T23:00:00.000000Z",
-        ],
-        "18:00 New York on business days across the DST change",
-        &json!(got),
+    e.host("change_set", json!({"action": "submit", "id": cs}))?;
+    e.host(
+        "change_set",
+        json!({"action": "approve", "id": cs,
+            "approver": "did:ubos:acme:01900000-0000-7000-8000-000000000021"}),
     )?;
-    let (s, _) = r.slots(t("2026-11-25T00:00:00Z")?, t("2026-11-28T00:00:00Z")?);
-    check(s.len() == 2, "a holiday has no slot")?;
-    let nth =
-        schedule::Rule::from_body(&json!({"rule": {"calendar": {}, "at": "09:00", "nth": 3}}))?;
-    check(
-        nth.next_after(t("2026-11-01T00:00:00Z")?) == Some(t("2026-11-04T09:00:00Z")?),
-        "the 3rd business day",
-    )?;
-    let c = schedule::Rule::from_body(&json!({"rule": {"cron": "*/15 9-17 * * 1-5"}}))?;
-    let (s, _) = c.slots(t("2026-10-16T16:50:00Z")?, t("2026-10-19T09:20:00Z")?);
-    check(
-        s.len() == 6 && s[4] == t("2026-10-19T09:00:00Z")?,
-        "cron steps, ranges and weekdays",
-    )?;
-    let gap = schedule::Rule::from_body(
-        &json!({"rule": {"cron": "30 2 * * *"}, "time_zone": "America/New_York"}),
-    )?;
-    check(
-        gap.slots(t("2026-03-07T00:00:00Z")?, t("2026-03-10T00:00:00Z")?)
-            .0
-            .len()
-            == 2,
-        "no slot in the spring-forward gap",
-    )?;
-    let amb = schedule::Rule::from_body(
-        &json!({"rule": {"cron": "30 1 * * *"}, "time_zone": "America/New_York"}),
-    )?;
-    check(
-        amb.slots(t("2026-10-31T12:00:00Z")?, t("2026-11-01T12:00:00Z")?)
-            .0
-            == vec![t("2026-11-01T05:30:00Z")?],
-        "one slot in the fall-back overlap, at the earlier instant",
-    )?;
-    check(
-        schedule::Rule::from_body(&json!({"rule": {"cron": "61 * * * *"}})).is_err(),
-        "a bad rule is refused",
-    )?;
-    Ok(json!({"dst": got}))
+    e.host("change_set", json!({"action": "merge", "id": cs}))?;
+    Ok(())
 }
 
-fn sched_store(e: &Env) -> Result<Arc<dyn ScheduleStore>, BpaError> {
-    Ok(match &e.backend {
-        Backend::Memory { .. } => Arc::new(MemScheduleStore::default()),
-        Backend::Pg { url, tenant, .. } => {
-            let db = Arc::new(ubos_node::db::Db::tenant(url, &tenant.id)?);
-            let id = vae_id(e)?;
-            Arc::new(PgScheduleStore::new(db, &tenant.id, &id))
-        }
-    })
+/// A schedule of the standard on `main` whose firings mark an account of the work branch
+/// with the slot.
+fn schedule_on_main(
+    e: &Env,
+    id: &str,
+    name: &str,
+    cron: &str,
+    account: &str,
+) -> Result<(), BpaError> {
+    on_main(
+        e,
+        json!([{"op": "create", "class": "Schedule", "object_id": id, "slug": format!("{name}-{}", &id[..8]),
+            "body": {"name": name, "rule": {"cron": cron}, "time_zone": "UTC", "run_as": e.svc, "branch": BR,
+                "target": {"kind": "port", "port": "mark", "target": format!("ubos://acme/Account/{account}"),
+                    "params": {"tag": {"expr": "text(params.slot)"}}}}}]),
+    )
 }
 
-fn vae_id(e: &Env) -> Result<String, BpaError> {
-    let (url, _, tenant) = e.pg().ok_or_else(|| err("no PostgreSQL"))?;
-    let db = ubos_node::db::Db::owner(url)?;
-    let r = db.query(
-        "SELECT vae_id::text AS v FROM vae WHERE tenant_id = $1::uuid AND authority = 'acme'",
-        &[ubos_node::db::Param::Text(&tenant.id)],
-    )?;
-    Ok(r.first()
-        .and_then(|x| x["v"].as_str())
-        .unwrap_or_default()
-        .to_string())
+fn schedule_update(e: &Env, id: &str, body: Value) -> Result<(), BpaError> {
+    let cur = e.host("read", json!({"branch": "main", "object_id": id}))?;
+    on_main(
+        e,
+        json!([{"op": "update", "object_id": id, "base": cur["version_hash"], "body": body}]),
+    )
 }
 
-fn sched_body(rule: &str, misfire: &str) -> Value {
-    json!({"name": "s", "rule": {"cron": rule}, "misfire": misfire, "run_as": "did:svc",
-        "target": {"kind": "port", "branch": BR, "port": "mark", "target": "ubos://acme/Account/x", "params": {"tag": "$event.slot"}}})
+fn schedule_listed(c: &Client, id: &str) -> Result<Value, BpaError> {
+    Ok(c.get("/api/v1/admin/schedules")?["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|x| x["schedule_id"] == json!(id))
+        .cloned()
+        .unwrap_or(Value::Null))
 }
 
-/// DSN-NOD-224, FR-EVT-043: two leaders evaluating at once (a lease handover) create one
-/// job per slot. Each slot is recorded once; an evaluator that finds a slot still `firing`
-/// (left by a crash, or another leader between its record and its enqueue) enqueues it
-/// again with the same job identifier, derived from the slot, so it remains one job.
-fn schedule_exactly_once(e: &Env) -> Result<Value, BpaError> {
-    let st = sched_store(e)?;
-    let sid = uuid();
-    let b = sched_body("* * * * *", "fire_once");
-    let base = schedule::parse("2026-10-16T12:00:30.000000Z")?;
-    st.set_cursor(&sid, base)?;
-    let mut specs = Vec::new();
-    for round in 1..=20 {
-        let at = base + chrono::Duration::minutes(round);
-        let hs: Vec<_> = (0..2)
-            .map(|_| {
-                let (st, sid, b) = (st.clone(), sid.clone(), b.clone());
-                std::thread::spawn(move || -> Result<Vec<Value>, BpaError> {
-                    let ev = schedule::evaluate(st.as_ref(), &sid, &b, at)?;
-                    schedule::mark_fired(st.as_ref(), &sid, &ev.firing)?;
-                    Ok(ev.specs)
-                })
-            })
-            .collect();
-        for h in hs {
-            specs.extend(h.join().map_err(|_| err("thread"))??);
-        }
-    }
-    // every enqueue carries its slot's job identifier
-    for sp in &specs {
-        let slot = sp["payload"]["slot"].as_str().unwrap_or_default();
-        check_v(
-            sp["job_id"] == json!(ubos_node::platform::schedule_job_id(&sid, slot)?),
-            "the job identifier is the slot's",
-            sp,
-        )?;
-    }
-    let jobs: std::collections::BTreeSet<String> = specs
-        .iter()
-        .map(|x| x["job_id"].as_str().unwrap_or_default().to_string())
-        .collect();
-    check_v(
-        jobs.len() == 20,
-        "20 slots, 20 jobs",
-        &json!({"jobs": jobs.len(), "enqueues": specs.len()}),
-    )?;
-    let fired = st.slots(&sid, Some("fired"), 100)?;
-    check(
-        fired.len() == 20 && st.slots(&sid, None, 100)?.len() == 20,
-        "20 slots recorded, each fired",
-    )?;
-    // every enqueue, repeated ones included, into the job store: one job per slot
-    let q = store(e)?;
-    let kind = format!("suite-{}", &uuid()[..8]);
-    for sp in &specs {
-        let mut sp = sp.clone();
-        sp["kind"] = json!(kind);
-        q.enqueue(&sp)?;
-    }
-    let rows = q.list(&ubos_node::services::JobFilter {
-        kind: Some(kind.clone()),
-        limit: 1000,
-        ..Default::default()
-    })?;
-    check_v(
-        rows.len() == 20,
-        "20 jobs in the job store",
-        &json!(rows.len()),
-    )?;
-    Ok(json!({"evaluators": 2, "slots": 20, "jobs": jobs.len(), "enqueues": specs.len()}))
-}
-
-/// DSN-NOD-226, FR-EVT-041: after a 3-hour outage over an hourly schedule, `fire_all` runs
-/// three jobs in slot order, `fire_once` the latest and `skip` none.
-fn schedule_missed_slots(e: &Env) -> Result<Value, BpaError> {
-    let st = sched_store(e)?;
-    let down = schedule::parse("2026-10-16T10:30:00.000000Z")?;
-    let up = schedule::parse("2026-10-16T13:30:00.000000Z")?;
-    let mut out = json!({});
-    for (policy, want) in [("fire_all", 3), ("fire_once", 1), ("skip", 0)] {
-        let sid = uuid();
-        let b = sched_body("0 * * * *", policy);
-        schedule::evaluate(st.as_ref(), &sid, &b, down)?;
-        let ev = schedule::evaluate(st.as_ref(), &sid, &b, up)?;
-        let slots: Vec<String> = ev
-            .specs
-            .iter()
-            .map(|s| {
-                s["payload"]["slot"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_string()
-            })
-            .collect();
-        check_v(
-            slots.len() == want,
-            &format!("{policy}: {want} jobs"),
-            &json!(slots),
-        )?;
-        let mut sorted = slots.clone();
-        sorted.sort();
-        check(sorted == slots, "in slot order")?;
-        if policy == "fire_once" {
-            check(slots == ["2026-10-16T13:00:00.000000Z"], "the latest slot")?;
-        }
-        schedule::mark_fired(st.as_ref(), &sid, &ev.firing)?;
-        let recorded = st.slots(&sid, None, 100)?;
-        check_v(
-            recorded.len() == 3,
-            "every missed slot recorded",
-            &json!(recorded),
-        )?;
-        out[policy] = json!(slots);
-    }
-    Ok(out)
-}
-
-/// DSN-NOD-225, FR-EVT-044: a pause over 3 slots records them; on resume, `fire_once` runs
-/// one catch-up job and skips the others, `fire_all` runs all three.
-fn schedule_pause_resume(e: &Env) -> Result<Value, BpaError> {
-    let st = sched_store(e)?;
-    let mut out = json!({});
-    for (policy, want) in [("fire_once", 1), ("fire_all", 3)] {
-        let sid = uuid();
-        let mut b = sched_body("0 * * * *", policy);
-        schedule::evaluate(
-            st.as_ref(),
-            &sid,
-            &b,
-            schedule::parse("2026-10-16T10:30:00.000000Z")?,
-        )?;
-        b["paused"] = json!(true);
-        let ev = schedule::evaluate(
-            st.as_ref(),
-            &sid,
-            &b,
-            schedule::parse("2026-10-16T13:30:00.000000Z")?,
-        )?;
-        check(ev.specs.is_empty(), "nothing fires while paused")?;
-        check(
-            st.slots(&sid, Some("paused"), 10)?.len() == 3,
-            "3 slots recorded paused",
-        )?;
-        b["paused"] = json!(false);
-        let ev = schedule::evaluate(
-            st.as_ref(),
-            &sid,
-            &b,
-            schedule::parse("2026-10-16T13:30:10.000000Z")?,
-        )?;
-        schedule::mark_fired(st.as_ref(), &sid, &ev.firing)?;
-        check_v(
-            ev.specs.len() == want && ev.specs.iter().all(|s| s["payload"]["caught_up"] == true),
-            &format!("{policy}: {want} catch-up jobs"),
-            &json!(ev.specs),
-        )?;
-        let again = schedule::evaluate(
-            st.as_ref(),
-            &sid,
-            &b,
-            schedule::parse("2026-10-16T13:30:20.000000Z")?,
-        )?;
-        check(again.specs.is_empty(), "no second catch-up")?;
-        let statuses: Vec<String> = st
-            .slots(&sid, None, 10)?
-            .iter()
-            .map(|x| x["status"].as_str().unwrap_or_default().to_string())
-            .collect();
-        out[policy] = json!(statuses);
-    }
-    check_v(
-        out["fire_once"] == json!(["skipped", "skipped", "fired"]),
-        "fire_once records the others skipped",
-        &out,
-    )?;
-    Ok(out)
-}
-
-/// FR-EVT-042: a committed change of a schedule takes effect at the next evaluation; the
-/// Server shows the new next slots at once, without a restart.
+/// FR-EVT-042: a change of a schedule that reached `main` takes effect at the next
+/// evaluation; the Server shows the new next slots at once, without a restart.
 fn schedule_hot_change(e: &Env) -> Result<Value, BpaError> {
-    let st = sched_store(e)?;
-    let sid = uuid();
-    let daily = json!({"rule": {"cron": "0 6 * * *"}, "target": {"kind": "port", "port": "mark", "target": "x"}, "run_as": "did:svc"});
-    let t0 = schedule::parse("2026-10-16T07:00:00.000000Z")?;
-    schedule::evaluate(st.as_ref(), &sid, &daily, t0)?;
-    let mut hourly = daily.clone();
-    hourly["rule"] = json!({"cron": "0 * * * *"});
-    let ev = schedule::evaluate(
-        st.as_ref(),
-        &sid,
-        &hourly,
-        t0 + chrono::Duration::minutes(60),
-    )?;
-    check_v(
-        ev.specs.len() == 1,
-        "daily changed to hourly: the next firing within one hour",
-        &json!(ev.specs),
-    )?;
-    // through the Server
     let id = uuid();
-    let body = json!({"name": "hot", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": e.svc,
-        "target": {"kind": "port", "branch": BR, "port": "mark", "target": "ubos://acme/Account/none", "params": {}}});
-    e.c.commit("main", json!([{"op": "create", "class": "PlatformSchedule", "object_id": id, "slug": format!("hot-{}", &id[..8]), "body": body}]))?;
-    let next = |c: &Client| -> Result<Value, BpaError> {
-        Ok(c.get("/api/v1/admin/schedules")?["items"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|x| x["schedule_id"] == json!(id))
-            .map(|x| x["next"].clone())
-            .unwrap_or(Value::Null))
-    };
-    let n1 = next(&e.c)?;
+    schedule_on_main(e, &id, "hot", "0 6 * * *", "none")?;
+    let n1 = schedule_listed(&e.c, &id)?["next"].clone();
     check_v(
         n1[0]
             .as_str()
@@ -2332,50 +2113,42 @@ fn schedule_hot_change(e: &Env) -> Result<Value, BpaError> {
         "listed with its daily slot",
         &n1,
     )?;
-    let cur =
-        e.c.get(&format!("/api/v1/acme/PlatformSchedule/hot-{}", &id[..8]))?;
-    e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"rule": {"cron": "0 * * * *"}}}]))?;
-    let n2 = next(&e.c)?;
+    schedule_update(e, &id, json!({"rule": {"cron": "0 * * * *"}}))?;
+    let n2 = schedule_listed(&e.c, &id)?["next"].clone();
     let within_hour = n2[0]
         .as_str()
-        .and_then(|s| schedule::parse(s).ok())
+        .and_then(|s| instant(s).ok())
         .is_some_and(|t| t - now() <= chrono::Duration::hours(1));
-    check_v(within_hour, "the committed hourly rule shows at once", &n2)?;
+    check_v(within_hour, "the merged hourly rule shows at once", &n2)?;
     // disabled at the end: a disabled schedule leaves no schedule work behind
-    let cur =
-        e.c.get(&format!("/api/v1/acme/PlatformSchedule/hot-{}", &id[..8]))?;
-    e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"enabled": false}}]))?;
+    schedule_update(e, &id, json!({"enabled": false}))?;
     Ok(json!({"before": n1, "after": n2}))
 }
 
 /// DSN-NOD-224, FR-EVT-044 through the Server: an every-minute schedule fires its next slot
-/// once, as its service principal, and an operator pauses it.
+/// once, as its service principal; an operator holds it and releases it.
 fn schedule_through_server(e: &Env) -> Result<Value, BpaError> {
     let slug = e.slug("tick");
     e.c.accounts(std::slice::from_ref(&slug))?;
     let id = uuid();
-    e.c.commit("main", json!([{"op": "create", "class": "PlatformSchedule", "object_id": id, "slug": format!("tick-{}", &id[..8]),
-        "body": {"name": "tick", "rule": {"cron": "* * * * *"}, "run_as": e.svc,
-            "target": {"kind": "port", "branch": BR, "port": "mark", "target": format!("ubos://acme/Account/{slug}"), "params": {"tag": "$event.slot"}}}}]))?;
-    let job = wait(75.0, || {
+    schedule_on_main(e, &id, "tick", "* * * * *", &slug)?;
+    let job = wait(90.0, || {
         Ok(e.c
             .jobs("kind=schedule&state=done")?
             .into_iter()
             .find(|j| j["payload"]["schedule"] == json!(id)))
     })?
-    .ok_or_else(|| err("no firing within 75 s"))?;
+    .ok_or_else(|| err("no firing within 90 s"))?;
     let slot = job["payload"]["slot"]
         .as_str()
         .unwrap_or_default()
         .to_string();
-    let lag = schedule::parse(&slot).ok().and_then(|s| {
-        e.c.get(&format!(
-            "/api/v1/admin/jobs/{}",
-            job["job_id"].as_str().unwrap_or_default()
-        ))
-        .ok()
-        .map(|_| (now() - s).num_milliseconds())
-    });
+    let lag = instant(&slot).ok().map(|s| (now() - s).num_milliseconds());
+    check_v(
+        job["job_id"] == json!(ubos_node::platform::standard_job_id(&id, &slot)?),
+        "the job identifier is the slot's",
+        &job,
+    )?;
     check(
         e.c.account(&slug)?.is_some_and(|b| b["tag"] == json!(slot)),
         "its target ran with the slot",
@@ -2383,12 +2156,23 @@ fn schedule_through_server(e: &Env) -> Result<Value, BpaError> {
     let slots = e.c.get(&format!("/api/v1/admin/schedules/{id}/slots"))?;
     check_v(
         slots["items"].as_array().is_some_and(|a| {
-            a.len() == 1 && a[0]["status"] == "fired" && a[0]["job_id"] == job["job_id"]
+            a.iter().any(|x| {
+                x["slot"] == json!(slot) && x["status"] == "done" && x["job_id"] == job["job_id"]
+            })
         }),
-        "the slot recorded fired with its job",
+        "the slot listed with its job",
         &slots,
     )?;
-    let info = e.host("process_info", json!({"process_id": job["job_id"]}))?;
+    let fired = e.host(
+        "fire_schedule",
+        json!({"branch": "main", "schedule": id, "slot": slot}),
+    )?;
+    check_v(
+        fired["status"] == "duplicate",
+        "the slot fires once whoever asks",
+        &fired,
+    )?;
+    let info = e.host("process_info", json!({"process_id": fired["process_id"]}))?;
     check_v(
         info["initiator"] == json!(e.svc),
         "run as the service principal",
@@ -2400,22 +2184,25 @@ fn schedule_through_server(e: &Env) -> Result<Value, BpaError> {
         &Value::Null,
     )?;
     check_v(st == 200, "pause", &r)?;
-    let l = e.c.get("/api/v1/admin/schedules")?;
-    check(
-        l["items"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .any(|x| x["schedule_id"] == json!(id) && x["paused"] == true),
-        "listed paused",
+    let l = schedule_listed(&e.c, &id)?;
+    check_v(
+        l["paused"] == true && l["hold"]["at"].is_string(),
+        "listed held by the operator",
+        &l,
     )?;
     check(
         e.c.log_kinds()?.iter().any(|k| k == "admin.schedule_pause"),
         "the pause audited",
     )?;
-    let cur =
-        e.c.get(&format!("/api/v1/acme/PlatformSchedule/tick-{}", &id[..8]))?;
-    e.c.commit("main", json!([{"op": "update", "object_id": id, "base": cur["items"][0]["version_hash"], "body": {"enabled": false}}]))?;
+    let (st, r) = e.c.call(
+        "POST",
+        &format!("/api/v1/admin/schedules/{id}/resume"),
+        &Value::Null,
+    )?;
+    check_v(st == 200, "resume", &r)?;
+    let l = schedule_listed(&e.c, &id)?;
+    check_v(l["paused"] == false && l["hold"].is_null(), "released", &l)?;
+    schedule_update(e, &id, json!({"enabled": false}))?;
     // the leader forgets the disabled schedule at its next evaluation
     std::thread::sleep(Duration::from_millis(2500));
     Ok(json!({"slot": slot, "observed_ms_after_slot": lag}))
@@ -2480,7 +2267,7 @@ fn ping_latencies(e: &Env, prefix: &str, n: usize) -> Result<(Vec<f64>, usize), 
     // the commit times, read once the sampling is over
     let tx = |cseq: u64| -> Result<chrono::DateTime<chrono::Utc>, BpaError> {
         let c = e.host("commit_info", json!({"branch": BR, "time": cseq}))?;
-        schedule::parse(c["tx_time"].as_str().unwrap_or_default())
+        instant(c["tx_time"].as_str().unwrap_or_default())
     };
     let cseq = |pid: &str| -> Result<u64, BpaError> {
         let info = e.host("process_info", json!({"process_id": pid}))?;
@@ -2607,7 +2394,7 @@ fn bench_timers(e: &Env, n: usize) -> Result<Value, BpaError> {
         for ev in e.c.events("type=BecameEffective")? {
             let oid = ev["object_id"].as_str().unwrap_or_default();
             if let (Some(d), Some(at)) = (due.get(oid), ev["released_at"].as_str())
-                && let Ok(t) = schedule::parse(at)
+                && let Ok(t) = instant(at)
             {
                 lags.entry(oid.to_string())
                     .or_insert((t - *d).num_milliseconds() as f64);
@@ -2732,22 +2519,6 @@ const JOBS: &[Case] = &[
     ("sweeper_restores", "FR-EVT-032", sweeper_restores),
     ("bulk_cancel", "DSN-NOD-230", bulk_cancel),
     ("idempotent_execution", "DSN-NOD-221", idempotent_execution),
-    ("schedule_rules", "FR-EVT-041", schedule_rules),
-    (
-        "schedule_exactly_once",
-        "DSN-NOD-224",
-        schedule_exactly_once,
-    ),
-    (
-        "schedule_missed_slots",
-        "DSN-NOD-226",
-        schedule_missed_slots,
-    ),
-    (
-        "schedule_pause_resume",
-        "DSN-NOD-225",
-        schedule_pause_resume,
-    ),
     ("schedule_hot_change", "FR-EVT-042", schedule_hot_change),
     (
         "schedule_through_server",

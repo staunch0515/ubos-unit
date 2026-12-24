@@ -314,6 +314,7 @@ Conventions used below:
 - **Authorization:** per approval spec.
 - **Satisfies:** STD-TXN-060, FR-FLOW-042
 - **Phase note:** PH-3 part 4d (DEC-121, finding LV-21): `approve`, `reject` and `withdraw` with `refuse_ended: true` on a pending change that has ended (applied, rejected, withdrawn, expired, invalidated) fail with `FLOW.TRANSITION_NOT_ALLOWED` and the details `{pending_change_id, state}`, as a reassignment does; the record is unchanged. Without the member the answer is the one of BPA 1.0-rc12, the pending change as it is (the vectors of STD-TXN-060). The refusal becomes the only answer with 1.0-rc13. A pending change that is being applied is not ended: a decision answers it as it is.
+- **Phase note:** PH-3 part 7b (DEC-126 item 2): with BPA 1.0-rc13 the refusal is the only answer (STD-TXN-060, -081): `approve`, `reject` and `withdraw` on a pending change that has ended fail with `FLOW.TRANSITION_NOT_ALLOWED` and the details `{pending_change_id, state}`, and the member `refuse_ended` of the note above is gone — a request that still carries it is answered like any other. A pending change that is being applied is not ended and is still answered as it is. UBTP carries `reassign` among the workflow mutations (STD-PROTO-014), under the permission `change.approve`, with the session's principal as the one who reassigns.
 
 ## Host API — time, ledger and operations
 

@@ -816,13 +816,66 @@ impl Identity {
         role: Option<&str>,
         grants: Option<Vec<String>>,
     ) -> Result<Value, BpaError> {
+        self.create_principal_as(None, None, kind, name, role, grants)
+    }
+
+    /// [`Identity::create_principal`] with the DID of the principal given (PH-3 part 7b):
+    /// a service or agent principal that configuration of a VAE names before it exists —
+    /// the `run_as` of a schedule a Buk ships (STD-TXN-095) — is registered under that
+    /// DID. The DID has the registered form `did:ubos:<authority>:<uuid>` (STD-ADDR-010)
+    /// and names no principal yet. Its authority is that of this directory or
+    /// `vae_authority`, the authority of a VAE this directory serves, which the caller has
+    /// established: a Buk is built for the authority of its VAE and names the objects and
+    /// the principals of that VAE by it, whatever the directory of the tenant is called.
+    /// A person's DID is always the directory's own.
+    pub fn create_principal_as(
+        &self,
+        did: Option<&str>,
+        vae_authority: Option<&str>,
+        kind: &str,
+        name: &str,
+        role: Option<&str>,
+        grants: Option<Vec<String>>,
+    ) -> Result<Value, BpaError> {
         if !KINDS.contains(&kind) {
             return Err(invalid("principal kind is human, service or agent"));
         }
         if name.trim().is_empty() {
             return Err(invalid("a principal has a name"));
         }
-        let did = format!("did:ubos:{}:{}", self.authority, crate::uuid()?);
+        let did = match did {
+            None => format!("did:ubos:{}:{}", self.authority, crate::uuid()?),
+            Some(d) => {
+                if kind == "human" {
+                    return Err(invalid(
+                        "only a service or agent principal is registered under a given DID",
+                    ));
+                }
+                let id = [Some(self.authority.as_str()), vae_authority]
+                    .into_iter()
+                    .flatten()
+                    .find_map(|a| d.strip_prefix(&format!("did:ubos:{a}:")))
+                    .unwrap_or_default();
+                let uuid = id.len() == 36
+                    && id.char_indices().all(|(n, c)| match n {
+                        8 | 13 | 18 | 23 => c == '-',
+                        _ => c.is_ascii_digit() || ('a'..='f').contains(&c),
+                    });
+                if !uuid {
+                    return Err(invalid(&format!(
+                        "the DID of a principal is did:ubos:{}:<uuid>",
+                        vae_authority.unwrap_or(&self.authority)
+                    )));
+                }
+                if self.backend.get("principal", d)?.is_some() {
+                    return Err(BpaError::new(
+                        "TXN.ALREADY_EXISTS",
+                        format!("the principal {d} exists"),
+                    ));
+                }
+                d.to_string()
+            }
+        };
         let state = if kind == "human" { "invited" } else { "active" };
         let now = self.now();
         let mut p = json!({"did": did, "kind": kind, "name": name, "state": state,

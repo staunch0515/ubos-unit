@@ -36,6 +36,7 @@ and keep their numbers and their place in this file.
 - **Pass criterion:** 100% of the claimed vectors pass on both backends; the outcomes of all vectors are identical on the two backends; 0 regressions.
 - **Evidence:** signed runner reports of both backends.
 - **Supports:** EXIT-3-16
+- **Phase note:** PH-3 part 7b (DEC-126 item 2): the release the kernel claims is BPA 1.0-rc13, the last candidate before 1.0 (DEC-125, DEC-126), so this item is run on its vectors and its step 3 compares with the claimed set of 1.0-rc12. The conformance test names the release in `NEXT_RELEASE` of `crates/ubos-forge/tests/conformance.rs`.
 
 ### VER-INSP-9011 — BPA 1.0 release inspection
 - **Verifies:** FR-STD-022, DSN-BPA-003, MET-QUAL-020

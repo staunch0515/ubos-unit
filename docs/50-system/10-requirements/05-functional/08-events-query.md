@@ -160,6 +160,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Verification:** CONF
 - **Origin:** EXT-TRI, L40:SPEC-20
 - **Phase note:** PH-1 step 15 (DEC-076): schedule targets of kind port and logic in PH-1; workflow targets follow in PH-2 with the workflow handlers.
+- **Phase note:** PH-3 part 7b (DEC-126 item 2): the schedule objects are those of the genesis class `Schedule` of the standard (STD-TXN-095, since BPA 1.0-rc12): cron or business-calendar rule, time zone, window, misfire policy, and a target of the kind `port`, `logic`, `workflow` or `close_period` whose members may be expressions over the slot. The platform class of PH-1 is retired (DSN-NOD-224).
 
 ### FR-EVT-042 — Hot schedule changes
 - **Statement:** A committed change to a schedule MUST take effect for the next firing without restart.
@@ -190,6 +191,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
   1. Given a pause over 3 slots with policy `fire_once`, when resumed, then one catch-up firing occurs.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** PH-3 part 7b (DEC-126 item 2): pause and resume are an operator's hold of a schedule of the standard, kept by the node; on resume the slots of the hold follow the misfire policy (DSN-NOD-225).
 
 ## CAP-EVT-05 — Retries and dead letters
 
