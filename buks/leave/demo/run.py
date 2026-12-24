@@ -6,7 +6,7 @@ One command starts a UBOS Server, installs the Buk, replays the whole of 2027 of
 sample organisation through the API and compares every result with the expected results
 of `buks/leave/sample/` (DEC-110), which were computed independently of UBOS:
 
-  1. build the Buk with `build.sh` when `dist/` is missing;
+  1. build the Buk with `build.sh` when `dist/` is missing or older than its sources;
   2. start `ubos-server` in the `dev` preset — for its test clock — with `--access policy`:
      the grants of every principal are computed from the policy set, and a principal
      without a grant is allowed nothing (PH-3 step 3, DEC-119); set the clock to 2027-01-01;
@@ -1020,7 +1020,13 @@ def build(a):
     need = ["leave-1.0.0.buk", "leave-1.1.0.buk", "leave-2.0.0.buk", "publisher.json", "verifier.json",
             "leave-1.0.0.verification.json", "leave-1.1.0.upgrade.verification.json",
             "leave-2.0.0.upgrade.verification.json"]
-    if not all(os.path.exists(os.path.join(DIST, n)) for n in need):
+    def stale():
+        """True when a source file of a Buk version is newer than the oldest packed archive."""
+        oldest = min(os.path.getmtime(os.path.join(DIST, n)) for n in need)
+        return any(os.path.getmtime(os.path.join(base, f)) > oldest
+                   for v in ("v1.0", "v1.1", "v2.0") for base, _, files in os.walk(os.path.join(BUK, v)) for f in files)
+
+    if not all(os.path.exists(os.path.join(DIST, n)) for n in need) or stale():
         print("building the Buk (build.sh)", flush=True)
         r = subprocess.run(["bash", os.path.join(BUK, "build.sh")], env=dict(os.environ, FORGE=a.forge),
                            capture_output=True, text=True)
