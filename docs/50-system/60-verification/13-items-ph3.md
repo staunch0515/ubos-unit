@@ -37,7 +37,7 @@ and keep their numbers and their place in this file.
 - **Evidence:** signed runner reports of both backends.
 - **Supports:** EXIT-3-16
 - **Phase note:** PH-3 part 7b (DEC-126 item 2): the release the kernel claims is BPA 1.0-rc13, the last candidate before 1.0 (DEC-125, DEC-126), so this item is run on its vectors and its step 3 compares with the claimed set of 1.0-rc12. The conformance test names the release in `NEXT_RELEASE` of `crates/ubos-forge/tests/conformance.rs`.
-- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): the release the kernel claims is **BPA 1.0** (`NEXT_RELEASE` is `1.0`; `forge conform` states `1.0.0` unless `--standard` names another version). BPA 1.0 has the vectors of 1.0-rc13 file by file, so the claimed set and every outcome are those of part 7b: 2,619 pass, 213 not applicable, 0 fail in memory and on PostgreSQL 16, identical per vector (`verify/reports/ph3-7d/`).
+- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): the release the kernel claims is **BPA 1.0** (`NEXT_RELEASE` is `1.0`; `forge conform` states `1.0.0` unless `--standard` names another version). BPA 1.0 has the vectors of 1.0-rc13 file by file, so the claimed set and every outcome are those of part 7b: 2,619 pass, 213 not applicable, 0 fail in memory and on PostgreSQL 16, identical per vector (`verify/reports/ph3-7d/`). Seven of the 213 are vectors of BPA 1.0 (VER-CONF-0770…0776, STD-CLS-023), not run because the conformance adapter has no `resolve_view`.
 
 ### VER-INSP-9011 — BPA 1.0 release inspection
 - **Verifies:** FR-STD-022, DSN-BPA-003, MET-QUAL-020

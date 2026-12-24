@@ -106,9 +106,12 @@ was raised against 1.0-rc13 while it was open, and none is open against this rel
 The kernel claims BPA 1.0 in the profiles Core, Bitemporal, Ledger, Proof, Governance and
 Protocol and claims no optional part. `forge conform --profiles
 Core,Bitemporal,Ledger,Proof,Governance,Protocol --standard 1.0.0` over the 2,832 vector files
-passes 2,619 vectors, fails 0 and reports 213 as not applicable (the 177 vectors of the optional
-parts, the 29 superseded vectors and 7 vectors the adapter does not run), in memory and on
-PostgreSQL 16 with identical results per vector.
+passes 2,619 vectors, fails 0 and reports 213 as not applicable, in memory and on PostgreSQL 16
+with identical results per vector. Of the 213, 177 are the vectors of the optional parts and 29
+are superseded; the other 7 are vectors of BPA 1.0: VER-CONF-0770…0776 of STD-CLS-023 (view
+resolution), whose adapter operation `resolve_view` the conformance adapter of the kernel does
+not implement. So 2,619 of the 2,626 vectors of BPA 1.0 pass and none fails; the claim of the
+reference implementation does not yet cover STD-CLS-023.
 
 ## Known limits
 
@@ -118,3 +121,5 @@ PostgreSQL 16 with identical results per vector.
 - **Vector identifiers.** The block VER-CONF-6600…6999 of further ranges is allocated in full; a
   later release needs a new block in the numbering registry.
 - **Schedules in Buks.** See the informative note on STD-TXN-095 above.
+- **Reference implementation.** STD-CLS-023 is not claimed (above); the Server resolves views
+  for its generated user interface, outside the conformance adapter.
