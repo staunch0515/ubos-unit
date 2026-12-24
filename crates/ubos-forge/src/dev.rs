@@ -177,7 +177,7 @@ fn start(o: &Options, p: &Project, key: &str, work: &Path) -> Result<Node, Strin
         .map(|x| format!("\"{}\"", x.replace('"', "")))
         .collect();
     let mut cfg = format!(
-        "version = 1\n[server]\nlisten = \"{}\"\npreset = \"dev\"\ntenant = \"{tenant}\"\nvae = \"{}\"\ncors_origins = [{}]\n",
+        "version = 1\n[server]\nlisten = \"{}\"\npreset = \"dev\"\ntenant = \"{tenant}\"\ntenants = [\"{tenant}\"]\nvae = \"{}\"\ncors_origins = [{}]\n",
         o.listen,
         p.manifest.vae,
         origins.join(", ")

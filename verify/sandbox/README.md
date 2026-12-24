@@ -1,7 +1,10 @@
 # L2 escape suite
 
-`l2-escape-cases.json` holds the L2 escape cases of VER-SEC-0100 (EXIT-1-10): version 0.2,
-382 cases, IDs L2E-001…382. L2E-001…100 are the PH-0 cases of VER-SEC-0001
+`l2-escape-cases.json` holds the L2 escape cases of VER-SEC-0100 (EXIT-1-10): version 0.3,
+382 cases, IDs L2E-001…382. Version 0.3 (PH-3 part 8a, DEC-131) restates four cases of the
+category `time` (L2E-026, -029, -364, -367): since PH-3 step 2c (DEC-118, LV-15) `now`, `today`
+and `date` are functions of the script library that read the fixed execution time of the
+context, not the host clock; the notes of the file say what each case expects now. L2E-001…100 are the PH-0 cases of VER-SEC-0001
 (EXIT-0-06), migrated to the production host; the others were added in PH-1 step 5d-2
 (DEC-058) and cover the instruction gateway, the context, typed handles, host abuse,
 floats and decimals, resource exhaustion, determinism and parsing.

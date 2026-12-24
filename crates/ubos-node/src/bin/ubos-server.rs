@@ -112,10 +112,11 @@ fn load(
     if let Some(a) = opt("--access") {
         t += &format!("access = {}\n", q(a));
     }
-    t += &format!(
-        "tenant = {}\n",
-        q(opt("--tenant").unwrap_or_else(|| "acme".into()))
-    );
+    // a development start serves its own tenant only (`server.tenants`, DSN-NOD-008): the
+    // test clock of the `dev` preset is a clock of this process, so the node does not
+    // work the VAEs other runs keep in the same database (PH-3 part 8a, DEC-131)
+    let tenant = q(opt("--tenant").unwrap_or_else(|| "acme".into()));
+    t += &format!("tenant = {tenant}\ntenants = [{tenant}]\n");
     t += &format!(
         "vae = {}\n",
         q(opt("--vae").unwrap_or_else(|| "acme".into()))

@@ -39,7 +39,18 @@ TERMS = [
 ]
 
 # A hit is a finding unless one of these rules explains it. (class, term, pattern on the line, path pattern)
+# The installation guide of the single-node production deployment (PH-3 step 6, DEC-124) installs
+# the `leave` Buk 2.0 as its example and names the roles and the data of that Buk in section 8: it
+# is documentation shipped with the node, not code, and no line of it is compiled into a crate.
+GUIDE = r'ubos-node/packaging/INSTALL\.md$'
+GUIDE_CLASS = 'installation guide: the Buk it installs as its example (documentation, no code)'
+
 RULES = [
+    # --- the installation guide ----------------------------------------------------------------
+    ('names of the Buk', GUIDE_CLASS, r'departments, employees, leave years and holidays are data of the VAE', GUIDE),
+    ('leave', GUIDE_CLASS, r'`leave` Buk|leave-2\.0\.0|leave\.employee|leave years|buks/leave/', GUIDE),
+    ('employee', GUIDE_CLASS, r'leave\.employee|departments, employees, leave years', GUIDE),
+    ('department', GUIDE_CLASS, r'departments, employees, leave years', GUIDE),
     # --- leave -------------------------------------------------------------------------------
     ('names of the Buk', 'F', r'.', r'.'),  # any name of the Buk is a finding
     ('leave', 'F', r'leave[-_ ]?(?:type|request|year|balance|entry|policy|action|item|approv|escalation|grant|ledger|day)'
@@ -54,8 +65,12 @@ RULES = [
     ('leave', 'the word "interleave"', r'interleave', r'.'),
     ('leave', 'English verb "leave" in a comment', r'^\s*(?://|\*).*\bleaves?\b', r'.'),
     ('leave', 'English verb "leave" in a message', r'"[^"]*\bleaves?\b[^"]*"', r'.'),
+    ('leave', 'English verb "leave" in the prose of a guide or runbook', r'\bleaves?\b', r'ubos-node/packaging/.*\.md$'),
+    ('leave', 'English verb "leave" in the name of a test', r'\bfn \w*_leaves?_\w*\(', r'\.rs$'),
     # --- other terms -------------------------------------------------------------------------
     ('employee', 'example in the description of a genesis class', r'A role a party can play', r'ubos-node/genesis/ontology\.json$'),
+    ('manager', 'the monitoring product Alertmanager', r'alertmanager', r'ubos-node/packaging/'),
+    ('manager', 'the type `TransactionManager` of the database library', r'\bsqlx::\w*::?\w*TransactionManager\b|\bPgTransactionManager\b|\bsqlx::TransactionManager\b', r'ubos-store/src/pg\.rs$'),
     ('manager', 'test data of a generic kernel test', r'"approver": "manager"|the manager is notified', r'(?:/tests/|ubos-rules/src/table\.rs$)'),
     ('entitlement', 'message of the metering limits', r'raising a limit needs an entitlement', r'ubos-runtime/src/program\.rs$'),
     ('holiday', 'business calendar of the standard (STD-EXPR-005)', r'holiday', r'.'),
