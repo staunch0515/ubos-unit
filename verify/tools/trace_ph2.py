@@ -59,6 +59,7 @@ TEST = re.compile(r'crates/[\w-]+/tests/\w+\.rs')
 MOVED = re.compile(r'\*\*Phase note:\*\* Moved from (PH-\d) to PH-\d by DEC-(\d{3})')
 ACCEPTED_BY = 115  # the decision that accepted PH-2
 ACCEPTED_RELEASE = '1.0-rc11'  # the release the kernel claimed at the acceptance
+CLAIM = os.path.join(REPO, 'verify', 'tools', 'ph2_claim.json')  # the claim of the kernel at the acceptance
 
 
 def items():
@@ -154,7 +155,12 @@ def main():
     # (b) clauses: claimed vectors and their outcomes on both backends
     # PH-2 is accepted: the claim and the clauses are those of the release claimed at the acceptance;
     # vectors a later release supersedes and clauses a later release adds do not change the report.
-    _, release, _, claimed, _, _, by_clause = conf_compare.claim(accepted=ACCEPTED_RELEASE)
+    # The claim is pinned (DEC-132 item 4): the kernel implements more clauses today, and a vector of
+    # the accepted release that names one of them was not in the claim of the acceptance.
+    pinned = json.load(open(CLAIM, encoding='utf-8'))
+    if pinned['accepted_release'] != ACCEPTED_RELEASE:
+        errors.append('%s: not the claim of release %s' % (os.path.relpath(CLAIM, REPO), ACCEPTED_RELEASE))
+    _, release, _, claimed, _, _, by_clause = conf_compare.claim(pinned=pinned)
     scope = json.load(open(os.path.join(REPO, 'standard', 'release', ACCEPTED_RELEASE, 'scope.json'), encoding='utf-8'))
     in_scope = {'STD-%s-%s' % (a, n) for a, ns in scope['clauses'].items() for n in ns}
     outcomes = []

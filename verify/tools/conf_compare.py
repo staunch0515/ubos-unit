@@ -45,14 +45,19 @@ def verified(report):
         return False
 
 
-def claim(accepted=None):
+def claim(accepted=None, pinned=None):
     """The claim of the kernel. With `accepted`, the claim as it was when that release was the next
     release: its vectors count although a later release supersedes them, and vectors of later
-    releases do not count (the report of an accepted phase stays as accepted)."""
+    releases do not count (the report of an accepted phase stays as accepted). With `pinned` — the
+    record of the claim at an acceptance, `{claimed_release, accepted_release, implemented_clauses}` —
+    the claim is that record: the clauses the kernel implements since then add no vector to it."""
     src = open(os.path.join(REPO, 'crates', 'ubos-forge', 'tests', 'conformance.rs'), encoding='utf-8').read()
     claimed = re.search(r'const CLAIMED_RELEASE: &str = "([^"]+)"', src).group(1)
     nxt = accepted or re.search(r'const NEXT_RELEASE: &str = "([^"]+)"', src).group(1)
     clauses = set(re.findall(r'"(STD-[A-Z]+-\d{3})"', re.search(r'const RC2_CLAUSES: &\[&str\] = &\[(.*?)\];', src, re.S).group(1)))
+    if pinned:
+        claimed, nxt, accepted = pinned['claimed_release'], pinned['accepted_release'], pinned['accepted_release']
+        clauses = set(pinned['implemented_clauses'])
 
     def released(version):
         m = json.load(open(os.path.join(REPO, 'standard', 'release', version, 'manifest.json'), encoding='utf-8'))
