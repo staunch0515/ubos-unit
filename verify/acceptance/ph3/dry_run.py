@@ -17,7 +17,9 @@ Then the kit is run as the owner will run it, every report marked as a dry run:
   3. `admin_setup.py` people, install (leave 1.1), organisation, hr-opening; two requests
      under 1.1 with `leave_1x.py` (one approved, one pending)
   4. `run_host.py drill`
-  5. `admin_setup.py` service-principal, upgrade (SCN-608: 1.1 → 2.0 with data)
+  5. `admin_setup.py` service-principal, upgrade (SCN-608: 1.1 → 2.0 with data); then
+     `run_host.py security` (`sec_2950.py`) — the security procedure VER-SEC-2950 on the `production`-preset node
+     with `leave` 2.0 (DEC-132 item 3)
   6. `run_host.py upgrade` (the same build applied again)
   7. `run_host.py monitoring` — against a Prometheus and an Alertmanager started here from
      release binaries (`--prometheus-bin`, `--alertmanager-bin`); skipped without them
@@ -29,10 +31,14 @@ Then the kit is run as the owner will run it, every report marked as a dry run:
      people: HR posts the grant, the clock moves to the year end, HR closes the year),
      `run_demo.py browser-stop`
 
-Outputs: `verify/reports/ph3-8/dry-run/` (`host/`, `people/`, `demo/`, `summary.json`).
+Outputs: `verify/reports/ph3-8/dry-run/` (`host/`, `people/`, `demo/`, `security/`,
+`summary.json`). With `--only security` the run makes the simulated host, steps 3 and 5
+and nothing else, and writes `summary-security.json` beside the files of the last whole
+run, which it leaves as they are.
 
     python3 verify/acceptance/ph3/dry_run.py --binary target/debug/ubos-server --web clients/web/dist \\
         [--prometheus-bin prometheus --alertmanager-bin alertmanager --testssl testssl.sh] [--skip demo,…]
+        [--only security]
 """
 
 import argparse
@@ -76,6 +82,23 @@ Result of the run: %(result)s (%(passed)s of %(total)s checks of `summary.json`)
 The other files are the evidence files those reports name (the node's own restore-drill and
 upgrade reports, the report and the output of the demonstration, the monitoring check).
 The evidence of the acceptance itself goes to `../host/`, `../people/` and `../demo/`.
+"""
+
+ONLY_MARK = "## The security procedure VER-SEC-2950"
+ONLY_NOTE = ONLY_MARK + """ (run of its own)
+
+Written by `dry_run.py --only security` on %(at)s (DEC-132 item 3): a simulated host of
+its own, the administrator's set-up, two requests under 1.1, the upgrade to `leave` 2.0,
+then `sec_2950.py`. Like everything here it is a rehearsal and **not acceptance
+evidence**; the files above are those of the last whole run and were not made again.
+
+Result: %(result)s (%(passed)s of %(total)s checks of `summary-security.json`).
+
+| Report | Checks | Result |
+|---|---|---|
+%(rows)s
+
+`security/*.md` is the same report for reading.
 """
 
 STANDIN = r"""#!/bin/sh
@@ -176,6 +199,13 @@ class Run:
         return self.kit(name, "leave_1x.py", "--url", h.base, "--cafile", h.ca, "--state", self.state, sub, "--username", username,
                         *args[1:], env={"ACCEPT_PERSON_PASSWORD": password})
 
+    def security(self, name, *args):
+        """As on the host: `run_host.py security`, which runs `sec_2950.py` on the pending request P2."""
+        h = self.h
+        return self.kit(name, "run_host.py", "--key", self.key, "--out", os.path.join(self.a.out, "security"), "--simulated", SIM,
+                        "--config", h.cfg, "--binary", h.bin, "--cafile", h.ca, "--run-as", "postgres", "--url", h.base,
+                        "security", "--state", self.state, "--request", "a1-2", *args)
+
     def demo(self, name, sub, *args):
         h = self.h
         return self.kit(name, "run_demo.py", "--key", self.key, "--out", os.path.join(self.a.out, "demo"), "--simulated", SIM,
@@ -252,17 +282,25 @@ def main():
     ap.add_argument("--prometheus-bin")
     ap.add_argument("--alertmanager-bin")
     ap.add_argument("--testssl", help="testssl.sh")
-    ap.add_argument("--skip", default="", help="steps to leave out, comma-separated: people, drill, upgrade, monitoring, tls, demo, scn607")
+    ap.add_argument("--skip", default="", help="steps to leave out, comma-separated: people, drill, upgrade, monitoring, tls, "
+                    "demo, scn607, security")
+    ap.add_argument("--only", choices=["security"], help="security: the simulated host, steps 3 and 5 with sec_2950.py, "
+                    "nothing else; the files of the last whole run are kept")
+    ap.add_argument("--hold", help="before the simulated host is stopped, wait until this file exists (to try commands)")
     ap.add_argument("--expect-checks", type=int, default=97)
     ap.add_argument("--keep", action="store_true", help="keep the simulated host")
     a = ap.parse_args()
     skip = set(x for x in a.skip.split(",") if x)
+    if a.only == "security":
+        skip |= {"drill", "upgrade", "monitoring", "tls", "demo", "scn607"}
     a.work = a.work or "/var/tmp/ubos-ph3-8a-dry-%d" % os.getpid()
     if os.path.exists(a.work):
         sys.exit("%s exists" % a.work)
     os.makedirs(a.work)
-    for sub in ("host", "people", "demo"):
+    for sub in ("host", "people", "demo", "security"):
         os.makedirs(os.path.join(a.out, sub), exist_ok=True)
+    # a partial run writes the reports of the steps it repeats to its work directory
+    part_out = os.path.join(a.work, "out") if a.only else a.out
     started = time.time()
     ops = run_host.load_ops()
     h = ops.Host(a)
@@ -289,12 +327,13 @@ def main():
         os.makedirs(run.state, mode=0o700)
 
         step("1. host check")
-        run.kit("host check", "check_host.py", "--stage", "after-install", "--key", key, "--out", os.path.join(a.out, "host"),
+        run.kit("host check", "check_host.py", "--stage", "after-install", "--key", key, "--out", os.path.join(part_out, "host"),
                 "--simulated", SIM, "--binary", h.bin, "--web", h.web, "--config", h.cfg, "--port", h.port,
                 "--metrics-port", h.metrics_port, "--pg-port", h.pg_port, "--data-dir", h.pg_data, "--backup-dir", h.backups,
                 "--min-disk-gb", 10)
-        step("2. run_host.py verify-install")
-        run.host("verify-install", "verify-install")
+        if not a.only:
+            step("2. run_host.py verify-install")
+            run.host("verify-install", "verify-install")
 
         if "people" not in skip:
             step("3. the administrator's set-up: people, leave 1.1, the organisation, the opening by HR; requests under 1.1")
@@ -325,7 +364,10 @@ def main():
         if "people" not in skip:
             step("5. SCN-608: the service principal, the upgrade 1.1 → 2.0")
             run.admin("service-principal", "service-principal")
-            run.admin("SCN-608 upgrade", "upgrade", "--report", os.path.join(a.out, "people", "scn-608-upgrade-%s.json" % kit.stamp()))
+            run.admin("SCN-608 upgrade", "upgrade", "--report", os.path.join(part_out, "people", "scn-608-upgrade-%s.json" % kit.stamp()))
+            if "security" not in skip:
+                step("5b. run_host.py security (sec_2950.py): VER-SEC-2950 on the production-preset node with leave 2.0")
+                run.security("VER-SEC-2950 security procedure")
         if "upgrade" not in skip:
             step("6. run_host.py upgrade (the same build applied again)")
             run.host("upgrade", "upgrade")
@@ -370,6 +412,11 @@ def main():
                 run.demo("browser-stop", "browser-stop", "--done-by", "the dry run, through the API (no people in a container)")
             run.demo("teardown", "teardown")
     finally:
+        if a.hold:
+            print("holding the simulated host until %s exists: %s (cafile %s, state %s, admin %s)"
+                  % (a.hold, h.base, h.ca, run.state if run else None, h.admin), flush=True)
+            while not os.path.exists(a.hold):
+                time.sleep(2)
         for p in procs:
             p.terminate()
         try:
@@ -383,10 +430,10 @@ def main():
             if "exit_status" in r:
                 kit.check("%s: exit status 0" % r["step"], r["exit_status"] == 0, r)
         reports = []
-        for base, _, files in sorted(os.walk(a.out)):
+        for base, _, files in sorted(os.walk(os.path.join(a.out, "security") if a.only else a.out)):
             for f in sorted(files):
                 p = os.path.join(base, f)
-                if f.endswith(".json") and f != "summary.json":
+                if f.endswith(".json") and not f.startswith("summary"):
                     try:
                         doc = json.load(open(p, encoding="utf-8"))
                     except ValueError:
@@ -398,16 +445,25 @@ def main():
                                         "simulated": bool(doc.get("simulated"))})
         kit.check("every report of the dry run carries a valid signature and is marked simulated",
                   reports and all(r["signature_valid"] and r["simulated"] for r in reports), reports)
-        rep = kit.report("8a", "dry run of the acceptance kit in a container", [], started, simulated=SIM,
-                         steps=results, reports=reports, skipped=sorted(skip),
+        rep = kit.report("8a", "dry run of the acceptance kit in a container"
+                         + (" — the security procedure only" if a.only else ""), [], started, simulated=SIM,
+                         steps=results, reports=reports, skipped=sorted(skip), only=a.only,
                          simulated_installation_seconds=locals().get("install_seconds"),
                          binary={"path": a.binary, "sha256": kit.sha256(a.binary)})
-        code = kit.finish(os.path.join(a.out, "summary.json"), rep, key)
-        with open(os.path.join(a.out, "README.md"), "w", encoding="utf-8") as fh:
-            fh.write(NOTE % {"at": rep["at"], "result": "pass" if rep["pass"] else "FAIL",
-                             "passed": rep["checks_passed"], "total": rep["checks_total"],
-                             "rows": "\n".join("| `%s` | %s | %s |" % (r["file"], r["checks"], "pass" if r["pass"] else "FAIL")
-                                               for r in reports)})
+        code = kit.finish(os.path.join(a.out, "summary-security.json" if a.only else "summary.json"), rep, key)
+        rows = "\n".join("| `%s` | %s | %s |" % (r["file"], r["checks"], "pass" if r["pass"] else "FAIL") for r in reports)
+        readme = os.path.join(a.out, "README.md")
+        if a.only:
+            # the note of the last whole run stays; the section of this partial run is replaced
+            old = open(readme, encoding="utf-8").read() if os.path.exists(readme) else ""
+            with open(readme, "w", encoding="utf-8") as fh:
+                fh.write(old.split(ONLY_MARK)[0].rstrip("\n") + "\n\n" + ONLY_NOTE % {
+                    "at": rep["at"], "result": "pass" if rep["pass"] else "FAIL", "passed": rep["checks_passed"],
+                    "total": rep["checks_total"], "rows": rows})
+        else:
+            with open(readme, "w", encoding="utf-8") as fh:
+                fh.write(NOTE % {"at": rep["at"], "result": "pass" if rep["pass"] else "FAIL",
+                                 "passed": rep["checks_passed"], "total": rep["checks_total"], "rows": rows})
         if not a.keep:
             shutil.rmtree(a.work, ignore_errors=True)
     sys.exit(code if not failed else 1)

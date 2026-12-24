@@ -96,6 +96,14 @@ L="python3 verify/acceptance/ph3/leave_1x.py --url $U"
   - [ ] “the port migrate takes the 1 pending requests over (a1-2)”
   - [ ] “all 8 balances are equal before and after the upgrade”
   - [ ] 最后 `PASS`，报告在 `verify/reports/ph3-8/people/scn-608-upgrade-<时间>.json`
+- [ ] 4.2a 安全验证 VER-SEC-2950（EXIT-3-18，DEC-132 第 3 项）——**在经理批准 P2 之前**做（需要一条待审批的申请）：
+  `sudo python3 verify/acceptance/ph3/run_host.py --key $K security --request a1-2`
+  - [ ] “MET-SEC-021: 0 requests succeed beyond the grants of the policy set”
+  - [ ] “every request the policy set permits is admitted”
+  - [ ] “the run wrote no business record”（申请和台账在运行前后逐字节相同）
+  - [ ] “the 4 probe principals are deprovisioned”（脚本临时注册的 4 个探测账号 `sec-2950-…` 已注销）
+  - [ ] 最后 `PASS`；报告在 `verify/reports/ph3-8/security/sec-2950-<时间>.json` 和同名 `.md`。
+  约 2 分钟，不停服务，不改业务数据。`.md` 末尾“Findings outside the pass criterion”如有内容，抄入验收记录第 4 节。
 - [ ] 4.3 通知大家：现在可以在浏览器里登录了（`$U/app/`）。员工先做 `02-employee-zh.md` 的第 1 节（核对升级前的申请）。
 - [ ] 4.4 节点原地升级（库里有真人数据和 2.0 的业务包；约 1 分钟不可用，先通知大家）：
   `sudo python3 verify/acceptance/ph3/run_host.py --key $K upgrade [--binary <新版本的二进制>]` → `PASS`。
@@ -108,6 +116,7 @@ L="python3 verify/acceptance/ph3/leave_1x.py --url $U"
 - [ ] 5.2 D1：员工已提交 Q7（SCN-605）。提醒经理：**D4 之前不要处理 Q7**。
 - [ ] 5.3 D2：SCN-606 完成。
 - [ ] 5.4 D4 08:00 以后：SCN-605 完成；A1 年假余额 5，A2 年假余额 12。
+- [ ] 5.4a 部门负责人（A3）由管理员兼任时：用**另一个浏览器**和 A3 的账号登录，不在管理员的窗口里操作（DEC-132 第 5 项）。
 - [ ] 5.5 核对多角色情况：兼任的人是否用了不同的浏览器和账号；写入验收记录。
 
 ## 6. 验收实例（8d，D2）
@@ -127,7 +136,7 @@ D="python3 verify/acceptance/ph3/run_demo.py --key $K"
 
 ## 7. 收尾
 
-- [ ] 7.1 `python3 verify/acceptance/ph3/kit.py check verify/reports/ph3-8/host/*.json verify/reports/ph3-8/people/*.json verify/reports/ph3-8/demo/*.json`：每个报告 `signature valid`，没有 `dry run` 标记。
+- [ ] 7.1 `python3 verify/acceptance/ph3/kit.py check verify/reports/ph3-8/host/*.json verify/reports/ph3-8/people/*.json verify/reports/ph3-8/demo/*.json verify/reports/ph3-8/security/*.json`：每个报告 `signature valid`，没有 `dry run` 标记。
 - [ ] 7.2 把签过字的清单扫描成 PDF 放进 `verify/reports/ph3-8/people/`。
 - [ ] 7.3 填写并签署 `verify/reports/ph3-8/acceptance-record.md`。
 - [ ] 7.4 提交 `verify/reports/ph3-8/`。**运行密钥、`~/ubos-acceptance/` 和所有密码留在主机上，不进仓库。**

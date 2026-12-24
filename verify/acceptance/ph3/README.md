@@ -8,9 +8,10 @@ only be produced on the real host by real people.
 | Step | What | Exit criterion | Who | Tool |
 |---|---|---|---|---|
 | 8b | the production deployment on the real host | EXIT-3-21 | the operator (administrator) | `check_host.py`, INSTALL.md, `run_host.py` |
+| 8b | security by policy on the production deployment: VER-SEC-2950 as one procedure, with the security report and MET-SEC-021 (DEC-132 item 3) | EXIT-3-18 | the operator (administrator) | `run_host.py security` (`sec_2950.py`) |
 | 8c | the daily flows SCN-601 … SCN-606 and SCN-608 on the production deployment | EXIT-3-22 | at least three people, in their browsers | `admin_setup.py`, `leave_1x.py`, `checklists/` |
 | 8d | the full-year demonstration and SCN-607 on the acceptance instance | EXIT-3-22 | the operator; HR for SCN-607 | `run_demo.py` |
-| 8e | the acceptance record, with the traceability and the regression of EXIT-3-13 | EXIT-3-13, EXIT-3-21, EXIT-3-22 | everybody signs | `verify/reports/ph3-8/acceptance-record.md` |
+| 8e | the acceptance record, with the traceability and the regression of EXIT-3-13 | EXIT-3-13, EXIT-3-18, EXIT-3-21, EXIT-3-22 | everybody signs | `verify/reports/ph3-8/acceptance-record.md` |
 
 The checklists and the record are in Chinese; start with
 [`checklists/00-overview-zh.md`](checklists/00-overview-zh.md).
@@ -20,7 +21,8 @@ The checklists and the record are in Chinese; start with
 | File | Content |
 |---|---|
 | `check_host.py` | the host check: operating system, architecture, CPU, memory, disk, PostgreSQL 16, systemd, ports, clock synchronisation, binary, web client and Buk archives; says what is missing and how to fix it |
-| `run_host.py` | the 8b runner: `verify-install`, `drill`, `upgrade`, `monitoring`, `tls-scan-import` |
+| `run_host.py` | the 8b runner: `verify-install`, `drill`, `upgrade`, `monitoring`, `tls-scan-import`, `security` |
+| `sec_2950.py` | VER-SEC-2950 on the production deployment: every port, direct write and package operation for every role and for a principal without grants, compared with the policy set; writes the security report (signed JSON and `.md`) with MET-SEC-021 — see "Security by policy" below |
 | `admin_setup.py` | the administrator's set-up of production (the operator routes have no page): `people`, `install`, `organisation`, `hr-opening`, `service-principal`, `upgrade` (SCN-608), `status` |
 | `leave_1x.py` | a person's request under `leave` 1.1, as that person, at the administrator's terminal — see "Requests under 1.1" below |
 | `run_demo.py` | the 8d runner: `demo`, `browser-start`, `clock`, `browser-status`, `browser-stop`, `teardown` |
@@ -58,7 +60,9 @@ with `--simulated` carries `"acceptance_evidence": false`.
 7. **People and a time window**: at least three people as employee, manager and HR, and the
    owner as administrator; the Buk also needs a department head (four accounts: the owner
    may play the head in a browser of its own, stated in the record). The window covers **four business
-   days** (SCN-605) inside one calendar year and does not touch 31 December or 1 January.
+   days** (SCN-605) inside one calendar year and does not touch 31 December or 1 January:
+   the first full work week of January 2027, Monday 4 to Thursday 7 January (DEC-132
+   item 5).
 8. **The runner key** and the state directory, on the host, outside the repository:
 
    ```
@@ -138,6 +142,40 @@ a report. Commands that read `/etc/ubos` or use `systemctl` run with `sudo`.
 
 Reports: `verify/reports/ph3-8/host/`.
 
+### Security by policy (EXIT-3-18, VER-SEC-2950)
+
+Run once on day 1, **after the upgrade of the Buk to 2.0 and before the manager approves
+P2** — the ports of a request are called on a pending request, and P2 (`a1-2`) is one:
+
+```
+sudo python3 verify/acceptance/ph3/run_host.py --key $K security --request a1-2
+```
+
+`sec_2950.py` checks that the Server is in the `production` preset and holds exactly the
+policy set the expectations are derived from (the 12 policies of `leave` 2.0 and
+`administrators`). It registers four probe principals (no role, `leave.employee`,
+`leave.hr`, a service principal `leave.jobs`), and as each of them and as the
+administrator it calls every port of the Buk through UBTP, the REST facade and the Web UI
+route, the direct write of every class (a commit that is validated and not written, and
+the form of the Web UI), and every package operation; it calls the test clock and the
+development entrances, tries to start the node with a development switch, tries to stage
+an archive without a verification record, and compares the actions and creations the Web
+UI offers each principal with the policy set. At the end the probes are deprovisioned.
+The run writes **no business record** — every permitted call is a read, changes nothing or
+is refused by the Buk after the policy admitted it — and checks that itself by comparing
+the stored requests and the ledger before and after. It takes about two minutes and no
+downtime.
+
+The report is `verify/reports/ph3-8/security/sec-2950-<time>.json` (signed) with the same
+content as `.md`: **MET-SEC-021**, the number of requests that succeeded beyond the grants
+of the policy set (target 0), the outcome of every request, what of the procedure of the
+item was not run and which suite shows it (the two upgrades with a wrong verification
+record, the idle timeout of a session), and findings outside the pass criterion.
+
+When no request is pending, `--probe-request` instead of `--request`: the employee of the
+people file submits a one-day request for the run (the person types the password) and
+withdraws it at the end.
+
 ## Step 8c — the daily flows by people (EXIT-3-22)
 
 The schedule, the figures each person must see and the rules for one person in several
@@ -146,7 +184,7 @@ the administrator prints the date table — the four business days and the leave
 every step — and copies it into the overview:
 
 ```
-python3 verify/acceptance/ph3/kit.py dates <day 1, e.g. 2027-01-11> ~/ubos-acceptance/people.json
+python3 verify/acceptance/ph3/kit.py dates <day 1: 2027-01-04> ~/ubos-acceptance/people.json
 ```
 
 SCN-605 needs **four** business days: a request submitted on day 1 is due at the end of
@@ -162,6 +200,7 @@ $A hr-opening                                       # as HR: HR approver, openin
 # … the requests under 1.1 (below), then `run_host.py drill` …
 $A service-principal                                # DEC-128 item 1, before the upgrade
 $A upgrade                                          # SCN-608: 1.1 → 2.0, signed report in verify/reports/ph3-8/people/
+# … `run_host.py security --request a1-2` (VER-SEC-2950), before P2 is approved …
 $A status
 ```
 
@@ -230,7 +269,13 @@ $D teardown                                # only when something was kept or lef
 ```
 python3 verify/acceptance/ph3/dry_run.py --binary target/debug/ubos-server --web clients/web/dist \
     [--prometheus-bin <prometheus> --alertmanager-bin <alertmanager> --testssl <testssl.sh>]
+python3 verify/acceptance/ph3/dry_run.py --binary target/debug/ubos-server --web clients/web/dist --only security
 ```
+
+The second form rehearses the security procedure alone (the simulated host, the set-up,
+the requests under 1.1, the upgrade to 2.0, `sec_2950.py`) and writes
+`dry-run/security/` and `dry-run/summary-security.json` beside the files of the last
+whole run.
 
 It simulates the host as `verify/ops/ph3-6/run.py` does (whose `Host` and `install` it
 uses), with a stand-in for `systemctl`, and runs the kit against it. Its outputs are in

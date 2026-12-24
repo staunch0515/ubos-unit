@@ -1,0 +1,252 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8a",
+ "title": "dry run of the acceptance kit in a container — the security procedure only",
+ "exit": [],
+ "pass": true,
+ "checks_passed": 25,
+ "checks_total": 25,
+ "checks_not_run": 0,
+ "at": "2026-12-24T23:40:21Z",
+ "seconds": 131.6,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "steps": [
+  {
+   "step": "host check",
+   "command": "check_host.py --stage after-install --key <work>/dry-run-runner.key --out <work>/out/host --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --binary <work>/host/usr/local/bin/ubos-server --web <work>/host/usr/local/share/ubos/web --config <work>/host/etc/ubos/ubos.toml --port 48291 --metrics-port 45073 --pg-port 32813 --data-dir <work>/host/var/lib/postgresql/16/main --backup-dir <work>/host/var/backups/ubos --min-disk-gb 10",
+   "exit_status": 0,
+   "seconds": 0.4
+  },
+  {
+   "step": "people",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence people --people <work>/people.json",
+   "exit_status": 0,
+   "seconds": 1.8
+  },
+  {
+   "step": "install leave 1.1",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence install --version 1.1.0",
+   "exit_status": 0,
+   "seconds": 7.4
+  },
+  {
+   "step": "organisation",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence organisation",
+   "exit_status": 0,
+   "seconds": 1.3
+  },
+  {
+   "step": "hr-opening",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence hr-opening",
+   "exit_status": 0,
+   "seconds": 5.0
+  },
+  {
+   "step": "1.1: request W1 (approved under 1.1)",
+   "command": "leave_1x.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-29 --last 2026-12-30 --reason vacation",
+   "exit_status": 0,
+   "seconds": 1.2
+  },
+  {
+   "step": "1.1: the manager approves W1",
+   "command": "leave_1x.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state approve --username jingli --request a1-1",
+   "exit_status": 0,
+   "seconds": 0.8
+  },
+  {
+   "step": "1.1: request W2 (pending at the upgrade)",
+   "command": "leave_1x.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-31 --last 2026-12-31 --reason family",
+   "exit_status": 0,
+   "seconds": 1.3
+  },
+  {
+   "step": "service-principal",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence service-principal",
+   "exit_status": 0,
+   "seconds": 0.5
+  },
+  {
+   "step": "SCN-608 upgrade",
+   "command": "admin_setup.py --url https://localhost:48291 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence upgrade --report <work>/out/people/scn-608-upgrade-20261224T233844Z.json",
+   "exit_status": 0,
+   "seconds": 24.9
+  },
+  {
+   "step": "VER-SEC-2950 security procedure",
+   "command": "run_host.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-ac9aee69cb360a11b/verify/reports/ph3-8/dry-run/security --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --url https://localhost:48291 security --state <work>/acceptance-state --request a1-2",
+   "exit_status": 0,
+   "seconds": 68.0
+  }
+ ],
+ "reports": [
+  {
+   "file": "security/sec-2950-20261224T234017Z.json",
+   "pass": true,
+   "checks": "18 of 18",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  }
+ ],
+ "skipped": [
+  "demo",
+  "drill",
+  "monitoring",
+  "scn607",
+  "tls",
+  "upgrade"
+ ],
+ "only": "security",
+ "simulated_installation_seconds": 12.9,
+ "binary": {
+  "path": "target/debug/ubos-server",
+  "sha256": "4ffe6b54b0b51c0c294b6836023a5bd707d78b7f4eb599c54afbe14bea4304d8"
+ },
+ "checks": [
+  {
+   "check": "install: the binary is installed and runs",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the systemd unit of the package runs the binary with the configuration as the service user",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: a new PostgreSQL cluster (initdb)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL started with WAL archiving",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), the role ubos (not a superuser) and the database ubos",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the configuration written from ubos.production.toml.example is valid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: bootstrap creates the tenant, writes the bootstrap policy and prints the invitation (https)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the service starts and is ready over TLS in the production preset with policy access",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first administrator sets a password through the invitation and signs in",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first base backup",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the self-checks ran and none reports an error",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the web client is served at /app/ (server.web_root)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the simulated host is installed and the node is ready under the stand-in for systemctl",
+   "ok": true,
+   "detail": null,
+   "simulated": true
+  },
+  {
+   "check": "host check: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "people: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install leave 1.1: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "organisation: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "hr-opening: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "1.1: request W1 (approved under 1.1): exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "1.1: the manager approves W1: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "1.1: request W2 (pending at the upgrade): exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "service-principal: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-608 upgrade: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "VER-SEC-2950 security procedure: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "every report of the dry run carries a valid signature and is marked simulated",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "683b317d54753c5700f7b31b2b853cfd715a4f241ee7f8241fd48291116bea18",
+  "sig": "eb75239c7c866bb1e437ef93e84914e233e4ed0c37c0f06bfc3dc479a6c18f892968ecd84cb5a7c708a7e170335a666c85d8f27cb1c8a3c61f0ec1f4731be90d"
+ }
+}

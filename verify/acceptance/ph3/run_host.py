@@ -28,6 +28,12 @@ EXIT-3-21 on the real host and writes a signed JSON report under
   tls-scan-import   the result of a third-party TLS scan made from another machine — SSL
                     Labs (JSON of its API) or `testssl.sh --jsonfile` — is imported and
                     checked: TLS 1.3 only (NR-SEC-004)
+  security          VER-SEC-2950 as one procedure (EXIT-3-18, DEC-132 item 3): `sec_2950.py`
+                    is run with the configuration and the binary of the host — every port,
+                    every direct write and every package operation for every role and for a
+                    principal without grants, compared with the policy set; the security
+                    report with MET-SEC-021 goes to `verify/reports/ph3-8/security/`. After
+                    the upgrade of the Buk to 2.0, on a pending request (`--request`)
 
 Run it as root (sudo): it reads `/etc/ubos/ubos.toml`, stops and starts the service, kills
 the process of the node once, and runs `ubos-server` as the service user (`--run-as`,
@@ -39,6 +45,7 @@ default `ubos`). The administrator's password is asked at the terminal (or read 
     sudo python3 verify/acceptance/ph3/run_host.py upgrade [--binary ./ubos-server-<new>/bin/ubos-server] --key …
     sudo python3 verify/acceptance/ph3/run_host.py monitoring [--alertmanager http://127.0.0.1:9093] --key …
          python3 verify/acceptance/ph3/run_host.py tls-scan-import scan.json --host ubos.example.com --key …
+    sudo python3 verify/acceptance/ph3/run_host.py security --request a1-2 --key …
 
 The pieces of the step-6 operations harness are reused: the restore drill is checked by
 `drill()` of `verify/ops/ph3-6/run.py`, the monitoring files by
@@ -543,6 +550,29 @@ def tls_scan_import(a, out, started):
                       evidence=files)
 
 
+# ---- VER-SEC-2950 ------------------------------------------------------------------------------
+
+def security(a):
+    """`sec_2950.py` with the configuration, the binary and the address of the host; the
+    report is its own (verify/reports/ph3-8/security/, unless --out is given)."""
+    if not kit.IS_ROOT and not a.simulated:
+        sys.exit("run_host.py security: run as root (sudo): it reads %s and runs the binary as %s" % (a.config, a.run_as))
+    cfg = kit.load_config(a.config)
+    url = a.url or cfg.get("server", {}).get("public_url")
+    if not url:
+        sys.exit("run_host.py security: no --url and no server.public_url in %s" % a.config)
+    out = a.out if a.out != os.path.join(kit.REPORTS, "host") else os.path.join(kit.REPORTS, "security")
+    args = [sys.executable, os.path.join(HERE, "sec_2950.py"), "--url", url, "--tenant", a.tenant, "--state", a.state,
+            "--out", out, "--config", a.config, "--binary", a.binary, "--run-as", a.run_as]
+    for flag, value in (("--cafile", a.cafile), ("--key", a.key), ("--simulated", a.simulated), ("--admin-user", a.admin_user),
+                        ("--admin-password-file", a.admin_password_file), ("--request", a.request)):
+        if value:
+            args += [flag, value]
+    if a.probe_request:
+        args.append("--probe-request")
+    return subprocess.run(args).returncode
+
+
 # ---- main -------------------------------------------------------------------------------------
 
 def main():
@@ -580,8 +610,15 @@ def main():
     p.add_argument("--host", help="the name of the Server the scan must be of")
     p.add_argument("--scanned-from", help="the machine the scan was run from (for the record)")
     p.add_argument("--private-ca", action="store_true", help="the certificate is of the organisation's own authority")
+    p = sub.add_parser("security")
+    p.add_argument("--request", help="the slug of a pending request the ports of a request are called on (P2: a1-2)")
+    p.add_argument("--probe-request", action="store_true", help="the employee submits a request for the run and withdraws it")
+    p.add_argument("--state", default="~/ubos-acceptance")
+    p.add_argument("--tenant", default="acme")
     a = ap.parse_args()
     started = time.time()
+    if a.cmd == "security":
+        sys.exit(security(a))
     os.makedirs(a.out, exist_ok=True)
     name = "%s-%s.json" % (a.cmd, kit.stamp())
     if a.cmd == "tls-scan-import":

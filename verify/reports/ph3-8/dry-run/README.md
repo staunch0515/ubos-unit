@@ -26,3 +26,18 @@ Result of the run: pass (37 of 37 checks of `summary.json`).
 The other files are the evidence files those reports name (the node's own restore-drill and
 upgrade reports, the report and the output of the demonstration, the monitoring check).
 The evidence of the acceptance itself goes to `../host/`, `../people/` and `../demo/`.
+
+## The security procedure VER-SEC-2950 (run of its own)
+
+Written by `dry_run.py --only security` on 2026-12-24T23:40:21Z (DEC-132 item 3): a simulated host of
+its own, the administrator's set-up, two requests under 1.1, the upgrade to `leave` 2.0,
+then `sec_2950.py`. Like everything here it is a rehearsal and **not acceptance
+evidence**; the files above are those of the last whole run and were not made again.
+
+Result: pass (25 of 25 checks of `summary-security.json`).
+
+| Report | Checks | Result |
+|---|---|---|
+| `security/sec-2950-20261224T234017Z.json` | 18 of 18 | pass |
+
+`security/*.md` is the same report for reading.
