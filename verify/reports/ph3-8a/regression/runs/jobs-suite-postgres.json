@@ -1,0 +1,130 @@
+{
+  "suite": "SUITE-NOD-JOBS",
+  "step": "PH-1 15e",
+  "decision": "DEC-076",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "cases": 9,
+  "passed": 9,
+  "skipped": 0,
+  "results": [
+    {
+      "case": "jobs_are_objects",
+      "clause": "DSN-NOD-220",
+      "result": "pass",
+      "ms": 629,
+      "evidence": {
+        "job_id": "0271af19-8fb3-4bb2-b50e-59961f28c73e",
+        "object_state": "succeeded",
+        "refused": "LOGIC.FORBIDDEN_TARGET"
+      }
+    },
+    {
+      "case": "lease_fencing",
+      "clause": "DSN-NOD-221",
+      "result": "pass",
+      "ms": 467,
+      "evidence": {
+        "tokens": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "case": "retries_and_poison",
+      "clause": "DSN-NOD-223",
+      "result": "pass",
+      "ms": 32,
+      "evidence": {
+        "delays_ms": [
+          1000,
+          2000,
+          4000,
+          8000
+        ],
+        "poison_after": 3
+      }
+    },
+    {
+      "case": "priorities_and_limits",
+      "clause": "DSN-NOD-229",
+      "result": "pass",
+      "ms": 34,
+      "evidence": {
+        "queue": "q-45a3c2a9"
+      }
+    },
+    {
+      "case": "sweeper_restores",
+      "clause": "FR-EVT-032",
+      "result": "pass",
+      "ms": 536,
+      "evidence": {
+        "job_id": "4e2b1e3a-f47c-4ddc-8714-829ccfa6a24a"
+      }
+    },
+    {
+      "case": "bulk_cancel",
+      "clause": "DSN-NOD-230",
+      "result": "pass",
+      "ms": 5099,
+      "evidence": {
+        "batches_before_cancel": 4,
+        "of": 200
+      }
+    },
+    {
+      "case": "idempotent_execution",
+      "clause": "DSN-NOD-221",
+      "result": "pass",
+      "ms": 738,
+      "evidence": {
+        "cseq": 12,
+        "replayed": true
+      }
+    },
+    {
+      "case": "schedule_hot_change",
+      "clause": "FR-EVT-042",
+      "result": "pass",
+      "ms": 5836,
+      "evidence": {
+        "before": [
+          "2026-12-25T06:00:00.000000Z",
+          "2026-12-26T06:00:00.000000Z",
+          "2026-12-27T06:00:00.000000Z"
+        ],
+        "after": [
+          "2026-12-24T22:00:00.000000Z",
+          "2026-12-24T23:00:00.000000Z",
+          "2026-12-25T00:00:00.000000Z"
+        ]
+      }
+    },
+    {
+      "case": "schedule_through_server",
+      "clause": "DSN-NOD-224",
+      "result": "pass",
+      "ms": 45788,
+      "evidence": {
+        "slot": "2026-12-24T21:05:00.000000Z",
+        "observed_ms_after_slot": 437
+      }
+    }
+  ],
+  "seconds": 60.5,
+  "signature": {
+    "alg": "ed25519",
+    "key": "eb9c365ae57101661c85937a7f34e39f7d8c2d6f06844516576e671efd92f3b4",
+    "sig": "45bd44027410b26b4d58513639be7f91b1e81fc197f5e0267f8ce76310496915953fa90e3f23011e8ea3125a4011fd2a3fdeb2d3811029db5359fce1cc196e0a"
+  }
+}

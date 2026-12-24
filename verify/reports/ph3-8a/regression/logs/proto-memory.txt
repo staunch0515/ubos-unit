@@ -1,0 +1,7 @@
+
+$ target/debug/ubos-proto-suite --report verify/reports/ph3-8a/regression/runs/proto-suite-memory.json
+ubos-server: release: MODEL.REFERENCE_INVALID: unknown class Subscription
+ubos-server: release: MODEL.REFERENCE_INVALID: unknown class Subscription
+ubos-server: release: MODEL.REFERENCE_INVALID: unknown class Subscription
+protocol suite: vectors http 137/137, in_process 137/137, websocket 137/137; identical across bindings 136 of 137 (1 binding-specific); version skew http 8/8, in_process 8/8, websocket 8/8; REST equivalence 4 of 4 (13.4 s)
+[exit 0, 13.4 s]

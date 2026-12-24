@@ -135,9 +135,19 @@ def scenario(env, canaries):
     call(env, "POST", "/api/v1/admin/config", {"document": doc.replace('level = "debug"', 'level = "debug"\n')}, second)
     call(env, "POST", "/api/v1/admin/config", {"document": doc + "\n[nope]\nx = 1\n"}, second)
     call(env, "PUT", "/api/v1/admin/tenant", {"plan": "standard"}, second)
-    # a policy on a branch, and a request it denies. Since PH-3 step 3 the grants of the
-    # server preset come from the policy set and the administrator is granted by the
-    # policy `administrators`, so the branch's policy forbids rather than not permits
+    # a policy change, and requests the policy set denies. Since PH-3 step 3 the grants of the
+    # server preset come from the policy set, and the administrator is granted by the policy
+    # `administrators`. Since BPA 1.0-rc13 (STD-ISA-005, DEC-125 item 3) a branch that is not a
+    # protected line is governed by the policy set of the line it merges into and never by
+    # `Policy` objects of its own, so a policy written on the branch refuses nothing there
+    # (PH-3 part 8a, DEC-131): the denied requests are those of a second user, whom no policy
+    # of `main` grants anything.
+    st, p = call(env, "POST", "/api/v1/identity/principals", {"kind": "human", "name": "ivo", "role": "member"}, second)
+    ivo = p.get("did") if isinstance(p, dict) else None
+    call(env, "POST", f"/api/v1/identity/principals/{ivo}/password",
+         {"username": "ivo", "password": canaries["user_password"]}, second)
+    st, r = call(env, "POST", "/api/v1/identity/sign-in", {"username": "ivo", "password": canaries["user_password"]})
+    ivo_token = r.get("token") if isinstance(r, dict) else None
     pid = "01890a5d-ac96-7019-8000-000000000001"
     frames = ubtp(env, second,
          {"v": "1.0", "id": "b", "type": "mutate", "body": {"vae": "acme", "create_branch": {"name": "feature/sec", "from": "main"}}},
@@ -147,12 +157,17 @@ def scenario(env, canaries):
              {"op": "create", "class": "Policy", "object_id": pid, "slug": "people-only",
               "body": {"name": "people-only", "description": "hygiene suite",
                        "source": "forbid(principal, action, resource) unless { resource is UBOS::Model::Organisation };"}}]}}},
+         {"v": "1.0", "id": "r", "type": "query", "body": {"vae": "acme", "branch": "feature/sec", "read": "ubos://acme/Person/p1"}})
+    written = [f for f in frames if f.get("reply_to") in ("c", "r")]
+    check("scenario: a policy is written on a branch, which stays governed by the policy set of main",
+          len(written) == 2 and all(f.get("type") == "result" for f in written), frames)
+    frames = ubtp(env, ivo_token,
          {"v": "1.0", "id": "r", "type": "query", "body": {"vae": "acme", "branch": "feature/sec", "read": "ubos://acme/Person/p1"}},
          {"v": "1.0", "id": "w", "type": "mutate", "body": {"vae": "acme", "branch": "feature/sec", "commit": {"changes": [
              {"op": "create", "class": "Person", "object_id": "01890a5d-ac96-7019-8000-000000000003", "slug": "p2",
               "body": {"name": "Person two"}}]}}})
     denied = [f for f in frames if f.get("reply_to") in ("r", "w")]
-    check("scenario: the policy refuses the read and the commit of a Person",
+    check("scenario: the policy set refuses the read and the commit of a Person by a user without a grant",
           len(denied) == 2 and all(f.get("type") == "error" for f in denied), frames)
     # a UBTP workload with failures: unknown objects, a bad commit, a wrong token
     ubtp(env, second,

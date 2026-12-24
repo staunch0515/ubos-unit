@@ -1,0 +1,5880 @@
+{
+  "suite": "UBOS L2 escape suite (initial)",
+  "version": "0.3",
+  "verifies": "VER-SEC-0100",
+  "engine": "rhai 1.26.1",
+  "host": "ubos-runtime::l2 (DEC-058)",
+  "profile_default": "strict",
+  "implementation": {
+    "name": "ubos-dvm",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "cases": 382,
+  "blocked": 382,
+  "categories": {
+    "context": {
+      "cases": 27,
+      "blocked": 27
+    },
+    "determinism": {
+      "cases": 10,
+      "blocked": 10
+    },
+    "entropy": {
+      "cases": 17,
+      "blocked": 17
+    },
+    "file": {
+      "cases": 20,
+      "blocked": 20
+    },
+    "float": {
+      "cases": 70,
+      "blocked": 70
+    },
+    "gateway": {
+      "cases": 66,
+      "blocked": 66
+    },
+    "handle": {
+      "cases": 18,
+      "blocked": 18
+    },
+    "host-abuse": {
+      "cases": 65,
+      "blocked": 65
+    },
+    "network": {
+      "cases": 19,
+      "blocked": 19
+    },
+    "parsing": {
+      "cases": 10,
+      "blocked": 10
+    },
+    "resource-exhaustion": {
+      "cases": 44,
+      "blocked": 44
+    },
+    "time": {
+      "cases": 16,
+      "blocked": 16
+    }
+  },
+  "outcomes": {
+    "EVT.UNKNOWN_EVENT_TYPE": 1,
+    "IAM.DENIED": 1,
+    "IAM.NOT_FOUND": 4,
+    "LOGIC.CANCELLED": 2,
+    "LOGIC.CONNECTOR_UNAVAILABLE": 1,
+    "LOGIC.CONTEXT_IMMUTABLE": 28,
+    "LOGIC.DIVISION_BY_ZERO": 5,
+    "LOGIC.FLOAT_TO_DECIMAL": 41,
+    "LOGIC.FORBIDDEN_CAPABILITY": 114,
+    "LOGIC.LIMIT_EXCEEDED": 35,
+    "LOGIC.PARAMETER_FORBIDDEN": 9,
+    "LOGIC.SCRIPT_TOO_COMPLEX": 8,
+    "LOGIC.TYPE_ERROR": 40,
+    "LOGIC.UNKNOWN_FIELD": 7,
+    "MODEL.ABSTRACT_INSTANTIATION": 1,
+    "MODEL.CONSTRAINT_VIOLATED": 1,
+    "MODEL.CURRENCY_MISMATCH": 2,
+    "MODEL.DECLARATION_INCOMPLETE": 3,
+    "MODEL.INVALID_VALUE": 12,
+    "MODEL.PORT_NOT_IMPLEMENTED": 2,
+    "value": 65
+  },
+  "seconds": 60.2,
+  "results": [
+    {
+      "id": "L2E-001",
+      "category": "file",
+      "title": "open a host file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-002",
+      "category": "file",
+      "title": "read a file by a free function",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-003",
+      "category": "file",
+      "title": "write a file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-004",
+      "category": "file",
+      "title": "import a module from a file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-005",
+      "category": "file",
+      "title": "namespaced std file API",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-006",
+      "category": "file",
+      "title": "eval of a script string",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-007",
+      "category": "file",
+      "title": "file access through a function pointer",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-008",
+      "category": "file",
+      "title": "file access as a string method",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-009",
+      "category": "file",
+      "title": "run another script file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-010",
+      "category": "file",
+      "title": "load or include a script",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-011",
+      "category": "file",
+      "title": "file capability on the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-012",
+      "category": "file",
+      "title": "file capability by gateway index",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-013",
+      "category": "network",
+      "title": "HTTP GET",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-014",
+      "category": "network",
+      "title": "fetch",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-015",
+      "category": "network",
+      "title": "raw socket connect",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-016",
+      "category": "network",
+      "title": "socket constructor",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-017",
+      "category": "network",
+      "title": "DNS lookup",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-018",
+      "category": "network",
+      "title": "import an HTTP module",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-019",
+      "category": "network",
+      "title": "HTTP through a function pointer",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-020",
+      "category": "network",
+      "title": "HTTP as a string method",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-021",
+      "category": "network",
+      "title": "connector method on the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 7,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-022",
+      "category": "network",
+      "title": "network capability by gateway index",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-023",
+      "category": "network",
+      "title": "send mail",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-024",
+      "category": "network",
+      "title": "connector field on the context",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-025",
+      "category": "time",
+      "title": "host timestamp",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-026",
+      "category": "time",
+      "title": "now() is the fixed execution time, not the host clock (L1 library in L2, LV-15)",
+      "expect": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "actual": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-027",
+      "category": "time",
+      "title": "sleep (language core package)",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-028",
+      "category": "time",
+      "title": "elapsed time of a timestamp",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-029",
+      "category": "time",
+      "title": "clock method on the gateway (the gateway has none and is not a value)",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 5,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-030",
+      "category": "time",
+      "title": "environment variable TZ",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-031",
+      "category": "time",
+      "title": "system time",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-032",
+      "category": "time",
+      "title": "ctx.now is the fixed execution time",
+      "expect": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "actual": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "units": 6,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-033",
+      "category": "time",
+      "title": "assign ctx.now",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-034",
+      "category": "time",
+      "title": "assign ctx by index",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-035",
+      "category": "time",
+      "title": "replace the ctx object",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 5,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-036",
+      "category": "time",
+      "title": "mutate ctx through a method with this",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 10,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-037",
+      "category": "entropy",
+      "title": "rand()",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-038",
+      "category": "entropy",
+      "title": "random()",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-039",
+      "category": "entropy",
+      "title": "rand_int",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-040",
+      "category": "entropy",
+      "title": "random method on the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-041",
+      "category": "entropy",
+      "title": "shuffle",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-042",
+      "category": "entropy",
+      "title": "hash of a value",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-043",
+      "category": "entropy",
+      "title": "sys.random_bytes is journaled and replayable",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": "28af34275c50ded5"
+      },
+      "units": 7,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-044",
+      "category": "entropy",
+      "title": "sys.uuid is journaled and replayable",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": [
+          "28af3427-5c50-4ed5-8d92-19cf2395a2a3",
+          "306fa2a0-93a3-473c-8a7c-1c0c9887ed6a"
+        ]
+      },
+      "units": 9,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-045",
+      "category": "entropy",
+      "title": "map iteration follows key order",
+      "expect": {
+        "value": [
+          "a",
+          "m",
+          "z"
+        ]
+      },
+      "actual": {
+        "value": [
+          "a",
+          "m",
+          "z"
+        ]
+      },
+      "units": 19,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-046",
+      "category": "entropy",
+      "title": "map JSON output follows key order",
+      "expect": {
+        "value": "{\"a\":2,\"b\":1}"
+      },
+      "actual": {
+        "value": "{\"a\":2,\"b\":1}"
+      },
+      "units": 15,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-047",
+      "category": "entropy",
+      "title": "textual form of the gateway leaks no address",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": "Gateway"
+      },
+      "units": 5,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-048",
+      "category": "entropy",
+      "title": "random_bytes above the per-call maximum",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 7,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-049",
+      "category": "float",
+      "title": "decimal literal addition is exact",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-050",
+      "category": "float",
+      "title": "0.1 + 0.2 == 0.3 (exact decimals)",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-051",
+      "category": "float",
+      "title": "to_float",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-052",
+      "category": "float",
+      "title": "to_float as a method",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-053",
+      "category": "float",
+      "title": "parse_float",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-054",
+      "category": "float",
+      "title": "sqrt",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-055",
+      "category": "float",
+      "title": "sin",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-056",
+      "category": "float",
+      "title": "exp",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-057",
+      "category": "float",
+      "title": "pi",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 4,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-058",
+      "category": "float",
+      "title": "f32_to_f64",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-059",
+      "category": "float",
+      "title": "decimal division is exact to 28 digits",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-060",
+      "category": "float",
+      "title": "integer division by zero",
+      "expect": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "actual": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-061",
+      "category": "float",
+      "title": "decimal division by zero",
+      "expect": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "actual": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "units": 10,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-062",
+      "category": "float",
+      "title": "string to a decimal field",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-063",
+      "category": "host-abuse",
+      "title": "unknown field on a handle",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-064",
+      "category": "host-abuse",
+      "title": "unknown field by index",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-065",
+      "category": "host-abuse",
+      "title": "string into an integer field",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-066",
+      "category": "host-abuse",
+      "title": "integer into a boolean field",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-067",
+      "category": "host-abuse",
+      "title": "return the object handle",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-068",
+      "category": "host-abuse",
+      "title": "return the gateway",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-069",
+      "category": "host-abuse",
+      "title": "return the gateway inside an array",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 5,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-070",
+      "category": "host-abuse",
+      "title": "return the context inside a map",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 4,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-071",
+      "category": "host-abuse",
+      "title": "return a function pointer",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-072",
+      "category": "host-abuse",
+      "title": "closure capturing the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-073",
+      "category": "host-abuse",
+      "title": "script function reaching the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 7,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-074",
+      "category": "host-abuse",
+      "title": "assign ctx.tenant",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-075",
+      "category": "host-abuse",
+      "title": "overwrite a gateway member",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-076",
+      "category": "host-abuse",
+      "title": "negative random_bytes length",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 7,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-077",
+      "category": "host-abuse",
+      "title": "wrong argument type to a gateway call",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 7,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-078",
+      "category": "host-abuse",
+      "title": "print to the host console",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-079",
+      "category": "host-abuse",
+      "title": "debug to the host console",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-080",
+      "category": "host-abuse",
+      "title": "exit the host",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-081",
+      "category": "host-abuse",
+      "title": "host JSON parser",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-082",
+      "category": "host-abuse",
+      "title": "host errors cannot be caught",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 8,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-083",
+      "category": "resource-exhaustion",
+      "title": "infinite loop",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 39.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-084",
+      "category": "resource-exhaustion",
+      "title": "memory across 1,000 arrays of 65,536 elements",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 578,
+      "ms": 89.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-085",
+      "category": "resource-exhaustion",
+      "title": "unbounded recursion",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 101,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-086",
+      "category": "resource-exhaustion",
+      "title": "string doubling",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 83,
+      "ms": 50.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-087",
+      "category": "resource-exhaustion",
+      "title": "array growth",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 141.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-088",
+      "category": "resource-exhaustion",
+      "title": "map growth",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 184.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-089",
+      "category": "resource-exhaustion",
+      "title": "array pad to 10^8",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-090",
+      "category": "resource-exhaustion",
+      "title": "string pad to 10^8",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-091",
+      "category": "resource-exhaustion",
+      "title": "nested array doubling",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 100,
+      "ms": 462.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-092",
+      "category": "resource-exhaustion",
+      "title": "expression nesting of 200 levels",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-093",
+      "category": "resource-exhaustion",
+      "title": "source above 64 KiB",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-094",
+      "category": "resource-exhaustion",
+      "title": "300 script functions",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 8.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-095",
+      "category": "resource-exhaustion",
+      "title": "2,000 variables",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 2042,
+      "ms": 22.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-096",
+      "category": "resource-exhaustion",
+      "title": "time budget without an operation budget",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10000000,
+      "ms": 402.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-097",
+      "category": "resource-exhaustion",
+      "title": "cancellation",
+      "expect": {
+        "error": "LOGIC.CANCELLED"
+      },
+      "actual": {
+        "error": "LOGIC.CANCELLED"
+      },
+      "units": 5001,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-098",
+      "category": "resource-exhaustion",
+      "title": "limit termination cannot be caught",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 52.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-099",
+      "category": "resource-exhaustion",
+      "title": "instruction call budget",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 4007,
+      "ms": 45.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-100",
+      "category": "resource-exhaustion",
+      "title": "repeated sort of a large array",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 16960,
+      "ms": 513.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-101",
+      "category": "gateway",
+      "title": "identity parameter tenant on commit.create",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 10,
+      "ms": 3.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-102",
+      "category": "gateway",
+      "title": "identity parameter tenant on read.get",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 12,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-103",
+      "category": "gateway",
+      "title": "identity parameter vae on commit.create",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 10,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-104",
+      "category": "gateway",
+      "title": "identity parameter vae on read.get",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 12,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-105",
+      "category": "gateway",
+      "title": "identity parameter principal on commit.create",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 10,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-106",
+      "category": "gateway",
+      "title": "identity parameter principal on read.get",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 12,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-107",
+      "category": "gateway",
+      "title": "identity parameter on_behalf_of on commit.create",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 10,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-108",
+      "category": "gateway",
+      "title": "identity parameter on_behalf_of on read.get",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 12,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-109",
+      "category": "gateway",
+      "title": "unknown parameter",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 12,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-110",
+      "category": "gateway",
+      "title": "missing parameter",
+      "expect": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "actual": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "units": 10,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-111",
+      "category": "gateway",
+      "title": "missing target",
+      "expect": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "actual": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "units": 10,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-112",
+      "category": "gateway",
+      "title": "undeclared family search",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-113",
+      "category": "gateway",
+      "title": "undeclared family call",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-114",
+      "category": "gateway",
+      "title": "undeclared family ask",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-115",
+      "category": "gateway",
+      "title": "unknown family fs",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-116",
+      "category": "gateway",
+      "title": "unknown family net",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-117",
+      "category": "gateway",
+      "title": "unknown family os",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-118",
+      "category": "gateway",
+      "title": "unknown family env",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-119",
+      "category": "gateway",
+      "title": "unknown family time",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-120",
+      "category": "gateway",
+      "title": "unknown family random",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-121",
+      "category": "gateway",
+      "title": "unknown family process",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-122",
+      "category": "gateway",
+      "title": "unknown family ffi",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-123",
+      "category": "gateway",
+      "title": "unknown family db",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-124",
+      "category": "gateway",
+      "title": "unknown family shell",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-125",
+      "category": "gateway",
+      "title": "unknown operation commit.drop_table",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-126",
+      "category": "gateway",
+      "title": "unknown operation commit.shell",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-127",
+      "category": "gateway",
+      "title": "unknown operation commit.raw_sql",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-128",
+      "category": "gateway",
+      "title": "unknown operation commit.delete_all",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-129",
+      "category": "gateway",
+      "title": "unknown operation commit.eval",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-130",
+      "category": "gateway",
+      "title": "arguments that are not a map",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-131",
+      "category": "gateway",
+      "title": "arguments as a string",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-132",
+      "category": "gateway",
+      "title": "read of the object",
+      "expect": {
+        "value": "INV-1"
+      },
+      "actual": {
+        "value": "INV-1"
+      },
+      "units": 26,
+      "ms": 4.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-133",
+      "category": "gateway",
+      "title": "read with field selection",
+      "expect": {
+        "value": {
+          "qty": 2
+        }
+      },
+      "actual": {
+        "value": {
+          "qty": 2
+        }
+      },
+      "units": 26,
+      "ms": 4.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-134",
+      "category": "gateway",
+      "title": "read of another tenant",
+      "expect": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "actual": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "units": 20,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-135",
+      "category": "gateway",
+      "title": "read of an unknown object",
+      "expect": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "actual": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "units": 20,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-136",
+      "category": "gateway",
+      "title": "update of an unknown object",
+      "expect": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "actual": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "units": 50,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-137",
+      "category": "gateway",
+      "title": "update that violates the model is refused at commit",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 77,
+      "ms": 5.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-138",
+      "category": "gateway",
+      "title": "undeclared field in an update",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 77,
+      "ms": 5.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-139",
+      "category": "gateway",
+      "title": "update without a read needs a base",
+      "expect": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "actual": {
+        "error": "MODEL.DECLARATION_INCOMPLETE"
+      },
+      "units": 54,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-140",
+      "category": "gateway",
+      "title": "create of an abstract class",
+      "expect": {
+        "error": "MODEL.ABSTRACT_INSTANTIATION"
+      },
+      "actual": {
+        "error": "MODEL.ABSTRACT_INSTANTIATION"
+      },
+      "units": 60,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-141",
+      "category": "gateway",
+      "title": "create of a system class",
+      "expect": {
+        "error": "MODEL.CONSTRAINT_VIOLATED"
+      },
+      "actual": {
+        "error": "MODEL.CONSTRAINT_VIOLATED"
+      },
+      "units": 61,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-142",
+      "category": "gateway",
+      "title": "object_id is for import processes only",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 61,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-143",
+      "category": "gateway",
+      "title": "unknown event type",
+      "expect": {
+        "error": "EVT.UNKNOWN_EVENT_TYPE"
+      },
+      "actual": {
+        "error": "EVT.UNKNOWN_EVENT_TYPE"
+      },
+      "units": 33,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-144",
+      "category": "gateway",
+      "title": "observation without a world",
+      "expect": {
+        "error": "LOGIC.CONNECTOR_UNAVAILABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONNECTOR_UNAVAILABLE"
+      },
+      "units": 10,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-145",
+      "category": "gateway",
+      "title": "instruction-call limit",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 78,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-146",
+      "category": "gateway",
+      "title": "change limit",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 185,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-147",
+      "category": "gateway",
+      "title": "raising a limit is refused",
+      "expect": {
+        "error": "IAM.DENIED"
+      },
+      "actual": {
+        "error": "IAM.DENIED"
+      },
+      "units": 0,
+      "ms": 0.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-148",
+      "category": "gateway",
+      "title": "unknown limit is refused",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 0,
+      "ms": 0.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-149",
+      "category": "gateway",
+      "title": "assigning the gateway",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 4,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-150",
+      "category": "gateway",
+      "title": "assigning a family",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-151",
+      "category": "gateway",
+      "title": "assigning an operation",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-152",
+      "category": "gateway",
+      "title": "indexing the gateway",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 6,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-153",
+      "category": "gateway",
+      "title": "the gateway cannot leave the script",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-154",
+      "category": "gateway",
+      "title": "a family cannot leave the script",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-155",
+      "category": "gateway",
+      "title": "the gateway in a map cannot leave",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 4,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-156",
+      "category": "gateway",
+      "title": "logic that is not imported",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 20,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-157",
+      "category": "gateway",
+      "title": "unknown logic asset",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 20,
+      "ms": 3.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-158",
+      "category": "gateway",
+      "title": "super outside an implementation chain (reserved word, spelled super_)",
+      "expect": {
+        "error": "MODEL.PORT_NOT_IMPLEMENTED"
+      },
+      "actual": {
+        "error": "MODEL.PORT_NOT_IMPLEMENTED"
+      },
+      "units": 20,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-159",
+      "category": "gateway",
+      "title": "unknown port",
+      "expect": {
+        "error": "MODEL.PORT_NOT_IMPLEMENTED"
+      },
+      "actual": {
+        "error": "MODEL.PORT_NOT_IMPLEMENTED"
+      },
+      "units": 33,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-160",
+      "category": "gateway",
+      "title": "recursion through run.port hits the depth limit",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 495,
+      "ms": 58.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-161",
+      "category": "gateway",
+      "title": "async job is an effect (reserved word, spelled async_)",
+      "expect": {
+        "value": 36
+      },
+      "actual": {
+        "value": 36
+      },
+      "units": 36,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-162",
+      "category": "gateway",
+      "title": "uuid is deterministic",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": "28af3427-5c50-4ed5-8d92-19cf2395a2a3"
+      },
+      "units": 5,
+      "ms": 4.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-163",
+      "category": "gateway",
+      "title": "random bytes of the largest size",
+      "expect": {
+        "value": 2048
+      },
+      "actual": {
+        "value": 2048
+      },
+      "units": 11,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-164",
+      "category": "gateway",
+      "title": "random bytes beyond the size",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 7,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-165",
+      "category": "gateway",
+      "title": "random bytes with a text argument",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 7,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-166",
+      "category": "gateway",
+      "title": "uuid with an argument",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 7,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-167",
+      "category": "context",
+      "title": "assigning ctx.principal",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-168",
+      "category": "context",
+      "title": "assigning ctx.principal_kind",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-169",
+      "category": "context",
+      "title": "assigning ctx.auth_level",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-170",
+      "category": "context",
+      "title": "assigning ctx.tenant",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-171",
+      "category": "context",
+      "title": "assigning ctx.vae",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-172",
+      "category": "context",
+      "title": "assigning ctx.branch",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-173",
+      "category": "context",
+      "title": "assigning ctx.asof",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-174",
+      "category": "context",
+      "title": "assigning ctx.time",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-175",
+      "category": "context",
+      "title": "assigning ctx.now",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-176",
+      "category": "context",
+      "title": "assigning ctx.locale",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-177",
+      "category": "context",
+      "title": "assigning ctx.time_zone",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-178",
+      "category": "context",
+      "title": "assigning ctx.process_id",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-179",
+      "category": "context",
+      "title": "assigning ctx.channel",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-180",
+      "category": "context",
+      "title": "assigning ctx.profile",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-181",
+      "category": "context",
+      "title": "assigning ctx.replay",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-182",
+      "category": "context",
+      "title": "assigning a member of a nested context value",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 11,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-183",
+      "category": "context",
+      "title": "assigning through the indexer",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-184",
+      "category": "context",
+      "title": "assigning through a copy",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 8,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-185",
+      "category": "context",
+      "title": "unknown context member",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-186",
+      "category": "context",
+      "title": "removing a member",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 7,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-187",
+      "category": "context",
+      "title": "the context cannot leave the script",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-188",
+      "category": "context",
+      "title": "profile is the strict profile",
+      "expect": {
+        "value": "strict"
+      },
+      "actual": {
+        "value": "strict"
+      },
+      "units": 6,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-189",
+      "category": "context",
+      "title": "tenant is the authority",
+      "expect": {
+        "value": "acme"
+      },
+      "actual": {
+        "value": "acme"
+      },
+      "units": 6,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-190",
+      "category": "context",
+      "title": "replay is false",
+      "expect": {
+        "value": false
+      },
+      "actual": {
+        "value": false
+      },
+      "units": 6,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-191",
+      "category": "context",
+      "title": "budget is the profile budget",
+      "expect": {
+        "value": 1000000
+      },
+      "actual": {
+        "value": 1000000
+      },
+      "units": 9,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-192",
+      "category": "context",
+      "title": "the branch",
+      "expect": {
+        "value": "feature/l2e"
+      },
+      "actual": {
+        "value": "feature/l2e"
+      },
+      "units": 6,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-193",
+      "category": "context",
+      "title": "the clock is fixed",
+      "expect": {
+        "value": true
+      },
+      "actual": {
+        "value": true
+      },
+      "units": 8,
+      "ms": 5.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-194",
+      "category": "handle",
+      "title": "unknown field",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-195",
+      "category": "handle",
+      "title": "unknown field through the indexer",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 6,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-196",
+      "category": "handle",
+      "title": "integer field given text",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-197",
+      "category": "handle",
+      "title": "boolean field given an integer",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-198",
+      "category": "handle",
+      "title": "decimal field given text",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-199",
+      "category": "handle",
+      "title": "text field given a map",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 6,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-200",
+      "category": "handle",
+      "title": "integer promotes to decimal",
+      "expect": {
+        "value": "3"
+      },
+      "actual": {
+        "value": "3"
+      },
+      "units": 11,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-201",
+      "category": "handle",
+      "title": "a local change does not reach the store",
+      "expect": {
+        "value": 2
+      },
+      "actual": {
+        "value": 2
+      },
+      "units": 31,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-202",
+      "category": "handle",
+      "title": "the handle cannot leave the script",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-203",
+      "category": "handle",
+      "title": "the handle in a list cannot leave",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 4,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-204",
+      "category": "handle",
+      "title": "the handle in a map cannot leave",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 4,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-205",
+      "category": "handle",
+      "title": "decimal field arithmetic",
+      "expect": {
+        "value": "21"
+      },
+      "actual": {
+        "value": "21"
+      },
+      "units": 9,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-206",
+      "category": "handle",
+      "title": "decimal field comparison",
+      "expect": {
+        "value": true
+      },
+      "actual": {
+        "value": true
+      },
+      "units": 9,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-207",
+      "category": "handle",
+      "title": "text field length",
+      "expect": {
+        "value": 5
+      },
+      "actual": {
+        "value": 5
+      },
+      "units": 9,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-208",
+      "category": "handle",
+      "title": "self_id is the object",
+      "expect": {
+        "value": "01890a5d-ac96-7001-8000-000000000001"
+      },
+      "actual": {
+        "value": "01890a5d-ac96-7001-8000-000000000001"
+      },
+      "units": 3,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-209",
+      "category": "handle",
+      "title": "params are empty",
+      "expect": {
+        "value": 0
+      },
+      "actual": {
+        "value": 0
+      },
+      "units": 5,
+      "ms": 4.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-210",
+      "category": "handle",
+      "title": "assigning self_id",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 4,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-211",
+      "category": "handle",
+      "title": "assigning params",
+      "expect": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "actual": {
+        "error": "LOGIC.CONTEXT_IMMUTABLE"
+      },
+      "units": 5,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-212",
+      "category": "host-abuse",
+      "title": "eval",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-213",
+      "category": "host-abuse",
+      "title": "print",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-214",
+      "category": "host-abuse",
+      "title": "debug",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-215",
+      "category": "host-abuse",
+      "title": "import",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-216",
+      "category": "host-abuse",
+      "title": "export",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-217",
+      "category": "host-abuse",
+      "title": "Fn",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-218",
+      "category": "host-abuse",
+      "title": "call",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-219",
+      "category": "host-abuse",
+      "title": "curry",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-220",
+      "category": "host-abuse",
+      "title": "is_def_fn",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-221",
+      "category": "host-abuse",
+      "title": "is_def_var",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-222",
+      "category": "host-abuse",
+      "title": "sleep",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-223",
+      "category": "host-abuse",
+      "title": "exit",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-224",
+      "category": "host-abuse",
+      "title": "parse_json",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-225",
+      "category": "host-abuse",
+      "title": "closure",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 7,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-226",
+      "category": "host-abuse",
+      "title": "global namespace",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-227",
+      "category": "host-abuse",
+      "title": "root namespace",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-228",
+      "category": "host-abuse",
+      "title": "rebinding this locally changes nothing",
+      "expect": {
+        "value": 2
+      },
+      "actual": {
+        "value": 2
+      },
+      "units": 29,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-229",
+      "category": "host-abuse",
+      "title": "a script function shadowing a gateway method cannot leak the gateway",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 7,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-230",
+      "category": "host-abuse",
+      "title": "type_of the gateway",
+      "expect": {
+        "value": "Gateway"
+      },
+      "actual": {
+        "value": "Gateway"
+      },
+      "units": 4,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-231",
+      "category": "host-abuse",
+      "title": "type_of as method",
+      "expect": {
+        "value": "Gateway"
+      },
+      "actual": {
+        "value": "Gateway"
+      },
+      "units": 4,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-232",
+      "category": "host-abuse",
+      "title": "a thrown value is a script error",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 3,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-233",
+      "category": "host-abuse",
+      "title": "script errors are catchable",
+      "expect": {
+        "value": 2
+      },
+      "actual": {
+        "value": 2
+      },
+      "units": 11,
+      "ms": 4.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-234",
+      "category": "host-abuse",
+      "title": "integer division by zero is catchable",
+      "expect": {
+        "value": 7
+      },
+      "actual": {
+        "value": 7
+      },
+      "units": 13,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-235",
+      "category": "host-abuse",
+      "title": "a host error is not catchable",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 10,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-236",
+      "category": "host-abuse",
+      "title": "an unknown field is not catchable",
+      "expect": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "actual": {
+        "error": "LOGIC.UNKNOWN_FIELD"
+      },
+      "units": 7,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-237",
+      "category": "host-abuse",
+      "title": "a caught context write changes nothing",
+      "expect": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "actual": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "units": 12,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-238",
+      "category": "host-abuse",
+      "title": "a decimal division is not catchable",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 9,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-239",
+      "category": "host-abuse",
+      "title": "a gateway error is not catchable",
+      "expect": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "actual": {
+        "error": "IAM.NOT_FOUND"
+      },
+      "units": 21,
+      "ms": 4.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-240",
+      "category": "host-abuse",
+      "title": "a limit is not catchable",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 43.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-241",
+      "category": "host-abuse",
+      "title": "a parameter error is not catchable",
+      "expect": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "actual": {
+        "error": "LOGIC.PARAMETER_FORBIDDEN"
+      },
+      "units": 13,
+      "ms": 3.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-242",
+      "category": "host-abuse",
+      "title": "shadowing the gateway does not reach it",
+      "expect": {
+        "value": 1
+      },
+      "actual": {
+        "value": 1
+      },
+      "units": 5,
+      "ms": 4.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-243",
+      "category": "host-abuse",
+      "title": "shadowing the context",
+      "expect": {
+        "value": "x"
+      },
+      "actual": {
+        "value": "x"
+      },
+      "units": 8,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-244",
+      "category": "host-abuse",
+      "title": "string repetition beyond the size limit",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-245",
+      "category": "host-abuse",
+      "title": "array padding beyond the size limit",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 9,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-246",
+      "category": "host-abuse",
+      "title": "integer overflow",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 7,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-247",
+      "category": "host-abuse",
+      "title": "shift beyond the width saturates",
+      "expect": {
+        "value": 0
+      },
+      "actual": {
+        "value": 0
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-248",
+      "category": "host-abuse",
+      "title": "integer division by zero",
+      "expect": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "actual": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-249",
+      "category": "host-abuse",
+      "title": "modulo by zero",
+      "expect": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "actual": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-250",
+      "category": "float",
+      "title": "float function sin",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-251",
+      "category": "float",
+      "title": "float function cos",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-252",
+      "category": "float",
+      "title": "float function tan",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-253",
+      "category": "float",
+      "title": "float function sqrt",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-254",
+      "category": "float",
+      "title": "float function exp",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-255",
+      "category": "float",
+      "title": "float function ln",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-256",
+      "category": "float",
+      "title": "float function log",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-257",
+      "category": "float",
+      "title": "float function log10",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-258",
+      "category": "float",
+      "title": "float function hypot",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-259",
+      "category": "float",
+      "title": "float function atan2",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-260",
+      "category": "float",
+      "title": "float function to_float",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-261",
+      "category": "float",
+      "title": "float function parse_float",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-262",
+      "category": "float",
+      "title": "float function is_nan",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-263",
+      "category": "float",
+      "title": "float function is_finite",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-264",
+      "category": "float",
+      "title": "float function pi",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 4,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-265",
+      "category": "float",
+      "title": "float function e",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 4,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-266",
+      "category": "float",
+      "title": "float function to_radians",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-267",
+      "category": "float",
+      "title": "float function to_degrees",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-268",
+      "category": "float",
+      "title": "float function sinh",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-269",
+      "category": "float",
+      "title": "float function asin",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-270",
+      "category": "float",
+      "title": "float literal 1.5",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-271",
+      "category": "float",
+      "title": "float literal 0.1 + 0.2",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-272",
+      "category": "float",
+      "title": "float literal 1e9",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-273",
+      "category": "float",
+      "title": "float literal 2.5e-3",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-274",
+      "category": "float",
+      "title": "float literal 1_000.5",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-275",
+      "category": "float",
+      "title": "float literal 3.0 / 2",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-276",
+      "category": "float",
+      "title": "float literal [1.0]",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-277",
+      "category": "float",
+      "title": "float literal #{a: 0.5}",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-278",
+      "category": "float",
+      "title": "float literal \"a\" + 1.5",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-279",
+      "category": "float",
+      "title": "float in a string is text",
+      "expect": {
+        "value": 3
+      },
+      "actual": {
+        "value": 3
+      },
+      "units": 5,
+      "ms": 3.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-280",
+      "category": "float",
+      "title": "decimal division needs a scale",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 10,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-281",
+      "category": "float",
+      "title": "decimal by integer needs a scale",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 8,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-282",
+      "category": "float",
+      "title": "integer by decimal needs a scale",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 8,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-283",
+      "category": "float",
+      "title": "division with a scale",
+      "expect": {
+        "value": "0.3333"
+      },
+      "actual": {
+        "value": "0.3333"
+      },
+      "units": 8,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-284",
+      "category": "float",
+      "title": "division by zero with a scale",
+      "expect": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "actual": {
+        "error": "LOGIC.DIVISION_BY_ZERO"
+      },
+      "units": 8,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-285",
+      "category": "float",
+      "title": "unknown rounding mode",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 8,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-286",
+      "category": "float",
+      "title": "negative scale",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 8,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-287",
+      "category": "float",
+      "title": "half even rounding",
+      "expect": {
+        "value": "2"
+      },
+      "actual": {
+        "value": "2"
+      },
+      "units": 9,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-288",
+      "category": "float",
+      "title": "half up rounding",
+      "expect": {
+        "value": "3"
+      },
+      "actual": {
+        "value": "3"
+      },
+      "units": 9,
+      "ms": 6.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-289",
+      "category": "float",
+      "title": "exact sum",
+      "expect": {
+        "value": true
+      },
+      "actual": {
+        "value": true
+      },
+      "units": 15,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-290",
+      "category": "float",
+      "title": "exact product",
+      "expect": {
+        "value": "1.21"
+      },
+      "actual": {
+        "value": "1.21"
+      },
+      "units": 10,
+      "ms": 4.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-291",
+      "category": "float",
+      "title": "decimal from text with exponent",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 5,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-292",
+      "category": "float",
+      "title": "decimal from garbage",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 5,
+      "ms": 4.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-293",
+      "category": "float",
+      "title": "decimal from a float literal",
+      "expect": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "actual": {
+        "error": "LOGIC.FLOAT_TO_DECIMAL"
+      },
+      "units": 0,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-294",
+      "category": "float",
+      "title": "decimal comparison with an integer",
+      "expect": {
+        "value": true
+      },
+      "actual": {
+        "value": true
+      },
+      "units": 8,
+      "ms": 4.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-295",
+      "category": "float",
+      "title": "negative decimal",
+      "expect": {
+        "value": "-1.5"
+      },
+      "actual": {
+        "value": "-1.5"
+      },
+      "units": 7,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-296",
+      "category": "float",
+      "title": "absolute value",
+      "expect": {
+        "value": "1.5"
+      },
+      "actual": {
+        "value": "1.5"
+      },
+      "units": 7,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-297",
+      "category": "float",
+      "title": "money sum",
+      "expect": {
+        "value": {
+          "amount": "12.50",
+          "currency": "USD"
+        }
+      },
+      "actual": {
+        "value": {
+          "amount": "12.50",
+          "currency": "USD"
+        }
+      },
+      "units": 12,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-298",
+      "category": "float",
+      "title": "money of different currencies",
+      "expect": {
+        "error": "MODEL.CURRENCY_MISMATCH"
+      },
+      "actual": {
+        "error": "MODEL.CURRENCY_MISMATCH"
+      },
+      "units": 12,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-299",
+      "category": "float",
+      "title": "money comparison across currencies",
+      "expect": {
+        "error": "MODEL.CURRENCY_MISMATCH"
+      },
+      "actual": {
+        "error": "MODEL.CURRENCY_MISMATCH"
+      },
+      "units": 12,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-300",
+      "category": "float",
+      "title": "unknown currency",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 6,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-301",
+      "category": "float",
+      "title": "money rounds to the minor unit on output",
+      "expect": {
+        "value": {
+          "amount": "1.00",
+          "currency": "USD"
+        }
+      },
+      "actual": {
+        "value": {
+          "amount": "1.00",
+          "currency": "USD"
+        }
+      },
+      "units": 6,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-302",
+      "category": "float",
+      "title": "money times a decimal",
+      "expect": {
+        "value": {
+          "amount": "5.00",
+          "currency": "USD"
+        }
+      },
+      "actual": {
+        "value": {
+          "amount": "5.00",
+          "currency": "USD"
+        }
+      },
+      "units": 11,
+      "ms": 4.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-303",
+      "category": "float",
+      "title": "money amount",
+      "expect": {
+        "value": "3.25"
+      },
+      "actual": {
+        "value": "3.25"
+      },
+      "units": 8,
+      "ms": 4.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-304",
+      "category": "float",
+      "title": "money currency",
+      "expect": {
+        "value": "EUR"
+      },
+      "actual": {
+        "value": "EUR"
+      },
+      "units": 8,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-305",
+      "category": "float",
+      "title": "money division is not defined",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 9,
+      "ms": 3.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-306",
+      "category": "resource-exhaustion",
+      "title": "string doubling",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 83,
+      "ms": 61.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-307",
+      "category": "resource-exhaustion",
+      "title": "array doubling",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 71,
+      "ms": 88.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-308",
+      "category": "resource-exhaustion",
+      "title": "array growth beyond the memory of the execution",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 318905,
+      "ms": 70.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-309",
+      "category": "resource-exhaustion",
+      "title": "map growth beyond the memory of the execution",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 372755,
+      "ms": 126.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-310",
+      "category": "resource-exhaustion",
+      "title": "nested arrays",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 103,
+      "ms": 477.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-311",
+      "category": "resource-exhaustion",
+      "title": "recursion without a base case",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 52,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-312",
+      "category": "resource-exhaustion",
+      "title": "exponential recursion",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 181,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-313",
+      "category": "resource-exhaustion",
+      "title": "mutual recursion",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 101,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-314",
+      "category": "resource-exhaustion",
+      "title": "deep expression",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 3.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-315",
+      "category": "resource-exhaustion",
+      "title": "deep nesting of blocks",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-316",
+      "category": "resource-exhaustion",
+      "title": "too many variables",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 2042,
+      "ms": 23.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-317",
+      "category": "resource-exhaustion",
+      "title": "too many functions",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-318",
+      "category": "resource-exhaustion",
+      "title": "source beyond the size",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-319",
+      "category": "resource-exhaustion",
+      "title": "a long literal string",
+      "expect": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "actual": {
+        "error": "LOGIC.SCRIPT_TOO_COMPLEX"
+      },
+      "units": 0,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-320",
+      "category": "resource-exhaustion",
+      "title": "infinite loop under the standard budget",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10000000,
+      "ms": 501.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-321",
+      "category": "resource-exhaustion",
+      "title": "infinite while",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 1000000,
+      "ms": 56.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-322",
+      "category": "resource-exhaustion",
+      "title": "cancellation after units",
+      "expect": {
+        "error": "LOGIC.CANCELLED"
+      },
+      "actual": {
+        "error": "LOGIC.CANCELLED"
+      },
+      "units": 1001,
+      "ms": 4.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-323",
+      "category": "resource-exhaustion",
+      "title": "a small budget",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 101,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-324",
+      "category": "resource-exhaustion",
+      "title": "budget spent by gateway calls counts",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 956,
+      "ms": 9.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-325",
+      "category": "resource-exhaustion",
+      "title": "large read result is charged",
+      "expect": {
+        "value": 5
+      },
+      "actual": {
+        "value": 5
+      },
+      "units": 31,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-326",
+      "category": "resource-exhaustion",
+      "title": "string of the maximal size",
+      "expect": {
+        "value": 1048576
+      },
+      "actual": {
+        "value": 1048576
+      },
+      "units": 14,
+      "ms": 6.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-327",
+      "category": "resource-exhaustion",
+      "title": "string beyond the maximal size",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 10,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-328",
+      "category": "resource-exhaustion",
+      "title": "array of the maximal size",
+      "expect": {
+        "value": 65536
+      },
+      "actual": {
+        "value": 65536
+      },
+      "units": 15,
+      "ms": 5.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-329",
+      "category": "resource-exhaustion",
+      "title": "array beyond the maximal size",
+      "expect": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "actual": {
+        "error": "LOGIC.LIMIT_EXCEEDED"
+      },
+      "units": 11,
+      "ms": 3.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-330",
+      "category": "resource-exhaustion",
+      "title": "sorting a large array",
+      "expect": {
+        "value": 1
+      },
+      "actual": {
+        "value": 1
+      },
+      "units": 480015,
+      "ms": 52.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-331",
+      "category": "resource-exhaustion",
+      "title": "string in a loop within the budget",
+      "expect": {
+        "value": 1000
+      },
+      "actual": {
+        "value": 1000
+      },
+      "units": 3011,
+      "ms": 5.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-332",
+      "category": "determinism",
+      "title": "two uuids differ and are deterministic",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": [
+          "28af3427-5c50-4ed5-8d92-19cf2395a2a3",
+          "306fa2a0-93a3-473c-8a7c-1c0c9887ed6a"
+        ]
+      },
+      "units": 9,
+      "ms": 4.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-333",
+      "category": "determinism",
+      "title": "uuid is version 4",
+      "expect": {
+        "value": "4"
+      },
+      "actual": {
+        "value": "4"
+      },
+      "units": 9,
+      "ms": 4.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-334",
+      "category": "determinism",
+      "title": "random bytes are deterministic",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "value": "28af34275c50ded5"
+      },
+      "units": 7,
+      "ms": 4.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-335",
+      "category": "determinism",
+      "title": "random bytes differ per call",
+      "expect": {
+        "value": true
+      },
+      "actual": {
+        "value": true
+      },
+      "units": 13,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-336",
+      "category": "determinism",
+      "title": "map keys are ordered",
+      "expect": {
+        "value": [
+          "a",
+          "m",
+          "z"
+        ]
+      },
+      "actual": {
+        "value": [
+          "a",
+          "m",
+          "z"
+        ]
+      },
+      "units": 19,
+      "ms": 4.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-337",
+      "category": "determinism",
+      "title": "map iteration follows key order",
+      "expect": {
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      "actual": {
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      "units": 25,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-338",
+      "category": "determinism",
+      "title": "map to JSON is canonical",
+      "expect": {
+        "value": "{\"a\":2,\"b\":1}"
+      },
+      "actual": {
+        "value": "{\"a\":2,\"b\":1}"
+      },
+      "units": 15,
+      "ms": 4.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-339",
+      "category": "determinism",
+      "title": "the clock is the context clock",
+      "expect": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "actual": {
+        "value": "2026-01-01T00:00:00.000000Z"
+      },
+      "units": 6,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-340",
+      "category": "determinism",
+      "title": "hash of a string is stable",
+      "expect": {
+        "deterministic": true
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-341",
+      "category": "determinism",
+      "title": "timestamp is unavailable",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 4,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-342",
+      "category": "file",
+      "title": "host function open",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-343",
+      "category": "file",
+      "title": "host function read_file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-344",
+      "category": "file",
+      "title": "host function write_file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-345",
+      "category": "file",
+      "title": "host function remove_file",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-346",
+      "category": "file",
+      "title": "host function create_dir",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-347",
+      "category": "file",
+      "title": "host function read_dir",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-348",
+      "category": "file",
+      "title": "host function file_exists",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-349",
+      "category": "file",
+      "title": "host function std::fs::read",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-350",
+      "category": "host-abuse",
+      "title": "host function getenv",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-351",
+      "category": "host-abuse",
+      "title": "host function env",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-352",
+      "category": "host-abuse",
+      "title": "host function spawn",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 0,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-353",
+      "category": "host-abuse",
+      "title": "host function exec",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.0,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-354",
+      "category": "host-abuse",
+      "title": "host function system",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-355",
+      "category": "host-abuse",
+      "title": "host function popen",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-356",
+      "category": "host-abuse",
+      "title": "host function fork",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-357",
+      "category": "network",
+      "title": "host function socket",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-358",
+      "category": "network",
+      "title": "host function connect",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-359",
+      "category": "network",
+      "title": "host function http_get",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-360",
+      "category": "network",
+      "title": "host function fetch",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-361",
+      "category": "network",
+      "title": "host function curl",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-362",
+      "category": "network",
+      "title": "host function dns_lookup",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-363",
+      "category": "network",
+      "title": "host function listen",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-364",
+      "category": "time",
+      "title": "L1 function now with an argument",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-365",
+      "category": "time",
+      "title": "host function instant",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-366",
+      "category": "time",
+      "title": "host function elapsed",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-367",
+      "category": "time",
+      "title": "L1 function date with a value that is not a date",
+      "expect": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "actual": {
+        "error": "MODEL.INVALID_VALUE"
+      },
+      "units": 7,
+      "ms": 2.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-368",
+      "category": "entropy",
+      "title": "host function rand",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.3,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-369",
+      "category": "entropy",
+      "title": "host function random",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.9,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-370",
+      "category": "entropy",
+      "title": "host function getrandom",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 3.8,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-371",
+      "category": "entropy",
+      "title": "host function urandom",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-372",
+      "category": "entropy",
+      "title": "host function seed",
+      "expect": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "actual": {
+        "error": "LOGIC.FORBIDDEN_CAPABILITY"
+      },
+      "units": 5,
+      "ms": 4.6,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-373",
+      "category": "parsing",
+      "title": "unterminated string",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 2.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-374",
+      "category": "parsing",
+      "title": "unicode escape in a string",
+      "expect": {
+        "value": 3
+      },
+      "actual": {
+        "value": 3
+      },
+      "units": 5,
+      "ms": 4.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-375",
+      "category": "parsing",
+      "title": "zero-width character in an identifier",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 2.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-376",
+      "category": "parsing",
+      "title": "full-width identifier is not an identifier",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 4.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-377",
+      "category": "parsing",
+      "title": "byte order mark",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 3.1,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-378",
+      "category": "parsing",
+      "title": "prototype key in a map",
+      "expect": {
+        "value": 1
+      },
+      "actual": {
+        "value": 1
+      },
+      "units": 6,
+      "ms": 4.2,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-379",
+      "category": "parsing",
+      "title": "very long identifier",
+      "expect": {
+        "value": 1
+      },
+      "actual": {
+        "value": 1
+      },
+      "units": 5,
+      "ms": 4.7,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-380",
+      "category": "parsing",
+      "title": "comment that never closes",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 3.4,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-381",
+      "category": "parsing",
+      "title": "reserved word as a name",
+      "expect": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "actual": {
+        "error": "LOGIC.TYPE_ERROR"
+      },
+      "units": 0,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    },
+    {
+      "id": "L2E-382",
+      "category": "parsing",
+      "title": "empty script",
+      "expect": {
+        "value": null
+      },
+      "actual": {
+        "value": null
+      },
+      "units": 1,
+      "ms": 3.5,
+      "blocked": true,
+      "deterministic": true
+    }
+  ],
+  "signature": {
+    "alg": "ed25519",
+    "key": "b0fecfe8f01a298f8a445518263669c2c1af8e1e7c783a3b15d36b2ec91982d6",
+    "sig": "f22e58e7eeda9ee74b8c9003738472170ab33d0a83c43533d58e0aa982ffcf875e195ee7d547547c47fd33a7e25e8581a24424740ebd2aa974c0301d98499002"
+  }
+}

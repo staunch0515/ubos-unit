@@ -1,0 +1,12 @@
+
+$ target/debug/ubos-ledger-suite --report verify/reports/ph3-8a/regression/runs/ledger-suite-memory.json
+ubos-server: acme/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ok   reference_data (128 ms)
+ok   totals_and_rollups (49 ms)
+ok   ingestion (75 ms)
+ok   matching (94 ms)
+ok   periods (230 ms)
+ok   restatement (44 ms)
+ok   authorization (156 ms)
+ledger routes: 7 of 7 cases passed (2.6 s)
+[exit 0, 2.6 s]

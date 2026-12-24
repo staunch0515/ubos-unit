@@ -1,0 +1,33 @@
+
+$ python3 verify/scenarios/server/scn_server.py --binary target/debug/ubos-server --pg-bin /usr/lib/postgresql/16/bin --report verify/reports/ph3-8a/regression/runs/scn-server-postgres-own-cluster.json
+== install and PostgreSQL (SUITE-NOD-OPS steps)
+  ok   install: the binary runs
+  ok   install: the configuration from the example is valid
+  ok   postgres: initdb
+  ok   postgres: started with WAL archiving
+  ok   postgres: the ubos role and database (not a superuser)
+== SCN-001
+  ok   SCN-001 A2: an invalid genesis Buk signature stops bootstrap with PKG.SIGNATURE_INVALID
+  ok   SCN-001 A2: nothing written: no tenant, no setup step, no VAE
+  ok   SCN-001 A1: bootstrap interrupted after the genesis step
+  ok   SCN-001 A1: the rerun completes the missing steps and leaves the done ones
+  ok   bootstrap: the administrator signs in through the invitation
+  ok   SCN-001 step 3: the administrator principal with its DID, role and key pair
+  ok   SCN-001 step 1: the tenant, the default VAE and its branch main answer over UBTP
+  ok   SCN-001 step 2: the genesis Buks system and ontology recorded once each (no duplicates)
+  ok   SCN-001 postcondition 1: the history of main shows exactly two genesis installations, one commit each
+  ok   SCN-001 postcondition 2: every genesis installation records a Buk that verifies against the publisher key
+  ok   SCN-001 step 4: the class Party with its inheritance chain and fields over UBTP
+  ok   SCN-001 postcondition 3: the Merkle root of main is reported
+== SCN-017
+  ok   SCN-017 precondition: continuous backup (a base backup, WAL archived)
+  ok   SCN-017: commits before and after the chosen time
+  ok   SCN-017 step 1: restored to the chosen time in a separate cluster
+  ok   SCN-017 step 2: the heads and DVM roots of the restored branches equal those recorded at the chosen time
+  ok   SCN-017 step 3: the projections rebuilt from the restored commits equal the restored ones
+  ok   SCN-017 postcondition: the restore report lists the heads, roots and verification results
+  ok   SCN-017: a Server on the restored database answers the root of main recorded at the chosen time over UBTP
+  ok   SCN-017 A1: a broken backup chain: the restore reports the last consistent point and does not restore past it
+
+SCN-001, SCN-017: 19 of 19 checks passed (44.3 s)
+[exit 0, 44.8 s]

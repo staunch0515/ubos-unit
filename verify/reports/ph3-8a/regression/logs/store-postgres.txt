@@ -1,0 +1,24 @@
+
+$ target/debug/ubos-store-suite --appends 1000 --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/store-suite-postgres.json
+pass transactions.rollback
+pass transactions.head_cas
+pass transactions.group_abort_alone
+pass snapshot.reads
+pass indexes.verified
+pass indexes.corruption_detected
+pass sequences.gap_free_with_failures
+pass sequences.concurrent_appends
+pass sequences.branches
+pass chunks.placement
+pass chunks.corruption_detected
+pass physical.two_tenants
+pass physical.version_sealed
+pass tenancy.no_tenant
+pass tenancy.cross_tenant
+pass tenancy.ledger_immutable
+pass tenancy.partitions
+pass roots.verified
+pass roots.corruption_detected
+pass inspection.backend_neutral_traits
+storage suite: 20 of 20 cases passed
+[exit 0, 9.8 s]

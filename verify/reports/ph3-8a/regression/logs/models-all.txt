@@ -1,0 +1,50 @@
+
+$ sh verify/models/check.sh ci
+== commit_cas (commit_cas.ci.cfg)
+Progress(14) at 2026-12-24 20:41:39: 318,184 states generated (318,184 s/min), 197,820 distinct states found (197,820 ds/min), 74,817 states left on queue.
+7971394 states generated, 4412426 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 30.
+   ok
+== merge (merge.ci.cfg)
+Progress(7) at 2026-12-24 20:42:37: 51,170 states generated (51,170 s/min), 21,924 distinct states found (21,924 ds/min), 19,420 states left on queue.
+1307329 states generated, 510037 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 7.
+   ok
+== timeline (timeline.ci.cfg)
+20015 states generated, 17464 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 7.
+   ok
+== group_commit (group_commit.ci.cfg)
+Progress(14) at 2026-12-24 20:43:21: 230,091 states generated (230,091 s/min), 103,908 distinct states found (103,908 ds/min), 32,554 states left on queue.
+893556 states generated, 398687 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 29.
+   ok
+== approval (approval.ci.cfg)
+Progress(8) at 2026-12-24 20:43:31: 249,108 states generated (249,108 s/min), 96,489 distinct states found (96,489 ds/min), 75,743 states left on queue.
+4401338 states generated, 1390832 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 18.
+   ok
+== approval_live (approval_live.ci.cfg)
+Progress(9) at 2026-12-24 20:44:14: 138,297 states generated (138,297 s/min), 50,523 distinct states found (50,523 ds/min), 11,341 states left on queue.
+Progress(12) at 2026-12-24 20:44:15: 176,341 states generated, 61,924 distinct states found, 0 states left on queue.
+176341 states generated, 61924 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 12.
+   ok
+== saga (saga.ci.cfg)
+Finished computing initial states: 72 distinct states generated at 2026-12-24 20:44:17.
+Progress(16) at 2026-12-24 20:44:20: 364,489 states generated (364,489 s/min), 128,057 distinct states found (128,057 ds/min), 25,465 states left on queue.
+Progress(39) at 2026-12-24 20:45:20: 19,164,640 states generated (18,800,151 s/min), 4,289,067 distinct states found (4,161,010 ds/min), 219,955 states left on queue.
+22538736 states generated, 4703256 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 46.
+   ok
+== saga_live (saga_live.ci.cfg)
+Finished computing initial states: 8 distinct states generated at 2026-12-24 20:45:31.
+Progress(17) at 2026-12-24 20:45:34: 46,864 states generated (46,864 s/min), 16,435 distinct states found (16,435 ds/min), 3,418 states left on queue.
+Progress(33) at 2026-12-24 20:46:36: 1,446,767 states generated (1,399,903 s/min), 352,915 distinct states found (336,480 ds/min), 32,883 states left on queue.
+Progress(38) at 2026-12-24 20:47:39: 2,542,144 states generated (1,095,377 s/min), 602,191 distinct states found (249,276 ds/min), 73,699 states left on queue.
+Progress(41) at 2026-12-24 20:48:44: 3,745,985 states generated (1,203,841 s/min), 801,131 distinct states found (198,940 ds/min), 47,917 states left on queue.
+Progress(46) at 2026-12-24 20:49:07: 4,353,680 states generated, 866,680 distinct states found, 0 states left on queue.
+4353680 states generated, 866680 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 46.
+   ok
+[exit 0, 457.8 s]

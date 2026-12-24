@@ -1,0 +1,68 @@
+
+$ target/debug/forge init <tmp>/skeleton --name skeleton
+forge init: 9 files written to <tmp>/skeleton
+[exit 0, 0.0 s]
+
+$ target/debug/forge check <tmp>/skeleton --json
+{
+  "command": "check",
+  "project": "skeleton",
+  "findings": [],
+  "errors": 0,
+  "classification": {
+    "fields": 3,
+    "declared": 0,
+    "class_default": 0,
+    "default_internal": 3,
+    "by_level": {
+      "public": 0,
+      "internal": 3,
+      "confidential": 0,
+      "personal": 0,
+      "sensitive_personal": 0
+    },
+    "personal": []
+  },
+  "counts": {
+    "classes": 1,
+    "assets": 1,
+    "seed": 1,
+    "tests": 4
+  }
+}
+[exit 0, 0.1 s]
+
+$ target/debug/forge types <tmp>/skeleton --json
+{
+  "command": "types",
+  "header": {
+    "project": "skeleton",
+    "branch": "main",
+    "model_hash": "sha256:84f04a16f5d57cd326e3b1062618f3b108a855fb16177a2d3483f7cf47d74e32",
+    "abi": "1.0"
+  },
+  "files": [
+    "<tmp>/skeleton/generated/types.ts",
+    "<tmp>/skeleton/generated/types.rs",
+    "<tmp>/skeleton/generated/model.json"
+  ]
+}
+[exit 0, 0.0 s]
+
+$ target/debug/forge test <tmp>/skeleton --report verify/reports/ph3-8a/regression/runs/forge-skeleton-memory.json
+ok   a seeded customer reads back (scenario, 0 ms)
+ok   describe returns the name (port, 32 ms)
+ok   greet builds a greeting (unit, 25 ms)
+ok   double stays in range (property, 236 ms)
+forge test: 4 of 4 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:0c960a3f0be13b53f7852e281343f7f918311d790eb3ca6a0bdb06a15fdb41c9"
+[exit 0, 0.3 s]
+
+$ target/debug/forge check verify/scenarios
+classification: 39 fields; 4 declared, 1 by class default, 34 default internal; public 0, internal 35, confidential 1, personal 2, sensitive_personal 1
+forge check: 17 classes, 4 assets, 97 seed changes, 40 tests; 0 findings, 0 errors
+[exit 0, 0.3 s]
+
+$ target/debug/forge check verify/sdk/fixture
+classification: 12 fields; 1 declared, 0 by class default, 11 default internal; public 0, internal 11, confidential 0, personal 1, sensitive_personal 0
+forge check: 5 classes, 1 assets, 0 seed changes, 0 tests; 0 findings, 0 errors
+[exit 0, 0.1 s]

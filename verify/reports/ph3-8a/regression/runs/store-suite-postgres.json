@@ -1,0 +1,400 @@
+{
+  "suite": "SUITE-DVM-STORE",
+  "item": "VER-CONF-8402",
+  "criterion": "EXIT-1-03",
+  "backend": "postgresql",
+  "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "scope": {
+    "tenant": "01900000-0000-7000-8000-0000000000a1",
+    "vae": "8c1c944a-ed60-45f7-8bda-09eb4b224be5"
+  },
+  "workload": {
+    "merge": {
+      "cseq": 61,
+      "merged": true,
+      "appended": {
+        "01890a5d-ac96-77d0-8000-0000000007d0": {
+          "seq": 15,
+          "source_seq": 15
+        },
+        "01890a5d-ac96-77d1-8000-0000000007d1": {
+          "seq": 16,
+          "source_seq": 16
+        },
+        "01890a5d-ac96-77d2-8000-0000000007d2": {
+          "seq": 17,
+          "source_seq": 17
+        },
+        "01890a5d-ac96-77d3-8000-0000000007d3": {
+          "seq": 18,
+          "source_seq": 18
+        },
+        "01890a5d-ac96-77d4-8000-0000000007d4": {
+          "seq": 19,
+          "source_seq": 19
+        }
+      },
+      "commit_id": "sha256:da25dd9595dd0696a7f6e00b3d892a4f2a70bd15f739d7adcb9d2473b5d32a99",
+      "tx_time": "2026-03-15T10:00:00.000060Z"
+    }
+  },
+  "summary": {
+    "cases": 20,
+    "passed": 20,
+    "failed": 0,
+    "seconds": 9.5
+  },
+  "cases": [
+    {
+      "case": "transactions.rollback",
+      "verifies": "DSN-DVM-001",
+      "result": "pass",
+      "seconds": 0.04,
+      "evidence": {
+        "version_visible": false,
+        "meta_visible": false
+      }
+    },
+    {
+      "case": "transactions.head_cas",
+      "verifies": "DSN-DVM-208",
+      "result": "pass",
+      "seconds": 0.007,
+      "evidence": {
+        "first": true,
+        "stale": false
+      }
+    },
+    {
+      "case": "transactions.group_abort_alone",
+      "verifies": "DSN-DVM-006",
+      "result": "pass",
+      "seconds": 0.117,
+      "evidence": {
+        "outcomes": [
+          "ok",
+          "ok",
+          "TXN.HEAD_MOVED",
+          "ok",
+          "ok"
+        ]
+      }
+    },
+    {
+      "case": "snapshot.reads",
+      "verifies": "DSN-DVM-004, DSN-DVM-008",
+      "result": "pass",
+      "seconds": 0.058,
+      "evidence": {
+        "at_first_commit": {
+          "version_hash": "sha256:d00120e69340adf4d64b28d6b9ab3c8d2f3b962dc055f6a28d843ffc0d95a630",
+          "body": {
+            "name": "first"
+          },
+          "slug": "snap",
+          "valid": {
+            "from": "2026-01-01",
+            "to": null
+          },
+          "evaluated_at": {
+            "main": "sha256:2179f877789e55038e584a96abc87396c5ba0e9113ab7300ca6921ba1747dc6a"
+          }
+        },
+        "at_head": {
+          "version_hash": "sha256:42800e4963b683f9235c9b0a2f106469183813eb7f1ec8025930b134e651b336",
+          "body": {
+            "name": "second"
+          },
+          "slug": "snap",
+          "valid": {
+            "from": "2026-01-01",
+            "to": null
+          },
+          "evaluated_at": {
+            "main": "sha256:3695a59639fc678cdd45e7e83eb1e293d0cbd9134e4393efff1dff8c7535a510"
+          }
+        }
+      }
+    },
+    {
+      "case": "indexes.verified",
+      "verifies": "DSN-DVM-005, DSN-DVM-092",
+      "result": "pass",
+      "seconds": 0.028,
+      "evidence": {
+        "main": {
+          "checked": 175,
+          "buckets_differing": 0,
+          "findings": []
+        },
+        "feature/x": {
+          "checked": 15,
+          "buckets_differing": 0,
+          "findings": []
+        }
+      }
+    },
+    {
+      "case": "indexes.corruption_detected",
+      "verifies": "DSN-DVM-092",
+      "result": "pass",
+      "seconds": 0.08,
+      "evidence": {
+        "injected": "01890a5d-ac96-7007-8000-000000000007",
+        "report": {
+          "checked": 175,
+          "buckets_differing": 1,
+          "findings": [
+            {
+              "check": "temporal_index",
+              "key": "01890a5d-ac96-7007-8000-000000000007",
+              "detail": "missing or different: expected TemporalRow { object_id: \"01890a5d-ac96-7007-8000-000000000007\", valid_from: \"2026-01-01\", valid_to: Some(\"2026-02-01\"), cseq_from: 48, cseq_to: 9223372036854775807, version: [87, 152, 14, 8, 185, 154, 69, 114, 147, 234, 132, 71, 69, 165, 129, 33, 238, 62, 93, 140, 131, 100, 135, 163, 51, 96, 23, 243, 124, 63, 196, 85], class: \"Customer\" }"
+            },
+            {
+              "check": "temporal_index",
+              "key": "01890a5d-ac96-7007-8000-000000000007",
+              "detail": "unexpected row TemporalRow { object_id: \"01890a5d-ac96-7007-8000-000000000007\", valid_from: \"2026-01-01\", valid_to: Some(\"2026-02-01\"), cseq_from: 48, cseq_to: 9223372036854775807, version: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], class: \"Customer\" }"
+            }
+          ]
+        },
+        "clean_after_restore": true
+      }
+    },
+    {
+      "case": "sequences.gap_free_with_failures",
+      "verifies": "DSN-DVM-402",
+      "result": "pass",
+      "seconds": 2.646,
+      "evidence": {
+        "appends": 1000,
+        "committed": 947,
+        "injected_failures": 53,
+        "seconds": 2.6432761019999997,
+        "report": {
+          "checked": 947,
+          "buckets_differing": 0,
+          "findings": []
+        }
+      }
+    },
+    {
+      "case": "sequences.concurrent_appends",
+      "verifies": "DSN-DVM-404",
+      "result": "pass",
+      "seconds": 0.438,
+      "evidence": {
+        "succeeded": 200,
+        "report": {
+          "checked": 200,
+          "buckets_differing": 0,
+          "findings": []
+        }
+      }
+    },
+    {
+      "case": "sequences.branches",
+      "verifies": "DSN-DVM-402",
+      "result": "pass",
+      "seconds": 0.011,
+      "evidence": {
+        "main": {
+          "checked": 45,
+          "buckets_differing": 0,
+          "findings": []
+        },
+        "feature/x": {
+          "checked": 5,
+          "buckets_differing": 0,
+          "findings": []
+        }
+      }
+    },
+    {
+      "case": "chunks.placement",
+      "verifies": "DSN-DVM-003",
+      "result": "pass",
+      "seconds": 1.325,
+      "evidence": {
+        "inline_max": 8192,
+        "small": "Inline",
+        "large_bytes": 3145728,
+        "large": "ObjectStore",
+        "large_body_in_database": false
+      }
+    },
+    {
+      "case": "chunks.corruption_detected",
+      "verifies": "DSN-DVM-002",
+      "result": "pass",
+      "seconds": 0.001,
+      "evidence": {
+        "modified_byte": {
+          "code": "NOD.BLOB_UNAVAILABLE",
+          "details": {
+            "integrity": true
+          }
+        },
+        "moved_to_other_id": {
+          "code": "NOD.BLOB_UNAVAILABLE",
+          "details": {
+            "integrity": true
+          }
+        }
+      }
+    },
+    {
+      "case": "physical.two_tenants",
+      "verifies": "DSN-DVM-002",
+      "result": "pass",
+      "seconds": 0.0,
+      "evidence": {
+        "same_content_id": true,
+        "stored_bytes_differ": true,
+        "tenant_a_cannot_open_tenant_b": true
+      }
+    },
+    {
+      "case": "physical.version_sealed",
+      "verifies": "DSN-DVM-002",
+      "result": "pass",
+      "seconds": 0.038,
+      "evidence": {
+        "stored_versions": 323,
+        "plaintext_visible": false,
+        "read_back": {
+          "version_hash": "sha256:3756a821e0d660996b9550296c9b7de411c279c7e75ee0ffb01ecc186baedca7",
+          "body": {
+            "name": "Customer 1 v2"
+          },
+          "slug": "c-1",
+          "valid": {
+            "from": "2026-02-01",
+            "to": null
+          },
+          "evaluated_at": {
+            "main": "sha256:3695a59639fc678cdd45e7e83eb1e293d0cbd9134e4393efff1dff8c7535a510"
+          }
+        }
+      }
+    },
+    {
+      "case": "tenancy.no_tenant",
+      "verifies": "DSN-DVM-010",
+      "result": "pass",
+      "seconds": 0.112,
+      "evidence": {
+        "rows_in_database": 81879,
+        "visible_without_tenant": {
+          "kernel_meta": 0,
+          "tag": 0,
+          "process_record": 0,
+          "change_set": 0,
+          "timer": 0,
+          "branch_ref": 0,
+          "commit": 0,
+          "commit_parent": 0,
+          "chunk": 0,
+          "object_version": 0,
+          "ledger_entry": 0,
+          "ledger_sequence": 0,
+          "merkle_node": 0,
+          "head_index": 0,
+          "temporal_index": 0,
+          "derivation_edge": 0,
+          "idempotency_record": 0,
+          "outbox": 0
+        }
+      }
+    },
+    {
+      "case": "tenancy.cross_tenant",
+      "verifies": "DSN-DVM-010",
+      "result": "pass",
+      "seconds": 0.042,
+      "evidence": {
+        "tenant_a_rows_seen_by_b": 0,
+        "write_for_other_tenant": "error returned from database: new row violates row-level security policy for table \"kernel_meta\""
+      }
+    },
+    {
+      "case": "tenancy.ledger_immutable",
+      "verifies": "DSN-DVM-010, STD-KIND-020",
+      "result": "pass",
+      "seconds": 0.045,
+      "evidence": {
+        "delete_as_owner": "error returned from database: LEDG.IMMUTABLE_ENTRY",
+        "update_as_application": "error returned from database: LEDG.IMMUTABLE_ENTRY"
+      }
+    },
+    {
+      "case": "tenancy.partitions",
+      "verifies": "DSN-DVM-010",
+      "result": "pass",
+      "seconds": 0.03,
+      "evidence": {
+        "chunk": 64,
+        "object_version": 64,
+        "ledger_entry": 64,
+        "temporal_index": 64,
+        "merkle_node": 64
+      }
+    },
+    {
+      "case": "roots.verified",
+      "verifies": "DSN-DVM-007, DSN-DVM-092",
+      "result": "pass",
+      "seconds": 1.303,
+      "evidence": {
+        "main": {
+          "checked": 68,
+          "buckets_differing": 0,
+          "findings": []
+        },
+        "feature/x": {
+          "checked": 66,
+          "buckets_differing": 0,
+          "findings": []
+        }
+      }
+    },
+    {
+      "case": "roots.corruption_detected",
+      "verifies": "DSN-DVM-092",
+      "result": "pass",
+      "seconds": 1.049,
+      "evidence": {
+        "tampered_node": "sha256:402276e8c2ed56ba563f20453852d5b3ad54062e21ebd793f71fd1f8df762339",
+        "report": {
+          "checked": 68,
+          "buckets_differing": 0,
+          "findings": [
+            {
+              "check": "node",
+              "key": "sha256:402276e8c2ed56ba563f20453852d5b3ad54062e21ebd793f71fd1f8df762339",
+              "detail": "content does not hash to the node identifier"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "inspection.backend_neutral_traits",
+      "verifies": "DSN-DVM-001, VER-CONF-8402",
+      "result": "pass",
+      "seconds": 0.001,
+      "evidence": {
+        "file": "crates/ubos-store/src/kernel.rs",
+        "forbidden_tokens": [
+          "sqlx",
+          "Pg",
+          "postgres",
+          "Postgres",
+          "tokio",
+          "Sqlite",
+          "rusqlite"
+        ],
+        "hits": []
+      }
+    }
+  ]
+}

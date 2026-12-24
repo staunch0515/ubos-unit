@@ -1,0 +1,5 @@
+
+$ target/debug/ubos-server genesis-verify
+ok   system 0.3.0 sha256:f0140e6b06ee5689277c26448256aef4613f03b94d48c78f0e9ad562d0f2ca1e
+ok   ontology 0.1.0 sha256:5f6944892af73e1fcff8f8e21840acf51beee2e04e122fd8e596d4f226927cb3
+[exit 0, 0.0 s]

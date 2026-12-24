@@ -1600,6 +1600,8 @@ impl Server {
                     let _ = tokio::task::spawn_blocking(move || w2.open_with_work()).await;
                 }
             });
+            let l = me.clone();
+            tokio::spawn(async move { l.lease_loop().await });
             me.leader_loop().await;
         });
     }
@@ -1757,6 +1759,12 @@ impl Server {
     /// batch so that a cancellation stops them in between. A failed attempt waits for its
     /// backoff; one that spends its policy, repeats the same error `POISON_AFTER` times or
     /// whose principal cannot act is dead. Every outcome is committed to the `Job` object.
+    ///
+    /// The worker runs the jobs of a VAE only while this node leads it ([`Server::leads`];
+    /// PH-3 part 8a, DEC-131): a job is run at the clock of the node that runs it, and the
+    /// slot of a schedule is due at the clock of the leader that enqueued it. A node that
+    /// merely has the VAE open — the work scan opens every VAE with a schedule — leaves
+    /// its jobs to the leader and takes them over with the lease.
     async fn delivery_loop(self: Shared) {
         loop {
             let _ = tokio::time::timeout(
@@ -1774,6 +1782,9 @@ impl Server {
             for _ in 0..DELIVERY_BATCH {
                 let mut any = false;
                 for (key, h) in &vaes {
+                    if !self.leads(key) {
+                        continue;
+                    }
                     match self.run_one(key, h).await {
                         Ok(true) => any = true,
                         Ok(false) => {}
@@ -1785,6 +1796,20 @@ impl Server {
                 }
             }
         }
+    }
+
+    /// Whether this node leads a VAE now (DSN-NOD-228): it holds the leadership lease and
+    /// renewed it so recently that the lease cannot have expired. The leader's loop
+    /// renews every `RENEW_MS`; a node whose loop stalled for the length of the lease no
+    /// longer counts as the leader until it has the lease again.
+    fn leads(&self, key: &str) -> bool {
+        self.leaders
+            .lock()
+            .expect("leaders")
+            .get(key)
+            .is_some_and(|l| {
+                l.held && (l.renewed.elapsed().as_millis() as i64) < crate::leases::LEASE_MS
+            })
     }
 
     /// The principal a job runs as: the subscription's service principal (`required`:
@@ -2092,8 +2117,29 @@ impl Server {
         }
     }
 
-    /// The leader's loop (DSN-NOD-208, -228): every second each VAE's lease is renewed
-    /// when due (every `RENEW_MS`), the holder fires the due became-effective timers, and
+    /// The lease loop (DSN-NOD-228): every second the leadership lease of each open VAE
+    /// is renewed when due (every `RENEW_MS`), or taken when it is free. The loop waits
+    /// for no VAE: a VAE that is busy with a long call — an installation, a migration —
+    /// keeps its leader, and the leases of the other VAEs are renewed on time (PH-3 part
+    /// 8a, DEC-131).
+    async fn lease_loop(self: Shared) {
+        loop {
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            let vaes: Vec<(String, VaeHandle)> = self
+                .vaes
+                .lock()
+                .expect("vaes")
+                .iter()
+                .map(|(k, h)| (k.clone(), h.clone()))
+                .collect();
+            for (key, h) in vaes {
+                self.renew(&key, &h).await;
+            }
+        }
+    }
+
+    /// The leader's loop (DSN-NOD-208, -228): every second the holder of each VAE's lease
+    /// ([`Server::lease_loop`] renews it) fires the due became-effective timers, and
     /// sweeps the event log every `SWEEP_SECS`. A node whose renewal fails stops acting
     /// once its lease would have expired.
     async fn leader_loop(self: Shared) {
@@ -2117,8 +2163,7 @@ impl Server {
                 last_jobs = std::time::Instant::now();
             }
             for (key, h) in vaes {
-                let held = self.renew(&key, &h).await;
-                if !held {
+                if !self.leads(&key) {
                     continue;
                 }
                 if let Err(e) = h.call("host.tick", json!({})).await {
@@ -2371,6 +2416,7 @@ impl Server {
     }
 
     /// Renew (or try to take) a VAE's leadership when due; returns whether this node may act.
+    /// It does not wait for the VAE.
     async fn renew(self: &Shared, key: &str, h: &VaeHandle) -> bool {
         let cur = self.leaders.lock().expect("leaders").get(key).cloned();
         let ms = |c: &Leader| c.renewed.elapsed().as_millis() as i64;
@@ -2402,13 +2448,17 @@ impl Server {
             },
         };
         let held = now.held;
-        if held != was {
-            let _ = h.call("host.mode", self.host_mode(held)).await;
-        }
         self.leaders
             .lock()
             .expect("leaders")
             .insert(key.to_string(), now);
+        if held != was {
+            // the VAE is told on its own task: it may be busy, and the leases do not wait
+            let (h, mode) = (h.clone(), self.host_mode(held));
+            tokio::spawn(async move {
+                let _ = h.call("host.mode", mode).await;
+            });
+        }
         held
     }
 

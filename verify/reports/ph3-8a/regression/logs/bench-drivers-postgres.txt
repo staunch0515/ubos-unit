@@ -1,0 +1,653 @@
+
+$ target/release/ubos-bench check --objects 300 --months 4 --database host=127.0.0.1 user=r8a dbname=r8a_reg
+{
+  "check": "bulk load equals commit path; group commit equals single commits",
+  "commits_compared": 6,
+  "group_commits": 60,
+  "groups": 14,
+  "head_root": "sha256:1fe0be8d7264682f8349c420ed8c65634e12f2119f4fa4a687f011e898ead141",
+  "load": {
+    "spec": {
+      "workload": "WL-GENERIC",
+      "objects": 300,
+      "months": 4,
+      "seed": 20260930,
+      "classes": 200,
+      "monthly_change_percent": 10
+    },
+    "genesis_root": "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715",
+    "head_cseq": 5,
+    "root": "sha256:7682bd14a3301ed6fff07c338b61d2ee387ca4992d2d7021093e243c97eca181",
+    "objects": 300,
+    "versions": 431,
+    "object_rows": 431,
+    "tree_nodes": 44,
+    "seconds": {
+      "rows": 1.7,
+      "total": 1.8
+    }
+  }
+}
+[exit 0, 9.4 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what read --rate 50 --workers 2
+{
+  "item": "VER-BENCH-0001",
+  "benchmark": "read",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 150,
+      "p50_ms": 3.844,
+      "p90_ms": 4.342,
+      "p95_ms": 6.815,
+      "p99_ms": 13.513,
+      "p999_ms": 13.726,
+      "max_ms": 13.726,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 3,
+        "<= 4 ms": 106,
+        "<= 5 ms": 31,
+        "<= 6.25 ms": 2,
+        "<= 8 ms": 3,
+        "<= 10 ms": 1,
+        "<= 15 ms": 4,
+        "<= 19 ms": 0,
+        "<= 25 ms": 0,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 0,
+        "<= 1000 ms": 0,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "achieved_rate": 50.0
+  },
+  "background": null
+}
+[exit 0, 3.5 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what commit --rate 50 --workers 2
+{
+  "item": "VER-BENCH-0001",
+  "benchmark": "commit",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 22,
+      "p50_ms": 1239.602,
+      "p90_ms": 1643.987,
+      "p95_ms": 1779.602,
+      "p99_ms": 1986.484,
+      "p999_ms": 1986.484,
+      "max_ms": 1986.484,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 0,
+        "<= 4 ms": 0,
+        "<= 5 ms": 0,
+        "<= 6.25 ms": 0,
+        "<= 8 ms": 0,
+        "<= 10 ms": 0,
+        "<= 15 ms": 0,
+        "<= 19 ms": 0,
+        "<= 25 ms": 0,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 0,
+        "<= 1000 ms": 6,
+        "> 1000 ms": 16
+      }
+    },
+    "service_time": {
+      "count": 22,
+      "p50_ms": 766.763,
+      "p90_ms": 790.03,
+      "p95_ms": 790.03,
+      "p99_ms": 790.03,
+      "p999_ms": 790.03,
+      "max_ms": 790.03,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 0,
+        "<= 4 ms": 0,
+        "<= 5 ms": 0,
+        "<= 6.25 ms": 0,
+        "<= 8 ms": 0,
+        "<= 10 ms": 0,
+        "<= 15 ms": 0,
+        "<= 19 ms": 0,
+        "<= 25 ms": 0,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 2,
+        "<= 1000 ms": 20,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "objects_committed": 120,
+    "groups": 7,
+    "mean_group_size": 3.142857142857143,
+    "busy_ms_per_commit": {
+      "prepare": 12.349353409090911,
+      "commit_group": 139.6108618181818
+    },
+    "achieved_rate": 7.333333333333333
+  },
+  "background": null
+}
+[exit 0, 3.9 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what diff --rate 50 --workers 2
+{
+  "item": "VER-BENCH-0001",
+  "benchmark": "diff",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 150,
+      "p50_ms": 27.547,
+      "p90_ms": 52.118,
+      "p95_ms": 65.341,
+      "p99_ms": 69.388,
+      "p999_ms": 69.976,
+      "max_ms": 69.976,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 0,
+        "<= 4 ms": 0,
+        "<= 5 ms": 0,
+        "<= 6.25 ms": 0,
+        "<= 8 ms": 0,
+        "<= 10 ms": 0,
+        "<= 15 ms": 0,
+        "<= 19 ms": 1,
+        "<= 25 ms": 33,
+        "<= 50 ms": 100,
+        "<= 62.5 ms": 7,
+        "<= 100 ms": 9,
+        "<= 250 ms": 0,
+        "<= 1000 ms": 0,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "mean_changes_per_diff": 9.633333333333333,
+    "achieved_rate": 50.0
+  },
+  "background": null
+}
+[exit 0, 7.3 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what branch --rate 50 --workers 2
+{
+  "item": "VER-BENCH-0100",
+  "benchmark": "branch",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 150,
+      "p50_ms": 7.126,
+      "p90_ms": 8.325,
+      "p95_ms": 9.053,
+      "p99_ms": 13.873,
+      "p999_ms": 15.079,
+      "max_ms": 15.079,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 0,
+        "<= 4 ms": 0,
+        "<= 5 ms": 0,
+        "<= 6.25 ms": 12,
+        "<= 8 ms": 103,
+        "<= 10 ms": 33,
+        "<= 15 ms": 1,
+        "<= 19 ms": 1,
+        "<= 25 ms": 0,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 0,
+        "<= 1000 ms": 0,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "achieved_rate": 50.0
+  },
+  "background": null
+}
+[exit 0, 3.6 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what asof --rate 50 --workers 2
+{
+  "item": "VER-BENCH-0100",
+  "benchmark": "asof",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "point": {
+      "latency": {
+        "count": 150,
+        "p50_ms": 3.29,
+        "p90_ms": 3.853,
+        "p95_ms": 3.989,
+        "p99_ms": 5.831,
+        "p999_ms": 12.971,
+        "max_ms": 12.971,
+        "histogram": {
+          "<= 0.25 ms": 0,
+          "<= 0.5 ms": 0,
+          "<= 1 ms": 0,
+          "<= 2 ms": 0,
+          "<= 3 ms": 41,
+          "<= 4 ms": 102,
+          "<= 5 ms": 5,
+          "<= 6.25 ms": 1,
+          "<= 8 ms": 0,
+          "<= 10 ms": 0,
+          "<= 15 ms": 1,
+          "<= 19 ms": 0,
+          "<= 25 ms": 0,
+          "<= 50 ms": 0,
+          "<= 62.5 ms": 0,
+          "<= 100 ms": 0,
+          "<= 250 ms": 0,
+          "<= 1000 ms": 0,
+          "> 1000 ms": 0
+        }
+      },
+      "errors": 0,
+      "achieved_rate": 50.0
+    },
+    "asof": {
+      "latency": {
+        "count": 150,
+        "p50_ms": 3.511,
+        "p90_ms": 4.103,
+        "p95_ms": 4.449,
+        "p99_ms": 6.43,
+        "p999_ms": 11.505,
+        "max_ms": 11.505,
+        "histogram": {
+          "<= 0.25 ms": 0,
+          "<= 0.5 ms": 0,
+          "<= 1 ms": 0,
+          "<= 2 ms": 0,
+          "<= 3 ms": 15,
+          "<= 4 ms": 112,
+          "<= 5 ms": 21,
+          "<= 6.25 ms": 0,
+          "<= 8 ms": 1,
+          "<= 10 ms": 0,
+          "<= 15 ms": 1,
+          "<= 19 ms": 0,
+          "<= 25 ms": 0,
+          "<= 50 ms": 0,
+          "<= 62.5 ms": 0,
+          "<= 100 ms": 0,
+          "<= 250 ms": 0,
+          "<= 1000 ms": 0,
+          "> 1000 ms": 0
+        }
+      },
+      "errors": 0,
+      "achieved_rate": 50.0
+    },
+    "overhead_p50": 1.07,
+    "overhead_p95": 1.12,
+    "overhead_p99": 1.1
+  },
+  "background": null
+}
+[exit 0, 7.1 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what merge --rate 2
+{
+  "item": "VER-BENCH-0100",
+  "benchmark": "merge",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 2.0,
+    "workers": 8,
+    "per_commit": 10,
+    "group": 64,
+    "background": 0.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 6,
+      "p50_ms": 166.759,
+      "p90_ms": 730.849,
+      "p95_ms": 730.849,
+      "p99_ms": 730.849,
+      "p999_ms": 730.849,
+      "max_ms": 730.849,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 0,
+        "<= 3 ms": 0,
+        "<= 4 ms": 0,
+        "<= 5 ms": 0,
+        "<= 6.25 ms": 0,
+        "<= 8 ms": 0,
+        "<= 10 ms": 0,
+        "<= 15 ms": 0,
+        "<= 19 ms": 0,
+        "<= 25 ms": 0,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 4,
+        "<= 1000 ms": 2,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "achieved_rate": 2.0,
+    "objects_on_branch": 300,
+    "preview_size": 300
+  },
+  "background": null
+}
+[exit 0, 6.0 s]
+
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what read --rate 50 --workers 2 --background 10
+{
+  "item": "VER-BENCH-0100",
+  "benchmark": "read",
+  "spec": {
+    "workload": "WL-GENERIC",
+    "objects": 300,
+    "months": 4,
+    "seed": 20260930,
+    "classes": 200,
+    "monthly_change_percent": 10
+  },
+  "options": {
+    "seconds": 3,
+    "rate": 50.0,
+    "workers": 2,
+    "per_commit": 10,
+    "group": 64,
+    "background": 10.0
+  },
+  "environment": {
+    "facts": {
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "cpus": 4,
+      "sha_extensions": true,
+      "memory": "MemTotal:       16473148 kB",
+      "kernel": "Linux version 6.18.44-fc-v5705 (builder@sandboxing) (gcc (GCC) 16.2.0, GNU ld (GNU Binutils) 2.46) #1 SMP PREEMPT_DYNAMIC @0",
+      "postgresql": {
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "128MB",
+        "synchronous_commit": "on",
+        "fsync": "on",
+        "wal_level": "replica",
+        "max_connections": "100"
+      },
+      "build": "local"
+    },
+    "hash": "sha256:ba846a4239fcce2a43e5834c64b50ab5e13c54ff527fd48c9790c6bc475c8cf4"
+  },
+  "result": {
+    "latency": {
+      "count": 150,
+      "p50_ms": 3.444,
+      "p90_ms": 4.526,
+      "p95_ms": 5.893,
+      "p99_ms": 14.264,
+      "p999_ms": 19.042,
+      "max_ms": 19.042,
+      "histogram": {
+        "<= 0.25 ms": 0,
+        "<= 0.5 ms": 0,
+        "<= 1 ms": 0,
+        "<= 2 ms": 1,
+        "<= 3 ms": 44,
+        "<= 4 ms": 70,
+        "<= 5 ms": 24,
+        "<= 6.25 ms": 4,
+        "<= 8 ms": 2,
+        "<= 10 ms": 2,
+        "<= 15 ms": 2,
+        "<= 19 ms": 0,
+        "<= 25 ms": 1,
+        "<= 50 ms": 0,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
+        "<= 250 ms": 0,
+        "<= 1000 ms": 0,
+        "> 1000 ms": 0
+      }
+    },
+    "errors": 0,
+    "achieved_rate": 50.0
+  },
+  "background": {
+    "rate": 10.0,
+    "commits": 35,
+    "errors": 0
+  }
+}
+[exit 0, 3.6 s]

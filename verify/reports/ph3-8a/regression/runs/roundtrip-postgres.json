@@ -1,0 +1,149 @@
+{
+  "criterion": "EXIT-1-12",
+  "item": "VER-CONF-8403",
+  "clause": "STD-PROOF-070",
+  "implementation": {
+    "name": "ubos-roundtrip",
+    "crate": "ubos-dvm",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "specification": {
+    "vaes": 2,
+    "objects": 60,
+    "entries": 60,
+    "months": 2
+  },
+  "vaes": [
+    {
+      "vae": 1,
+      "dataset": {
+        "objects": 64,
+        "entries": 60,
+        "months": 2,
+        "now": "2026-02-12T10:11:00.000000Z"
+      },
+      "scopes": {
+        "source": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "45392021-4e3e-44e0-81a8-9c083e29ca25"
+        },
+        "imported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "230376e8-4ff9-43a7-8c11-3922874874d1"
+        },
+        "reimported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "fdf42454-a71a-4cbc-8c5e-d37d3446fd8b"
+        }
+      },
+      "counts": {
+        "version_records": 75,
+        "entries": 60,
+        "commits": 11,
+        "refs": 4,
+        "tags": 2
+      },
+      "archive_bytes": 318436,
+      "imported": {
+        "branches": {
+          "feature/m0": 5,
+          "feature/m1": 8,
+          "main": 8,
+          "release/v1": 2
+        }
+      },
+      "milliseconds": {
+        "build": 1327,
+        "export": 160,
+        "import": 417
+      },
+      "verifier": {
+        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-ad4ec27b3a27cde08/target/debug/ubos-verify",
+        "exit": 0,
+        "output": "ubos-verify: archive verified (7 checks)"
+      },
+      "compared": {
+        "branches": 4,
+        "objects": 250,
+        "ledgers": 15,
+        "tags": 2
+      },
+      "differences_after_import": [],
+      "differences_after_reimport": [],
+      "second_export_identical": true,
+      "result": "pass"
+    },
+    {
+      "vae": 2,
+      "dataset": {
+        "objects": 64,
+        "entries": 60,
+        "months": 2,
+        "now": "2026-02-12T10:11:00.000000Z"
+      },
+      "scopes": {
+        "source": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "a07e0e26-09c9-4b22-897d-3873c4301de5"
+        },
+        "imported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "01086ef0-01af-4f8d-8efe-bfe77f617c06"
+        },
+        "reimported": {
+          "tenant": "01900000-0000-7000-8000-0000000000a1",
+          "vae": "5a1fc9eb-1be0-4f80-8bf9-3380be9e430d"
+        }
+      },
+      "counts": {
+        "version_records": 74,
+        "entries": 60,
+        "commits": 11,
+        "refs": 4,
+        "tags": 2
+      },
+      "archive_bytes": 317683,
+      "imported": {
+        "branches": {
+          "feature/m0": 5,
+          "feature/m1": 8,
+          "main": 8,
+          "release/v1": 2
+        }
+      },
+      "milliseconds": {
+        "build": 1307,
+        "export": 149,
+        "import": 370
+      },
+      "verifier": {
+        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-ad4ec27b3a27cde08/target/debug/ubos-verify",
+        "exit": 0,
+        "output": "ubos-verify: archive verified (7 checks)"
+      },
+      "compared": {
+        "branches": 4,
+        "objects": 250,
+        "ledgers": 15,
+        "tags": 2
+      },
+      "differences_after_import": [],
+      "differences_after_reimport": [],
+      "second_export_identical": true,
+      "result": "pass"
+    }
+  ],
+  "result": "pass",
+  "seconds": 13.6,
+  "signature": {
+    "alg": "ed25519",
+    "key": "de3901ac2276f83b3326adb18aba1b7f27175a25967d716d98616d06fbdaf848",
+    "sig": "487639c898655f19415f8e4ab09e42bde8321311bf1be8568b7e3cd1d77b0f9b7efc37109b431fac7fe400b5e31eeb3190a07ccdce21d161ea9cd304f9db6902"
+  }
+}

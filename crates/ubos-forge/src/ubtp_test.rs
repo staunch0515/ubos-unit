@@ -179,8 +179,11 @@ fn quote(s: &str) -> String {
 impl Node {
     fn config(&self, tenant: &str, clock: Option<&str>, connectors: Option<&str>) -> String {
         let mut c = format!(
-            "version = 1\n[server]\nlisten = {}\npreset = \"dev\"\ntenant = {}\nvae = {}\n[database]\nurl = {}\n",
+            // the node serves the tenant of the test only: its test clock is not the clock
+            // of the VAEs other runs keep in the same database (DSN-NOD-008)
+            "version = 1\n[server]\nlisten = {}\npreset = \"dev\"\ntenant = {}\ntenants = [{}]\nvae = {}\n[database]\nurl = {}\n",
             quote(&self.addr),
+            quote(tenant),
             quote(tenant),
             quote(&self.vae),
             quote(&self.database)

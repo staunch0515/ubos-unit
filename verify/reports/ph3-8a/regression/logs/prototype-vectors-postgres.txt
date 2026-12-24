@@ -1,0 +1,5 @@
+
+$ target/debug/forge conform --vectors standard/vectors --tag prototype --backend postgres --database host=127.0.0.1 user=r8a dbname=r8a_reg
+conformance: 2832 vectors, {"Bitemporal":{"not_applicable":43,"pass":30},"Core":{"not_applicable":1529,"pass":355},"Governance":{"not_applicable":437},"Ledger":{"not_applicable":119,"pass":52},"Proof":{"not_applicable":57,"pass":16},"Protocol":{"not_applicable":194}}
+failures: 0
+[exit 0, 29.8 s]

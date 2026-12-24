@@ -220,7 +220,15 @@ class Demo:
         st, r = self.admin_api("POST", "clock", {"set": to, "run": True})
         run = r.get("run", {}) if st == 200 else {}
         if st != 200 or r.get("now") != to or not run.get("quiescent") or run["timers"]["failed"]:
-            check("the clock is set to %s and its due work has run" % to, False, (st, r))
+            # what did not run: the jobs that are not done, each with its state and last error
+            jobs = []
+            for state in ("queued", "running", "dead"):
+                js, jr = self.admin_api("GET", "jobs?state=%s" % state)
+                for j in (jr.get("items", []) if js == 200 else []):
+                    jobs.append({k: j.get(k) for k in ("job_id", "kind", "state", "attempts", "error",
+                                                       "payload", "worker") if j.get(k) is not None})
+            check("the clock is set to %s and its due work has run" % to, False,
+                  {"status": st, "response": r, "jobs_not_done": jobs})
             raise SystemExit(1)
         self.counts["clock_steps"] += 1
         self.counts["timers_fired"] += run["timers"]["fired"]

@@ -1,0 +1,225 @@
+{
+  "suite": "ledger routes",
+  "step": "PH-2 3f",
+  "decision": "DEC-098",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "currencies",
+      "op": "currencies"
+    },
+    {
+      "method": "GET",
+      "path": "rates",
+      "op": "fx_rate"
+    },
+    {
+      "method": "POST",
+      "path": "rates/convert",
+      "op": "convert"
+    },
+    {
+      "method": "GET",
+      "path": "calendars",
+      "op": "calendar"
+    },
+    {
+      "method": "POST",
+      "path": "calendars/business-day",
+      "op": "business_day"
+    },
+    {
+      "method": "POST",
+      "path": "totals",
+      "op": "ledger_totals"
+    },
+    {
+      "method": "POST",
+      "path": "rollup",
+      "op": "ledger_rollup"
+    },
+    {
+      "method": "GET",
+      "path": "hierarchy",
+      "op": "ledger_hierarchy"
+    },
+    {
+      "method": "POST",
+      "path": "aggregates",
+      "op": "query"
+    },
+    {
+      "method": "POST",
+      "path": "periods/close",
+      "op": "close_period"
+    },
+    {
+      "method": "POST",
+      "path": "periods/reopen",
+      "op": "reopen_period"
+    },
+    {
+      "method": "POST",
+      "path": "restatements",
+      "op": "restate"
+    },
+    {
+      "method": "POST",
+      "path": "matching/run",
+      "op": "match"
+    },
+    {
+      "method": "POST",
+      "path": "matching/undo",
+      "op": "unmatch"
+    },
+    {
+      "method": "POST",
+      "path": "ingestion",
+      "op": "ingest"
+    }
+  ],
+  "cases": 7,
+  "passed": 7,
+  "results": [
+    {
+      "case": "reference_data",
+      "operations": "currencies, fx_rate, convert, calendar, business_day",
+      "result": "pass",
+      "ms": 257,
+      "evidence": {
+        "rate": "1.1",
+        "converted": {
+          "amount": "110.00",
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "case": "totals_and_rollups",
+      "operations": "ledger_totals, ledger_rollup, ledger_hierarchy, query",
+      "result": "pass",
+      "ms": 168,
+      "evidence": {
+        "rollup": {
+          "amount": [
+            {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          ]
+        },
+        "nodes": 3
+      }
+    },
+    {
+      "case": "ingestion",
+      "operations": "ingest",
+      "result": "pass",
+      "ms": 295,
+      "evidence": {
+        "ingested": 2,
+        "duplicates": 2,
+        "unbalanced": {
+          "groups": [
+            {
+              "scope": "Line",
+              "posting_group": "e0029a62-f011-88f3-949d-5f884bc445d4",
+              "differences": [
+                {
+                  "field": "amount",
+                  "currency": "USD",
+                  "difference": "0.01"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "matching",
+      "operations": "match, unmatch",
+      "result": "pass",
+      "ms": 294,
+      "evidence": {
+        "record": "40abd825-da47-8d2c-91de-51b0b9fb33fd",
+        "cseq": 17
+      }
+    },
+    {
+      "case": "periods",
+      "operations": "close_period, reopen_period",
+      "result": "pass",
+      "ms": 1050,
+      "evidence": {
+        "tag": "close-all-1",
+        "process": "00000004-0000-4000-8000-000000000014",
+        "initiator": "did:ubos:ledgf0c20173:de107b0c-be82-4b7b-81a2-5b8e710a5585",
+        "replayed": {
+          "artefact_id": "01890a5d-ac98-7041-8000-000000000041",
+          "balances": [
+            {
+              "amounts": {
+                "amount": [
+                  {
+                    "amount": "150.00",
+                    "currency": "USD"
+                  }
+                ]
+              },
+              "class": "Slip",
+              "entries": 2,
+              "ledger_key": {
+                "holder": "h-1"
+              }
+            }
+          ],
+          "commit_id": "sha256:1be6fa7e194a3b40a73c25ceaabe03dbf9b35fcf2c76f1d1ba692d76c985af2d",
+          "cseq": 20,
+          "sequence": 1,
+          "tag": "close-all-1"
+        },
+        "closed_problem": "LEDG.PERIOD_CLOSED"
+      }
+    },
+    {
+      "case": "restatement",
+      "operations": "restate",
+      "result": "pass",
+      "ms": 170,
+      "evidence": {
+        "branch": "correction/suite-0b984673",
+        "processes": []
+      }
+    },
+    {
+      "case": "authorization",
+      "operations": "all",
+      "result": "pass",
+      "ms": 530,
+      "evidence": {
+        "denied": {
+          "action": "update",
+          "policies": []
+        },
+        "denials_logged": 4
+      }
+    }
+  ],
+  "seconds": 7.0,
+  "signature": {
+    "alg": "ed25519",
+    "key": "b67c6ef911eee026aa7ecb7e192cc947f2ee55570979ddc914e7ddf69bfb4080",
+    "sig": "8722dd87b82edd84827a2425af30cac80e0b92fce8f6ca2a605e273e9491d15a43e603562095b37e63120138bfe938b120bac9c303d06c03156a5ce7d5f0c002"
+  }
+}

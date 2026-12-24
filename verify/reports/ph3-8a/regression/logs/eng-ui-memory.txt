@@ -1,0 +1,68 @@
+
+$ npm ci --no-audit --no-fund   (in packages/sdk-ts)
+
+added 101 packages in 1s
+[exit 0, 1.5 s]
+
+$ npm ci --no-audit --no-fund   (in packages/eng-ui)
+
+added 102 packages in 1s
+[exit 0, 1.5 s]
+
+$ npm run check   (in packages/eng-ui)
+
+> @ubos/eng-ui@0.1.0 check
+> npm run typecheck && npm run lint && npm run build
+
+
+> @ubos/eng-ui@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @ubos/eng-ui@0.1.0 lint
+> eslint .
+
+
+> @ubos/eng-ui@0.1.0 build
+> esbuild src/main.ts --bundle --format=esm --target=es2022 --minify --sourcemap --alias:@ubos/sdk=../sdk-ts/src/index.ts --outfile=dist/app.js && cp index.html dist/index.html
+
+
+  dist/app.js       51.0kb
+  dist/app.js.map  203.5kb
+
+⚡ Done in 10ms
+[exit 0, 2.7 s]
+
+$ node test/e2e.mjs --forge target/debug/forge --server target/debug/ubos-server --binding ws --chromium /usr/bin/google-chrome   (in packages/eng-ui)
+ok   forge dev serves the project
+ok   connected over ws with the SDK
+ok   the model loaded: the class tree
+ok   a rule violation is shown with its code and details
+ok   created through the generated form; money and inherited fields shown
+ok   edited with its base version
+ok   the history: two commits, each showing the object at that commit
+ok   the Counterparty list shows the Customer
+ok   a port invoked with its parameters; its effect shown
+ok   a file uploaded through the form and offered for download
+ok   the file downloaded
+ok   another client's change appears without a reload (subscription)
+
+12 ok, 0 failed
+[exit 0, 2.8 s]
+
+$ node test/e2e.mjs --forge target/debug/forge --server target/debug/ubos-server --binding http --chromium /usr/bin/google-chrome   (in packages/eng-ui)
+ok   forge dev serves the project
+ok   connected over http with the SDK
+ok   the model loaded: the class tree
+ok   a rule violation is shown with its code and details
+ok   created through the generated form; money and inherited fields shown
+ok   edited with its base version
+ok   the history: two commits, each showing the object at that commit
+ok   the Counterparty list shows the Customer
+ok   a port invoked with its parameters; its effect shown
+ok   a file uploaded through the form and offered for download
+ok   the file downloaded
+ok   another client's change appears without a reload (subscription)
+
+12 ok, 0 failed
+[exit 0, 3.0 s]

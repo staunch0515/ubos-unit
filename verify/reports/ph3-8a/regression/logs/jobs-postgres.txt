@@ -1,0 +1,13 @@
+
+$ target/debug/ubos-events-suite --suite jobs --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/jobs-suite-postgres.json
+ok   jobs_are_objects (629 ms)
+ok   lease_fencing (467 ms)
+ok   retries_and_poison (32 ms)
+ok   priorities_and_limits (34 ms)
+ok   sweeper_restores (536 ms)
+ok   bulk_cancel (5099 ms)
+ok   idempotent_execution (738 ms)
+ok   schedule_hot_change (5836 ms)
+ok   schedule_through_server (45788 ms)
+SUITE-NOD-JOBS: 9 of 9 cases passed, 0 skipped (60.5 s)
+[exit 0, 60.5 s]
