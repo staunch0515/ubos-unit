@@ -1,0 +1,11 @@
+{
+  "organisation": "Example Company",
+  "department": {"code": "ACC", "name": "Acceptance"},
+  "holidays": [],
+  "people": [
+    {"code": "A1", "role": "employee", "name": "Employee Name", "username": "employee1"},
+    {"code": "A2", "role": "manager",  "name": "Manager Name",  "username": "manager1"},
+    {"code": "A3", "role": "head",     "name": "Head Name",     "username": "head1"},
+    {"code": "A4", "role": "hr",       "name": "HR Name",       "username": "hr1"}
+  ]
+}

@@ -1,0 +1,142 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8d",
+ "title": "SCN-607 on the acceptance instance (annual grant and year-end carry-over)",
+ "exit": [
+  "EXIT-3-22"
+ ],
+ "pass": true,
+ "checks_passed": 5,
+ "checks_total": 5,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:31:56Z",
+ "seconds": 8.0,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "browser-stop",
+ "scenario": "SCN-607",
+ "done_by": "the dry run, through the API (no people in a container)",
+ "instance": {
+  "preset": "dev (for its test clock)",
+  "access": "policy",
+  "database": "ubos_accept_browser",
+  "url": "http://127.0.0.1:48089/app/",
+  "started": "2026-12-24T17:31:43Z",
+  "kept": false,
+  "under_systemd": false,
+  "binary": {
+   "path": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+   "version": "0.0.0",
+   "sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+   "is_the_installed_binary": false
+  },
+  "organisation": "Harbor Lane Studio (buks/leave/sample), leave 2.0"
+ },
+ "clock_steps": [
+  {
+   "at": "2026-12-24T17:31:43Z",
+   "set": "2027-01-01",
+   "by": "browser-start"
+  },
+  {
+   "at": "2026-12-24T17:31:46Z",
+   "set": "2027-12-31T23:55:00.000000Z",
+   "now": "2027-12-31T23:55:00.000000Z",
+   "timers_fired": 0,
+   "schedules_fired": 1,
+   "quiescent": true
+  }
+ ],
+ "state": {
+  "clock_now": "2027-12-31T23:55:00.000000Z",
+  "leave_years": {
+   "2027": {
+    "state": "closing",
+    "granted_on": "2027-01-01",
+    "closed_on": "2027-12-31"
+   },
+   "2028": {
+    "state": "open",
+    "granted_on": null,
+    "closed_on": null
+   }
+  },
+  "balances": {
+   "E01 annual": 5,
+   "E01 sick": 0,
+   "E02 annual": 5,
+   "E02 sick": 0,
+   "E03 annual": 5,
+   "E03 sick": 0,
+   "E04 annual": 5,
+   "E04 sick": 0,
+   "E05 annual": 5,
+   "E05 sick": 0,
+   "E06 annual": 5,
+   "E06 sick": 0,
+   "E07 annual": 5,
+   "E07 sick": 0,
+   "E08 annual": 5,
+   "E08 sick": 0,
+   "E09 annual": 5,
+   "E09 sick": 0,
+   "E10 annual": 5,
+   "E10 sick": 0,
+   "E11 annual": 5,
+   "E11 sick": 0,
+   "E12 annual": 5,
+   "E12 sick": 0
+  },
+  "ledger_entries_by_kind": {
+   "carry_in": 9,
+   "grant": 24,
+   "lapse": 24
+  },
+  "requests": []
+ },
+ "checks": [
+  {
+   "check": "SCN-607 step 1: the annual grant of 2027 was posted (the leave year reads granted on 2027-01-01; 24 grant entries for 12 employees and 2 leave types)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-607 step 3: the year 2027 was closed at its end (closed on 2027-12-31)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "after the close no annual balance is above the carry-over limit of 5 days, and every sick balance is 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-607 A1: no request of the year is left pending after the close (0 requests on the instance)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the acceptance instance is stopped and its database dropped",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "676dcd994d3a7793a3904fb6e9075fb049ecbd07fdab9ddba61caf23ee1a2c821e4260708d02dc70fff809cfbf89deba5af34d649e23fb8efbb4e55a6b9dd704"
+ }
+}

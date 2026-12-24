@@ -1,0 +1,422 @@
+[
+         {
+              "id"           : "engine_problem",
+              "ip"           : "/",
+              "port"         : "443",
+              "severity"     : "WARN",
+              "finding"      : "No engine or GOST support via engine with your /tmp/claude-0/s/355766556441/scratchpad/dl/testssl/bin/openssl.Linux.x86_64"
+          }
+,         {
+              "id"           : "optimal_proto",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "localhost:51503 appears to support TLS 1.3 ONLY, switching from /tmp/claude-0/s/355766556441/scratchpad/dl/testssl/bin/openssl.Linux.x86_64 to /usr/bin/openssl automagically"
+          }
+,         {
+              "id"           : "engine_problem",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "WARN",
+              "finding"      : "No engine or GOST support via engine with your /usr/bin/openssl"
+          }
+,         {
+              "id"           : "service",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "HTTP"
+          }
+,         {
+              "id"           : "pre_128cipher",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "No 128 cipher limit bug"
+          }
+,         {
+              "id"           : "SSLv2",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "SSLv3",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "TLS1",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "TLS1_1",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "TLS1_2",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "TLS1_3",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "offered with final"
+          }
+,         {
+              "id"           : "NPN",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "WARN",
+              "finding"      : "not possible for TLS 1.3-only hosts"
+          }
+,         {
+              "id"           : "ALPN",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "http/1.1"
+          }
+,         {
+              "id"           : "TLS_extensions",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "'server name/#0' 'supported versions/#43' 'key share/#51'"
+          }
+,         {
+              "id"           : "TLS_session_ticket",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "valid for 86400 seconds only (<daily)"
+          }
+,         {
+              "id"           : "SSL_sessionID_support",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "yes"
+          }
+,         {
+              "id"           : "sessionresumption_ticket",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "supported"
+          }
+,         {
+              "id"           : "sessionresumption_ID",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "supported"
+          }
+,         {
+              "id"           : "TLS_timestamp",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "random"
+          }
+,         {
+              "id"           : "certificate_compression",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "none"
+          }
+,         {
+              "id"           : "clientAuth",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "none"
+          }
+,         {
+              "id"           : "cert_numbers",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "1"
+          }
+,         {
+              "id"           : "cert_signatureAlgorithm",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "ECDSA with SHA256"
+          }
+,         {
+              "id"           : "cert_keySize",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "EC 256 bits (curve P-256)"
+          }
+,         {
+              "id"           : "cert_keyUsage",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "Digital Signature"
+          }
+,         {
+              "id"           : "cert_extKeyUsage",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "TLS Web Server Authentication"
+          }
+,         {
+              "id"           : "cert_serialNumber",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "0800221B169F804AC258D735ACBA918924BCB007"
+          }
+,         {
+              "id"           : "cert_serialNumberLen",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "20"
+          }
+,         {
+              "id"           : "cert_fingerprintSHA1",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "1F658F8977D7124DC61A0E17886F05EE3379EF97"
+          }
+,         {
+              "id"           : "cert_fingerprintSHA256",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "A4CF41E79AE11A1CE9F7A8BE4D6876D583FFD732CAA472F86E96F9947E5E4C68"
+          }
+,         {
+              "id"           : "cert",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "-----BEGIN CERTIFICATE-----\nMIIByTCCAW+gAwIBAgIUCAAiGxafgErCWNc1rLqRiSS8sAcwCgYIKoZIzj0EAwIwIzEhMB8GA1UEAwwYVUJPUyBQSC0zIHRlc3QgYXV0aG9yaXR5MB4XDTI2MTIyNDE3MjIwMFoXDTI3MDEyMzE3MjIwMFowFDESMBAGA1UEAwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAER3J1WN5/XYIHIHXSZlFbfNqmtBzXpENo6WWOCVgcTzdKNv+TE/Gjy4PzxV+iuv8K3DcbF0rAF8ZEulqmAr0H1qOBjzCBjDAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwCQYDVR0TBAIwADAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwEwHQYDVR0OBBYEFFfMrJONdhTps1WDUYA4p37Q7JiEMB8GA1UdIwQYMBaAFPyNUBGP4oMdH14JvGm79E+WVreUMAoGCCqGSM49BAMCA0gAMEUCIG5npmrWgzLa/7Y/JCQLCCGckxx1ErVklgjdGFGx73fvAiEA+KpYwGm3kND7qVvoUMhKGZ9Bj0OCYKrseG5vaqCEcu0=\n-----END CERTIFICATE-----"
+          }
+,         {
+              "id"           : "cert_commonName",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "localhost"
+          }
+,         {
+              "id"           : "cert_commonName_wo_SNI",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "localhost"
+          }
+,         {
+              "id"           : "cert_subjectAltName",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "localhost 127.0.0.1"
+          }
+,         {
+              "id"           : "cert_trust",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "Ok via SAN and CN (same w/o SNI)"
+          }
+,         {
+              "id"           : "cert_chain_of_trust",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "passed."
+          }
+,         {
+              "id"           : "cert_certificatePolicies_EV",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "no"
+          }
+,         {
+              "id"           : "cert_expirationStatus",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "HIGH",
+              "finding"      : "expires < 30 days (29)"
+          }
+,         {
+              "id"           : "cert_notBefore",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "2026-12-24 17:22"
+          }
+,         {
+              "id"           : "cert_notAfter",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "HIGH",
+              "finding"      : "2027-01-23 17:22"
+          }
+,         {
+              "id"           : "cert_extlifeSpan",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "certificate has no extended life time according to browser forum"
+          }
+,         {
+              "id"           : "cert_eTLS",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "not present"
+          }
+,         {
+              "id"           : "cert_crlDistributionPoints",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "--"
+          }
+,         {
+              "id"           : "cert_ocspURL",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "--"
+          }
+,         {
+              "id"           : "cert_revocation",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "HIGH",
+              "finding"      : "Neither CRL nor OCSP URI provided"
+          }
+,         {
+              "id"           : "OCSP_stapling",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "not offered"
+          }
+,         {
+              "id"           : "cert_mustStapleExtension",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "--"
+          }
+,         {
+              "id"           : "DNS_CAArecord",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "LOW",
+              "finding"      : "--"
+          }
+,         {
+              "id"           : "certificate_transparency",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "--"
+          }
+,         {
+              "id"           : "certs_countServer",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "2"
+          }
+,         {
+              "id"           : "certs_list_ordering_problem",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "no"
+          }
+,         {
+              "id"           : "cert_caIssuers",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "UBOS PH-3 test authority"
+          }
+,         {
+              "id"           : "intermediate_cert <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "-----BEGIN CERTIFICATE-----\nMIIBrDCCAVGgAwIBAgIUYg/XO4l+42zWLX3T6h5gw+qJoCowCgYIKoZIzj0EAwIwIzEhMB8GA1UEAwwYVUJPUyBQSC0zIHRlc3QgYXV0aG9yaXR5MB4XDTI2MTIyNDE3MjIwMFoXDTI3MDEyMzE3MjIwMFowIzEhMB8GA1UEAwwYVUJPUyBQSC0zIHRlc3QgYXV0aG9yaXR5MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIeZPnqnMUE2aER6iiTVJ9lLII3qdHAkeOhnU6nfN82FGmamGE7ByoFgcjnIdhMzg052ncRwgeyG3vbUniRa8iqNjMGEwHQYDVR0OBBYEFPyNUBGP4oMdH14JvGm79E+WVreUMB8GA1UdIwQYMBaAFPyNUBGP4oMdH14JvGm79E+WVreUMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0kAMEYCIQDqWFxZ4AUp5FA/eCiCMMqnT1VTWlPz96dfFW1GaV0VkwIhAOEeZ6JZpwYhnvRW4uvXFaOoa1lwY83qfwZaiAjWHMvi\n-----END CERTIFICATE-----"
+          }
+,         {
+              "id"           : "intermediate_cert_fingerprintSHA256 <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "3BD0CDDFD9504EAD67B85EBEAE860DC274376E1FFA904F0785DEB24A5519A11A"
+          }
+,         {
+              "id"           : "intermediate_cert_notBefore <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "2026-12-24 17:22"
+          }
+,         {
+              "id"           : "intermediate_cert_notAfter <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "MEDIUM",
+              "finding"      : "2027-01-23 17:22"
+          }
+,         {
+              "id"           : "intermediate_cert_expiration <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "MEDIUM",
+              "finding"      : "expires <= 40 days"
+          }
+,         {
+              "id"           : "intermediate_cert_chain <#1>",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "UBOS PH-3 test authority <-- UBOS PH-3 test authority UBOS PH-3 test authority"
+          }
+,         {
+              "id"           : "intermediate_cert_badOCSP",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "OK",
+              "finding"      : "intermediate certificate(s) is/are ok"
+          }
+,         {
+              "id"           : "scanTime",
+              "ip"           : "localhost/127.0.0.1",
+              "port"         : "51503",
+              "severity"     : "INFO",
+              "finding"      : "23"
+          }
+]

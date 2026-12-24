@@ -1,0 +1,97 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8b",
+ "title": "third-party TLS scan of the endpoint",
+ "exit": [
+  "EXIT-3-21"
+ ],
+ "pass": true,
+ "checks_passed": 4,
+ "checks_total": 4,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:26:31Z",
+ "seconds": 0.0,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "tls-scan-import",
+ "requirements": [
+  "NR-SEC-004"
+ ],
+ "tool": "testssl.sh",
+ "scanned_from": "the same container (dry run)",
+ "deployment": {
+  "host": "localhost"
+ },
+ "scan": {
+  "target": "localhost/127.0.0.1",
+  "protocols": {
+   "SSLv2": "not offered",
+   "SSLv3": "not offered",
+   "TLS1": "not offered",
+   "TLS1_1": "not offered",
+   "TLS1_2": "not offered",
+   "TLS1_3": "offered with final"
+  },
+  "certificate": {
+   "cert_commonName": "localhost",
+   "cert_subjectAltName": "localhost 127.0.0.1",
+   "cert_trust": "Ok via SAN and CN (same w/o SNI)",
+   "cert_chain_of_trust": "passed.",
+   "cert_caIssuers": "UBOS PH-3 test authority",
+   "cert_notAfter": "2027-01-23 17:22",
+   "cert_expirationStatus": "expires < 30 days (29)"
+  },
+  "overall_grade": null,
+  "findings": 59
+ },
+ "private_ca": true,
+ "evidence": [
+  {
+   "file": "tls-scan-20261224T172631Z-testssl-localhost.json",
+   "bytes": 17205,
+   "sha256": "27cf56f656edf2a97dba655a36b460ce5a84af28f961393af6304f01e014c601",
+   "what": "the scan result as imported",
+   "tool": "testssl.sh"
+  }
+ ],
+ "checks": [
+  {
+   "check": "the scan lists the six protocol versions",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the scan is of the host of the deployment (localhost)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "TLS 1.3 is offered, and SSLv2, SSLv3, TLS 1.0, TLS 1.1 and TLS 1.2 are not",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the chain of trust (a private authority, stated by --private-ca): passed.",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "b48a9799694804cbd251b7a0dafe93cc4e83e24b0be70805bf70eb21791e8ac300472c845f7d8638b225c89ae49e0f0041e4263dcc95dfd605d8eaf389fdf20e"
+ }
+}

@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "from": "0.0.0",
+  "to": "0.0.0",
+  "binary": "/tmp/ubos-upgrade-qt8kkkbh/ubos-server",
+  "point": "pre-upgrade-1798133012",
+  "seconds": 14.692577578,
+  "steps": [
+    {
+      "step": "new version",
+      "ok": true,
+      "detail": "0.0.0"
+    },
+    {
+      "step": "configuration",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph3-8a-dry-13322/host/etc/ubos/ubos.toml: valid (sha256:1e6dee9490a2112cea90031bdf1f67ceccd066c185192cf2794d383f42dd4bf1)"
+    },
+    {
+      "step": "base backup",
+      "ok": true,
+      "detail": {
+        "id": "20261224T172332.689Z",
+        "start_wal": "000000010000000000000008",
+        "end_wal": "000000010000000000000008",
+        "bytes": 6546937,
+        "vaes": 10,
+        "pruned": {
+          "base_backups": [],
+          "wal_segments": 0,
+          "points": 0
+        }
+      }
+    },
+    {
+      "step": "node stopped",
+      "ok": true,
+      "detail": "ubos-server stopped"
+    },
+    {
+      "step": "restore point",
+      "ok": true,
+      "detail": {
+        "name": "pre-upgrade-1798133012",
+        "at": "2026-12-24T17:23:36.543014Z",
+        "lsn": "0/9000090",
+        "wal_file": "000000010000000000000009",
+        "vaes": 10,
+        "archived": true
+      }
+    },
+    {
+      "step": "migrations",
+      "ok": true,
+      "detail": "migrations applied"
+    },
+    {
+      "step": "install",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server (previous kept as /var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server.previous)"
+    },
+    {
+      "step": "verification",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "heads_equal": true,
+        "vaes": 1,
+        "mismatches": [],
+        "failed": [],
+        "report": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos/reports/verify-20261224T172346.364Z.json"
+      }
+    },
+    {
+      "step": "start",
+      "ok": true,
+      "detail": "ubos-server answers on 127.0.0.1:51503"
+    }
+  ],
+  "service": "ubos-server"
+}

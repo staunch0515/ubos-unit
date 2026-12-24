@@ -1,0 +1,313 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8b",
+ "title": "host check (after-install)",
+ "exit": [
+  "EXIT-3-21"
+ ],
+ "pass": true,
+ "checks_passed": 29,
+ "checks_total": 29,
+ "checks_not_run": 2,
+ "at": "2026-12-24T17:22:12Z",
+ "seconds": 0.2,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "stage": "after-install",
+ "facts": {
+  "os_release": {
+   "ID": "ubuntu",
+   "VERSION_ID": "24.04",
+   "PRETTY_NAME": "Ubuntu 24.04.5 LTS"
+  },
+  "disks": {
+   "data": {
+    "path": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/lib/postgresql/16/main",
+    "checked_at": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/lib/postgresql/16/main",
+    "free_gb": 39.4,
+    "total_gb": 270.6,
+    "device": 65024
+   },
+   "backups": {
+    "path": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos",
+    "checked_at": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos",
+    "free_gb": 39.4,
+    "total_gb": 270.6,
+    "device": 65024
+   }
+  },
+  "min_disk_gb": 10,
+  "signing": "cryptography",
+  "postgresql": "postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "clock": {
+   "synchronised": false,
+   "by": "timedatectl",
+   "utc_now": "2026-12-24T17:22:12Z"
+  },
+  "listeners": {
+   "5432": [
+    [
+     "127.0.0.1",
+     "postgres"
+    ]
+   ],
+   "51503": [
+    [
+     "127.0.0.1",
+     "ubos-server"
+    ]
+   ]
+  },
+  "firewall": "ufw not installed or not readable",
+  "binary": {
+   "path": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+   "version": "0.0.0",
+   "sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5"
+  },
+  "web": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/share/ubos/web",
+  "buk_archive_roots": {
+   "1.0.0": "sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f",
+   "1.1.0": "sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50",
+   "2.0.0": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea"
+  },
+  "repository_commit": "dda26b1ef10c900f69ae422e245364d0c672ee33",
+  "public_url": "https://localhost:51503",
+  "resolves_to": [
+   "127.0.0.1"
+  ]
+ },
+ "advisories": [
+  {
+   "advisory": "the distribution is Ubuntu 24.04 LTS (recommended)",
+   "ok": true,
+   "found": null,
+   "advice": null
+  },
+  {
+   "advisory": "16 GB of memory (the figure of INSTALL.md section 1)",
+   "ok": true,
+   "found": null,
+   "advice": null
+  },
+  {
+   "advisory": "the backups (/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos) are on another file system than the data",
+   "ok": false,
+   "found": "the same device",
+   "advice": "mount the backup directory from another disk or a network share (INSTALL.md section 1); state it in the record if not"
+  },
+  {
+   "advisory": "PostgreSQL (port 59311) listens on the loopback interface only",
+   "ok": true,
+   "found": null,
+   "advice": null
+  },
+  {
+   "advisory": "nothing serves plain HTTP on port 80",
+   "ok": true,
+   "found": null,
+   "advice": null
+  },
+  {
+   "advisory": "Prometheus listens on port 9090 (needed by `run_host.py monitoring`)",
+   "ok": false,
+   "found": "nothing listens",
+   "advice": "apt-get install prometheus prometheus-alertmanager and load the files of INSTALL.md section 9"
+  },
+  {
+   "advisory": "Alertmanager listens on port 9093 (needed by `run_host.py monitoring`)",
+   "ok": false,
+   "found": "nothing listens",
+   "advice": "apt-get install prometheus prometheus-alertmanager and load the files of INSTALL.md section 9"
+  },
+  {
+   "advisory": "a firewall admits 443 and SSH only (INSTALL.md section 13)",
+   "ok": false,
+   "found": "ufw not installed or not readable",
+   "advice": "ufw default deny incoming; ufw allow 22/tcp; ufw allow 443/tcp; ufw enable — or the firewall of the network, named in the record"
+  },
+  {
+   "advisory": "the binary is static (no system library needed)",
+   "ok": false,
+   "found": "linux-vdso.so.1 (0x00007f646cd6c000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f646cd2a000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0",
+   "advice": "a dynamic build runs when its libraries are on the host; the release package is static"
+  }
+ ],
+ "advisories_open": 5,
+ "checks": [
+  {
+   "check": "the system is Linux",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the architecture is x86-64",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at least 4 CPU cores",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at least 8 GB of memory",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at least 10 GB of free disk for the data (/var/tmp/ubos-ph3-8a-dry-13322/host/var/lib/postgresql/16/main)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "systemd is the init system",
+   "ok": null,
+   "detail": "not checked in the dry run (found: no /run/systemd/system)",
+   "simulated": true
+  },
+  {
+   "check": "Python 3.11 or later (the kit reads ubos.toml with tomllib)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "`openssl` is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "`tar` is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "`curl` is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "`jq` is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "`ss` is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "reports can be signed (Python `cryptography`, or `openssl` with Ed25519)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PostgreSQL 16 is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the PostgreSQL server tool `pg_ctl` is present (the restore drill starts an instance of its own)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the PostgreSQL server tool `pg_basebackup` is present (the restore drill starts an instance of its own)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the PostgreSQL server tool `initdb` is present (the restore drill starts an instance of its own)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the extension btree_gist is available",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the PostgreSQL server answers on 127.0.0.1:59311",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the clock is synchronised by NTP",
+   "ok": null,
+   "detail": "not checked in the dry run (found: System has not been booted with systemd as init system (PID 1). Can't operate.\nFailed to connect to bus: Host is down)",
+   "simulated": true
+  },
+  {
+   "check": "port 51503 is held by ubos-server (the endpoint, TLS 1.3)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "port 41287 (metrics) listens on the loopback interface only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the ubos-server binary is present and runs (/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the built web client is present (index.html)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the archives of the leave Buk 1.0, 1.1 and 2.0 with their verification records are in buks/leave/dist/",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the archives are not older than the sources of the checkout (otherwise the demonstration rebuilds them, which needs `forge`)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the monitoring files of the node are in the checkout",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the demonstration and the scenario helpers are in the checkout",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the configuration names the production preset",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the VAE is acme (the leave Buk is built for that authority, finding LV-2)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the name of the Server (localhost) resolves on this host",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "8bb6798295316dad909cc06b5e2c76fbf568963781e9c60015cd55be89ec0a79519e4c6d11ab83d6708147b48d3f691071dfb2721e3918998927b639563d1101"
+ }
+}

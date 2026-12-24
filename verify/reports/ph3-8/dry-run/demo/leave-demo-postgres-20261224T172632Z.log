@@ -1,0 +1,106 @@
+principals (PostgreSQL)
+  ok   the test clock is set to 1 January 2027 before any data
+  ok   a principal and a session per employee (12), the HR approver E10 among them
+  ok   the service principal of the leave jobs is registered under the DID the schedules of the Buk name
+  ok   a DID that is not one of this VAE or of the directory is not registered
+  ok   the Server computes grants from the policy set (readiness: access policy)
+install (PostgreSQL)
+  ok   before the trust the archive is refused: its publisher is unknown
+  ok   the publisher did:web:leave.ubos.example is trusted
+  ok   the verifier did:web:verifier.leave.ubos.example is trusted
+  ok   the verification record of 1.0.0 names the archive and passed its 10 checks
+  ok   the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 8 configuration objects (the lifecycle, the workflow and the 6 access policies)
+  ok   installation: the maker submits the change set
+  ok   installation: the maker does not approve it (SV-7)
+  ok   installation: the second administrator approves
+  ok   installation: the merge takes effect
+  ok   leave 1.0.0 is installed, verified by did:web:verifier.leave.ubos.example
+organisation (PostgreSQL)
+  ok   3 departments, 12 employees and the leave years 2027 and 2028 are committed
+  ok   the 8 holidays of 2027 are in the calendar of the Buk
+  ok   a department head is refused as the HR approver (hr_approver_is_head)
+  ok   the HR approver is E10, named by HR (role leave.hr)
+  ok   the approver ladder of every employee follows the organisation
+  ok   the schedule leave-grant-2027 is written on a branch and a change set opened for it
+  ok   the schedule of the grant: the maker submits the change set
+  ok   the schedule of the grant: the maker does not approve it (SV-7)
+  ok   the schedule of the grant: the second administrator approves
+  ok   the schedule of the grant: the merge takes effect
+  ok   the first evaluation of the schedule sets its cursor and fires nothing (SV-5)
+  ok   the opening balances of 1 January are posted by HR (24 accounts)
+  ok   an opening balance is posted once (already_opened)
+  ok   the grant job of 2027 ran at its slot and posted 24 grants
+refusals (PostgreSQL)
+  ok   E03 reads the own balance (policy leave-own-record)
+  ok   E03 reading the balance of E04 is refused
+  ok   E03 reading the approver ladder of E04 is refused
+  ok   E03 posting an opening balance for themselves is refused (leave.administer is HR's)
+  ok   E03 naming themselves HR approver is refused (finding DM-7)
+  ok   E03 posting the annual grant is refused
+  ok   E03 writing a balance directly is refused: balances change through the ports only (finding LV-12)
+  ok   E10 writing a balance directly is refused: balances change through the ports only (finding LV-12)
+  ok   E03 listing the balances directly sees none
+  ok   E03 reading the record of E04 directly is refused
+  ok   E03 reading the ledger account of E04 directly is refused
+  ok   E03 staging a Buk on the operator route is refused
+  ok   E03 staging the upgrade over UBTP is refused: no policy grants buk.upgrade (finding PK-12)
+  ok   E03 creating a branch is refused
+  ok   a principal without a role is refused a port
+  ok   a principal without a role sees no object
+  ok   a principal without a role writes nothing
+year (PostgreSQL)
+  ok   2027-01-11 R003: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-02-09 R007: approve by E02 is refused with self_approval (FLOW.GUARD_FAILED)
+  ok   2027-05-04 R015: approve by E05 is refused with self_approval (FLOW.GUARD_FAILED)
+  ok   the node verifies 1.1.0 as the upgrade of 1.0.0 with its own key
+  ok   the upgrade to 1.1.0 is staged: Employee and LeaveRequest change, one lens
+  ok   upgrade: the maker submits the change set
+  ok   upgrade: the maker does not approve it (SV-7)
+  ok   upgrade: the second administrator approves
+  ok   upgrade: the merge takes effect
+  ok   leave 1.1.0 is installed, verified by did:web:verifier.leave.ubos.example
+  ok   the stored content of the 19 requests written under 1.0 (of R001 … R020) is byte-identical after the upgrade: read in schema version 1, the same body and version hash, no reason_code stored (SCN-608 postcondition 1)
+  ok   all balances are equal before and after the upgrade: the 24 balance objects and the entries of the 26 ledger accounts (SCN-608 postcondition 2)
+  ok   R001, written under 1.0, reads reason_code none through the lens (SV-1, FR-LEAVE-051)
+  ok   and the same over UBTP, in schema version 2
+  ok   2027-07-20 R025: the submission of E12 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   the upgrade to 2.0.0 is staged: the class LeaveStep is added, Employee, LeavePolicy and LeaveRequest change (new ports and fields; no port of 1.x changes but for the mark that keeps the internal ones out of user interfaces), one lens, 9 new configuration objects (the approval sheet, two workflows, six policies — one for the approvals, five for what people read and for the leave types HR keeps) and the 2 schedules of the leave year (the grant and the close)
+  ok   upgrade to 2.0: the maker submits the change set
+  ok   upgrade to 2.0: the maker does not approve it (SV-7)
+  ok   upgrade to 2.0: the second administrator approves
+  ok   upgrade to 2.0: the merge takes effect
+  ok   leave 2.0.0 is installed, verified by did:web:verifier.leave.ubos.example
+  ok   the upgrade to 2.0 rewrote nothing: the 28 stored requests, the 24 balance objects of 1.x and the entries of the 26 ledger accounts are equal before and after it
+  ok   the port migrate takes over the requests in flight: 1 pending (R030), 24 not ended
+  ok   called again it changes nothing
+  ok   data and balances are intact: the 4 ended requests are stored as before, and so is every ledger entry; the 24 live ones were written once, with their requester
+  ok   a list of the 28 requests gives every one in schema version 3, with its reason and its requester (empty for an ended request of 1.x), through the lenses
+  ok   every request taken over waits in a pending change of the kernel for the approver it was assigned to under 1.1
+  ok   2027-08-30 R030: E10 reassigns the pending change to E01, who is then the approver the kernel admits
+  ok   2027-08-30 R030: E10, no longer the approver, is refused (IAM.DENIED, not_eligible)
+  ok   2027-08-30 R030: E01 passes it back
+  ok   2027-08-30 R030: the pending change is applied by the approval, with the approver as evidence; a second decision is refused with its state (FLOW.TRANSITION_NOT_ALLOWED, applied) and changes nothing
+  ok   2027-08-30 R030: the port approve itself approves nothing: without a granted step it is refused
+  ok   2027-09-20 R033: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-09-27 R035: the submission of E07 is refused with no_business_days (RULE.VALIDATION_FAILED)
+  ok   2027-10-05 R037: the submission of E06 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)
+  ok   2027-10-18 R034: cancel by E04 is refused with leave_started (FLOW.TRANSITION_NOT_ALLOWED)
+  ok   2027-11-17 R042: approve by E01 is refused with not_current_approver (IAM.DENIED)
+  ok   2027-12-06 R044: the submission of E09 is refused with invalid_period (MODEL.CONSTRAINT_VIOLATED)
+  ok   the year is replayed: 45 submissions, 53 actions, 10 refusals with their codes, 39 workflows, 46 timers
+close (PostgreSQL)
+  ok   the grant of 2028 is refused before the close of 2027 (year_not_closed)
+  ok   the close job of the schedule leave-close, which leave 2.0 ships, ran at the end of 31 December on the leave year of its slot and posted 21 lapses
+  ok   the period 2027 of the leave ledger is closed
+  ok   the leave year 2027 is closed, dated 31 December
+  ok   on 1 January 2028 the grant job of the schedule leave-grant posts the new entitlement on the carry-over, and the organisation's schedule of 2027 posts nothing again
+comparison with buks/leave/sample (PostgreSQL)
+  ok   the ledger of annual is double entry: 58 postings, the two sides sum to 0
+  ok   the ledger of sick is double entry: 32 postings, the two sides sum to 0
+  ok   the list of the 39 requests, read through the lenses, gives the bodies the requests have one by one
+  ok   the 11 approvals under 2.0 are approvals of the kernel: the approver in the evidence of each applied pending change is the approver the history of the request names
+  ok   expected-requests.csv: 45 of 45 rows equal
+  ok   expected-ledger.csv (per account): 90 of 90 rows equal
+  ok   expected-balances.csv: 24 of 24 rows equal
+97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 275.4 s on PostgreSQL
+leave demonstration: PASS

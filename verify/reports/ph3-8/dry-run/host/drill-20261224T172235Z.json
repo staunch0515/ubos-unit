@@ -1,0 +1,110 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8b",
+ "title": "restore drill on the host",
+ "exit": [
+  "EXIT-3-21"
+ ],
+ "pass": true,
+ "checks_passed": 7,
+ "checks_total": 7,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:23:00Z",
+ "seconds": 25.3,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "drill",
+ "requirements": [
+  "FR-OPS-023",
+  "MET-OPS-022"
+ ],
+ "deployment": {
+  "url": "https://localhost:51503",
+  "service": "ubos-server",
+  "config": "/var/tmp/ubos-ph3-8a-dry-13322/host/etc/ubos/ubos.toml",
+  "binary": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+  "binary_sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "version": "0.0.0"
+ },
+ "drill": {
+  "seconds": 25.14,
+  "point": "drill-20261224T172238Z",
+  "vaes": 1,
+  "branches": 7,
+  "heads_equal": true,
+  "drill_seconds": 22,
+  "public_key": "be16d2c03c18a19b97cbb9fb4474226b372ce6765a7ecef5d805bf401dc0aec7",
+  "signature": {
+   "alg": "ed25519",
+   "public_key": "be16d2c03c18a19b97cbb9fb4474226b372ce6765a7ecef5d805bf401dc0aec7",
+   "content_hash": "sha256:90d2fd0ef17d77d487e556d285988f265f5bc5688a4dc561de1b1c6ab0019461",
+   "value": "765dc8cfab17e55420f1fda9ff60e7a44a75e6437e93990315ed62faef4676114defefe4a80d658a8923b233c568d58b10c6efeee53975f89281750a6ed49e01"
+  },
+  "report": "drill-20261224T172300.500Z.json"
+ },
+ "evidence": [
+  {
+   "file": "restore-drill-report-drill-20261224T172300.500Z.json",
+   "bytes": 6297,
+   "sha256": "f056ff44d52af6b24f3efcae2414091a02821d7c7133404dda68f3e65a446c67",
+   "what": "the report `ubos-server drill` signed with the key derived from the backup key",
+   "original": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos/reports/drill-20261224T172300.500Z.json",
+   "public_key": "be16d2c03c18a19b97cbb9fb4474226b372ce6765a7ecef5d805bf401dc0aec7"
+  }
+ ],
+ "checks": [
+  {
+   "check": "drill: a base backup after the first part of the sample year",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the backups restore into an instance of its own and the heads of every VAE equal the recorded ones",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report names the point, the restore on another port of the loopback interface and the comparison",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the restored instance is stopped and its directory removed; the serving node still answers",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report is signed (Ed25519) and the signature verifies against the public key of the deployment",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: a changed report does not verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the signed report of the drill is kept beside this report",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "ab3ffdcc2c81dea41476d7969595497f1b7638f7f4b6222791e4f473c1b634e61a64380dd01a7c82c3c914fc85d194f9e06a5a9cbb0d82b4b20f83d86da9650b"
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8b",
+ "title": "in-place upgrade on the host",
+ "exit": [
+  "EXIT-3-21"
+ ],
+ "pass": true,
+ "checks_passed": 7,
+ "checks_total": 7,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:23:48Z",
+ "seconds": 16.3,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "upgrade",
+ "requirements": [
+  "FR-OPS-034"
+ ],
+ "deployment": {
+  "url": "https://localhost:51503",
+  "service": "ubos-server",
+  "config": "/var/tmp/ubos-ph3-8a-dry-13322/host/etc/ubos/ubos.toml",
+  "binary": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+  "binary_sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "version": "0.0.0"
+ },
+ "upgrade": {
+  "from": "0.0.0",
+  "to": "0.0.0",
+  "from_sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "to_sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "same_build": true,
+  "note": "no newer build was provided: the installed build was applied again; the storage migrations had nothing to change",
+  "point": "pre-upgrade-1798133012",
+  "steps": [
+   "new version",
+   "configuration",
+   "base backup",
+   "node stopped",
+   "restore point",
+   "migrations",
+   "install",
+   "verification",
+   "start"
+  ],
+  "command_seconds": 14.692577578,
+  "ownership": {
+   "dir": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos",
+   "uid": 102,
+   "gid": 0,
+   "changed": 1
+  },
+  "buk_before": {
+   "status": "installed",
+   "version": "2.0.0",
+   "archive_root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea"
+  },
+  "buk_after": {
+   "status": "installed",
+   "version": "2.0.0",
+   "archive_root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea"
+  }
+ },
+ "evidence": [
+  {
+   "file": "upgrade-report-upgrade-20261224T172347.301Z.json",
+   "bytes": 2037,
+   "sha256": "4a1be4a9f8febd41b6df98cbc01eda7cd3465be7b42b778300a801a769e0a107",
+   "what": "the report of `ubos-server upgrade`",
+   "original": "/var/tmp/ubos-ph3-8a-dry-13322/host/var/backups/ubos/reports/upgrade-20261224T172347.301Z.json"
+  }
+ ],
+ "checks": [
+  {
+   "check": "the new binary answers `version` (0.0.0)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "one command upgrades in place — new version, configuration, base backup, node stopped, restore point, migrations, install, verification, start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the heads of every VAE equal those of the restore point taken before the migrations, and the DVM roots verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the new version 0.0.0 serves (readiness, ubos_build_info); the earlier binary is kept as ubos-server.previous; no marker of an unfinished upgrade is left",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the service is active after the upgrade",
+   "ok": true,
+   "detail": null,
+   "simulated": true
+  },
+  {
+   "check": "the Buk is intact: leave 2.0.0 installed with the same archive root before and after",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the report of the upgrade command is kept beside this report",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "8741868f289f3fb6dea07bc47317e05b82faca47094ec80873d2818c6f037a8b0cdbd304c0199d1556161d3066fd3c55efba36deb53fe6d6c77f3e5f7b31540c"
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "check": "monitoring",
+ "items": [
+  "VER-INSP-2600"
+ ],
+ "pass": true,
+ "summary": {
+  "metrics": 24,
+  "alert_rules": 19,
+  "alert_rules_linked": 19,
+  "runbook_base_checked": "https://ops.example.com/ubos",
+  "runbooks": [
+   "rb-04",
+   "rb-05",
+   "rb-06",
+   "rb-07",
+   "rb-11",
+   "rb-12",
+   "rb-13",
+   "rb-14",
+   "rb-15",
+   "rb-16",
+   "rb-17",
+   "rb-18",
+   "rb-19",
+   "rb-20",
+   "rb-21"
+  ],
+  "dashboard_panels": 24,
+  "metrics_on_dashboard": 24,
+  "metrics_in_alerts": 20,
+  "exported": {
+   "declared": 24,
+   "samples": 34,
+   "metrics_with_samples": 21,
+   "without_samples": [
+    "ubos_request_duration_seconds_total",
+    "ubos_request_errors_total",
+    "ubos_requests_total"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "check": "catalogue: the binary prints its metrics catalogue",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "catalogue: 24 metrics in the binary, the same 24 in metrics-catalogue.md",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "catalogue: type, unit and labels of every metric agree",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "exported: every catalogue metric is declared with its type (24)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "exported: every sample (34) is a catalogue metric with exactly its labels",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "exported: the node reports itself (ubos_build_info, ubos_ready, ubos_selfcheck_status)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: the rule file holds alert rules (19)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: every rule has a severity",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: every rule reads catalogue metrics only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: 19 of 19 rules link to an existing runbook (100% required, NR-OPER-004)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: every linked runbook names the alert and has diagnosis and remediation steps",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "alerts: with the prefix ${RUNBOOK_BASE} set to https://ops.example.com/ubos, the 19 links are https URLs that resolve to existing runbook anchors",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "installed rules: 19 rules as shipped (19), every runbook_url an https URL that resolves to an existing runbook anchor, no placeholder left",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "dashboard: a Grafana dashboard with a title, a uid, a data-source variable and panels (24)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "dashboard: panel ids are unique and every panel has a place and a query",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "dashboard: every panel queries catalogue metrics only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "dashboard: the link to the runbooks takes the same prefix (${RUNBOOK_BASE}/runbooks.md)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "coverage: every catalogue metric is shown on the dashboard or read by an alert",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}

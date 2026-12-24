@@ -1,0 +1,241 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8c",
+ "title": "SCN-608 — the upgrade of the leave Buk on production",
+ "exit": [
+  "EXIT-3-22"
+ ],
+ "pass": true,
+ "checks_passed": 12,
+ "checks_total": 12,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:23:31Z",
+ "seconds": 30.1,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "scenario": "SCN-608",
+ "url": "https://localhost:51503",
+ "administrator": "admin",
+ "second_administrator": "checker",
+ "upgrade": {
+  "from": "1.1.0",
+  "to": "2.0.0",
+  "archive_root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea",
+  "verified_by": "did:web:verifier.leave.ubos.example",
+  "plan": {
+   "class_changes": [
+    "Employee",
+    "LeavePolicy",
+    "LeaveRequest"
+   ],
+   "lenses": [
+    "lenses/leave-request-3"
+   ],
+   "categories": {
+    "classes": {
+     "add": 1,
+     "change": 3,
+     "remove": 0
+    },
+    "configuration": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    },
+    "connectors": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    },
+    "extensions": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    },
+    "logic": {
+     "add": 0,
+     "change": 1,
+     "remove": 0
+    },
+    "other": {
+     "add": 9,
+     "change": 2,
+     "remove": 0
+    },
+    "schedules": {
+     "add": 2,
+     "change": 0,
+     "remove": 0
+    },
+    "seeds": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    },
+    "sheets": {
+     "add": 1,
+     "change": 0,
+     "remove": 0
+    },
+    "subscriptions": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    },
+    "views": {
+     "add": 0,
+     "change": 0,
+     "remove": 0
+    }
+   }
+  },
+  "requests_before": {
+   "a1-1": {
+    "object_id": "91e0085c-18f5-42d8-8032-198ea4cebd05",
+    "state": "approved",
+    "version_hash": "sha256:33fa1b4fd38a85773079936699be7f24c059cdea52e9221dd2c25420c6ee3276",
+    "body_sha256": "0bc81b6d0acdae103ac0460ecb0466da01575de717aadb458009b57ec3d56c3f",
+    "reason_code": "vacation"
+   },
+   "a1-2": {
+    "object_id": "ed5c0bee-cfa5-4035-b90c-5d4cfc45c5e4",
+    "state": "pending",
+    "version_hash": "sha256:0a266312cc654de7306c92b59a69e89fdf67d3bb1efbe12252283be467771f9c",
+    "body_sha256": "d973144cc75ec4a0e91dc2c23d1438decdb9ff380c66dd77718eee0e27f06dce",
+    "reason_code": "family"
+   }
+  },
+  "requests_after_upgrade": {
+   "a1-1": {
+    "object_id": "91e0085c-18f5-42d8-8032-198ea4cebd05",
+    "state": "approved",
+    "version_hash": "sha256:33fa1b4fd38a85773079936699be7f24c059cdea52e9221dd2c25420c6ee3276",
+    "body_sha256": "0bc81b6d0acdae103ac0460ecb0466da01575de717aadb458009b57ec3d56c3f",
+    "reason_code": "vacation"
+   },
+   "a1-2": {
+    "object_id": "ed5c0bee-cfa5-4035-b90c-5d4cfc45c5e4",
+    "state": "pending",
+    "version_hash": "sha256:0a266312cc654de7306c92b59a69e89fdf67d3bb1efbe12252283be467771f9c",
+    "body_sha256": "d973144cc75ec4a0e91dc2c23d1438decdb9ff380c66dd77718eee0e27f06dce",
+    "reason_code": "family"
+   }
+  },
+  "requests_after_migrate": {
+   "a1-1": {
+    "state": "approved",
+    "reason_code": "vacation"
+   },
+   "a1-2": {
+    "state": "pending",
+    "reason_code": "family"
+   }
+  },
+  "pending_taken_over": [
+   "a1-2"
+  ],
+  "migrated": 1,
+  "pending_changes_waiting": 1,
+  "ledger_accounts_equal": true,
+  "balances_before": {
+   "A1 annual": 13,
+   "A1 sick": 10,
+   "A2 annual": 15,
+   "A2 sick": 10,
+   "A3 annual": 15,
+   "A3 sick": 10,
+   "A4 annual": 15,
+   "A4 sick": 10
+  },
+  "balances_after": {
+   "A1 annual": 13,
+   "A1 sick": 10,
+   "A2 annual": 15,
+   "A2 sick": 10,
+   "A3 annual": 15,
+   "A3 sick": 10,
+   "A4 annual": 15,
+   "A4 sick": 10
+  }
+ },
+ "checks": [
+  {
+   "check": "leave 1.1.0 is installed before the upgrade",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the service principal of the schedules is registered before the upgrade (DEC-128 item 1)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2 requests were written under 1.1 (1 pending, 2 not ended)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade to 2.0.0 is staged; the plan names what changes",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0.0: the change set is submitted by the administrator",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0.0: the change set is approved by the second administrator",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0.0: the change set is merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave 2.0.0 is installed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade rewrote nothing: the 2 stored requests and the 10 ledger accounts are byte-identical before and after it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the port migrate takes the 1 pending requests over (a1-2)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the 0 ended requests and every ledger entry are stored as before",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "all 8 balances are equal before and after the upgrade",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "9ffb6d1bfe85978aa2084272ecf1a4017887484954d4a6ac06c28bc0557e1b152c959fd273ce23539b539676d1835ad2abb78c9ea89fb553066e181551dee302"
+ }
+}

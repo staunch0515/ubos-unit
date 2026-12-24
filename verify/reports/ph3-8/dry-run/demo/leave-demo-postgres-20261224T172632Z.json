@@ -1,0 +1,566 @@
+{
+ "suite": "leave-demo",
+ "scenario": "VER-SCN-2300",
+ "backend": "postgres",
+ "access": "policy",
+ "result": "pass",
+ "failure": null,
+ "seconds": 275.4,
+ "timings": {
+  "principals": 8.28,
+  "install": 7.167,
+  "organisation": 12.963,
+  "refusals": 1.263,
+  "upgrade": 13.131,
+  "upgrade20": 25.952,
+  "year": 215.942,
+  "close": 19.272,
+  "compare": 4.45
+ },
+ "archives": {
+  "1.0.0": {
+   "root": "sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f",
+   "verification_record": "sha256:7916df822421bdfc8537bf06bb7c7478d41e135034557e350ba147108df385e0",
+   "verified_by": "did:web:verifier.leave.ubos.example"
+  },
+  "1.1.0": {
+   "root": "sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50",
+   "verification_record": "sha256:bb44b417a00a03919825b7f2392d724775fbcdcf90320876b60947b688b0414d",
+   "verified_by": "did:web:verifier.leave.ubos.example"
+  },
+  "2.0.0": {
+   "root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea",
+   "verification_record": "sha256:7368e18b9c67d05c2612d1597dd13a5c1ff3713b84ac25a42e9d8f99f54fe8fb",
+   "verified_by": "did:web:verifier.leave.ubos.example"
+  }
+ },
+ "counts": {
+  "clock_steps": 368,
+  "timers_fired": 47,
+  "schedule_slots": 4,
+  "workflows_started": 39,
+  "submissions": 45,
+  "actions": 53,
+  "refusals_checked": 10,
+  "kernel_approvals": 11,
+  "taken_over": 1,
+  "stored_unchanged": 19,
+  "api_calls": 1416,
+  "employees": 12,
+  "requests": {
+   "approved": 32,
+   "rejected": 4,
+   "refused": 6,
+   "cancelled": 3,
+   "pending": 0
+  },
+  "ledger_entries": 90,
+  "escalations": 5
+ },
+ "comparison": {
+  "requests": {
+   "rows": 45,
+   "matched": 45,
+   "differences": []
+  },
+  "ledger": {
+   "rows": 90,
+   "matched": 90,
+   "differences": []
+  },
+  "balances": {
+   "rows": 24,
+   "matched": 24,
+   "differences": []
+  }
+ },
+ "checks": [
+  {
+   "check": "the test clock is set to 1 January 2027 before any data",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal and a session per employee (12), the HR approver E10 among them",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the service principal of the leave jobs is registered under the DID the schedules of the Buk name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a DID that is not one of this VAE or of the directory is not registered",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the Server computes grants from the policy set (readiness: access policy)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "before the trust the archive is refused: its publisher is unknown",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the publisher did:web:leave.ubos.example is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verifier did:web:verifier.leave.ubos.example is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verification record of 1.0.0 names the archive and passed its 10 checks",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installation of leave 1.0.0 is staged: 10 classes, the logic, 6 seed objects, 8 configuration objects (the lifecycle, the workflow and the 6 access policies)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "installation: the maker submits the change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "installation: the maker does not approve it (SV-7)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "installation: the second administrator approves",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "installation: the merge takes effect",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave 1.0.0 is installed, verified by did:web:verifier.leave.ubos.example",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "3 departments, 12 employees and the leave years 2027 and 2028 are committed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the 8 holidays of 2027 are in the calendar of the Buk",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a department head is refused as the HR approver (hr_approver_is_head)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the HR approver is E10, named by HR (role leave.hr)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the approver ladder of every employee follows the organisation",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the schedule leave-grant-2027 is written on a branch and a change set opened for it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the schedule of the grant: the maker submits the change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the schedule of the grant: the maker does not approve it (SV-7)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the schedule of the grant: the second administrator approves",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the schedule of the grant: the merge takes effect",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the first evaluation of the schedule sets its cursor and fires nothing (SV-5)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the opening balances of 1 January are posted by HR (24 accounts)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "an opening balance is posted once (already_opened)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the grant job of 2027 ran at its slot and posted 24 grants",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 reads the own balance (policy leave-own-record)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 reading the balance of E04 is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 reading the approver ladder of E04 is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 posting an opening balance for themselves is refused (leave.administer is HR's)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 naming themselves HR approver is refused (finding DM-7)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 posting the annual grant is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 writing a balance directly is refused: balances change through the ports only (finding LV-12)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E10 writing a balance directly is refused: balances change through the ports only (finding LV-12)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 listing the balances directly sees none",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 reading the record of E04 directly is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 reading the ledger account of E04 directly is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 staging a Buk on the operator route is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 staging the upgrade over UBTP is refused: no policy grants buk.upgrade (finding PK-12)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "E03 creating a branch is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal without a role is refused a port",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal without a role sees no object",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal without a role writes nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-01-11 R003: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-02-09 R007: approve by E02 is refused with self_approval (FLOW.GUARD_FAILED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-05-04 R015: approve by E05 is refused with self_approval (FLOW.GUARD_FAILED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the node verifies 1.1.0 as the upgrade of 1.0.0 with its own key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade to 1.1.0 is staged: Employee and LeaveRequest change, one lens",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the maker submits the change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the maker does not approve it (SV-7)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the second administrator approves",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade: the merge takes effect",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave 1.1.0 is installed, verified by did:web:verifier.leave.ubos.example",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the stored content of the 19 requests written under 1.0 (of R001 \u2026 R020) is byte-identical after the upgrade: read in schema version 1, the same body and version hash, no reason_code stored (SCN-608 postcondition 1)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "all balances are equal before and after the upgrade: the 24 balance objects and the entries of the 26 ledger accounts (SCN-608 postcondition 2)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "R001, written under 1.0, reads reason_code none through the lens (SV-1, FR-LEAVE-051)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "and the same over UBTP, in schema version 2",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-07-20 R025: the submission of E12 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade to 2.0.0 is staged: the class LeaveStep is added, Employee, LeavePolicy and LeaveRequest change (new ports and fields; no port of 1.x changes but for the mark that keeps the internal ones out of user interfaces), one lens, 9 new configuration objects (the approval sheet, two workflows, six policies \u2014 one for the approvals, five for what people read and for the leave types HR keeps) and the 2 schedules of the leave year (the grant and the close)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0: the maker submits the change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0: the maker does not approve it (SV-7)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0: the second administrator approves",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "upgrade to 2.0: the merge takes effect",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave 2.0.0 is installed, verified by did:web:verifier.leave.ubos.example",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the upgrade to 2.0 rewrote nothing: the 28 stored requests, the 24 balance objects of 1.x and the entries of the 26 ledger accounts are equal before and after it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the port migrate takes over the requests in flight: 1 pending (R030), 24 not ended",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "called again it changes nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "data and balances are intact: the 4 ended requests are stored as before, and so is every ledger entry; the 24 live ones were written once, with their requester",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a list of the 28 requests gives every one in schema version 3, with its reason and its requester (empty for an ended request of 1.x), through the lenses",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "every request taken over waits in a pending change of the kernel for the approver it was assigned to under 1.1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-08-30 R030: E10 reassigns the pending change to E01, who is then the approver the kernel admits",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-08-30 R030: E10, no longer the approver, is refused (IAM.DENIED, not_eligible)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-08-30 R030: E01 passes it back",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-08-30 R030: the pending change is applied by the approval, with the approver as evidence; a second decision is refused with its state (FLOW.TRANSITION_NOT_ALLOWED, applied) and changes nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-08-30 R030: the port approve itself approves nothing: without a granted step it is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-09-20 R033: the submission of E11 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-09-27 R035: the submission of E07 is refused with no_business_days (RULE.VALIDATION_FAILED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-10-05 R037: the submission of E06 is refused with insufficient_balance (RULE.INVARIANT_VIOLATED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-10-18 R034: cancel by E04 is refused with leave_started (FLOW.TRANSITION_NOT_ALLOWED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-11-17 R042: approve by E01 is refused with not_current_approver (IAM.DENIED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "2027-12-06 R044: the submission of E09 is refused with invalid_period (MODEL.CONSTRAINT_VIOLATED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the year is replayed: 45 submissions, 53 actions, 10 refusals with their codes, 39 workflows, 46 timers",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the grant of 2028 is refused before the close of 2027 (year_not_closed)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the close job of the schedule leave-close, which leave 2.0 ships, ran at the end of 31 December on the leave year of its slot and posted 21 lapses",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the period 2027 of the leave ledger is closed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the leave year 2027 is closed, dated 31 December",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "on 1 January 2028 the grant job of the schedule leave-grant posts the new entitlement on the carry-over, and the organisation's schedule of 2027 posts nothing again",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the ledger of annual is double entry: 58 postings, the two sides sum to 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the ledger of sick is double entry: 32 postings, the two sides sum to 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the list of the 39 requests, read through the lenses, gives the bodies the requests have one by one",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the 11 approvals under 2.0 are approvals of the kernel: the approver in the evidence of each applied pending change is the approver the history of the request names",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "expected-requests.csv: 45 of 45 rows equal",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "expected-ledger.csv (per account): 90 of 90 rows equal",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "expected-balances.csv: 24 of 24 rows equal",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "passed": 97,
+ "failed": 0
+}

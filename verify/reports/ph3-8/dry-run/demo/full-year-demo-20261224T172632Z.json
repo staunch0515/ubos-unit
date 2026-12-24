@@ -1,0 +1,171 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8d",
+ "title": "the full-year demonstration on the acceptance instance",
+ "exit": [
+  "EXIT-3-22"
+ ],
+ "pass": true,
+ "checks_passed": 9,
+ "checks_total": 9,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:31:09Z",
+ "seconds": 277.3,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "demo",
+ "scenario": "VER-SCN-2300",
+ "instance": {
+  "preset": "dev (for its test clock)",
+  "access": "policy",
+  "database": "ubos_accept_demo",
+  "kept": false,
+  "listens": "a free port of the loopback interface, chosen by the demonstration",
+  "under_systemd": false,
+  "postgresql": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "port": 59311,
+  "role": "ubos_accept",
+  "role_is_superuser": false,
+  "production_database_present": true
+ },
+ "binary": {
+  "path": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+  "version": "0.0.0",
+  "sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "is_the_installed_binary": false
+ },
+ "archive_roots": {
+  "1.0.0": "sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f",
+  "1.1.0": "sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50",
+  "2.0.0": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea"
+ },
+ "demonstration": {
+  "result": "pass",
+  "passed": 97,
+  "failed": 0,
+  "checks": 97,
+  "expected_checks": 97,
+  "seconds": 275.4,
+  "comparison": {
+   "requests": {
+    "rows": 45,
+    "matched": 45,
+    "differences": []
+   },
+   "ledger": {
+    "rows": 90,
+    "matched": 90,
+    "differences": []
+   },
+   "balances": {
+    "rows": 24,
+    "matched": 24,
+    "differences": []
+   }
+  },
+  "counts": {
+   "clock_steps": 368,
+   "timers_fired": 47,
+   "schedule_slots": 4,
+   "workflows_started": 39,
+   "submissions": 45,
+   "actions": 53,
+   "refusals_checked": 10,
+   "kernel_approvals": 11,
+   "taken_over": 1,
+   "stored_unchanged": 19,
+   "api_calls": 1416,
+   "employees": 12,
+   "requests": {
+    "approved": 32,
+    "rejected": 4,
+    "refused": 6,
+    "cancelled": 3,
+    "pending": 0
+   },
+   "ledger_entries": 90,
+   "escalations": 5
+  },
+  "failure": null,
+  "wall_seconds": 276.8
+ },
+ "evidence": [
+  {
+   "file": "leave-demo-postgres-20261224T172632Z.json",
+   "bytes": 15231,
+   "sha256": "bd2dd846c8a2af21defb96f9576ea15f4f1da916c301e042cca5a5c0121a6943",
+   "what": "the report of buks/leave/demo/run.py"
+  },
+  {
+   "file": "leave-demo-postgres-20261224T172632Z.log",
+   "bytes": 8775,
+   "sha256": "de101113339dffb6b6eb7bc8e823211c24d03c067be8a2cded57b54c65e63a14",
+   "what": "the output of the demonstration"
+  }
+ ],
+ "checks": [
+  {
+   "check": "the demonstration ends with exit status 0 and the result pass",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "97 of 97 checks of the demonstration pass (expected: 97 of 97, EXIT-3-22 Phase note)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the requests of the sample year equal buks/leave/sample/expected-requests.csv (45 of 45 rows)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the ledger of the sample year equal buks/leave/sample/expected-ledger.csv (90 of 90 rows)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the balances of the sample year equal buks/leave/sample/expected-balances.csv (24 of 24 rows)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "it ran on PostgreSQL with access computed from the policy set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the acceptance instance used the installed binary (/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server, version 0.0.0) and the PostgreSQL server of the host (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), port 59311) with a role that is not a superuser and a database of its own",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the archives it installed are those of buks/leave/dist (roots in the report)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the database of the demonstration is dropped at the end and the role with it",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "4d21d8cf84c2d7437c4cc31b4692103754917bb2d7f710b9706d6d6fcf5b5b02a5652037cf5271dc6e22f693b89905ad16d3861950dd2fa8cda63684cc6ecf0d"
+ }
+}

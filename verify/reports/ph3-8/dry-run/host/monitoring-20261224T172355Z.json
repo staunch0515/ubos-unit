@@ -1,0 +1,199 @@
+{
+ "kit": "ph3-acceptance",
+ "phase": "PH-3",
+ "step": "8",
+ "decision": "DEC-131",
+ "part": "8b",
+ "title": "monitoring on the host — scrape and one alert fired",
+ "exit": [
+  "EXIT-3-21"
+ ],
+ "pass": true,
+ "checks_passed": 9,
+ "checks_total": 9,
+ "checks_not_run": 0,
+ "at": "2026-12-24T17:26:08Z",
+ "seconds": 132.5,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868503552,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "monitoring",
+ "requirements": [
+  "NR-OBS-002",
+  "FR-OPS-043",
+  "NR-OPER-004"
+ ],
+ "deployment": {
+  "url": "https://localhost:51503",
+  "service": "ubos-server",
+  "config": "/var/tmp/ubos-ph3-8a-dry-13322/host/etc/ubos/ubos.toml",
+  "binary": "/var/tmp/ubos-ph3-8a-dry-13322/host/usr/local/bin/ubos-server",
+  "binary_sha256": "77a5fde97c49c8298ba99656a2f8302fccc58ccab4ea0f1c7f4120eff5344de5",
+  "version": "0.0.0"
+ },
+ "prometheus": "http://127.0.0.1:45633",
+ "alertmanager": "http://127.0.0.1:34299",
+ "rules_file": "/var/tmp/ubos-ph3-8a-dry-13322/monitoring/rules/ubos-alerts.yml",
+ "rules_shipped": 19,
+ "rules_loaded": 19,
+ "monitoring_check": {
+  "metrics": 24,
+  "alert_rules": 19,
+  "alert_rules_linked": 19,
+  "runbook_base_checked": "https://ops.example.com/ubos",
+  "runbooks": [
+   "rb-04",
+   "rb-05",
+   "rb-06",
+   "rb-07",
+   "rb-11",
+   "rb-12",
+   "rb-13",
+   "rb-14",
+   "rb-15",
+   "rb-16",
+   "rb-17",
+   "rb-18",
+   "rb-19",
+   "rb-20",
+   "rb-21"
+  ],
+  "dashboard_panels": 24,
+  "metrics_on_dashboard": 24,
+  "metrics_in_alerts": 20,
+  "exported": {
+   "declared": 24,
+   "samples": 34,
+   "metrics_with_samples": 21,
+   "without_samples": [
+    "ubos_request_duration_seconds_total",
+    "ubos_request_errors_total",
+    "ubos_requests_total"
+   ]
+  }
+ },
+ "alert": {
+  "alert": "UbosNodeDown",
+  "triggered_by": "the kit: `systemctl stop ubos-server`",
+  "states": [
+   [
+    0,
+    "inactive"
+   ],
+   [
+    5,
+    "pending"
+   ],
+   [
+    126,
+    "firing"
+   ]
+  ],
+  "firing_after_seconds": 125.6,
+  "downtime_seconds": 126.8,
+  "runbook_url": "https://ops.example.com/ubos/runbooks.md#rb-13",
+  "alerts": [
+   {
+    "labels": {
+     "alertname": "UbosNodeDown",
+     "instance": "127.0.0.1:41287",
+     "job": "ubos",
+     "severity": "critical"
+    },
+    "annotations": {
+     "runbook": "RB-13",
+     "runbook_url": "https://ops.example.com/ubos/runbooks.md#rb-13",
+     "summary": "The UBOS Server does not answer the metrics scrape"
+    },
+    "state": "firing",
+    "activeAt": "2026-12-24T17:24:00.842036177Z",
+    "value": "0e+00"
+   }
+  ],
+  "alertmanager": [
+   {
+    "labels": {
+     "alertname": "UbosNodeDown",
+     "instance": "127.0.0.1:41287",
+     "job": "ubos",
+     "severity": "critical"
+    },
+    "startsAt": "2026-12-24T17:26:00.842Z",
+    "status": {
+     "inhibitedBy": [],
+     "silencedBy": [],
+     "state": "active"
+    }
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "file": "monitoring-check-20261224T172355Z.json",
+   "sha256": "5b1b9662cb92201f87e2587915717cb73f79893b2998f6fcda8f9d191ed31fe7",
+   "what": "the report of monitoring_check.py"
+  }
+ ],
+ "monitoring_stack": "started by the dry run from release binaries",
+ "checks": [
+  {
+   "check": "the node exports its metrics at http://127.0.0.1:41287/metrics (ubos_build_info 0.0.0, ubos_ready 1)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the catalogue, the exported metrics, the dashboard and the alert rules agree, and the installed rule file links every alert to its runbook (19 of 19; crates/ubos-node/ops/monitoring_check.py)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "Prometheus at http://127.0.0.1:45633 scrapes the node: the target of the job `ubos` is up",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "Prometheus loaded the 19 alert rules shipped with the node",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "before the trial the alert UbosNodeDown does not fire",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "with the service stopped the alert UbosNodeDown fires after 126 s, carrying its runbook (https://ops.example.com/ubos/runbooks.md#rb-13)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "Alertmanager at http://127.0.0.1:34299 received the alert",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the service is started again and the node is ready",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the alert is resolved 5 s after the start",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "6ef392494ea62aa545abda99e0a0277d1cb653b6da2f42a971a63d1a9958c5d6",
+  "sig": "29d938a43f44bddda073a0cdce85c4a7eab814bff3cb9ed73515ca6e01c67dc568003807ea93631d9a03078d22a46cc9599156ca4964d2a9eee35774d14a5409"
+ }
+}
