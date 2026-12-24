@@ -2398,7 +2398,10 @@ impl Server {
         let j2 = jobs.clone();
         let known: Vec<String> = blocking(move || j2.ids()).await?.into_iter().collect();
         let open = h.call("host.jobs_open", json!({"known": known})).await?;
-        let items = open["items"].as_array().cloned().unwrap_or_default();
+        let mut items = open["items"].as_array().cloned().unwrap_or_default();
+        // restored deliveries take their place in the order of their events' commits
+        // (DSN-NOD-201: the order of the rows is the order of delivery per object)
+        items.sort_by_key(|j| j["payload"]["event"]["cseq"].as_i64().unwrap_or(0));
         let restored = blocking(move || {
             let mut n = 0;
             for j in &items {

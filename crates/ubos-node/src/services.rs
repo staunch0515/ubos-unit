@@ -564,6 +564,7 @@ pub struct Failed {
 pub trait JobStore: Jobs {
     /// Claim the next ready job of one of `kinds` for `worker`: the highest priority, then
     /// the earliest start, in unpaused queues within the queue's and the tenant's limits.
+    /// A job with an [`order_key`] waits for every earlier unfinished job with that key.
     fn claim(&self, kinds: &[&str], worker: &str, lease_ms: i64)
     -> Result<Option<Value>, BpaError>;
     /// Extend the lease of a running job whose token still matches.
@@ -631,6 +632,24 @@ fn job_spec(job: &Value) -> (String, String, Value, i64, String, String, i64, i6
             .unwrap_or(0)
             .max(0),
     )
+}
+
+/// The order key of a job (DSN-NOD-201, DEC-132 item 2): the member `order_key` of its
+/// specification when it has one, else, for the delivery of an event of an object,
+/// `<subscription>:<object>`; `None` for every other job. Jobs with one key run in the
+/// order they were enqueued: a queued one is not claimed while an earlier one is queued or
+/// running, whoever holds its lease.
+pub fn order_key(job: &Value) -> Option<String> {
+    if let Some(k) = job.get("order_key").and_then(Value::as_str) {
+        return Some(k.to_string()).filter(|k| !k.is_empty());
+    }
+    if job.get("kind").and_then(Value::as_str) != Some("delivery") {
+        return None;
+    }
+    let p = &job["payload"];
+    let sub = p["subscription"].as_str().filter(|s| !s.is_empty())?;
+    let object = p["event"]["object_id"].as_str().filter(|s| !s.is_empty())?;
+    Some(format!("{sub}:{object}"))
 }
 
 const JOB_COLUMNS: &str = "job_id::text AS job_id, kind, queue, priority, payload, state, attempts, max_attempts, worker, lease_token, result, error, poison, cancel_requested, dedupe_key, annotations, \
@@ -713,11 +732,13 @@ impl JobStore for JobQueue {
                WHERE j.tenant_id = $1::uuid AND j.vae_id = $2::uuid AND j.kind = ANY(string_to_array($5, ',')) \
                  AND ((j.state = 'queued' AND j.not_before <= now()) OR (j.state = 'running' AND j.lease_until < now())) \
                  AND NOT EXISTS (SELECT 1 FROM job_queue q WHERE q.tenant_id = j.tenant_id AND q.vae_id = j.vae_id AND q.queue = j.queue AND q.paused) \
+                 AND (j.order_key IS NULL OR NOT EXISTS (SELECT 1 FROM job e WHERE e.tenant_id = j.tenant_id AND e.vae_id = j.vae_id \
+                     AND e.order_key = j.order_key AND e.seq < j.seq AND e.state IN ('queued', 'running'))) \
                  AND (SELECT count(*) FROM job r WHERE r.tenant_id = j.tenant_id AND r.vae_id = j.vae_id AND r.queue = j.queue AND r.state = 'running' AND r.lease_until > now()) \
                      < coalesce((SELECT q.concurrency FROM job_queue q WHERE q.tenant_id = j.tenant_id AND q.vae_id = j.vae_id AND q.queue = j.queue), 1000000) \
                  AND (SELECT count(*) FROM job r WHERE r.tenant_id = j.tenant_id AND r.state = 'running' AND r.lease_until > now()) \
                      < coalesce((SELECT t.concurrency FROM job_tenant t WHERE t.tenant_id = j.tenant_id), $6) \
-               ORDER BY j.priority DESC, j.not_before, j.created_at LIMIT 1 FOR UPDATE OF j SKIP LOCKED) \
+               ORDER BY j.priority DESC, j.not_before, j.created_at, j.seq LIMIT 1 FOR UPDATE OF j SKIP LOCKED) \
              RETURNING {JOB_COLUMNS}"),
             &self.params(vec![Param::Text(worker), Param::Int(lease_ms), Param::Text(&k), Param::Int(TENANT_CONCURRENCY)]),
         )?;
@@ -913,10 +934,11 @@ impl JobStore for JobQueue {
     fn restore(&self, job: &Value) -> Result<bool, BpaError> {
         let (id, kind, payload, max, dedupe, queue, priority, _) = job_spec(job);
         let attempts = job.get("attempts").and_then(Value::as_i64).unwrap_or(0);
+        let order = order_key(job).unwrap_or_default();
         let n = self.db.execute(
-            "INSERT INTO job (tenant_id, job_id, vae_id, kind, payload, max_attempts, attempts, dedupe_key, queue, priority) \
-             VALUES ($1::uuid, $3::uuid, $2::uuid, $4, $5, $6, $7, nullif($8, ''), $9, $10) ON CONFLICT DO NOTHING",
-            &self.params(vec![Param::Text(&id), Param::Text(&kind), Param::Json(&payload), Param::Int(max), Param::Int(attempts), Param::Text(&dedupe), Param::Text(&queue), Param::Int(priority)]),
+            "INSERT INTO job (tenant_id, job_id, vae_id, kind, payload, max_attempts, attempts, dedupe_key, queue, priority, order_key) \
+             VALUES ($1::uuid, $3::uuid, $2::uuid, $4, $5, $6, $7, nullif($8, ''), $9, $10, nullif($11, '')) ON CONFLICT DO NOTHING",
+            &self.params(vec![Param::Text(&id), Param::Text(&kind), Param::Json(&payload), Param::Int(max), Param::Int(attempts), Param::Text(&dedupe), Param::Text(&queue), Param::Int(priority), Param::Text(&order)]),
         )?;
         Ok(n == 1)
     }
@@ -926,11 +948,12 @@ impl Jobs for JobQueue {
     fn enqueue(&self, job: &Value) -> Result<String, BpaError> {
         let (id, kind, payload, max, dedupe, queue, priority, delay) = job_spec(job);
         let id = if id.is_empty() { crate::uuid()? } else { id };
+        let order = order_key(job).unwrap_or_default();
         let rows = self.db.query(
-            "INSERT INTO job (tenant_id, job_id, vae_id, kind, payload, max_attempts, dedupe_key, queue, priority, not_before) \
-             VALUES ($1::uuid, $3::uuid, $2::uuid, $4, $5, $6, nullif($7, ''), $8, $9, now() + make_interval(secs => $10::bigint / 1000.0)) \
+            "INSERT INTO job (tenant_id, job_id, vae_id, kind, payload, max_attempts, dedupe_key, queue, priority, not_before, order_key) \
+             VALUES ($1::uuid, $3::uuid, $2::uuid, $4, $5, $6, nullif($7, ''), $8, $9, now() + make_interval(secs => $10::bigint / 1000.0), nullif($11, '')) \
              ON CONFLICT DO NOTHING RETURNING job_id::text AS job_id",
-            &self.params(vec![Param::Text(&id), Param::Text(&kind), Param::Json(&payload), Param::Int(max), Param::Text(&dedupe), Param::Text(&queue), Param::Int(priority), Param::Int(delay)]),
+            &self.params(vec![Param::Text(&id), Param::Text(&kind), Param::Json(&payload), Param::Int(max), Param::Text(&dedupe), Param::Text(&queue), Param::Int(priority), Param::Int(delay), Param::Text(&order)]),
         )?;
         if rows.is_empty() && !dedupe.is_empty() {
             // a job with this dedupe key exists: its identifier
@@ -995,7 +1018,7 @@ impl MemJobQueue {
             "attempts": spec.get("attempts").and_then(Value::as_i64).unwrap_or(0), "max_attempts": max, "worker": null,
             "lease_token": 0, "result": null, "error": null, "poison": false, "cancel_requested": false,
             "dedupe_key": if dedupe.is_empty() { Value::Null } else { json!(dedupe) }, "annotations": [],
-            "error_signature": null, "signature_count": 0,
+            "error_signature": null, "signature_count": 0, "order_key": order_key(spec),
             "not_before_ms": now + delay, "lease_until_ms": 0, "created_ms": now})
     }
 }
@@ -1009,6 +1032,7 @@ fn public_job(r: &Value) -> Value {
             "created_ms",
             "error_signature",
             "signature_count",
+            "order_key",
         ] {
             m.remove(k);
         }
@@ -1076,6 +1100,17 @@ impl JobStore for MemJobQueue {
             let q = r["queue"].as_str().unwrap_or("default");
             let (paused, conc) = queues.get(q).cloned().unwrap_or((false, None));
             if !ready || !kind_ok || paused || conc.is_some_and(|c| per_queue(q, &rows) >= c) {
+                continue;
+            }
+            // jobs with one order key (the deliveries of a subscription for an object) in
+            // the order they were enqueued, which is the order of the rows: an earlier
+            // unfinished one goes first
+            if !r["order_key"].is_null()
+                && rows[..i].iter().any(|e| {
+                    e["order_key"] == r["order_key"]
+                        && (e["state"] == "queued" || e["state"] == "running")
+                })
+            {
                 continue;
             }
             let key = |x: &Value| {

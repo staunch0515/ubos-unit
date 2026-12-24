@@ -3,7 +3,7 @@
 //! part of EXIT-1-17).
 //!
 //! ```text
-//! ubos-events-suite --suite events|jobs [--database URL] [--report <file>]
+//! ubos-events-suite --suite events|jobs [--case NAME] [--database URL] [--report <file>]
 //! ubos-events-suite --bench [--database URL] [--samples N] [--load F] [--timers N] [--effects N] [--report <file>]
 //! ubos-events-suite --serve --database URL --tenant T --listen ADDR   (a node for the fault cases)
 //! ```
@@ -1108,7 +1108,7 @@ fn leader_leases(e: &Env) -> Result<Value, BpaError> {
 
 /// NR-DUR-006, FR-TXN-052 (PostgreSQL): a node killed while it releases and delivers
 /// leaves nothing lost or doubled; after restart every effect is in the log once and every
-/// delivery done once.
+/// delivery done once, and the deliveries of every object ran in order.
 fn crash_recovery(e: &Env) -> Result<Value, BpaError> {
     let Some((url, node, _)) = e.pg() else {
         return Ok(json!({"skipped": "needs PostgreSQL"}));
@@ -1163,12 +1163,17 @@ fn crash_recovery(e: &Env) -> Result<Value, BpaError> {
             &json!(pings(&c, &ev, o)),
         )?;
     }
-    let last = c.account(&accts[2])?.unwrap_or_default();
-    check_v(
-        last["tag"] == json!(format!("{:03}", total - 1)),
-        "the last delivery applied",
-        &last,
-    )?;
+    // the handler of each object ran its deliveries in order (DSN-NOD-201, DEC-132 item 2):
+    // the delivery the killed node held under its lease ran before the later ones, so the
+    // tag of every object is the one of its last event
+    for (i, a) in accts.iter().enumerate() {
+        let last = c.account(a)?.unwrap_or_default();
+        check_v(
+            last["tag"] == json!(format!("{:03}", total - 3 + i)),
+            "the last delivery of every object applied last",
+            &last,
+        )?;
+    }
     drop(n2);
     Ok(
         json!({"effects": total, "down_ms": (restarted - killed).as_millis(), "delivered_s_after_restart": (secs * 10.0).round() / 10.0}),
@@ -1780,6 +1785,95 @@ fn lease_fencing(e: &Env) -> Result<Value, BpaError> {
         &j,
     )?;
     Ok(json!({"tokens": [t1, t2]}))
+}
+
+/// DSN-NOD-201 (DEC-132 item 2): jobs with one order key — the deliveries of a subscription
+/// for an object — run in the order they were enqueued. A queued one waits while an
+/// earlier one is running under the lease of a node that died, or queued for a retry; it
+/// does not wait for one that is done or dead, nor for jobs of another key.
+fn delivery_order(e: &Env) -> Result<Value, BpaError> {
+    let s = store(e)?;
+    let kind = format!("suite-{}", &uuid()[..8]);
+    let key = format!("sub:{}", uuid());
+    let keyed = |k: &str| {
+        let mut sp = spec(&kind, "default", 0, 3);
+        sp["order_key"] = json!(k);
+        sp
+    };
+    let a = s.enqueue(&keyed(&key))?;
+    let b = s.enqueue(&keyed(&key))?;
+    let c = s.enqueue(&keyed(&key))?;
+    let other = s.enqueue(&keyed(&format!("sub:{}", uuid())))?;
+    let free = s.enqueue(&spec(&kind, "default", 0, 3))?;
+    let id = |j: &Option<Value>| {
+        j.as_ref()
+            .and_then(|j| j["job_id"].as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    // the node that dies claims the first and never finishes it
+    let j = s.claim(&[&kind], "dead-node", 400)?;
+    check_v(
+        id(&j) == a,
+        "the first of the key is claimed first",
+        &json!(j),
+    )?;
+    let mut others = vec![
+        id(&s.claim(&[&kind], "w", 5000)?),
+        id(&s.claim(&[&kind], "w", 5000)?),
+    ];
+    others.sort();
+    let mut want = vec![other.clone(), free.clone()];
+    want.sort();
+    check_v(
+        others == want,
+        "jobs of another key and without a key do not wait",
+        &json!(others),
+    )?;
+    check(
+        s.claim(&[&kind], "w", 5000)?.is_none(),
+        "the second waits while the dead node's lease lives",
+    )?;
+    std::thread::sleep(Duration::from_millis(550));
+    let j = s.claim(&[&kind], "w", 5000)?;
+    check_v(
+        id(&j) == a && j.as_ref().is_some_and(|j| j["lease_token"] == json!(2)),
+        "after the lease expired the first is reclaimed, before the second",
+        &json!(j),
+    )?;
+    check(
+        s.claim(&[&kind], "w", 5000)?.is_none(),
+        "the second waits while the first runs again",
+    )?;
+    s.fail(&a, Some(2), "NET.TIMEOUT", 300, false)?
+        .ok_or_else(|| err("fail fenced"))?;
+    check(
+        s.claim(&[&kind], "w", 5000)?.is_none(),
+        "the second waits while the first is queued for its retry",
+    )?;
+    std::thread::sleep(Duration::from_millis(400));
+    let j = s.claim(&[&kind], "w", 5000)?;
+    check_v(id(&j) == a, "the retry of the first runs first", &json!(j))?;
+    check(s.complete(&a, Some(3), &json!({}))?, "the first is done")?;
+    let j = s.claim(&[&kind], "w", 5000)?;
+    check_v(id(&j) == b, "then the second", &json!(j))?;
+    check(
+        s.claim(&[&kind], "w", 5000)?.is_none(),
+        "the third waits for the second",
+    )?;
+    let f = s
+        .fail(&b, Some(1), "MODEL.INVALID_VALUE", 0, true)?
+        .ok_or_else(|| err("fail fenced"))?;
+    check_v(f.state == "dead", "the second is dead", &json!(f.state))?;
+    let j = s.claim(&[&kind], "w", 5000)?;
+    check_v(id(&j) == c, "a dead job does not hold the third", &json!(j))?;
+    check(s.complete(&c, Some(1), &json!({}))?, "the third is done")?;
+    for x in [&other, &free] {
+        s.complete(x, None, &json!({}))?;
+    }
+    Ok(
+        json!({"order": ["first (reclaimed after the lease of the dead node, retried)", "second (dead)", "third"]}),
+    )
 }
 
 /// DSN-NOD-223, FR-EVT-051, -053: retries back off exponentially; the same error three
@@ -2510,6 +2604,7 @@ const EVENTS: &[Case] = &[
 const JOBS: &[Case] = &[
     ("jobs_are_objects", "DSN-NOD-220", jobs_are_objects),
     ("lease_fencing", "DSN-NOD-221", lease_fencing),
+    ("delivery_order", "DSN-NOD-201", delivery_order),
     ("retries_and_poison", "DSN-NOD-223", retries_and_poison),
     (
         "priorities_and_limits",
@@ -2539,7 +2634,7 @@ fn result(name: &str, clause: &str, r: Result<Value, BpaError>, ms: u128) -> Val
     }
 }
 
-fn run(suite: &str, database: Option<&str>) -> Result<Vec<Value>, BpaError> {
+fn run(suite: &str, only: Option<&str>, database: Option<&str>) -> Result<Vec<Value>, BpaError> {
     let cases = match suite {
         "events" => EVENTS,
         "jobs" => JOBS,
@@ -2548,6 +2643,9 @@ fn run(suite: &str, database: Option<&str>) -> Result<Vec<Value>, BpaError> {
     let e = env(database)?;
     let mut out = Vec::new();
     for (name, clause, f) in cases {
+        if only.is_some_and(|o| o != *name) {
+            continue;
+        }
         let t = Instant::now();
         let r = f(&e);
         let v = result(name, clause, r, t.elapsed().as_millis());
@@ -2656,7 +2754,7 @@ fn main() {
         return;
     }
     let suite = arg("--suite").unwrap_or_else(|| "events".into());
-    let results = match run(&suite, db.as_deref()) {
+    let results = match run(&suite, arg("--case").as_deref(), db.as_deref()) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("{e}");
