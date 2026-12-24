@@ -25,6 +25,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-129 | PH-3 part 7e closed: the open option of DEC-074 item 1 taken as a static analysis of the compiled policy set; a page wholly refused by a row policy (`eq_denied`) deferred to PH-4; `ubos-bench query` and the row-by-row switch fixed in 7d; 7d started | Accepted |
 | DEC-130 | PH-3 part 7d: the 7 in-scope vectors of STD-CLS-023 are run before the tag — the conformance adapter resolves views with the kernel; `forge conform` checks the six profiles of BPA 1.0 by default; the informative sentence on STD-TXN-095 stays in the clause source and the notes | Accepted |
 | DEC-131 | PH-3 step 8 plan: acceptance on the real production host in parts 8a–8e; the full-year demonstration and SCN-607 on a clocked acceptance instance on the same host; SCN-605 in real time; SCN-608 upgrades production from 1.1 to 2.0; at least three people | Accepted |
+| DEC-132 | PH-3 part 8a dispositions: job execution a duty of the VAE leader, the lease renewed on its own, development starts serve their own tenant; queued deliveries of one subscription and one object wait for an earlier unfinished one; VER-SEC-2950 run as a whole on the real host in 8b; the PH-2 traceability pinned to its accepted vector set; acceptance arrangements | Accepted |
 
 ---
 
@@ -201,3 +202,22 @@ follow.
      - the people and the time window.
 - **Consequences:** 8a starts now and does not need the host. 8b follows when the host is ready, then 8c and 8d (in parallel), then 8e. PH-3 closes with 8e.
 - **Affects:** UBS-PH-3, EXIT-3-13, EXIT-3-21, EXIT-3-22, NR-OPER-001, SCN-601, SCN-605, SCN-607, SCN-608, DEC-125, DEC-128, DEC-130
+
+### DEC-132 — PH-3 part 8a dispositions
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Context:** Part 8a (DEC-131 item 1) is done: the acceptance kit (`verify/acceptance/ph3/`, dry run 37 of 37), the cause and fix of the intermittent stop of the demonstration (`verify/reports/ph3-8a/flake.md`), the PH-0 … PH-3 regression as one command (`verify/regression/run.py`, 50 of 50 runs) and the PH-3 traceability (`verify/reports/ph3-8a/traceability.md`). It left items for the owner. The owner confirmed the default suggestion.
+- **Decision:**
+  1. **Node behaviour.** These changes, made in 8a and so far recorded only by Phase notes on DSN-NOD-008 and DSN-NOD-228, are confirmed:
+     - running the jobs of a VAE is a duty of the node that holds the VAE's lease, like the tick, the timers and the schedules;
+     - the lease is renewed by its own loop and never waits for a VAE;
+     - a development start (`ubos-server` with flags, `forge dev`, `forge test --backend ubtp`) serves only its own tenant.
+  2. **Delivery order after a crash.** A queued delivery of one subscription for one object waits until every earlier unfinished delivery of that subscription and object is done or dead, including one whose lease is held by a node that died. This closes the failure of `crash_recovery` (SUITE-NOD-EVENTS) seen once under load, a defect present since PH-1. It is implemented in a supplement to 8a.
+  3. **VER-SEC-2950 (EXIT-3-18)** is run as a whole, by its procedure, on the production deployment of 8b. The kit gets a runner for it, and its security report (MET-SEC-021) is evidence for EXIT-3-18. Until then FR-IAM-101, FR-OPS-014, FR-PKG-032, FR-PKG-062 and FR-UX-013 keep their gap in the traceability.
+  4. **The PH-2 traceability** stays as accepted. `verify/tools/trace_ph2.py` is changed to count against the vector set of the accepted PH-2 release, so a vector added later does not change an accepted report.
+  5. **Acceptance arrangements:**
+     - under `leave` 1.1 ordinary users have no Web pages, so their 1.1 requests in SCN-608 are made through the API by `leave_1x.py`;
+     - the fourth role, department head, is held by the administrator in another browser, and the acceptance record says so;
+     - SCN-605 takes four business days; the time window reserves them;
+     - the acceptance window must not cross a year end; it starts in the first full work week of January 2027.
+- **Consequences:** a supplement to 8a implements items 2, 3 and 4 in the container. 8b … 8d follow when the owner provides the host and the people (DEC-131 item 6).
+- **Affects:** UBS-PH-3, DSN-NOD-008, DSN-NOD-228, SUITE-NOD-EVENTS, VER-SEC-2950, EXIT-3-13, EXIT-3-18, EXIT-3-22, MET-SEC-021, SCN-605, SCN-608, DEC-118, DEC-131
