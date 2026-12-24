@@ -21,7 +21,7 @@ depends_on: [UBS-IDX-00]
 | CST | 18 |
 | CTR | 36 |
 | DAT | 107 |
-| DEC | 128 |
+| DEC | 129 |
 | DSN | 704 |
 | ENV | 7 |
 | EXIT | 94 |
@@ -48,4 +48,4 @@ depends_on: [UBS-IDX-00]
 | NR | 0 | 30 | 0 | 4 | 71 | 1 |
 | CR | 0 | 4 | 0 | 0 | 42 | 8 |
 
-| Documents | 252 |
+| Documents | 253 |

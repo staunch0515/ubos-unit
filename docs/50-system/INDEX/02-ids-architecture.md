@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (128)
+## DEC (129)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -183,36 +183,36 @@ depends_on: [UBS-IDX-00]
 | DEC-087 | PH-1 close-out with carry-overs and the start of PH-2 | `90-decisions/03-records-dec-060-089.md` |
 | DEC-088 | Commit checks of references and relationships on indexes (PH-2 step 0b-1b) | `90-decisions/03-records-dec-060-089.md` |
 | DEC-089 | BPA 1.0-rc8 opened: scope by phase for PH-2 (PH-2 step 1, part 1a) | `90-decisions/03-records-dec-060-089.md` |
-| DEC-090 | Money and periods in BPA 1.0-rc8 (PH-2 step 1, part 1b) | `90-decisions/000-index.md` |
-| DEC-091 | Approvals and rules in BPA 1.0-rc8 (PH-2 step 1, part 1c) | `90-decisions/000-index.md` |
-| DEC-092 | Workflows, sagas, quarantine, lenses and upstream changes in BPA 1.0-rc8 (PH-2 step 1, part 1d) | `90-decisions/000-index.md` |
-| DEC-093 | Protection in BPA 1.0-rc8 (PH-2 step 1, part 1e) | `90-decisions/000-index.md` |
-| DEC-094 | Integration and addressing in BPA 1.0-rc8 (PH-2 step 1, part 1f) | `90-decisions/000-index.md` |
-| DEC-095 | Search and views in BPA 1.0-rc8 (PH-2 step 1, part 1g) | `90-decisions/000-index.md` |
-| DEC-096 | Release of BPA 1.0-rc8 (PH-2 step 1, part 1h) | `90-decisions/000-index.md` |
-| DEC-097 | Extended formal models: approvals and sagas (PH-2 step 2) | `90-decisions/000-index.md` |
-| DEC-098 | Money and periods in the kernel (PH-2 step 3) | `90-decisions/000-index.md` |
-| DEC-099 | Dispositions after PH-2 step 3, parts 3a–3d | `90-decisions/000-index.md` |
-| DEC-100 | Completion of PH-2 step 3 (parts 3e and 3f) | `90-decisions/000-index.md` |
-| DEC-101 | Approvals and work (PH-2 step 4) and BPA 1.0-rc9 | `90-decisions/000-index.md` |
-| DEC-102 | PH-2 step 4 complete and dispositions of its findings | `90-decisions/000-index.md` |
-| DEC-103 | Decision tables and rule operations (PH-2 step 5) | `90-decisions/000-index.md` |
-| DEC-104 | PH-2 step 5 complete and dispositions of its findings | `90-decisions/000-index.md` |
-| DEC-105 | Durable work (PH-2 step 6) and BPA 1.0-rc10 | `90-decisions/000-index.md` |
-| DEC-106 | PH-2 step 6 complete and dispositions of its findings | `90-decisions/000-index.md` |
-| DEC-107 | Models and packages (PH-2 step 7) and BPA 1.0-rc11 | `90-decisions/000-index.md` |
-| DEC-108 | PH-2 re-planned around a leave-request system; finance and steps 8–20 move to PH-3 | `90-decisions/000-index.md` |
-| DEC-109 | PH-2 step 7 complete and dispositions of its findings | `90-decisions/000-index.md` |
-| DEC-110 | Leave requirements (PH-2 step 21): rules, scenarios, sample organisation and expected results | `90-decisions/000-index.md` |
-| DEC-111 | The leave Buk and its demonstration (PH-2 step 22) | `90-decisions/000-index.md` |
-| DEC-112 | PH-2 step 22 complete and dispositions of its findings | `90-decisions/000-index.md` |
-| DEC-113 | PH-2 acceptance (step 23) | `90-decisions/000-index.md` |
-| DEC-114 | PH-2 closing round 23d | `90-decisions/000-index.md` |
-| DEC-115 | PH-2 accepted | `90-decisions/000-index.md` |
-| DEC-116 | PH-3 re-baselined around usable small packages | `90-decisions/000-index.md` |
-| DEC-117 | BPA 1.0-rc12 and the scope of BPA 1.0 | `90-decisions/000-index.md` |
-| DEC-118 | PH-3 step 2: kernel expressiveness on BPA 1.0-rc12 | `90-decisions/000-index.md` |
-| DEC-119 | PH-3 step 2 dispositions and the step 3 plan | `90-decisions/000-index.md` |
+| DEC-090 | Money and periods in BPA 1.0-rc8 (PH-2 step 1, part 1b) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-091 | Approvals and rules in BPA 1.0-rc8 (PH-2 step 1, part 1c) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-092 | Workflows, sagas, quarantine, lenses and upstream changes in BPA 1.0-rc8 (PH-2 step 1, part 1d) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-093 | Protection in BPA 1.0-rc8 (PH-2 step 1, part 1e) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-094 | Integration and addressing in BPA 1.0-rc8 (PH-2 step 1, part 1f) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-095 | Search and views in BPA 1.0-rc8 (PH-2 step 1, part 1g) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-096 | Release of BPA 1.0-rc8 (PH-2 step 1, part 1h) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-097 | Extended formal models: approvals and sagas (PH-2 step 2) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-098 | Money and periods in the kernel (PH-2 step 3) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-099 | Dispositions after PH-2 step 3, parts 3a–3d | `90-decisions/04-records-dec-090-119.md` |
+| DEC-100 | Completion of PH-2 step 3 (parts 3e and 3f) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-101 | Approvals and work (PH-2 step 4) and BPA 1.0-rc9 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-102 | PH-2 step 4 complete and dispositions of its findings | `90-decisions/04-records-dec-090-119.md` |
+| DEC-103 | Decision tables and rule operations (PH-2 step 5) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-104 | PH-2 step 5 complete and dispositions of its findings | `90-decisions/04-records-dec-090-119.md` |
+| DEC-105 | Durable work (PH-2 step 6) and BPA 1.0-rc10 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-106 | PH-2 step 6 complete and dispositions of its findings | `90-decisions/04-records-dec-090-119.md` |
+| DEC-107 | Models and packages (PH-2 step 7) and BPA 1.0-rc11 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-108 | PH-2 re-planned around a leave-request system; finance and steps 8–20 move to PH-3 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-109 | PH-2 step 7 complete and dispositions of its findings | `90-decisions/04-records-dec-090-119.md` |
+| DEC-110 | Leave requirements (PH-2 step 21): rules, scenarios, sample organisation and expected results | `90-decisions/04-records-dec-090-119.md` |
+| DEC-111 | The leave Buk and its demonstration (PH-2 step 22) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-112 | PH-2 step 22 complete and dispositions of its findings | `90-decisions/04-records-dec-090-119.md` |
+| DEC-113 | PH-2 acceptance (step 23) | `90-decisions/04-records-dec-090-119.md` |
+| DEC-114 | PH-2 closing round 23d | `90-decisions/04-records-dec-090-119.md` |
+| DEC-115 | PH-2 accepted | `90-decisions/04-records-dec-090-119.md` |
+| DEC-116 | PH-3 re-baselined around usable small packages | `90-decisions/04-records-dec-090-119.md` |
+| DEC-117 | BPA 1.0-rc12 and the scope of BPA 1.0 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-118 | PH-3 step 2: kernel expressiveness on BPA 1.0-rc12 | `90-decisions/04-records-dec-090-119.md` |
+| DEC-119 | PH-3 step 2 dispositions and the step 3 plan | `90-decisions/04-records-dec-090-119.md` |
 | DEC-120 | PH-3 step 3 closed and the step 4 plan | `90-decisions/000-index.md` |
 | DEC-121 | PH-3 step 4 dispositions and part 4d | `90-decisions/000-index.md` |
 | DEC-122 | PH-3 part 4d closed and the step 5 plan | `90-decisions/000-index.md` |
@@ -222,4 +222,5 @@ depends_on: [UBS-IDX-00]
 | DEC-126 | PH-3 step 6 closed and the step 7 plan | `90-decisions/000-index.md` |
 | DEC-127 | PH-3 parts 7a and 7c closed; part 7e | `90-decisions/000-index.md` |
 | DEC-128 | PH-3 part 7b closed | `90-decisions/000-index.md` |
+| DEC-129 | PH-3 part 7e closed; part 7d started | `90-decisions/000-index.md` |
 
