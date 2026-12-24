@@ -78,6 +78,7 @@ pub const STATEFUL_OPERATIONS: &[&str] = &[
     "transitions",
     "audit",
     "view",
+    "resolve_view",
     "security_log",
     "verify_security_log",
     "ubtp",
@@ -519,6 +520,8 @@ impl Adapter {
             "transitions" => self.engine.transitions(i)?,
             "audit" => self.engine.audit(i)?,
             "view" => self.engine.view(i)?,
+            // STD-CLS-023 (BPA 1.0, DEC-130): the resolution the view payload is built on
+            "resolve_view" => self.engine.resolve_view(i)?,
             "security_log" => self.engine.security_log(i)?,
             "verify_security_log" => self.engine.verify_security_log()?,
             "ubtp" => self.engine.ubtp(i)?,

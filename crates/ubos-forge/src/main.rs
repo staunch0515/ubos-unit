@@ -19,6 +19,17 @@ static ALLOC: cap::Cap<std::alloc::System> = cap::Cap::new(std::alloc::System, u
 /// version of `standard/release/1.0/manifest.json`, the release the kernel claims.
 const STANDARD: &str = "1.0.0";
 
+/// The profiles `forge conform` checks unless `--profiles` names others: the six profiles
+/// of BPA 1.0, which the kernel claims (DEC-130).
+const PROFILES: [&str; 6] = [
+    "Core",
+    "Bitemporal",
+    "Ledger",
+    "Proof",
+    "Governance",
+    "Protocol",
+];
+
 const USAGE: &str = "usage:
   forge init <dir> [--name <name>] [--json]
   forge check [<project dir>] [--json]
@@ -40,7 +51,8 @@ const USAGE: &str = "usage:
 [--publishers <DID documents file>] [--out <record file>] \
 [--key <file with 64 hex chars> --did <did or key id>] [--verifier <DID document file>] \
 [--l2] [--at <instant>] [--json]
-  forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--parts <part1,part2>] [--report <file>] \
+  forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2, default \
+Core,Bitemporal,Ledger,Proof,Governance,Protocol>] [--parts <part1,part2>] [--report <file>] \
 [--key <file with 64 hex chars>] [--standard <version, default 1.0.0>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
 
@@ -102,11 +114,7 @@ fn conform(args: &[String]) -> Result<bool, String> {
     let profiles: Vec<String> = opts
         .get("--profiles")
         .map(|p| p.split(',').map(str::to_string).collect())
-        .unwrap_or_else(|| {
-            ["Core", "Bitemporal", "Ledger", "Proof"]
-                .map(String::from)
-                .to_vec()
-        });
+        .unwrap_or_else(|| PROFILES.map(String::from).to_vec());
     let mut adapter = match opts
         .get("--backend")
         .map(String::as_str)

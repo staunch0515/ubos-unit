@@ -37,7 +37,8 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// 1.0-rc13, the candidate of BPA 1.0 final, claimed in PH-3 part 7b — its new vectors
 /// verify clauses claimed before, changed in place; DEC-126 item 4 and DEC-129 item 5:
 /// **BPA 1.0**, released in PH-3 part 7d with the vectors of 1.0-rc13, file by file — the
-/// name is kept, the release it names is the final one).
+/// name is kept, the release it names is the final one; DEC-130: view resolution, the last
+/// clause of BPA 1.0 the adapter did not run).
 const NEXT_RELEASE: &str = "1.0";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
@@ -198,6 +199,9 @@ const RC2_CLAUSES: &[&str] = &[
     // `previous_root` and `dependency_roots` (DM-1, built in step 2b) and an installation
     // reaches `main` or `release` only by its own change set (PK-5, VER-CONF-6578)
     "STD-PKG-051",
+    // PH-3 part 7d (DEC-130): view resolution — the adapter operation `resolve_view`
+    // answers with the resolution of the kernel's view payloads (VER-CONF-0770…0776)
+    "STD-CLS-023",
 ];
 
 /// Vectors of 1.0-rc12 whose clauses are claimed above and that the other parts of PH-3

@@ -85,10 +85,15 @@ trigger) and the rule binding. The security log is hash-chained and append-only
 policy changes, key rotation, archive export and import, limits and index declarations.
 `view {branch, object_id | class, mode?, staged?, role?, device?, locale?}`
 (`ubos-dvm/src/views.rs`) resolves the declared view of the mode (STD-CLS-023; a `views`
-item `{mode, view: uri}` of a class, the view object's `layout` or the `layout` of the
-first matching `variants` item) or generates one, and returns the data, the field states
+item `{mode, view: uri, variants}` of the first class of the linearization that declares
+one, or of an extension of that class, refined by the variant that matches most keys of
+the context; the view object's `layout` or the `layout` of its first matching `variants`
+item) or generates one, and returns the data, the field states
 (hidden, read-only, required, masked) and the actions for the principal, the violations of
-staged edits and a `payload_hash`. `branch_info` of an overlay reports its local commits,
+staged edits and a `payload_hash`. `resolve_view {branch, object_id | class, mode, ctx}` is
+the adapter operation of STD-CLS-023 on the same resolution (DEC-130): the declared view
+with its object and variant, or the generated view — fields in declaration order, ports
+available in the state, the state. `branch_info` of an overlay reports its local commits,
 versions and objects.
 
 Step 13d (DEC-074) bounds the index path: a query over one class that orders by the
@@ -286,7 +291,8 @@ and NR-DUR-006 (`verify/reports/suite-nod-events/`, `suite-nod-jobs/`, `exit-1-1
 node keeps one database pool per tenant (`TENANT_POOL`), shared by the tenant's stores and
 services; the kernel store of each VAE keeps its own.
 
-Run the BPA vectors tagged `prototype`:
+Run the BPA vectors tagged `prototype` (without `--profiles`, `forge conform` checks the six
+profiles of BPA 1.0 — Core, Bitemporal, Ledger, Proof, Governance, Protocol; DEC-130):
 
 ```sh
 cargo build --release -p ubos-forge

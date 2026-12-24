@@ -23,6 +23,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use ubos_authz::Resource;
 use ubos_model::Registry;
+use ubos_types::error::invalid;
 use ubos_types::{BpaError, content_id};
 use ubos_version::{Repo, State};
 
@@ -78,31 +79,173 @@ fn masked(mode: &str, v: &Value) -> Result<Value, BpaError> {
     })
 }
 
-/// The declared view of a class for a mode (STD-CLS-023): the first class of the
-/// linearization whose `views` names the mode.
-fn declared_view(reg: &Registry, lin: &[String], mode: &str) -> Option<(String, String)> {
-    for c in lin {
-        let Ok(d) = reg.decl(c) else {
-            continue;
-        };
-        for v in d
-            .get("views")
-            .and_then(Value::as_array)
+/// The modes of a view (STD-CLS-023).
+pub const VIEW_MODES: [&str; 6] = ["view", "edit", "create", "list", "card", "print"];
+
+/// The modes that display and do not edit: every field of a generated view is read-only.
+const DISPLAY_MODES: [&str; 4] = ["view", "card", "print", "list"];
+
+/// The keys of the context a variant of a declared view names (STD-CLS-023).
+const VARIANT_KEYS: [&str; 3] = ["device", "role", "locale"];
+
+/// A view a class declares for a mode (STD-CLS-023).
+struct Declared {
+    /// The class of the linearization that declares the view.
+    class: String,
+    /// The URI of the view: that of the variant, when one matches.
+    uri: String,
+    /// The index of the variant that refines the view, in the order of its declaration.
+    variant: Option<usize>,
+}
+
+/// The variant of a view declaration that refines it for a context (STD-CLS-023): the one
+/// whose keys all match the context and that has the most keys; the first declared wins a
+/// tie. A variant that names no key refines nothing.
+fn best_variant(decl: &Value, vctx: &Value) -> Option<usize> {
+    let mut best: Option<(usize, usize)> = None;
+    for (k, var) in decl
+        .get("variants")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let keys: Vec<&str> = VARIANT_KEYS
             .into_iter()
-            .flatten()
+            .filter(|x| var.get(*x).is_some())
+            .collect();
+        if !keys.is_empty()
+            && keys.iter().all(|x| vctx.get(*x) == var.get(*x))
+            && best.is_none_or(|(_, n)| keys.len() > n)
         {
-            let (m, uri) = match v {
-                Value::Object(_) => (s(v, "mode"), s(v, "view").or_else(|| s(v, "uri"))),
-                _ => (None, None),
-            };
-            if m == Some(mode)
-                && let Some(u) = uri
-            {
-                return Some((c.clone(), u.to_string()));
-            }
+            best = Some((k, keys.len()));
         }
     }
-    None
+    best.map(|(k, _)| k)
+}
+
+/// The declared view of a class for a mode and a context (STD-CLS-023): that of the first
+/// class of the linearization that declares one for the mode, refined by its best matching
+/// variant. The views of a class are those of its declaration, then those the extensions
+/// of that class add or override, in extension order (`order`, then namespace;
+/// STD-CLS-030); a later declaration of a mode overrides an earlier one. A declaration
+/// that names no view fails with `MODEL.REFERENCE_INVALID`.
+fn declared_view(
+    reg: &Registry,
+    exts: &[Value],
+    lin: &[String],
+    mode: &str,
+    vctx: &Value,
+) -> Result<Option<Declared>, BpaError> {
+    for c in lin {
+        let own = reg
+            .decl(c)
+            .ok()
+            .and_then(|d| d.get("views"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten();
+        let mut of_class: Vec<&Value> = exts
+            .iter()
+            .filter(|e| s(e, "target") == Some(c.as_str()))
+            .collect();
+        of_class.sort_by_key(|e| {
+            (
+                e.get("order").and_then(Value::as_i64).unwrap_or_default(),
+                s(e, "namespace").unwrap_or_default(),
+            )
+        });
+        let added = of_class.into_iter().flat_map(|e| {
+            e.get("views")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+        });
+        let Some(v) = own
+            .chain(added)
+            .rfind(|v| v.is_object() && s(v, "mode") == Some(mode))
+        else {
+            continue;
+        };
+        let variant = best_variant(v, vctx);
+        let uri = match variant {
+            Some(k) => s(&v["variants"][k], "view"),
+            None => s(v, "view").or_else(|| s(v, "uri")),
+        };
+        let uri = uri.ok_or_else(|| {
+            BpaError::new(
+                "MODEL.REFERENCE_INVALID",
+                format!("the view of {c} for {mode} names no view"),
+            )
+        })?;
+        return Ok(Some(Declared {
+            class: c.clone(),
+            uri: uri.to_string(),
+            variant,
+        }));
+    }
+    Ok(None)
+}
+
+/// The object a declared view names (STD-CLS-023): an object below `ViewAsset` of the
+/// snapshot, else `MODEL.REFERENCE_INVALID`.
+fn view_object(reg: &Registry, st: &State, authority: &str, uri: &str) -> Result<String, BpaError> {
+    resolve(st, uri, authority)
+        .filter(|id| {
+            reg.class(&st.objects[id].class)
+                .is_ok_and(|c| c.linearization.iter().any(|x| x == "ViewAsset"))
+        })
+        .ok_or_else(|| BpaError::new("MODEL.REFERENCE_INVALID", format!("view {uri} not found")))
+}
+
+/// The fields of an effective definition in the order of their declaration (STD-CLS-012):
+/// the fold over the reversed linearization, most general class first, then the fields
+/// the extensions add, most general target first, then by `order`, then by namespace
+/// (STD-CLS-030). A field keeps the place of its first declaration.
+fn declared_order(reg: &Registry, exts: &[Value], class: &ubos_model::Class) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |name: String| {
+        if class.fields.contains_key(&name) && !out.contains(&name) {
+            out.push(name);
+        }
+    };
+    let names = |v: Option<&Value>| -> Vec<String> {
+        v.and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|f| s(f, "name").map(str::to_string))
+            .collect()
+    };
+    for c in class.linearization.iter().rev() {
+        for n in names(reg.decl(c).ok().and_then(|d| d.get("fields"))) {
+            add(n);
+        }
+    }
+    let pos = |e: &Value| {
+        class
+            .linearization
+            .iter()
+            .rev()
+            .position(|c| s(e, "target") == Some(c.as_str()))
+    };
+    let mut applied: Vec<&Value> = exts.iter().filter(|e| pos(e).is_some()).collect();
+    applied.sort_by_key(|e| {
+        (
+            pos(e),
+            e.get("order").and_then(Value::as_i64).unwrap_or_default(),
+            s(e, "namespace").unwrap_or_default(),
+        )
+    });
+    for e in applied {
+        let ns = s(e, "namespace").unwrap_or_default();
+        for n in names(e.get("fields")) {
+            add(format!("{ns}.{n}"));
+        }
+    }
+    for n in class.fields.keys() {
+        add(n.clone());
+    }
+    out
 }
 
 /// The context variant of a view body that matches the request (role, device class,
@@ -439,11 +582,10 @@ impl Engine {
                     .and_then(|(_, _, b)| s(b, "initial").map(str::to_string)),
             };
             let lin = reg.class(&class)?.linearization.clone();
-            let view = match declared_view(&reg, &lin, &mode) {
-                Some((declared_by, uri)) => {
-                    let void = resolve(&st, &uri, &authority).ok_or_else(|| {
-                        BpaError::new("MODEL.REFERENCE_INVALID", format!("view {uri} not found"))
-                    })?;
+            let view = match declared_view(&reg, &exts, &lin, &mode, input)? {
+                Some(d) => {
+                    let (declared_by, uri) = (d.class, d.uri);
+                    let void = view_object(&reg, &st, &authority, &uri)?;
                     let vo = &st.objects[&void];
                     let vv = repo.version(&vo.head)?;
                     let layout = variant(&vv["body"], input)
@@ -642,6 +784,185 @@ impl Engine {
         // DSN-DVM-922: the hash of the payload for the evidence of what a user saw
         payload["payload_hash"] = json!(content_id("ubos.chunk.v1", &payload)?);
         Ok(payload)
+    }
+
+    /// `resolve_view {branch, object_id | class, mode, ctx?, ...coordinates}`: the view of
+    /// an object or a class for a mode and a context `{device, role, locale}`, the adapter
+    /// operation of STD-CLS-023 (BPA 1.0, DEC-130). It answers with the resolution that
+    /// [`Engine::view`] builds its payload on: `{source: "declared", class, mode, view,
+    /// view_id, variant}` for the view declared by the first class of the linearization
+    /// that declares one for the mode, refined by its best matching variant; else
+    /// `{source: "generated", class, mode, generated: {fields, ports, state?}}` — the
+    /// visible fields of the effective definition in the order of their declaration, each
+    /// with its type, label and classification, `required` and `read_only` where they hold
+    /// (the declaration, a sheet's `field_visibility`, the field rules of the lifecycle
+    /// state; every field is read-only in a display mode), the ports available in the
+    /// state, and the state. Unlike the payload it is the same for every principal: no
+    /// data, no permissions, no masking. A mode outside the six of the clause and a context
+    /// with another key fail with `MODEL.INVALID_VALUE`.
+    pub fn resolve_view(&mut self, input: &Value) -> Result<Value, BpaError> {
+        let branch = s(input, "branch").unwrap_or("main").to_string();
+        let mode = s(input, "mode")
+            .filter(|m| VIEW_MODES.contains(m))
+            .ok_or_else(|| invalid(format!("mode is one of {}", VIEW_MODES.join(", "))))?
+            .to_string();
+        let vctx = match input.get("ctx") {
+            None | Some(Value::Null) => json!({}),
+            Some(Value::Object(m)) if m.keys().all(|k| VARIANT_KEYS.contains(&k.as_str())) => {
+                Value::Object(m.clone())
+            }
+            Some(_) => return Err(invalid("ctx has device, role and locale")),
+        };
+        let oid = s(input, "object_id").map(str::to_string);
+        // the snapshot: the object's view, or the branch view for a class
+        let (object, st): (Option<Value>, State) = match &oid {
+            Some(oid) => {
+                let (o, _, _, st) = self.object_view(&branch, input, oid)?;
+                let st = match st {
+                    Some(st) => st,
+                    None => {
+                        let time = input.get("time").and_then(Value::as_u64);
+                        Repo::new(self.store.as_mut(), &self.registry).state_at(&branch, time)?
+                    }
+                };
+                let v = Repo::new(self.store.as_mut(), &self.registry).version(&o.head)?;
+                if v["tombstone"] == json!(true) {
+                    return Err(BpaError::new("IAM.NOT_FOUND", "unknown object"));
+                }
+                (Some(v), st)
+            }
+            None => {
+                let (v, _) = Repo::new(self.store.as_mut(), &self.registry).view(&branch, input)?;
+                (None, v.state)
+            }
+        };
+        let class = match &oid {
+            Some(oid) => st
+                .objects
+                .get(oid)
+                .map(|o| o.class.clone())
+                .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "unknown object"))?,
+            None => s(input, "class")
+                .ok_or_else(|| {
+                    BpaError::new(
+                        "MODEL.DECLARATION_INCOMPLETE",
+                        "resolve_view names an object or a class",
+                    )
+                })?
+                .to_string(),
+        };
+        self.registry.decl(&class)?;
+        let body_v = match &object {
+            Some(v) => {
+                let stored = v["body"].as_object().cloned().unwrap_or_default();
+                Value::Object(
+                    match (
+                        v.get("schema_version").and_then(Value::as_i64),
+                        self.registry.schema_version(&class),
+                    ) {
+                        (Some(from), Ok(to)) if from != to => {
+                            self.registry.lens_body(&class, &stored, from, to)?
+                        }
+                        _ => stored,
+                    },
+                )
+            }
+            None => json!({}),
+        };
+        let asof = self.default_valid_of(&class);
+        let ctx = self.access_ctx(input, &branch)?;
+        let authority = self.store.authority();
+        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+        let exts = extensions_of(&mut repo, &st)?;
+        let reg: Cow<Registry> = if exts.is_empty() {
+            Cow::Borrowed(&self.registry)
+        } else {
+            Cow::Owned(self.registry.with_extensions(&exts)?)
+        };
+        let reg = reg.into_owned();
+        let eff_class = reg.class(&class)?.clone();
+        if let Some(d) = declared_view(&reg, &exts, &eff_class.linearization, &mode, &vctx)? {
+            let view_id = view_object(&reg, &st, &authority, &d.uri)?;
+            return Ok(json!({"source": "declared", "class": d.class, "mode": mode,
+                "view": d.uri, "view_id": view_id, "variant": d.variant}));
+        }
+        // the generated view of the effective definition
+        let lc = Lifecycles::of(&repo).lifecycle(&mut repo, None, &st, &reg, &class)?;
+        let state = match &object {
+            Some(v) => state_of(v),
+            None => lc
+                .as_ref()
+                .and_then(|(_, _, b)| s(b, "initial").map(str::to_string)),
+        };
+        let (eff, _, _) = cascade_state(
+            &mut repo,
+            None,
+            &st,
+            &reg,
+            &mut self.rules,
+            &class,
+            &body_v,
+            &asof,
+            &ctx,
+            state.as_deref(),
+        )?;
+        let mut visibility = eff
+            .get("field_visibility")
+            .and_then(|(v, _)| v.as_object().cloned())
+            .unwrap_or_default();
+        for (path, (v, _)) in &eff {
+            if let Some(k) = path.strip_prefix("field_visibility.") {
+                visibility.insert(k.to_string(), v.clone());
+            }
+        }
+        let rules = match (&lc, &state) {
+            (Some((_, _, lcb)), Some(st_)) => ubos_flow::field_rules(lcb, st_).cloned(),
+            _ => None,
+        };
+        let lc_hidden = list(rules.as_ref().and_then(|r| r.get("hidden")));
+        let lc_read_only = list(rules.as_ref().and_then(|r| r.get("read_only")));
+        let lc_required = list(rules.as_ref().and_then(|r| r.get("required")));
+        let class_default = reg
+            .decl(&class)
+            .ok()
+            .and_then(|d| s(d, "classification_default"))
+            .unwrap_or("internal")
+            .to_string();
+        let display = DISPLAY_MODES.contains(&mode.as_str());
+        let mut fields = Vec::new();
+        for name in declared_order(&reg, &exts, &eff_class) {
+            let decl = &eff_class.fields[&name];
+            let vis = visibility.get(&name).and_then(Value::as_str);
+            if vis == Some("hidden") || lc_hidden.contains(&name) {
+                continue;
+            }
+            let mut f = json!({"name": name, "type": s(decl, "type").unwrap_or("json"),
+                "label": decl.get("label").filter(|l| !l.is_null()).cloned().unwrap_or_else(|| json!(name)),
+                "classification": decl.get("classification").filter(|c| !c.is_null()).cloned()
+                    .unwrap_or_else(|| json!(class_default))});
+            if decl.get("required") == Some(&json!(true)) || lc_required.contains(&name) {
+                f["required"] = json!(true);
+            }
+            if display || vis == Some("read_only") || lc_read_only.contains(&name) {
+                f["read_only"] = json!(true);
+            }
+            fields.push(f);
+        }
+        // the ports available in the state (a port without `states` is always available)
+        let ports: Vec<&String> = eff_class
+            .ports
+            .iter()
+            .filter(|(_, p)| {
+                let states = list(p.decl.get("states"));
+                states.is_empty() || state.as_ref().is_some_and(|st_| states.contains(st_))
+            })
+            .map(|(n, _)| n)
+            .collect();
+        let mut generated = json!({"fields": fields, "ports": ports});
+        if let Some(st_) = &state {
+            generated["state"] = json!(st_);
+        }
+        Ok(json!({"source": "generated", "class": class, "mode": mode, "generated": generated}))
     }
 
     /// `navigation {branch?, principal?, role?, …}` (DSN-WSP-101, FR-UX-021): the classes
