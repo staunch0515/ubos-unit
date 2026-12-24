@@ -4,7 +4,7 @@
     "name": "ubos-dvm prototype",
     "vendor": "UBOS",
     "version": "0.0.0",
-    "build_hash": "62d70a52e9e9c68e3e584f725dde4c7bd01bc930",
+    "build_hash": "50e400409135cd8da047824b88771c47b0b6f3b0",
     "backends": [
       "memory"
     ]
@@ -2163,38 +2163,31 @@
     },
     {
       "vector": "VER-CONF-0770",
-      "outcome": "not_applicable",
-      "detail": "s1: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0771",
-      "outcome": "not_applicable",
-      "detail": "s2: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0772",
-      "outcome": "not_applicable",
-      "detail": "s1: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0773",
-      "outcome": "not_applicable",
-      "detail": "s1: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0774",
-      "outcome": "not_applicable",
-      "detail": "s2: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0775",
-      "outcome": "not_applicable",
-      "detail": "s1: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0776",
-      "outcome": "not_applicable",
-      "detail": "s1: operation resolve_view is not implemented"
+      "outcome": "pass"
     },
     {
       "vector": "VER-CONF-0780",
@@ -11565,8 +11558,8 @@
       "pass": 73
     },
     "Core": {
-      "not_applicable": 157,
-      "pass": 1727
+      "not_applicable": 150,
+      "pass": 1734
     },
     "Governance": {
       "not_applicable": 42,
@@ -11589,7 +11582,7 @@
   },
   "signature": {
     "alg": "ed25519",
-    "key": "a6f0a0fe5435949213a832607fd2f2285d530905e4e7216efd058bf04bed9470",
-    "sig": "3461076370aecd767f0b778e828e907f8386c0923d1f8c05edf75795b93b918d5a403331599ae647d79d24a182fc10f9a49aef60ffd12b32f004416055748403"
+    "key": "a8f59f8b37178f73de94a920f372d4777bff9a1cd380202a275e458e9e5eb88b",
+    "sig": "349f00eb68d7257998d67345fb9f8df8af39c4572ca6322781b2216dbf72d2c3756f39a81951680233fba8c44786923a6cd9b113b57f4c91865fc267ff451206"
   }
 }

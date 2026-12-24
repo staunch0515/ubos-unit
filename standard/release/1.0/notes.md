@@ -104,14 +104,14 @@ was raised against 1.0-rc13 while it was open, and none is open against this rel
 ## Conformance of the reference implementation
 
 The kernel claims BPA 1.0 in the profiles Core, Bitemporal, Ledger, Proof, Governance and
-Protocol and claims no optional part. `forge conform --profiles
-Core,Bitemporal,Ledger,Proof,Governance,Protocol --standard 1.0.0` over the 2,832 vector files
-passes 2,619 vectors, fails 0 and reports 213 as not applicable, in memory and on PostgreSQL 16
-with identical results per vector. Of the 213, 177 are the vectors of the optional parts and 29
-are superseded; the other 7 are vectors of BPA 1.0: VER-CONF-0770…0776 of STD-CLS-023 (view
-resolution), whose adapter operation `resolve_view` the conformance adapter of the kernel does
-not implement. So 2,619 of the 2,626 vectors of BPA 1.0 pass and none fails; the claim of the
-reference implementation does not yet cover STD-CLS-023.
+Protocol and claims no optional part. `forge conform --standard 1.0.0` — the six profiles are
+its default (DEC-130) — over the 2,832 vector files passes 2,626 vectors, fails 0 and reports
+206 as not applicable, in memory and on PostgreSQL 16 with identical results per vector. The
+206 are the 177 vectors of the optional parts and the 29 superseded vectors. So 2,626 of the
+2,626 vectors of BPA 1.0 pass: the claim of the reference implementation covers every clause
+of BPA 1.0 that has a vector. The 7 vectors of STD-CLS-023 (VER-CONF-0770…0776, view
+resolution) are among them: the conformance adapter performs the operation `resolve_view` with
+the view resolution of the kernel (DEC-130).
 
 ## Known limits
 
@@ -121,5 +121,6 @@ reference implementation does not yet cover STD-CLS-023.
 - **Vector identifiers.** The block VER-CONF-6600…6999 of further ranges is allocated in full; a
   later release needs a new block in the numbering registry.
 - **Schedules in Buks.** See the informative note on STD-TXN-095 above.
-- **Reference implementation.** STD-CLS-023 is not claimed (above); the Server resolves views
-  for its generated user interface, outside the conformance adapter.
+- **Reference implementation.** The view payloads the Server builds for its generated user
+  interface name their modes `detail`, `form` and `list`; the modes of STD-CLS-023 are those of
+  the adapter operation `resolve_view`.

@@ -287,6 +287,7 @@ depends_on: [UBS-SYS-FRG-01]
 
 ### DSN-FRG-401 — Vector runner
 - **Statement:** `forge conform` MUST load a conformance package (CTR-014), select vectors by claimed profiles, run them through an adapter (the in-process DVM or an external implementation through the adapter protocol) and produce a report (DAT-ConformanceReport) (FR-STD-021).
+- **Phase note:** PH-3 part 7d (DEC-130): without `--profiles`, `forge conform` checks the six profiles of BPA 1.0 — Core, Bitemporal, Ledger, Proof, Governance, Protocol — which the kernel claims; before, the default was the four profiles of gate 1a. The optional parts stay outside unless `--parts` names them (STD-CONF-006).
 - **Rationale:** FR-STD-021.
 - **Priority:** Must · **Phase:** PH-0 · **Systems:** FRG, BPA
 - **Personas:** PER-ThirdPartyImplementer
