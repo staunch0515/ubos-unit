@@ -285,8 +285,10 @@ impl Engine {
             .unwrap_or_else(|| ubos_query::scan_budget(profile));
 
         // row filters (DSN-DVM-820): with a principal and a policy set on the branch,
-        // every row is subject to `read`; denied rows are left out (a residual post-filter
-        // until partial evaluation is measured in step 13d)
+        // every row is subject to `read`; denied rows are left out. The principal, the
+        // action and the context of the decisions are built once; the rows of a class no
+        // applicable policy looks at are decided once, the others row by row (PH-3 part
+        // 7e, DEC-127 item 3)
         let principal = Engine::principal_of(i);
         let policy = match &principal {
             Some(_) => self.policy_set_at(&branch, None)?,
@@ -330,6 +332,13 @@ impl Engine {
             _ => now[..10].to_string(),
         };
         let authority = self.store.authority();
+        let row_by_row = self.authz.row_by_row;
+        let mut prepared = match (&principal, &policy, &access_ctx) {
+            (Some(p), Some((model, compiled)), Some(ctx)) => Some(ubos_authz::prepare(
+                model, compiled, p, "read", &authority, ctx,
+            )?),
+            _ => None,
+        };
         let mut repo = Repo::new(self.store.as_mut(), reg);
         let (st, commit_id, evaluated_at): (State, String, Value) = if view_path {
             let (view, snap) = repo.view(&branch, &sel)?;
@@ -505,9 +514,7 @@ impl Engine {
                 .filter(|(k, _)| members.contains_key(*k))
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
-            if let (Some(p), Some((model, compiled)), Some(ctx)) =
-                (&principal, &policy, &access_ctx)
-            {
+            if let (Some(p), Some(prepared)) = (&principal, prepared.as_mut()) {
                 let resource = ubos_authz::Resource::Object {
                     oid: oid.clone(),
                     class: o.class.clone(),
@@ -518,8 +525,11 @@ impl Engine {
                     state: v.get("state").and_then(Value::as_str).map(str::to_string),
                     body: v["body"].as_object().cloned().unwrap_or_default(),
                 };
-                let d =
-                    ubos_authz::authorize(model, compiled, p, "read", &resource, &authority, ctx)?;
+                let d = if row_by_row {
+                    prepared.decide(&resource)?
+                } else {
+                    prepared.decide_row(&resource)?
+                };
                 if !d.allow {
                     denied_log.push(json!({"principal": p.id, "action": "read", "branch": branch,
                         "resource": {"kind": "object", "class": o.class, "object_id": oid},

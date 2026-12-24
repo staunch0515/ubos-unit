@@ -101,6 +101,17 @@ commit (`index_since`). `ubos-bench query` is the MET-PERF-016 suite (`eq`, `ran
 `eq_filter`, `page2`, `key`; memory or PostgreSQL); the workstation report is
 `verify/reports/exit-1-17/workstation/`.
 
+PH-3 part 7e (DEC-127 item 3) makes the row filter cheaper without changing what it
+answers: `ubos_authz::prepare` builds the principal, the action and the context of the
+decisions of a request once (`Prepared::decide` adds the entity of the resource), and
+`Compiled::uniform` says whether any policy that can apply to the objects of a class on a
+branch looks at the object — its scope names an entity of the class, or its conditions
+name `resource` or an entity of a business class. Where none does, `Prepared::decide_row`
+decides the rows of that class in a page once (allowed or denied, with a denial logged per
+row); otherwise row by row. `Cache::row_by_row` forces the decision row by row for the
+comparison (`crates/ubos-dvm/tests/policy_access.rs`); the full-scale edge benchmark under
+policy access is `verify/reports/ph3-7e/`.
+
 `ubos-proto` (step 14a, DEC-075) holds what every UBTP binding shares: the envelope checks
 of STD-PROTO-001, the request and frame types, the handshake negotiation of the in-process
 credentials, the frame builders and the subscription cursor. The kernel's in-process binding

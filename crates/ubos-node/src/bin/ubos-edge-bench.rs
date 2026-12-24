@@ -12,8 +12,9 @@
 //!
 //! 1. **Indexed queries** (MET-PERF-016, NR-PERF-008): the dataset of `ubos-bench query`
 //!    (`Account` with the indexed `country` and `balance` and the unique key `number`; 13d,
-//!    DEC-074) loaded on `feature/bench`, and the branch `feature/policy` with a policy that
-//!    denies one country in ten. The first page (`limit 100`) of `eq`, `page2`, `range` and
+//!    DEC-074) loaded on `feature/bench`, and the line `release/policy` with a policy that
+//!    denies one country in ten (brought to the line by a change set: a working branch is
+//!    governed by its protected line, STD-ISA-005 since 1.0-rc13). The first page (`limit 100`) of `eq`, `page2`, `range` and
 //!    `key`, `eq_filter` (a mostly permitted page) and `eq_denied` (a page the policy denies
 //!    entirely), each in the kernel (a second engine on the same store), over WebSocket and
 //!    over HTTP; the difference is the cost of the edge.
@@ -42,7 +43,12 @@ use ubos_node::server::{NodeVaes, Preset, Server};
 
 const PW: &str = "correct horse battery";
 const BENCH: &str = "feature/bench";
-const POLICY: &str = "feature/policy";
+/// The line with the row policy. A protected line: since BPA 1.0-rc13 (STD-ISA-005, PH-3
+/// part 7b) a branch that is not protected is governed by the policies of the protected
+/// line it merges into and never by `Policy` objects of its own.
+const POLICY: &str = "release/policy";
+/// The branch the row policy is written on, merged into [`POLICY`] by a change set.
+const POLICY_SOURCE: &str = "feature/policy";
 const OLTP: &str = "feature/oltp";
 const ITEMS_PER_WORKER: usize = 40;
 
@@ -481,9 +487,25 @@ fn seed(
              "body": {"name": "big-probe", "owner": "probe", "qty": 0}}]}),
         )?;
         v.call("create_branch", &json!({"name": POLICY, "from": BENCH}))?;
-        v.call("commit", &json!({"branch": POLICY, "changes": [{"op": "create", "class": "Policy",
+        v.call(
+            "create_branch",
+            &json!({"name": POLICY_SOURCE, "from": POLICY}),
+        )?;
+        v.call("commit", &json!({"branch": POLICY_SOURCE, "changes": [{"op": "create", "class": "Policy",
             "object_id": uuid(), "slug": "readable", "body": {"name": "readable", "description": "bench",
             "source": "permit(principal, action, resource) when { !(resource is UBOS::Model::Account) || (resource has country && !(resource.country like \"C*0\")) };"}}]}))?;
+        // a policy takes effect on its line through an approved change set
+        let cs = uuid();
+        v.call(
+            "change_set",
+            &json!({"action": "open", "id": cs, "source": POLICY_SOURCE, "target": POLICY, "title": "the row policy"}),
+        )?;
+        v.call("change_set", &json!({"action": "submit", "id": cs}))?;
+        v.call(
+            "change_set",
+            &json!({"action": "approve", "id": cs, "approver": "did:ubos:bench:approver"}),
+        )?;
+        v.call("change_set", &json!({"action": "merge", "id": cs}))?;
     }
     Ok((t, ids, load_s))
 }
@@ -510,8 +532,9 @@ fn setup(url: &str, objects: u64, workers: usize, policy: bool) -> Result<Env, B
     // `--access policy` the grants come from the policy set for every request (PH-3 step
     // 3; step 6b, DEC-124): the tenants are seeded before the Server opens them, so each
     // gets the policy `administrators` on `main`, which also governs the branches of the
-    // workloads (they hold no policy of their own; `feature/policy` holds its own); the
-    // sessions and the service principal of the handler have the role `admin`.
+    // workloads (STD-ISA-005 since 1.0-rc13: a working branch is governed by its
+    // protected line; the line `release/policy` holds its own policy); the sessions and
+    // the service principal of the handler have the role `admin`.
     if !policy {
         server.set_access(ubos_node::server::Access::Open);
     }
@@ -656,6 +679,8 @@ fn bench_query(e: &Env, objects: u64, rounds: u64) -> Result<Value, BpaError> {
         }
     };
     // the kernel: a second engine on the same store, with the administrator as principal
+    // (and its role: with `--access policy` the policy `administrators` of `main` governs
+    // the working branches in every engine, STD-ISA-005 since 1.0-rc13)
     let mut v = e.node.open_vae(&e.edge_t, "acme")?;
     let mut ws =
         e.rt.block_on(Ws::open(&e.addr, &e.edge.slug, &e.edge.token))?;
@@ -672,13 +697,13 @@ fn bench_query(e: &Env, objects: u64, rounds: u64) -> Result<Value, BpaError> {
             }
             // kernel
             let t = Instant::now();
-            let k = v.call("query", &json!({"branch": branch, "text": text, "profile": "standard", "principal": e.edge.did}));
+            let k = v.call("query", &json!({"branch": branch, "text": text, "profile": "standard", "principal": e.edge.did, "role": "admin"}));
             let k = note(format!("kernel/{name}"), ms(t), k, &mut lat);
             if name == "eq"
                 && let Some(cur) = k.as_ref().and_then(|x| x["cursor"].as_str())
             {
                 let t = Instant::now();
-                let p2 = v.call("query", &json!({"branch": branch, "text": text, "profile": "standard", "principal": e.edge.did, "cursor": cur}));
+                let p2 = v.call("query", &json!({"branch": branch, "text": text, "profile": "standard", "principal": e.edge.did, "role": "admin", "cursor": cur}));
                 note("kernel/page2".into(), ms(t), p2, &mut lat);
             }
             // UBTP over WebSocket and HTTP

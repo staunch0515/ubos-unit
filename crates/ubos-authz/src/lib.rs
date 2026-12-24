@@ -22,13 +22,21 @@
 //! `origin` (`port` or `logic`; `commit` for a change given in a commit without logic),
 //! `origin_port` (`Class.port`) and `origin_asset` (the name of the logic asset) — so that
 //! a policy permits the reads and writes of a class through its ports only (finding DM-7).
+//!
+//! PH-3 part 7e (DEC-127 item 3): the decisions of one request share what does not depend
+//! on the resource ([`prepare`], [`Prepared`]); and a compiled policy set says whether the
+//! decision of an action is the same for every object of a class on a branch
+//! ([`Compiled::uniform`]), so that the rows of a query page are decided once where no
+//! applicable policy looks at the row ([`Prepared::decide_row`]) — the option DEC-074
+//! item 1 left open, without the crate's experimental partial evaluation.
 
 use cedar_policy::{
-    Authorizer, Context, Decision as CedarDecision, Entities, EntityUid, Policy, PolicyId,
-    PolicySet, Request, Schema, ValidationMode, Validator,
+    Authorizer, Context, Decision as CedarDecision, Entities, Entity, EntityId, EntityTypeName,
+    EntityUid, Policy, PolicyId, PolicySet, Request, RestrictedExpression, Schema, ValidationMode,
+    Validator,
 };
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::str::FromStr;
 use ubos_model::Registry;
 use ubos_model::types::{BpaError, content_id};
@@ -279,6 +287,8 @@ pub struct Compiled {
     pub hash: String,
     /// Policy identifiers (the names of the policy objects).
     pub ids: Vec<String>,
+    /// The scope and the reach of every policy, for [`Compiled::uniform`].
+    shapes: Vec<Shape>,
 }
 
 /// Parse one policy source under its name and validate it against the model
@@ -307,8 +317,10 @@ pub fn check_policy(model: &Model, name: &str, source: &str) -> Result<Policy, B
 pub fn compile(model: &Model, policies: &[(String, String)]) -> Result<Compiled, BpaError> {
     let mut set = PolicySet::new();
     let mut ids = Vec::new();
+    let mut shapes = Vec::new();
     for (name, source) in policies {
         let p = check_policy(model, name, source)?;
+        shapes.push(shape_of(&p));
         set.add(p)
             .map_err(|e| invalid(format!("policy {name}: {e}")))?;
         ids.push(name.clone());
@@ -317,7 +329,12 @@ pub fn compile(model: &Model, policies: &[(String, String)]) -> Result<Compiled,
         "ubos.chunk.v1",
         &json!({"schema": model.hash, "policies": policies}),
     )?;
-    Ok(Compiled { set, hash, ids })
+    Ok(Compiled {
+        set,
+        hash,
+        ids,
+        shapes,
+    })
 }
 
 /// The principal of a request: the DID, its kind, the roles it is in and the
@@ -383,55 +400,237 @@ pub struct Decision {
     pub errors: Vec<String>,
 }
 
+/// What the row-independence analysis of a query page needs of one policy (PH-3 part 7e,
+/// DEC-127 item 3; DSN-DVM-820): its scope on the action and the resource, and whether
+/// its conditions can see the row.
+#[derive(Debug, Clone)]
+struct Shape {
+    /// The actions the scope names (`None`: any action, or a scope the analysis does not
+    /// know, which is taken as any).
+    actions: Option<Vec<String>>,
+    /// `resource is T` of the scope: the entity type.
+    is_type: Option<String>,
+    /// `resource == E` (`true`) or `resource in E` (`false`) of the scope: `(type, id)`.
+    entity: Option<(bool, String, String)>,
+    /// The conditions name `resource`, or an entity of a business class by a literal —
+    /// the only two ways an expression reaches the entity of a row. Also set for a policy
+    /// the analysis cannot read: such a policy is taken to see the row.
+    sees_row: bool,
+}
+
+/// The namespace of the entity types of the business classes.
+const MODEL_NS: &str = "UBOS::Model::";
+
+/// Whether an expression of a policy in its JSON form can reach the entity of a row: it
+/// names the variable `resource`, or an entity of a business class by a literal (the
+/// entity store of a decision holds the row, so such a literal may be the row).
+fn sees_row(e: &Value) -> bool {
+    match e {
+        Value::Object(m) => m.iter().any(|(k, v)| {
+            (k == "Var" && v.as_str() == Some("resource"))
+                || (k == "__entity" && s(v, "type").is_none_or(|t| t.starts_with(MODEL_NS)))
+                || sees_row(v)
+        }),
+        Value::Array(a) => a.iter().any(sees_row),
+        _ => false,
+    }
+}
+
+/// The shape of a policy; a policy whose JSON form is not as expected sees the row and
+/// applies to every action, so that the analysis never decides for it.
+fn shape_of(p: &Policy) -> Shape {
+    let unknown = Shape {
+        actions: None,
+        is_type: None,
+        entity: None,
+        sees_row: true,
+    };
+    let Ok(j) = p.to_json() else {
+        return unknown;
+    };
+    let ent = |v: &Value| -> Option<(String, String)> {
+        Some((s(v, "type")?.to_string(), s(v, "id")?.to_string()))
+    };
+    let action = &j["action"];
+    let actions = match s(action, "op") {
+        Some("All") => None,
+        Some("==") => match ent(&action["entity"]) {
+            Some((_, id)) => Some(vec![id]),
+            None => return unknown,
+        },
+        Some("in") => {
+            let list: Vec<&Value> = match (action.get("entities"), action.get("entity")) {
+                (Some(Value::Array(a)), None) => a.iter().collect(),
+                (None, Some(e)) => vec![e],
+                _ => return unknown,
+            };
+            let mut ids = Vec::new();
+            for e in list {
+                match ent(e) {
+                    Some((_, id)) => ids.push(id),
+                    None => return unknown,
+                }
+            }
+            Some(ids)
+        }
+        _ => return unknown,
+    };
+    let resource = &j["resource"];
+    let (is_type, entity) = match s(resource, "op") {
+        Some("All") => (None, None),
+        Some(op @ ("==" | "in")) => match ent(&resource["entity"]) {
+            Some((t, id)) => (None, Some((op == "==", t, id))),
+            None => return unknown,
+        },
+        Some("is") => {
+            let Some(t) = s(resource, "entity_type") else {
+                return unknown;
+            };
+            let within = match resource.get("in") {
+                None => None,
+                Some(i) => match ent(&i["entity"]) {
+                    Some((it, id)) => Some((false, it, id)),
+                    None => return unknown,
+                },
+            };
+            (Some(t.to_string()), within)
+        }
+        _ => return unknown,
+    };
+    Shape {
+        actions,
+        is_type,
+        entity,
+        sees_row: j.get("conditions").is_none_or(sees_row),
+    }
+}
+
+impl Compiled {
+    /// Whether the decision of `action` is the same for every object of a class on a
+    /// branch, whatever the object (PH-3 part 7e, DEC-127 item 3; DSN-DVM-820): no policy
+    /// that can apply to such an object looks at it. Then one decision stands for all the
+    /// rows of the class in a query page.
+    ///
+    /// The entity of a row differs from that of another row of the same class on the same
+    /// branch in its identifier and its attributes only; its type and its ancestors (the
+    /// branch, the classes of the lineage, the VAE) are the same, and so are the
+    /// principal, the action, the context and every other entity of the decision. A
+    /// policy reaches the identifier or the attributes of the row in three ways only: the
+    /// scope compares `resource` with an entity of the row's type (`==` or `in`), the
+    /// conditions name `resource`, or the conditions name an entity of a business class
+    /// by a literal. A policy that does none of the three evaluates alike for every row:
+    /// satisfied, not satisfied or in error. A policy that does one of them is left aside
+    /// only when its scope cannot match any row of the class — another action, `is`
+    /// another type, an entity of another type under `==`, a branch, class or business
+    /// object the row is not in — because a policy whose scope does not match is neither
+    /// satisfied nor in error. Whatever the analysis does not recognise counts as looking
+    /// at the row.
+    pub fn uniform(&self, action: &str, class: &str, lineage: &[String], branch: &str) -> bool {
+        let row_type = format!("{MODEL_NS}{class}");
+        self.shapes.iter().all(|p| {
+            if p.actions
+                .as_ref()
+                .is_some_and(|a| !a.iter().any(|x| x == action))
+            {
+                return true;
+            }
+            if p.is_type.as_ref().is_some_and(|t| *t != row_type) {
+                return true;
+            }
+            match &p.entity {
+                // the identifier of the row decides
+                Some((_, t, _)) if *t == row_type => return false,
+                // never equal to an entity of another type
+                Some((true, _, _)) => return true,
+                Some((false, t, id)) => {
+                    let within = match t.as_str() {
+                        "UBOS::Class" => lineage.iter().any(|c| c == id),
+                        "UBOS::Branch" => id == branch,
+                        // the VAE: every row is in it, or none
+                        "UBOS::VAE" => true,
+                        // a row is in its branch, its classes and the VAE only
+                        _ => false,
+                    };
+                    if !within {
+                        return true;
+                    }
+                }
+                None => {}
+            }
+            !p.sees_row
+        })
+    }
+}
+
+fn type_name(t: &str) -> Result<EntityTypeName, BpaError> {
+    EntityTypeName::from_str(t).map_err(|e| invalid(format!("entity type {t}: {e}")))
+}
+
 fn uid(type_: &str, id: &str) -> Result<EntityUid, BpaError> {
-    let text = format!("{type_}::{}", serde_json::to_string(id).unwrap_or_default());
-    EntityUid::from_str(&text).map_err(|e| invalid(format!("entity {text}: {e}")))
+    Ok(EntityUid::from_type_name_and_id(
+        type_name(type_)?,
+        EntityId::new(id),
+    ))
 }
 
 /// The attribute value of a field for the entity (visible fields only).
-fn attr_of(t: &str, v: &Value) -> Option<Value> {
+fn attr_of(t: &str, v: &Value) -> Option<RestrictedExpression> {
     if v.is_null() {
         return None;
     }
+    let text = |x: &str| RestrictedExpression::new_string(x.to_string());
     Some(match t {
-        "integer" => match v {
-            Value::Number(n) => json!(n.as_i64()?),
-            Value::String(x) => json!(x.parse::<i64>().ok()?),
+        "integer" => RestrictedExpression::new_long(match v {
+            Value::Number(n) => n.as_i64()?,
+            Value::String(x) => x.parse::<i64>().ok()?,
             _ => return None,
-        },
-        "boolean" => json!(v.as_bool()?),
-        "money" => json!({"amount": s(v, "amount")?, "currency": s(v, "currency")?}),
+        }),
+        "boolean" => RestrictedExpression::new_bool(v.as_bool()?),
+        "money" => RestrictedExpression::new_record([
+            ("amount".to_string(), text(s(v, "amount")?)),
+            ("currency".to_string(), text(s(v, "currency")?)),
+        ])
+        .ok()?,
         // the texts of the list; an item that is not a text is left out
-        TEXT_LIST => json!(
-            v.as_array()?
-                .iter()
-                .filter_map(Value::as_str)
-                .collect::<Vec<_>>()
-        ),
-        _ => json!(v.as_str()?),
+        TEXT_LIST => {
+            RestrictedExpression::new_set(v.as_array()?.iter().filter_map(Value::as_str).map(text))
+        }
+        _ => text(v.as_str()?),
     })
 }
 
-/// Decide a request (DSN-DVM-801): default deny; `policies` names the determining
-/// policies.
-pub fn authorize(
-    model: &Model,
-    compiled: &Compiled,
+/// The part of a decision that is the same for every resource of a request (PH-3 part
+/// 7e, DEC-127 item 3; DSN-DVM-806): the principal with its roles, the action and the
+/// context are built and validated once; a decision adds the entity of its resource. The
+/// entities around a resource — its branch and the classes of its lineage — are built
+/// once per class and branch.
+pub struct Prepared<'a> {
+    model: &'a Model,
+    compiled: &'a Compiled,
+    action: String,
+    vae: String,
+    principal: EntityUid,
+    action_uid: EntityUid,
+    context: Context,
+    /// The principal, its roles and the VAE, as entity JSON.
+    fixed: Vec<Value>,
+    /// The entities of a decision without the object, by `(branch, class)`; the empty
+    /// class is the store of a decision on the VAE.
+    bases: HashMap<(String, String), Entities>,
+    /// The decision of a class on a branch that no policy makes depend on the object.
+    uniform: HashMap<(String, String), Option<Decision>>,
+}
+
+/// Prepare the decisions of one principal, action and context (DSN-DVM-801).
+pub fn prepare<'a>(
+    model: &'a Model,
+    compiled: &'a Compiled,
     principal: &Principal,
     action: &str,
-    resource: &Resource,
     vae: &str,
     context: &Map<String, Value>,
-) -> Result<Decision, BpaError> {
-    if !model.actions.contains(action) {
-        // an action the model does not know is never permitted
-        return Ok(Decision {
-            allow: false,
-            policies: Vec::new(),
-            errors: vec![format!("unknown action {action}")],
-        });
-    }
-    let mut entities: Vec<Value> = Vec::new();
+) -> Result<Prepared<'a>, BpaError> {
+    let mut fixed: Vec<Value> = Vec::new();
     let mut user = json!({"uid": {"type": "UBOS::User", "id": principal.id},
         "attrs": {"kind": principal.kind}, "parents": []});
     if let Some(a) = &principal.auth_level {
@@ -442,65 +641,10 @@ pub fn authorize(
             .as_array_mut()
             .expect("list")
             .push(json!({"type": "UBOS::Role", "id": r}));
-        entities.push(json!({"uid": {"type": "UBOS::Role", "id": r}, "attrs": {}, "parents": []}));
+        fixed.push(json!({"uid": {"type": "UBOS::Role", "id": r}, "attrs": {}, "parents": []}));
     }
-    entities.push(user);
-    entities.push(json!({"uid": {"type": "UBOS::VAE", "id": vae}, "attrs": {}, "parents": []}));
-    let branch_entity = |name: &str, kind: &str| {
-        json!({"uid": {"type": "UBOS::Branch", "id": name}, "attrs": {"name": name, "kind": kind},
-            "parents": [{"type": "UBOS::VAE", "id": vae}]})
-    };
-    let class_entity = |name: &str| {
-        json!({"uid": {"type": "UBOS::Class", "id": name}, "attrs": {"name": name},
-            "parents": [{"type": "UBOS::VAE", "id": vae}]})
-    };
-    let resource_uid = match resource {
-        Resource::Vae => uid("UBOS::VAE", vae)?,
-        Resource::Branch { name, kind } => {
-            entities.push(branch_entity(name, kind));
-            uid("UBOS::Branch", name)?
-        }
-        Resource::Class { name } => {
-            entities.push(class_entity(name));
-            uid("UBOS::Class", name)?
-        }
-        Resource::Object {
-            oid,
-            class,
-            lineage,
-            branch,
-            branch_kind,
-            slug,
-            state,
-            body,
-        } => {
-            let mut parents = vec![json!({"type": "UBOS::Branch", "id": branch})];
-            entities.push(branch_entity(branch, branch_kind));
-            for c in lineage {
-                entities.push(class_entity(c));
-                parents.push(json!({"type": "UBOS::Class", "id": c}));
-            }
-            let mut attrs = json!({"class": class, "slug": slug, "branch": branch});
-            if let Some(st) = state {
-                attrs["state"] = json!(st);
-            }
-            for (f, t) in model.visible.get(class).map(Vec::as_slice).unwrap_or(&[]) {
-                if matches!(f.as_str(), "class" | "slug" | "branch" | "state") {
-                    continue;
-                }
-                if let Some(v) = body.get(f).and_then(|v| attr_of(t, v)) {
-                    attrs[f] = v;
-                }
-            }
-            let type_ = format!("UBOS::Model::{class}");
-            entities.push(
-                json!({"uid": {"type": type_, "id": oid}, "attrs": attrs, "parents": parents}),
-            );
-            uid(&type_, oid)?
-        }
-    };
-    let entities = Entities::from_json_value(Value::Array(entities), Some(&model.schema))
-        .map_err(|e| invalid(format!("entities: {e}")))?;
+    fixed.push(user);
+    fixed.push(json!({"uid": {"type": "UBOS::VAE", "id": vae}, "attrs": {}, "parents": []}));
     let action_uid = uid("UBOS::Action", action)?;
     let mut ctx = Map::new();
     for (k, _) in CONTEXT {
@@ -518,28 +662,205 @@ pub fn authorize(
         .or_insert_with(|| json!("api"));
     ctx.entry("branch_kind".to_string())
         .or_insert_with(|| json!("main"));
-    let context = Context::from_json_value(Value::Object(ctx), Some((&model.schema, &action_uid)))
-        .map_err(|e| invalid(format!("context: {e}")))?;
-    let request = Request::new(
-        uid("UBOS::User", &principal.id)?,
+    // an action the model does not know is never permitted; its context is not built
+    let context = if model.actions.contains(action) {
+        Context::from_json_value(Value::Object(ctx), Some((&model.schema, &action_uid)))
+            .map_err(|e| invalid(format!("context: {e}")))?
+    } else {
+        Context::empty()
+    };
+    Ok(Prepared {
+        model,
+        compiled,
+        action: action.to_string(),
+        vae: vae.to_string(),
+        principal: uid("UBOS::User", &principal.id)?,
         action_uid,
-        resource_uid,
         context,
-        Some(&model.schema),
-    )
-    .map_err(|e| invalid(format!("request: {e}")))?;
-    let response = Authorizer::new().is_authorized(&request, &compiled.set, &entities);
-    Ok(Decision {
-        allow: response.decision() == CedarDecision::Allow,
-        policies: response
+        fixed,
+        bases: HashMap::new(),
+        uniform: HashMap::new(),
+    })
+}
+
+impl Prepared<'_> {
+    /// The entities of a decision on a branch (if any) and the classes of a lineage,
+    /// without the object: validated against the schema once.
+    fn base(
+        &mut self,
+        key: (String, String),
+        branch: Option<(&str, &str)>,
+        classes: &[String],
+    ) -> Result<&Entities, BpaError> {
+        if !self.bases.contains_key(&key) {
+            let vae = &self.vae;
+            let mut entities = self.fixed.clone();
+            if let Some((name, kind)) = branch {
+                entities.push(json!({"uid": {"type": "UBOS::Branch", "id": name},
+                    "attrs": {"name": name, "kind": kind},
+                    "parents": [{"type": "UBOS::VAE", "id": vae}]}));
+            }
+            for name in classes {
+                entities.push(json!({"uid": {"type": "UBOS::Class", "id": name},
+                    "attrs": {"name": name}, "parents": [{"type": "UBOS::VAE", "id": vae}]}));
+            }
+            let e = Entities::from_json_value(Value::Array(entities), Some(&self.model.schema))
+                .map_err(|e| invalid(format!("entities: {e}")))?;
+            self.bases.insert(key.clone(), e);
+        }
+        Ok(&self.bases[&key])
+    }
+
+    /// Decide the request on a resource (DSN-DVM-801): default deny; `policies` names
+    /// the determining policies, in the order of their names.
+    pub fn decide(&mut self, resource: &Resource) -> Result<Decision, BpaError> {
+        if !self.model.actions.contains(&self.action) {
+            // an action the model does not know is never permitted
+            return Ok(Decision {
+                allow: false,
+                policies: Vec::new(),
+                errors: vec![format!("unknown action {}", self.action)],
+            });
+        }
+        let schema = &self.model.schema;
+        let none = String::new();
+        let (resource_uid, entities) = match resource {
+            Resource::Vae => {
+                let vae = self.vae.clone();
+                let e = self.base((none.clone(), none), None, &[])?;
+                (uid("UBOS::VAE", &vae)?, e.clone())
+            }
+            Resource::Branch { name, kind } => {
+                let e = self.base((name.clone(), none), Some((name, kind)), &[])?;
+                (uid("UBOS::Branch", name)?, e.clone())
+            }
+            Resource::Class { name } => {
+                let key = (none, format!("class {name}"));
+                let e = self.base(key, None, std::slice::from_ref(name))?;
+                (uid("UBOS::Class", name)?, e.clone())
+            }
+            Resource::Object {
+                oid,
+                class,
+                lineage,
+                branch,
+                branch_kind,
+                slug,
+                state,
+                body,
+            } => {
+                let text = |x: &str| RestrictedExpression::new_string(x.to_string());
+                let mut attrs: HashMap<String, RestrictedExpression> = HashMap::new();
+                attrs.insert("class".into(), text(class));
+                attrs.insert("slug".into(), text(slug));
+                attrs.insert("branch".into(), text(branch));
+                if let Some(st) = state {
+                    attrs.insert("state".into(), text(st));
+                }
+                for (f, t) in self
+                    .model
+                    .visible
+                    .get(class)
+                    .map(Vec::as_slice)
+                    .unwrap_or(&[])
+                {
+                    if matches!(f.as_str(), "class" | "slug" | "branch" | "state") {
+                        continue;
+                    }
+                    if let Some(v) = body.get(f).and_then(|v| attr_of(t, v)) {
+                        attrs.insert(f.clone(), v);
+                    }
+                }
+                let mut parents: HashSet<EntityUid> = HashSet::new();
+                parents.insert(uid("UBOS::Branch", branch)?);
+                for c in lineage {
+                    parents.insert(uid("UBOS::Class", c)?);
+                }
+                let row_uid = uid(&format!("{MODEL_NS}{class}"), oid)?;
+                let row = Entity::new(row_uid.clone(), attrs, parents)
+                    .map_err(|e| invalid(format!("entities: {e}")))?;
+                let base = self.base(
+                    (branch.clone(), class.clone()),
+                    Some((branch, branch_kind)),
+                    lineage,
+                )?;
+                // the object is validated against the schema like the entities around it
+                let e = base
+                    .clone()
+                    .add_entities([row], Some(schema))
+                    .map_err(|e| invalid(format!("entities: {e}")))?;
+                (row_uid, e)
+            }
+        };
+        let request = Request::new(
+            self.principal.clone(),
+            self.action_uid.clone(),
+            resource_uid,
+            self.context.clone(),
+            Some(schema),
+        )
+        .map_err(|e| invalid(format!("request: {e}")))?;
+        let response = Authorizer::new().is_authorized(&request, &self.compiled.set, &entities);
+        let mut policies: Vec<String> = response
             .diagnostics()
             .reason()
             .map(|p| p.to_string())
-            .collect(),
-        errors: response
+            .collect();
+        policies.sort();
+        let mut errors: Vec<String> = response
             .diagnostics()
             .errors()
             .map(|e| e.to_string())
-            .collect(),
-    })
+            .collect();
+        errors.sort();
+        Ok(Decision {
+            allow: response.decision() == CedarDecision::Allow,
+            policies,
+            errors,
+        })
+    }
+
+    /// Decide the request on a row of a query page (DSN-DVM-820; PH-3 part 7e, DEC-127
+    /// item 3): where no policy that can apply to the objects of the class on the branch
+    /// looks at the object ([`Compiled::uniform`]), the decision of the first such row
+    /// stands for the others; otherwise every row is decided on its own. The decisions
+    /// are those of [`Prepared::decide`] row by row.
+    pub fn decide_row(&mut self, resource: &Resource) -> Result<Decision, BpaError> {
+        let Resource::Object {
+            class,
+            lineage,
+            branch,
+            ..
+        } = resource
+        else {
+            return self.decide(resource);
+        };
+        let key = (branch.clone(), class.clone());
+        if !self.uniform.contains_key(&key) {
+            let d = if self.compiled.uniform(&self.action, class, lineage, branch) {
+                Some(self.decide(resource)?)
+            } else {
+                None
+            };
+            self.uniform.insert(key.clone(), d);
+        }
+        match &self.uniform[&key] {
+            Some(d) => Ok(d.clone()),
+            None => self.decide(resource),
+        }
+    }
+}
+
+/// Decide a request (DSN-DVM-801): default deny; `policies` names the determining
+/// policies.
+pub fn authorize(
+    model: &Model,
+    compiled: &Compiled,
+    principal: &Principal,
+    action: &str,
+    resource: &Resource,
+    vae: &str,
+    context: &Map<String, Value>,
+) -> Result<Decision, BpaError> {
+    prepare(model, compiled, principal, action, vae, context)?.decide(resource)
 }
