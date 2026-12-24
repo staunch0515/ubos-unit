@@ -24,6 +24,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-128 | PH-3 part 7b closed: the kernel claims BPA 1.0-rc13; service principals registered under a DID of a VAE authority of the tenant; the operations hold of a standard `Schedule` is a node setting, not a commit; `PlatformSchedule` stays declared in genesis until FR-PKG-073 | Accepted |
 | DEC-129 | PH-3 part 7e closed: the open option of DEC-074 item 1 taken as a static analysis of the compiled policy set; a page wholly refused by a row policy (`eq_denied`) deferred to PH-4; `ubos-bench query` and the row-by-row switch fixed in 7d; 7d started | Accepted |
 | DEC-130 | PH-3 part 7d: the 7 in-scope vectors of STD-CLS-023 are run before the tag — the conformance adapter resolves views with the kernel; `forge conform` checks the six profiles of BPA 1.0 by default; the informative sentence on STD-TXN-095 stays in the clause source and the notes | Accepted |
+| DEC-131 | PH-3 step 8 plan: acceptance on the real production host in parts 8a–8e; the full-year demonstration and SCN-607 on a clocked acceptance instance on the same host; SCN-605 in real time; SCN-608 upgrades production from 1.1 to 2.0; at least three people | Accepted |
 
 ---
 
@@ -158,3 +159,45 @@ follow.
   3. **The informative sentence on STD-TXN-095** (DEC-128 item 4) stays in both the clause source and the release notes.
 - **Consequences:** Step 7 (EXIT-3-17) closes when the 7 vectors pass. The owner then signs `bpa-v1.0.0`.
 - **Affects:** UBS-PH-3, EXIT-3-17, STD-CLS-023, VER-CONF-0770, VER-CONF-0776, DEC-117, DEC-126, DEC-128, DEC-129
+
+### DEC-131 — PH-3 step 8 plan
+- **Date:** 2026-12-24 · **Status:** Accepted
+- **Context:** Step 7 is done (DEC-130, EXIT-3-17). Step 8 must meet the remaining exit criteria of PH-3:
+  - EXIT-3-22: people use the leave system in the browser through SCN-601 … SCN-608 on the production deployment, and the full-year demonstration equals the expected results there;
+  - EXIT-3-21, confirmed on the real host;
+  - EXIT-3-13: traceability and the PH-1 and PH-2 regression.
+
+  The coordinating session runs in a cloud container and cannot reach the owner's host. The `production` preset has no test clock. The owner confirmed the plan with the default suggestion.
+- **Decision:**
+  1. **8a — acceptance kit** (in the container), in `verify/acceptance/ph3/`:
+     - a host check;
+     - runners that execute the demonstration and the regression on the host and write signed reports;
+     - a checklist per person for SCN-601 … SCN-608, in Chinese, and the acceptance record template.
+
+     Also in 8a:
+     - the cause of the intermittent stop of the PostgreSQL demonstration at the clock step of 1 January 2028 (DEC-128 item 5) is found and fixed;
+     - the PH-1 and PH-2 regression becomes one command, run in the container;
+     - the traceability report for EXIT-3-13 is written.
+  2. **8b — the real host:**
+     - the owner or an operator installs by `crates/ubos-node/packaging/INSTALL.md` under systemd, timed (NR-OPER-001);
+     - a real TLS certificate, scanned by a third-party tool (SSL Labs when the host is public, otherwise testssl.sh from another machine);
+     - the monitoring stack loaded, with one alert fired;
+     - a restore drill and an in-place upgrade on the real host.
+
+     The owner runs the kit's commands, and the signed reports come back to the repository. Remote Control on the host is an alternative, not the plan.
+  3. **8c — people:**
+     - at least three people, as employee, manager and HR, plus the owner as administrator, run SCN-601 … SCN-608 in the browser, each signed in as a different principal;
+     - if fewer people are available, the owner uses separate browsers and accounts, and the acceptance record says so;
+     - SCN-605 waits two real business days, so the acceptance spans at least three business days;
+     - SCN-608: the production instance starts on `leave` 1.1, requests are made under it, and it is upgraded to 2.0 during the acceptance.
+  4. **8d — the full-year demonstration and SCN-607** run on an acceptance instance on the same host: the same binary and the same PostgreSQL server, a separate database, the `dev` preset for its test clock. The demonstration must pass 97 of 97 (EXIT-3-22 Phase note).
+  5. **8e — close:**
+     - the reports are checked;
+     - the acceptance record and the PH-3 acceptance decision are written;
+     - the PH-3 closing report is written in Chinese.
+  6. **The owner provides:**
+     - a host: Linux x86_64, Ubuntu 24.04 LTS recommended, at least 4 cores, 8 GB of memory and 50 GB of disk, with PostgreSQL 16;
+     - a domain name with a TLS certificate, or the statement that the host is internal;
+     - the people and the time window.
+- **Consequences:** 8a starts now and does not need the host. 8b follows when the host is ready, then 8c and 8d (in parallel), then 8e. PH-3 closes with 8e.
+- **Affects:** UBS-PH-3, EXIT-3-13, EXIT-3-21, EXIT-3-22, NR-OPER-001, SCN-601, SCN-605, SCN-607, SCN-608, DEC-125, DEC-128, DEC-130

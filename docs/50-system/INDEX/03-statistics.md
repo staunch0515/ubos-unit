@@ -21,7 +21,7 @@ depends_on: [UBS-IDX-00]
 | CST | 18 |
 | CTR | 36 |
 | DAT | 107 |
-| DEC | 130 |
+| DEC | 131 |
 | DSN | 704 |
 | ENV | 7 |
 | EXIT | 94 |
