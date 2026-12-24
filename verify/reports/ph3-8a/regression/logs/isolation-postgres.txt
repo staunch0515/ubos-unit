@@ -1,0 +1,18 @@
+
+$ target/debug/ubos-iso-suite --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/iso-suite-postgres.json
+ubos-server: evs920d471222a7/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ubos-server: isoa4d18ad4c/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ubos-server: pkcef167cad7/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ubos-server: isoop4d18ad4c/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ubos-server: isob4d18ad4c/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+  facade: 44 of 44
+  files: 10 of 10
+  forged: 44 of 44
+  identity: 26 of 26
+  operator: 14 of 14
+  session: 79 of 79
+  store: 1 of 1
+  ubtp-http: 246 of 246
+  ubtp-ws: 80 of 80
+SUITE-NOD-ISO: 544 of 544 cases pass, 0 cross-tenant accesses required (10.3 s)
+[exit 0, 10.4 s]

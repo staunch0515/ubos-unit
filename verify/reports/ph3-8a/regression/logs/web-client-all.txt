@@ -1,0 +1,43 @@
+
+$ npm ci --no-audit --no-fund   (in clients/web)
+
+added 133 packages in 6s
+[exit 0, 6.1 s]
+
+$ npm run check   (in clients/web)
+
+> @ubos/workspace@0.1.0 check
+> npm run typecheck && npm run lint && npm run build
+
+
+> @ubos/workspace@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @ubos/workspace@0.1.0 lint
+> eslint .
+
+
+> @ubos/workspace@0.1.0 build
+> tsc -p tsconfig.json --noEmit && vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 1359 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                       0.44 kB │ gzip:  0.28 kB
+dist/assets/index-yZGlqqtE.css        9.47 kB │ gzip:  2.48 kB
+dist/assets/status-B-O1ouOH.js        0.26 kB │ gzip:  0.22 kB
+dist/assets/Form-DIhJ_4-6.js          1.11 kB │ gzip:  0.66 kB
+dist/assets/FieldsForm-DYO4sZIU.js    1.69 kB │ gzip:  0.88 kB
+dist/assets/History-DSlRPtKp.js       2.59 kB │ gzip:  1.10 kB
+dist/assets/Port-BM9fUTnB.js          2.64 kB │ gzip:  1.20 kB
+dist/assets/Detail-CMtr-kS2.js        3.73 kB │ gzip:  1.66 kB
+dist/assets/Inbox-DBH9W9R8.js         5.56 kB │ gzip:  1.98 kB
+dist/assets/List-C84E1nOt.js         56.81 kB │ gzip: 16.23 kB
+dist/assets/parts-D47DGtIZ.js       205.81 kB │ gzip: 61.50 kB
+dist/assets/index-BkglOXks.js       284.27 kB │ gzip: 89.99 kB
+
+✓ built in 306ms
+[exit 0, 6.4 s]

@@ -383,7 +383,7 @@ Numbers follow UBS-VER-00 §3.
 - **Pass criterion:** 0 canary matches; 100% event types present.
 - **Evidence:** security report.
 - **Supports:** EXIT-1-16
-- **Phase note:** PH-3 part 8a (DEC-131 item 1): the scenario of `crates/ubos-node/ops/hygiene_suite.py` that produces the event `authz.deny` wrote a `Policy` on a branch and expected that branch to refuse its administrator. Since BPA 1.0-rc13 (STD-ISA-005, DEC-125 item 3) a branch that is not a protected line is governed by the policy set of the line it merges into and never by `Policy` objects of its own, so the suite failed from part 7a on (13 of 15). The scenario now writes the policy (the event `policy.change`) and takes the denials from a second user whom no policy of `main` grants anything: 16 of 16 checks in the regression of part 8a.
+- **Phase note:** PH-3 part 8a (DEC-131 item 1): the scenario of `crates/ubos-node/ops/hygiene_suite.py` that produces the event `authz.deny` wrote a `Policy` on a branch and expected that branch to refuse its administrator. Since BPA 1.0-rc13 (STD-ISA-005, DEC-125 item 3) a branch that is not a protected line is governed by the policy set of the line it merges into and never by `Policy` objects of its own, so the suite failed from part 7b on (13 of 15, when the kernel took the rule; DEC-126). The scenario now writes the policy (the event `policy.change`) and takes the denials from a second user whom no policy of `main` grants anything: 16 of 16 checks in the regression of part 8a.
 
 ### VER-BENCH-2000 — Edge performance gate 1b
 - **Verifies:** NR-PERF-008, NR-PERF-009, NR-PERF-011, NR-PERF-012

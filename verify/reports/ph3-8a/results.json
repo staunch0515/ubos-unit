@@ -1,0 +1,279 @@
+{
+ "report": "PH-3 part 8a: the state of the verification items that carry the PH-3 requirements",
+ "regression": "verify/reports/ph3-8a/regression/report.json",
+ "items": {
+  "VER-INSP-9010": {
+   "state": "passed",
+   "evidence": [
+    "standard/release/1.0-rc12/coverage.md",
+    "standard/release/1.0-rc12/manifest.json"
+   ],
+   "runs": [
+    "spec"
+   ],
+   "note": "PH-3 step 1 (DEC-117); the release is rebuilt and compared by `regen_all.sh`"
+  },
+  "VER-CONF-8440": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph3-7d/README.md",
+    "verify/reports/ph3-7d/runs"
+   ],
+   "runs": [
+    "conformance"
+   ],
+   "note": "run on BPA 1.0, the release the kernel claims since part 7d (DEC-130)"
+  },
+  "VER-INSP-9011": {
+   "state": "passed",
+   "evidence": [
+    "standard/release/1.0/coverage.md",
+    "standard/release/1.0/manifest.json",
+    "verify/reports/ph3-7d/README.md"
+   ],
+   "runs": [
+    "spec"
+   ],
+   "note": "part 7d (DEC-130)",
+   "remains": "the signed tag `bpa-v1.0.0` is the owner's"
+  },
+  "VER-CONF-8405": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph3-7d/README.md",
+    "verify/reports/ph3-7d/runs"
+   ],
+   "runs": [
+    "conformance"
+   ],
+   "note": "2,626 of the 2,626 vectors in scope pass on PostgreSQL 16 and in memory (part 7d)"
+  },
+  "VER-SEC-2950": {
+   "state": "partial",
+   "evidence": [
+    "crates/ubos-node/tests/production.rs",
+    "crates/ubos-node/src/bin/ubos-auth-suite.rs",
+    "crates/ubos-dvm/tests/packages.rs",
+    "verify/reports/ph3-6/ops-report.json",
+    "verify/reports/ph3-5/scenarios.md"
+   ],
+   "runs": [
+    "workspace-tests",
+    "auth",
+    "conformance",
+    "web-scenarios",
+    "ops-production",
+    "leave-demo"
+   ],
+   "note": "Covered by passing tests: the `production` preset refuses a request without a credential, a principal without grants, the test clock and the development switches (`tests/production.rs`, the operations run); grants computed from the policy set outside the `dev` preset (`ubos-auth-suite`); the protected line refuses an unverified Buk and a record that does not name the installed version or the dependencies (the vectors of STD-PKG-051, `tests/packages.rs`); the demonstration and the browser scenarios run under policy access with the refusals the scenarios name; the actions of the view payloads follow the permissions (step 2 of VER-SCN-3510)",
+   "remains": "The procedure of the item was not run as one: no run calls every port, every package operation and the direct writes of every class for every role through UBTP, the REST facade and the Web UI on a `production`-preset Server with the `leave` Buk 2.0, MET-SEC-021 is not reported as a number, the idle timeout of a session is not shown on that Server, and the security report the item names does not exist"
+  },
+  "VER-SCN-3500": {
+   "state": "passed",
+   "evidence": [
+    "buks/leave/README.md",
+    "buks/leave/sample/expected-balances.csv",
+    "verify/tools/purity_scan.py"
+   ],
+   "runs": [
+    "leave-build",
+    "leave-demo",
+    "purity"
+   ],
+   "note": "step 4 (DEC-120, DEC-121): the scenarios shipped with the Buk pass in `forge test`, the demonstration of the year 2027 equals the expected results in memory and on PostgreSQL, and the scan of `crates/` finds no name of the Buk"
+  },
+  "VER-SCN-3510": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph3-5/scenarios.md",
+    "verify/reports/ph3-5/scenarios-memory.json",
+    "verify/reports/ph3-5/scenarios-postgres.json"
+   ],
+   "runs": [
+    "web-client",
+    "web-scenarios"
+   ],
+   "note": "step 5, part 5c (DEC-123): 82 of 82 checks on each backend, with the code scan of the client and the Server"
+  },
+  "VER-SCN-3520": {
+   "state": "host",
+   "evidence": [
+    "verify/reports/ph3-6/README.md",
+    "verify/reports/ph3-6/ops-report.json",
+    "verify/reports/ph3-6/evidence/drill-report.json",
+    "verify/reports/ph3-6/evidence/upgrade-report.json"
+   ],
+   "runs": [
+    "ops-production"
+   ],
+   "note": "installation by the guide (scripted, 7 s), the `production` preset, the signed restore drill with equal heads and the in-place upgrade pass on a simulated host: a directory tree, a PostgreSQL cluster of the run and a stand-in for `systemctl`",
+   "remains": "the same on the real host with systemd, the service account, a certificate of the host and the PostgreSQL packages; the installation timed with a person reading the guide (NR-OPER-001)"
+  },
+  "VER-FAULT-2110": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph3-6/README.md",
+    "verify/reports/ph3-6/evidence/fault-1-upgrade-report.json"
+   ],
+   "runs": [
+    "ops-production",
+    "workspace-tests"
+   ],
+   "note": "the item states a workstation or CI: a failing migration and a killed upgrade command leave a node that refuses to start, and the way back of the runbook gives equal heads"
+  },
+  "VER-INSP-2600": {
+   "state": "host",
+   "evidence": [
+    "verify/reports/ph3-6/README.md",
+    "verify/reports/ph3-6/evidence/monitoring-check.json",
+    "crates/ubos-node/packaging/monitoring/runbooks.md"
+   ],
+   "runs": [
+    "ops-production"
+   ],
+   "note": "24 metrics in the catalogue, the scrape and the dashboard; 19 of 19 alert rules with a runbook; TLS 1.3 only — against the node of the simulated host",
+   "remains": "the inspection on the real host: the scrape, the dashboard and the alert rules loaded in the monitoring of the host, TLS with the certificate of the host"
+  },
+  "VER-SCN-3530": {
+   "state": "open",
+   "note": "the acceptance by people and the full-year demonstration on the production deployment",
+   "remains": "steps 8c and 8d (EXIT-3-22)"
+  },
+  "VER-INSP-9502": {
+   "state": "partial",
+   "evidence": [
+    "verify/reports/ph3-8a/traceability.md",
+    "verify/reports/ph3-8a/regression/report.md"
+   ],
+   "note": "this report and the regression report of part 8a",
+   "remains": "the pass criterion holds when no Must requirement waits or has a gap (step 8e)"
+  },
+  "VER-CONF-8411": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph2-4/README.md",
+    "crates/ubos-dvm/tests/tasks.rs"
+   ],
+   "runs": [
+    "workspace-tests"
+   ],
+   "note": "PH-2 step 4d; the inbox of FR-FLOW-054 in the browser is VER-SCN-3510"
+  },
+  "VER-CONF-8423": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph2-7/7c-packages.md",
+    "crates/ubos-dvm/tests/packages.rs"
+   ],
+   "runs": [
+    "conformance",
+    "workspace-tests"
+   ],
+   "note": "PH-2 step 7c; the clauses STD-PKG are in the claim of BPA 1.0"
+  },
+  "VER-CONF-8425": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph2-22/22b-kernel-server.md",
+    "crates/ubos-dvm/tests/packages.rs"
+   ],
+   "runs": [
+    "workspace-tests"
+   ],
+   "note": "PH-2 step 22b"
+  },
+  "VER-CONF-8427": {
+   "state": "passed",
+   "evidence": [
+    "verify/reports/ph2-22/22b-kernel-server.md",
+    "verify/scenarios/server/scn_packages.py"
+   ],
+   "runs": [
+    "scn-packages"
+   ],
+   "note": "PH-2 step 22b"
+  }
+ },
+ "assessments": {
+  "FR-IAM-101": "The open part is that of VER-SEC-2950 (EXIT-3-18): the item was not run as one procedure and has no security report. Covered: the idle timeout of acceptance 1 (15 minutes set, 16 idle, re-authentication with the cause `idle_timeout`), the absolute lifetime and the limit of sessions pass in `ubos-auth-suite` on both backends (regression suite `auth`). Not shown: a session that passes its idle timeout on the `production`-preset Server (step 3 of the item). Risk low; to close with the run of the item on the deployment of step 8b.",
+  "FR-OPS-014": "The open part is that of VER-SEC-2950 (EXIT-3-18): the item was not run as one procedure and has no security report. Covered: the three acceptance criteria — the test clock refused with `LOGIC.NOT_AVAILABLE`, a principal without grants denied, a `dev` setting rejected at start — pass in `crates/ubos-node/tests/production.rs` and in the operations run (`ops-production`). Its other item, VER-SCN-3520, waits for the real host. Not shown: every port and every direct write for every role against the policy set on that Server (step 1 of the item).",
+  "FR-PKG-032": "The open part is that of VER-SEC-2950 (EXIT-3-18): the item was not run as one procedure and has no security report. Covered: the package routes refuse a principal that is not allowed (`scn-packages`: administrators only, a bearer token needed, the maker does not approve), the grants are computed from the policy set outside the `dev` preset (`auth`), and the demonstration installs and upgrades the Buk under policy access. Not shown: every package operation for every role of the leave system on a `production`-preset Server.",
+  "FR-PKG-062": "The open part is that of VER-SEC-2950 (EXIT-3-18): the item was not run as one procedure and has no security report. Covered by the method the requirement states (CONF): the vectors of STD-PKG-051 pass on both backends (`conformance`), `crates/ubos-dvm/tests/packages.rs` passes, VER-CONF-8425 and VER-CONF-8427 are passed. Not shown: the three stagings of step 3 of the item on the protected line of the `production`-preset Server.",
+  "FR-UX-013": "The open part is that of VER-SEC-2950 (EXIT-3-18): the item was not run as one procedure and has no security report. Covered: step 2 of VER-SCN-3510 — navigation and actions follow the permissions and the state of the object (17 checks on each backend: what an employee, an approver and HR are offered on the same record). Not shown: the comparison of the actions in the payloads of two principals with the policy set as a rule over every class (step 4 of the item)."
+ },
+ "summary_notes": [
+  "The gap is one item: VER-SEC-2950 (EXIT-3-18). Its parts are covered by passing tests and runs (§4.1, §5), but its procedure — every port, package operation and direct write for every role through UBTP, the REST facade and the Web UI on a `production`-preset Server with the `leave` Buk 2.0 — was not run as one, MET-SEC-021 is not reported as a number and no security report exists. Suggested: run it on the deployment of step 8b with the acceptance kit, or state by a decision that the parts are its evidence.",
+  "Waiting for step 8 are the requirements whose items state the production host (VER-SCN-3520, VER-INSP-2600; EXIT-3-21): they pass on a simulated host (`verify/reports/ph3-6/`).",
+  "EXIT-3-22 (VER-SCN-3530: people in the browser, the full-year demonstration on the deployment) names scenarios and metrics, no FR or NR, so it does not appear in the classes above; it is open until steps 8c and 8d. The method USE that FR-FLOW-054, FR-UX-021, FR-UX-031, FR-UX-032, FR-UX-051 and NR-OPER-001 state is first exercised there with people."
+ ],
+ "exits": [
+  {
+   "exit": "EXIT-3-13",
+   "items": [
+    "VER-INSP-9502"
+   ],
+   "state": "the regression command passes (§7); the traceability is this report",
+   "remains": "no Must requirement waiting or with a gap (step 8e)"
+  },
+  {
+   "exit": "EXIT-3-16",
+   "items": [
+    "VER-INSP-9010",
+    "VER-CONF-8440"
+   ],
+   "state": "evidence complete (DEC-117, DEC-118; the claim is now BPA 1.0)",
+   "remains": "—"
+  },
+  {
+   "exit": "EXIT-3-17",
+   "items": [
+    "VER-INSP-9011",
+    "VER-CONF-8405"
+   ],
+   "state": "evidence complete (part 7d, DEC-130): 2,626 of 2,626 vectors in scope pass on PostgreSQL and in memory",
+   "remains": "the owner's signed tag `bpa-v1.0.0`"
+  },
+  {
+   "exit": "EXIT-3-18",
+   "items": [
+    "VER-SEC-2950"
+   ],
+   "state": "parts covered by passing tests; the item was not run as one procedure",
+   "remains": "the run of VER-SEC-2950 with its security report, or a decision on its evidence"
+  },
+  {
+   "exit": "EXIT-3-19",
+   "items": [
+    "VER-SCN-3500"
+   ],
+   "state": "evidence complete (step 4, DEC-121); repeated at 8a",
+   "remains": "—"
+  },
+  {
+   "exit": "EXIT-3-20",
+   "items": [
+    "VER-SCN-3510"
+   ],
+   "state": "evidence complete (part 5c, DEC-123); repeated at 8a",
+   "remains": "—"
+  },
+  {
+   "exit": "EXIT-3-21",
+   "items": [
+    "VER-SCN-3520",
+    "VER-FAULT-2110",
+    "VER-INSP-2600"
+   ],
+   "state": "passes on a simulated host on the development machine (step 6, DEC-124); repeated at 8a",
+   "remains": "the real host (step 8b)"
+  },
+  {
+   "exit": "EXIT-3-22",
+   "items": [
+    "VER-SCN-3530"
+   ],
+   "state": "open",
+   "remains": "people in the browser (8c), the full-year demonstration on the deployment (8d)"
+  }
+ ]
+}

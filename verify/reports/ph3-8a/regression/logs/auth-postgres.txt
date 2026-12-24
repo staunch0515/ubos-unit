@@ -1,0 +1,19 @@
+
+$ target/debug/ubos-auth-suite --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/auth-suite-postgres.json
+ubos-server: acme/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ok   credentials_argon2id_totp (804 ms)
+ok   brute_force_delay_and_lock (3196 ms)
+ok   sessions_and_timeouts (1265 ms)
+ok   revocation (735 ms)
+ok   principal_keys_and_history (141 ms)
+ok   principal_lifecycle (776 ms)
+ok   service_principals_per_tenant (173 ms)
+ok   security_log_chain (582 ms)
+ok   api_keys (107 ms)
+ok   scope_intersection (0 ms)
+ok   server.server_preset_credentials (326 ms)
+ok   server.read_only_scope_denies_mutate (356 ms)
+ok   server.no_grant_no_request (326 ms)
+ok   server.revocation_closes_connections (481 ms)
+auth suite: 14 of 14 cases passed (9.5 s)
+[exit 0, 9.5 s]

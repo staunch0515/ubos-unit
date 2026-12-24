@@ -1,0 +1,159 @@
+
+$ npm ci --no-audit --no-fund   (in packages/sdk-ts)
+
+added 101 packages in 1s
+[exit 0, 1.3 s]
+
+$ npm run examples   (in packages/sdk-ts)
+
+> @ubos/sdk@0.2.0 examples
+> tsc -p tsconfig.examples.json && esbuild examples/browser.ts --bundle --format=esm --outfile=build/examples/browser.js
+
+
+  build/examples/browser.js  74.0kb
+
+⚡ Done in 8ms
+[exit 0, 2.6 s]
+
+$ python3 verify/sdk/sdk_suite.py --server target/debug/ubos-server --forge target/debug/forge --rust target/debug/examples/suite --ts packages/sdk-ts/build/suite/suite.js --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/sdk-suite-postgres.json
+== rust/ws
+  ok   rust/ws N01 (56 ms)
+  ok   rust/ws N02 (711 ms)
+  ok   rust/ws N03 (1284 ms)
+  ok   rust/ws N04 (3074 ms)
+  ok   rust/ws N05 (4826 ms)
+  ok   rust/ws N06 (3120 ms)
+  ok   rust/ws N07 (2203 ms)
+  ok   rust/ws N08 (610 ms)
+  ok   rust/ws P01 (0 ms)
+  ok   rust/ws P02 (376 ms)
+  ok   rust/ws P03 (56 ms)
+  ok   rust/ws P04 (1352 ms)
+  ok   rust/ws P05 (393 ms)
+  ok   rust/ws P06 (255 ms)
+  ok   rust/ws P07 (213 ms)
+  ok   rust/ws P08 (474 ms)
+  ok   rust/ws P09 (732 ms)
+  ok   rust/ws P10 (37 ms)
+  ok   rust/ws P11 (113 ms)
+  ok   rust/ws P12 (657 ms)
+  ok   rust/ws P13 (808 ms)
+  ok   rust/ws P14 (63 ms)
+  ok   rust/ws P15 (376 ms)
+  ok   rust/ws P16 (785 ms)
+  ok   rust/ws P17 (812 ms)
+  ok   rust/ws P18 (584 ms)
+  ok   rust/ws P19 (520 ms)
+  rust/ws: 27 of 27 cases pass (24.8 s)
+== rust/http
+  ok   rust/http N01 (53 ms)
+  ok   rust/http N02 (607 ms)
+  ok   rust/http N03 (1277 ms)
+  ok   rust/http N04 (3211 ms)
+  ok   rust/http N05 (4743 ms)
+  ok   rust/http N06 (2761 ms)
+  ok   rust/http N07 (1783 ms)
+  ok   rust/http N08 (528 ms)
+  ok   rust/http P01 (0 ms)
+  ok   rust/http P02 (395 ms)
+  ok   rust/http P03 (68 ms)
+  ok   rust/http P04 (1380 ms)
+  ok   rust/http P05 (358 ms)
+  ok   rust/http P06 (248 ms)
+  ok   rust/http P07 (207 ms)
+  ok   rust/http P08 (372 ms)
+  ok   rust/http P09 (693 ms)
+  ok   rust/http P10 (37 ms)
+  ok   rust/http P11 (171 ms)
+  ok   rust/http P12 (556 ms)
+  ok   rust/http P13 (804 ms)
+  ok   rust/http P14 (70 ms)
+  ok   rust/http P15 (384 ms)
+  ok   rust/http P16 (669 ms)
+  ok   rust/http P17 (765 ms)
+  ok   rust/http P18 (630 ms)
+  ok   rust/http P19 (470 ms)
+  rust/http: 27 of 27 cases pass (23.6 s)
+== typescript/ws
+  ok   typescript/ws N01 (243 ms)
+  ok   typescript/ws N02 (727 ms)
+  ok   typescript/ws N03 (1280 ms)
+  ok   typescript/ws N04 (3147 ms)
+  ok   typescript/ws N05 (4879 ms)
+  ok   typescript/ws N06 (3235 ms)
+  ok   typescript/ws N07 (2697 ms)
+  ok   typescript/ws N08 (594 ms)
+  ok   typescript/ws P01 (4 ms)
+  ok   typescript/ws P02 (470 ms)
+  ok   typescript/ws P03 (76 ms)
+  ok   typescript/ws P04 (1425 ms)
+  ok   typescript/ws P05 (330 ms)
+  ok   typescript/ws P06 (236 ms)
+  ok   typescript/ws P07 (207 ms)
+  ok   typescript/ws P08 (370 ms)
+  ok   typescript/ws P09 (764 ms)
+  ok   typescript/ws P10 (30 ms)
+  ok   typescript/ws P11 (197 ms)
+  ok   typescript/ws P12 (808 ms)
+  ok   typescript/ws P13 (802 ms)
+  ok   typescript/ws P14 (78 ms)
+  ok   typescript/ws P15 (351 ms)
+  ok   typescript/ws P16 (696 ms)
+  ok   typescript/ws P17 (752 ms)
+  ok   typescript/ws P18 (731 ms)
+  ok   typescript/ws P19 (462 ms)
+  typescript/ws: 27 of 27 cases pass (26.0 s)
+== typescript/http
+  ok   typescript/http N01 (97 ms)
+  ok   typescript/http N02 (642 ms)
+  ok   typescript/http N03 (1295 ms)
+  ok   typescript/http N04 (3074 ms)
+  ok   typescript/http N05 (5034 ms)
+  ok   typescript/http N06 (2681 ms)
+  ok   typescript/http N07 (2777 ms)
+  ok   typescript/http N08 (534 ms)
+  ok   typescript/http P01 (2 ms)
+  ok   typescript/http P02 (459 ms)
+  ok   typescript/http P03 (71 ms)
+  ok   typescript/http P04 (1523 ms)
+  ok   typescript/http P05 (422 ms)
+  ok   typescript/http P06 (296 ms)
+  ok   typescript/http P07 (248 ms)
+  ok   typescript/http P08 (417 ms)
+  ok   typescript/http P09 (797 ms)
+  ok   typescript/http P10 (31 ms)
+  ok   typescript/http P11 (263 ms)
+  ok   typescript/http P12 (690 ms)
+  ok   typescript/http P13 (786 ms)
+  ok   typescript/http P14 (70 ms)
+  ok   typescript/http P15 (373 ms)
+  ok   typescript/http P16 (768 ms)
+  ok   typescript/http P17 (907 ms)
+  ok   typescript/http P18 (929 ms)
+  ok   typescript/http P19 (502 ms)
+  typescript/http: 27 of 27 cases pass (26.1 s)
+== SUITE-SDK-TYPES (TypeScript)
+  ok   the committed TypeScript types of the fixture are current (forge types)
+  ok   the committed Rust types of the fixture are current (forge types)
+  ok   a polymorphic query narrows by class in the type checker (DSN-SDK-012)
+  ok   the same program fails to compile once the model removes a field it uses (DSN-FRG-102)
+{
+ "rust/ws": {
+  "SUITE-SDK-PROTO": "19 of 19",
+  "SUITE-SDK-NET": "8 of 8"
+ },
+ "rust/http": {
+  "SUITE-SDK-PROTO": "19 of 19",
+  "SUITE-SDK-NET": "8 of 8"
+ },
+ "typescript/ws": {
+  "SUITE-SDK-PROTO": "19 of 19",
+  "SUITE-SDK-NET": "8 of 8"
+ },
+ "typescript/http": {
+  "SUITE-SDK-PROTO": "19 of 19",
+  "SUITE-SDK-NET": "8 of 8"
+ }
+}
+failed: 0
+[exit 0, 108.6 s]

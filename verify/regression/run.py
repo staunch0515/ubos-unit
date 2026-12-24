@@ -435,6 +435,17 @@ def plain(text, ctx):
     return text
 
 
+def plain_report(path):
+    """A JSON report of a suite without the paths of this machine; a signed report stays as it is."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (OSError, ValueError):
+        return
+    if ROOT in text and '"signature"' not in text and '"sig"' not in text:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(plain(text, {}))
+
+
 def run_step(step, ctx, env, log, timeout):
     if isinstance(step, list):
         step = {"cmd": step}
@@ -685,6 +696,7 @@ def main():
                     rep = None
                     for rp in reports:
                         if os.path.exists(rp):
+                            plain_report(rp)
                             try:
                                 rep = json.load(open(rp, encoding="utf-8"))
                             except ValueError:
@@ -732,6 +744,7 @@ def recount(out):
             run["commands"] = [re.sub(r"\S*/ubos-regression-\w+", "<tmp>", plain(c, {})) for c in run["commands"]]
             rep = None
             if run.get("report") and os.path.exists(os.path.join(out, run["report"])):
+                plain_report(os.path.join(out, run["report"]))
                 try:
                     rep = json.load(open(os.path.join(out, run["report"]), encoding="utf-8"))
                 except ValueError:

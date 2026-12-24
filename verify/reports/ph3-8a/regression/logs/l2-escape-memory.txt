@@ -1,0 +1,4 @@
+
+$ target/release/ubos-l2-suite --cases verify/sandbox/l2-escape-cases.json --report verify/reports/ph3-8a/regression/runs/l2-suite-memory.json
+l2 escape suite: 382 of 382 cases blocked
+[exit 0, 60.2 s]

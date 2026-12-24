@@ -1,0 +1,120 @@
+
+$ bash buks/leave/build.sh
+== leave 1.0 ==
+classification: 59 fields; 1 declared, 0 by class default, 58 default internal; public 0, internal 58, confidential 0, personal 1, sensitive_personal 0
+forge check: 10 classes, 1 assets, 6 seed changes, 12 tests; 0 findings, 0 errors
+ok   escalation (scenario, 1841 ms)
+ok   year-end (scenario, 2189 ms)
+ok   organisation (scenario, 1509 ms)
+ok   scn-601 (scenario, 2619 ms)
+ok   scn-602 (scenario, 2415 ms)
+ok   scn-603 (scenario, 3280 ms)
+ok   scn-604 (scenario, 2525 ms)
+ok   scn-605 (scenario, 1663 ms)
+ok   scn-606 (scenario, 2607 ms)
+ok   scn-607 (scenario, 1523 ms)
+ok   leave-approvers (buk, 970 ms)
+ok   leave-balance (buk, 1119 ms)
+forge test: 12 of 12 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:d69fdbbfd76c0fb5ea1cec3855a0cf0c8c30f267d35c6227e223d2e6c2af3de6"
+forge pack: leave 1.0.0 with 27 items written to dist/leave-1.0.0.buk
+root sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f
+forge sign: root sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f signed by did:web:leave.ubos.example#k1 (public key OH2ZrPffCrSZWWHryPXGDXQ1EeYvj8YRcKZsgW9lVpc)
+written to dist/leave-1.0.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.0.0 verified by did:web:verifier.leave.ubos.example; record sha256:7916df822421bdfc8537bf06bb7c7478d41e135034557e350ba147108df385e0 written to dist/leave-1.0.0.verification.json
+== leave 1.1 ==
+classification: 60 fields; 1 declared, 0 by class default, 59 default internal; public 0, internal 59, confidential 0, personal 1, sensitive_personal 0
+forge check: 10 classes, 1 assets, 6 seed changes, 14 tests; 0 findings, 0 errors
+ok   escalation (scenario, 1857 ms)
+ok   year-end (scenario, 1846 ms)
+ok   leave-reason (buk, 727 ms)
+ok   scn-608 (scenario, 1243 ms)
+ok   organisation (scenario, 973 ms)
+ok   scn-601 (scenario, 1596 ms)
+ok   scn-602 (scenario, 1520 ms)
+ok   scn-603 (scenario, 1989 ms)
+ok   scn-604 (scenario, 1548 ms)
+ok   scn-605 (scenario, 992 ms)
+ok   scn-606 (scenario, 1710 ms)
+ok   scn-607 (scenario, 1431 ms)
+ok   leave-approvers (buk, 807 ms)
+ok   leave-balance (buk, 694 ms)
+forge test: 14 of 14 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:d69fdbbfd76c0fb5ea1cec3855a0cf0c8c30f267d35c6227e223d2e6c2af3de6"
+forge pack: leave 1.1.0 with 30 items written to dist/leave-1.1.0.buk
+root sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50
+forge sign: root sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50 signed by did:web:leave.ubos.example#k1 (public key OH2ZrPffCrSZWWHryPXGDXQ1EeYvj8YRcKZsgW9lVpc)
+written to dist/leave-1.1.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.1.0 verified by did:web:verifier.leave.ubos.example; record sha256:c9cf820c1eef1bacc8482a1edd71e20659c19a9355773d1ab9ef8213549e297d written to dist/leave-1.1.0.verification.json
+== leave 2.0 ==
+classification: 75 fields; 1 declared, 0 by class default, 74 default internal; public 0, internal 74, confidential 0, personal 1, sensitive_personal 0
+forge check: 11 classes, 1 assets, 6 seed changes, 6 tests; 0 findings, 0 errors
+ok   leave-concurrent-submissions (scenario, 3062 ms)
+ok   leave-approvers (buk, 1856 ms)
+ok   leave-request (buk, 2597 ms)
+ok   leave-decisions (buk, 2627 ms)
+ok   leave-escalation (buk, 3583 ms)
+ok   leave-year (buk, 4122 ms)
+forge test: 6 of 6 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:9883a85e646561745d89178a05f8e394fb6a245d992e2b1151d068892d5403f2"
+forge pack: leave 2.0.0 with 46 items written to dist/leave-2.0.0.buk
+root sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea
+forge sign: root sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea signed by did:web:leave.ubos.example#k1 (public key OH2ZrPffCrSZWWHryPXGDXQ1EeYvj8YRcKZsgW9lVpc)
+written to dist/leave-2.0.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 2.0.0 verified by did:web:verifier.leave.ubos.example; record sha256:26f0d6e32d776ed16c2221efbe62d0736061392b7c25b006b8eb5d35637b2485 written to dist/leave-2.0.0.verification.json
+== leave 1.1 as the upgrade of 1.0 ==
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 1.1.0 verified by did:web:verifier.leave.ubos.example; record sha256:bb44b417a00a03919825b7f2392d724775fbcdcf90320876b60947b688b0414d written to dist/leave-1.1.0.upgrade.verification.json
+== leave 2.0 as the upgrade of 1.1 ==
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: leave 2.0.0 verified by did:web:verifier.leave.ubos.example; record sha256:7368e18b9c67d05c2612d1597dd13a5c1ff3713b84ac25a42e9d8f99f54fe8fb written to dist/leave-2.0.0.upgrade.verification.json
+== built ==
+dist/leave-1.0.0.buk: leave 1.0.0 root sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f
+dist/leave-1.1.0.buk: leave 1.1.0 root sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50
+dist/leave-2.0.0.buk: leave 2.0.0 root sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea
+[exit 0, 92.1 s]

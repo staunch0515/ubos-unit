@@ -1,0 +1,1029 @@
+{
+ "report": "regression",
+ "item": "VER-INSP-9502",
+ "exit": "EXIT-3-13",
+ "complete": true,
+ "generated": "2026-12-24T21:47:32Z",
+ "commit": "ee297f7ec1a8d05a881dcd646c585c60c62dd133",
+ "dirty": false,
+ "profile": "debug",
+ "phases": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "machine": {
+  "system": "Linux",
+  "machine": "x86_64",
+  "cores": 4,
+  "python": "3.13.18"
+ },
+ "database": true,
+ "seconds": 5851.1,
+ "summary": {
+  "suites": 40,
+  "runs": 50,
+  "passed": 50,
+  "failed": 0,
+  "not_run": 0
+ },
+ "merged": [],
+ "suites": [
+  {
+   "id": "gates",
+   "phase": "PH-0",
+   "title": "Format, lint, dependency graph, generated SDK registries",
+   "suites": "—",
+   "items": "EXIT-1-11 (dependency graph), AR-031",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "4 of 4 commands exit 0",
+     "seconds": 4.0,
+     "log": "logs/gates-all.txt",
+     "report": null,
+     "commands": [
+      "cargo fmt --all --check",
+      "cargo clippy --workspace --all-targets --locked -- -D warnings",
+      "python3 docs/tools/check_deps.py",
+      "python3 crates/ubos-sdk/tools/gen_registry.py --check"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spec",
+   "phase": "PH-0",
+   "title": "Specification volume, BPA releases with coverage, finance requirements, leave sample",
+   "suites": "SUITE-BPA-COVERAGE",
+   "items": "EXIT-0-01, EXIT-1-01, EXIT-1-14 (release part), VER-INSP-9006…9011",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "errors: 0; errors: 0; errors: 0; leave sample: errors: 0 (outputs are current)",
+     "seconds": 235.2,
+     "log": "logs/spec-all.txt",
+     "report": null,
+     "commands": [
+      "bash docs/tools/regen_all.sh"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "workspace-tests",
+   "phase": "PH-1",
+   "title": "Workspace tests (kernel, Server, Forge, SDK, verifier)",
+   "suites": "SUITE-DVM-CONF, SUITE-NOD-PROTO, SUITE-NOD-AUTH (test targets)",
+   "items": "VER-CONF-84xx, VER-FAULT-2102, -2103, VER-CONF-7000; EXIT-1-15 (part)",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "373 passed, 0 failed in 91 test targets",
+     "seconds": 194.0,
+     "log": "logs/workspace-tests-memory.txt",
+     "report": null,
+     "commands": [
+      "cargo test --workspace --locked"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "373 passed, 0 failed in 91 test targets",
+     "seconds": 354.8,
+     "log": "logs/workspace-tests-postgres.txt",
+     "report": null,
+     "commands": [
+      "cargo test --workspace --locked"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "conformance",
+   "phase": "PH-1",
+   "title": "BPA 1.0 conformance: every vector in scope (the claim holds the PH-1 and PH-2 release candidates)",
+   "suites": "SUITE-DVM-CONF, SUITE-BPA-COMPAT",
+   "items": "EXIT-1-02, EXIT-1-14, EXIT-2-20, EXIT-3-17; VER-CONF-8401, -8405, -8440",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "2,626 pass, 0 fail, 206 not applicable",
+     "seconds": 104.9,
+     "log": "logs/conformance-memory.txt",
+     "report": "runs/conformance-memory.json",
+     "commands": [
+      "target/debug/forge conform --vectors standard/vectors --standard 1.0.0 --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "2,626 pass, 0 fail, 206 not applicable",
+     "seconds": 451.4,
+     "log": "logs/conformance-postgres.txt",
+     "report": "runs/conformance-postgres.json",
+     "commands": [
+      "target/debug/forge conform --vectors standard/vectors --standard 1.0.0 --backend postgres --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prototype-vectors",
+   "phase": "PH-0",
+   "title": "BPA 0.1 vectors tagged prototype",
+   "suites": "SUITE-DVM-CONF",
+   "items": "EXIT-0-03",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "453 pass, 0 fail (453 of 2,832 vectors carry the tag)",
+     "seconds": 8.4,
+     "log": "logs/prototype-vectors-memory.txt",
+     "report": null,
+     "commands": [
+      "target/debug/forge conform --vectors standard/vectors --tag prototype"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "453 pass, 0 fail (453 of 2,832 vectors carry the tag)",
+     "seconds": 29.8,
+     "log": "logs/prototype-vectors-postgres.txt",
+     "report": null,
+     "commands": [
+      "target/debug/forge conform --vectors standard/vectors --tag prototype --backend postgres --database <database>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "store",
+   "phase": "PH-1",
+   "title": "Storage suite",
+   "suites": "SUITE-DVM-STORE",
+   "items": "EXIT-1-03, VER-CONF-8402",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "20 of 20 cases",
+     "seconds": 9.8,
+     "log": "logs/store-postgres.txt",
+     "report": "runs/store-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-store-suite --appends 1000 --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "properties",
+   "phase": "PH-1",
+   "title": "Property checks, 10,000 cases each (CI size)",
+   "suites": "SUITE-DVM-PROP",
+   "items": "EXIT-1-04 (reduced size)",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "10 of 10 properties without a failure (10,000 cases each)",
+     "seconds": 293.4,
+     "log": "logs/properties-memory.txt",
+     "report": "runs/props-memory.json",
+     "commands": [
+      "target/release/ubos-props --cases 10000 --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "simulation",
+   "phase": "PH-1",
+   "title": "Concurrency and crash simulation, 2,000 seeds (CI size)",
+   "suites": "SUITE-DVM-SIM",
+   "items": "EXIT-1-05 (reduced size), VER-SIM-0001",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "0 violations in the seeds 1…2000",
+     "seconds": 189.6,
+     "log": "logs/simulation-memory.txt",
+     "report": "runs/sim-memory.json",
+     "commands": [
+      "target/release/ubos-sim --seeds 2000 --threads 2 --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fault",
+   "phase": "PH-1",
+   "title": "Durability under SIGKILL, 40 events (CI size)",
+   "suites": "SUITE-DVM-FAULT",
+   "items": "EXIT-1-06 (reduced size), VER-FAULT-0001",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 127 acknowledged commits, 9 without acknowledgement, 0 findings: pass",
+     "seconds": 7.5,
+     "log": "logs/fault-postgres.txt",
+     "report": "runs/fault-postgres.json",
+     "commands": [
+      "target/release/ubos-fault --database <database> --events 40 --workers 3 --verify-every 10 --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "models",
+   "phase": "PH-1",
+   "title": "Formal models at the CI bounds: commit_cas, merge, timeline, group_commit, approval, saga (with liveness)",
+   "suites": "SUITE-DVM-FORM, SUITE-BPA-MODELS",
+   "items": "EXIT-0-02, EXIT-1-07, EXIT-2-02; VER-FORM-0001…0004, -0100, -0101",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "8 of 8 models, no error",
+     "seconds": 457.8,
+     "log": "logs/models-all.txt",
+     "report": null,
+     "commands": [
+      "sh verify/models/check.sh ci"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "replay",
+   "phase": "PH-1",
+   "title": "Replay corpus on this platform",
+   "suites": "SUITE-DVM-REPLAY",
+   "items": "EXIT-1-08 (one platform of three), VER-CONF-8500",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "10000 of 10000 outcomes identical, 1000 of 1000 replays identical: pass",
+     "seconds": 278.8,
+     "log": "logs/replay-memory.txt",
+     "report": "runs/replay-memory.json",
+     "commands": [
+      "target/debug/ubos-replay check --expected verify/replay/expected.json --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "l2-escape",
+   "phase": "PH-1",
+   "title": "L2 escape suite",
+   "suites": "SUITE-DVM-SEC",
+   "items": "EXIT-1-10, VER-SEC-0100",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "382 of 382 cases blocked",
+     "seconds": 60.2,
+     "log": "logs/l2-escape-memory.txt",
+     "report": "runs/l2-suite-memory.json",
+     "commands": [
+      "target/release/ubos-l2-suite --cases verify/sandbox/l2-escape-cases.json --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "roundtrip",
+   "phase": "PH-1",
+   "title": "Export and import round trip with the independent verifier",
+   "suites": "SUITE-DVM-XIMPL",
+   "items": "EXIT-1-12, VER-CONF-8403",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "roundtrip: pass (2 VAEs, 13.6 s)",
+     "seconds": 13.7,
+     "log": "logs/roundtrip-postgres.txt",
+     "report": "runs/roundtrip-postgres.json",
+     "commands": [
+      "target/debug/ubos-roundtrip --database <database> --vaes 2 --objects 60 --entries 60 --months 2 --verifier target/debug/ubos-verify --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bench-drivers",
+   "phase": "PH-1",
+   "title": "Benchmark drivers on a small data set (no target is measured)",
+   "suites": "SUITE-DVM-BENCH (drivers)",
+   "items": "VER-BENCH-0001, -0100 (drivers only)",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "8 of 8 driver runs exit 0",
+     "seconds": 44.4,
+     "log": "logs/bench-drivers-postgres.txt",
+     "report": null,
+     "commands": [
+      "target/release/ubos-bench check --objects 300 --months 4 --database <database>",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what read --rate 50 --workers 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what commit --rate 50 --workers 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what diff --rate 50 --workers 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what branch --rate 50 --workers 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what asof --rate 50 --workers 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what merge --rate 2",
+      "target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database <database> --what read --rate 50 --workers 2 --background 10"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "forge-skeleton",
+   "phase": "PH-1",
+   "title": "forge init, check, types and test on the skeleton; forge check of the scenario and SDK fixtures",
+   "suites": "SUITE-FRG-CLI, SUITE-FRG-CHECK",
+   "items": "DSN-FRG-002, -101, -102, -201…204",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "forge check: 5 classes, 1 assets, 0 seed changes, 0 tests; 0 findings, 0 errors",
+     "seconds": 0.8,
+     "log": "logs/forge-skeleton-memory.txt",
+     "report": "runs/forge-skeleton-memory.json",
+     "commands": [
+      "target/debug/forge init <tmp>/skeleton --name skeleton",
+      "target/debug/forge check <tmp>/skeleton --json",
+      "target/debug/forge types <tmp>/skeleton --json",
+      "target/debug/forge test <tmp>/skeleton --report <report>",
+      "target/debug/forge check verify/scenarios",
+      "target/debug/forge check verify/sdk/fixture"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scenarios",
+   "phase": "PH-1",
+   "title": "Gate-1a scenarios and the privacy tests in process",
+   "suites": "SUITE-PH1-SCN",
+   "items": "EXIT-1-13, VER-SCN-1000",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "forge test: 40 of 40 tests passed on memory",
+     "seconds": 11.4,
+     "log": "logs/scenarios-memory.txt",
+     "report": "runs/scenarios-memory.json",
+     "commands": [
+      "target/debug/forge test verify/scenarios --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "forge test: 40 of 40 tests passed on postgres",
+     "seconds": 54.6,
+     "log": "logs/scenarios-postgres.txt",
+     "report": "runs/scenarios-postgres.json",
+     "commands": [
+      "target/debug/forge test verify/scenarios --backend postgres --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scenarios-ubtp",
+   "phase": "PH-1",
+   "title": "The PH-1 scenarios over UBTP on a dev-preset Server, WebSocket and HTTP",
+   "suites": "SUITE-PH1-SCN",
+   "items": "EXIT-1-19, VER-SCN-1100",
+   "runs": [
+    {
+     "run": "postgres, ws",
+     "result": "pass",
+     "counts": "forge test: 40 of 40 tests passed over UBTP (ws); 2 verified in process only",
+     "seconds": 120.5,
+     "log": "logs/scenarios-ubtp-postgres-ws.txt",
+     "report": "runs/scenarios-ubtp-ws-postgres-ws.json",
+     "commands": [
+      "target/debug/forge test verify/scenarios --backend ubtp --server target/debug/ubos-server --database <database> --binding ws --report <report>"
+     ]
+    },
+    {
+     "run": "postgres, http",
+     "result": "pass",
+     "counts": "forge test: 40 of 40 tests passed over UBTP (http); 2 verified in process only",
+     "seconds": 117.1,
+     "log": "logs/scenarios-ubtp-postgres-http.txt",
+     "report": "runs/scenarios-ubtp-http-postgres-http.json",
+     "commands": [
+      "target/debug/forge test verify/scenarios --backend ubtp --server target/debug/ubos-server --database <database> --binding http --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scn-server",
+   "phase": "PH-1",
+   "title": "Operator scenarios SCN-001 and SCN-017 on an installed Server",
+   "suites": "SUITE-PH1-SCN, SUITE-NOD-OPS",
+   "items": "EXIT-1-19",
+   "runs": [
+    {
+     "run": "postgres (own cluster)",
+     "result": "pass",
+     "counts": "19 of 19 checks",
+     "seconds": 44.8,
+     "log": "logs/scn-server-postgres-own-cluster.txt",
+     "report": "runs/scn-server-postgres-own-cluster.json",
+     "commands": [
+      "python3 verify/scenarios/server/scn_server.py --binary target/debug/ubos-server --pg-bin /usr/lib/postgresql/16/bin --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scn-packages",
+   "phase": "PH-2",
+   "title": "Package routes and the test clock of a dev-preset Server",
+   "suites": "SUITE-NOD-PROTO (package routes)",
+   "items": "VER-CONF-8427, -8428, -8431",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "67 of 67 checks",
+     "seconds": 4.9,
+     "log": "logs/scn-packages-memory.txt",
+     "report": "runs/scn-packages-memory.json",
+     "commands": [
+      "python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "67 of 67 checks",
+     "seconds": 14.0,
+     "log": "logs/scn-packages-postgres.txt",
+     "report": "runs/scn-packages-postgres.json",
+     "commands": [
+      "python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "node-host",
+   "phase": "PH-1",
+   "title": "Host services of the node",
+   "suites": "SUITE-NOD-HOST",
+   "items": "DEC-060",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "12 of 12 cases",
+     "seconds": 3.4,
+     "log": "logs/node-host-postgres.txt",
+     "report": "runs/node-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-node-suite --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "genesis",
+   "phase": "PH-1",
+   "title": "Embedded genesis Buks verify",
+   "suites": "SUITE-NOD-HOST",
+   "items": "DSN-NOD-420",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "2 of 2 genesis Buks verify",
+     "seconds": 0.0,
+     "log": "logs/genesis-memory.txt",
+     "report": null,
+     "commands": [
+      "target/debug/ubos-server genesis-verify"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "events",
+   "phase": "PH-1",
+   "title": "Events: outbox release, deliveries, replay, crash recovery",
+   "suites": "SUITE-NOD-EVENTS",
+   "items": "DEC-076",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "15 of 15 cases",
+     "seconds": 122.6,
+     "log": "logs/events-postgres.txt",
+     "report": "runs/events-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-events-suite --suite events --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jobs",
+   "phase": "PH-1",
+   "title": "Jobs: leases with fencing, schedules, timers, dead letters",
+   "suites": "SUITE-NOD-JOBS",
+   "items": "DEC-076",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "9 of 9 cases",
+     "seconds": 60.5,
+     "log": "logs/jobs-postgres.txt",
+     "report": "runs/jobs-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-events-suite --suite jobs --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "auth",
+   "phase": "PH-1",
+   "title": "Authentication, sessions, revocation",
+   "suites": "SUITE-NOD-AUTH",
+   "items": "EXIT-1-15 (identity), VER-CONF-7000",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "14 of 14 cases",
+     "seconds": 7.5,
+     "log": "logs/auth-memory.txt",
+     "report": "runs/auth-suite-memory.json",
+     "commands": [
+      "target/debug/ubos-auth-suite --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "14 of 14 cases",
+     "seconds": 9.5,
+     "log": "logs/auth-postgres.txt",
+     "report": "runs/auth-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-auth-suite --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "proto",
+   "phase": "PH-1",
+   "title": "UBTP conformance on every binding, version skew, REST equivalence",
+   "suites": "SUITE-NOD-PROTO",
+   "items": "EXIT-1-15, VER-CONF-7000",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "136 of 137 (1 binding-specific); version skew http 8/8, in_process 8/8, websocket 8/8; REST equivalence 4 of 4 (13.4 s)",
+     "seconds": 13.4,
+     "log": "logs/proto-memory.txt",
+     "report": "runs/proto-suite-memory.json",
+     "commands": [
+      "target/debug/ubos-proto-suite --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "isolation",
+   "phase": "PH-1",
+   "title": "Tenant isolation through every interface",
+   "suites": "SUITE-NOD-ISO",
+   "items": "EXIT-1-16, VER-SEC-2000",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "544 of 544 cases",
+     "seconds": 10.4,
+     "log": "logs/isolation-postgres.txt",
+     "report": "runs/iso-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-iso-suite --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hygiene",
+   "phase": "PH-1",
+   "title": "Secret hygiene and security-event coverage on an installed Server",
+   "suites": "SUITE-NOD-ISO (hygiene)",
+   "items": "EXIT-1-16, VER-SEC-2001",
+   "runs": [
+    {
+     "run": "postgres (own cluster)",
+     "result": "pass",
+     "counts": "16 of 16 checks",
+     "seconds": 16.9,
+     "log": "logs/hygiene-postgres-own-cluster.txt",
+     "report": "runs/hygiene-suite-postgres-own-cluster.json",
+     "commands": [
+      "python3 crates/ubos-node/ops/hygiene_suite.py --binary target/debug/ubos-server --pg-bin /usr/lib/postgresql/16/bin --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ops",
+   "phase": "PH-1",
+   "title": "Operations: install, invalid configurations, bootstrap, backups, 10 PITR points, bundle, upgrade (from the binary)",
+   "suites": "SUITE-NOD-OPS",
+   "items": "EXIT-1-18 (workstation), VER-FAULT-2000",
+   "runs": [
+    {
+     "run": "postgres (own cluster)",
+     "result": "pass",
+     "counts": "35 of 35 checks",
+     "seconds": 764.4,
+     "log": "logs/ops-postgres-own-cluster.txt",
+     "report": "runs/ops-suite-postgres-own-cluster.json",
+     "commands": [
+      "python3 crates/ubos-node/ops/ops_suite.py --binary target/debug/ubos-server --pg-bin /usr/lib/postgresql/16/bin --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "edge-bench",
+   "phase": "PH-1",
+   "title": "Edge benchmark driver, quick mode (no target is measured)",
+   "suites": "SUITE-NOD-BENCH (driver)",
+   "items": "VER-BENCH-2000 (driver only)",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "driver ran",
+     "seconds": 76.4,
+     "log": "logs/edge-bench-postgres.txt",
+     "report": "runs/edge-bench-postgres.json",
+     "commands": [
+      "target/debug/ubos-edge-bench --database <database of the edge benchmark> --quick --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ledger",
+   "phase": "PH-2",
+   "title": "Ledger routes of the Server",
+   "suites": "SUITE-NOD-PROTO (ledger routes)",
+   "items": "PH-2 step 3e, DEC-098",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "7 of 7 cases",
+     "seconds": 2.6,
+     "log": "logs/ledger-memory.txt",
+     "report": "runs/ledger-suite-memory.json",
+     "commands": [
+      "target/debug/ubos-ledger-suite --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "7 of 7 cases",
+     "seconds": 7.0,
+     "log": "logs/ledger-postgres.txt",
+     "report": "runs/ledger-suite-postgres.json",
+     "commands": [
+      "target/debug/ubos-ledger-suite --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sdk-ts",
+   "phase": "PH-1",
+   "title": "TypeScript SDK: type check, lint, build, browser core size",
+   "suites": "SUITE-SDK-TYPES, SUITE-SDK-SIZE",
+   "items": "DSN-SDK-017",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "ok   every export (src/index.ts): 41.7 KB minified, 13.8 KB gzipped (limit 60 KB)",
+     "seconds": 7.9,
+     "log": "logs/sdk-ts-all.txt",
+     "report": null,
+     "commands": [
+      "npm ci --no-audit --no-fund",
+      "npm run check"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sdk",
+   "phase": "PH-1",
+   "title": "SDK suites, Rust and TypeScript, over HTTP and WebSocket",
+   "suites": "SUITE-SDK-PROTO, SUITE-SDK-NET, SUITE-SDK-TYPES",
+   "items": "EXIT-1-15",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "SUITE-SDK-PROTO 19 of 19; SUITE-SDK-NET 8 of 8; failed: 0",
+     "seconds": 112.5,
+     "log": "logs/sdk-postgres.txt",
+     "report": "runs/sdk-suite-postgres.json",
+     "commands": [
+      "npm ci --no-audit --no-fund",
+      "npm run examples",
+      "python3 verify/sdk/sdk_suite.py --server target/debug/ubos-server --forge target/debug/forge --rust target/debug/examples/suite --ts packages/sdk-ts/build/suite/suite.js --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "eng-ui",
+   "phase": "PH-1",
+   "title": "Engineering UI: checks and the walk-through in Chromium over both bindings",
+   "suites": "SUITE-WSP-E2E (engineering UI)",
+   "items": "PH-1b acceptance UI",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "12 ok, 0 failed and 12 ok, 0 failed",
+     "seconds": 11.5,
+     "log": "logs/eng-ui-memory.txt",
+     "report": null,
+     "commands": [
+      "npm ci --no-audit --no-fund",
+      "npm ci --no-audit --no-fund",
+      "npm run check",
+      "node test/e2e.mjs --forge target/debug/forge --server target/debug/ubos-server --binding ws --chromium /usr/bin/google-chrome",
+      "node test/e2e.mjs --forge target/debug/forge --server target/debug/ubos-server --binding http --chromium /usr/bin/google-chrome"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dev-loop",
+   "phase": "PH-1",
+   "title": "forge dev loop on PostgreSQL: install, two script edits, a model change",
+   "suites": "SUITE-FRG-DX (driver)",
+   "items": "DSN-FRG-501",
+   "runs": [
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "model_change_rebuild_s: 13.65; met: true",
+     "seconds": 54.2,
+     "log": "logs/dev-loop-postgres.txt",
+     "report": null,
+     "commands": [
+      "python3 verify/tools/dev_loop.py --forge target/debug/forge --server target/debug/ubos-server --database <database> --edits 2 --target-ms 60000"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "leave-build",
+   "phase": "PH-2",
+   "title": "The leave Buk built, tested, packed, signed and verified by Forge: 1.0, 1.1, 2.0 and the upgrades",
+   "suites": "SUITE-PH2-LEAVE, SUITE-PH3-LEAVE",
+   "items": "EXIT-2-21, EXIT-3-19; VER-SCN-2300, VER-SCN-3500 step 1",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "6 of 6 tests passed on memory",
+     "seconds": 92.1,
+     "log": "logs/leave-build-memory.txt",
+     "report": null,
+     "commands": [
+      "bash buks/leave/build.sh"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "leave-demo",
+   "phase": "PH-2",
+   "title": "The demonstration of the leave Buk: the year 2027 through the Server API against the expected results (1.0 → 1.1 → 2.0)",
+   "suites": "SUITE-PH2-LEAVE, SUITE-PH3-LEAVE",
+   "items": "EXIT-2-21, EXIT-3-19; VER-SCN-2300, VER-SCN-3500 step 2; SCN-601…608",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 124.7 s on memory",
+     "seconds": 124.8,
+     "log": "logs/leave-demo-memory.txt",
+     "report": "runs/leave-demo-memory.json",
+     "commands": [
+      "python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 260.9 s on PostgreSQL",
+     "seconds": 261.0,
+     "log": "logs/leave-demo-postgres.txt",
+     "report": "runs/leave-demo-postgres.json",
+     "commands": [
+      "python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "purity",
+   "phase": "PH-2",
+   "title": "Scan of crates/ for names of the leave Buk",
+   "suites": "SUITE-PH2-LEAVE (inspection)",
+   "items": "MET-BIZ-005, VER-INSP-0002, VER-SCN-3500 step 4",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "purity scan: 239 hits, 0 findings",
+     "seconds": 6.1,
+     "log": "logs/purity-all.txt",
+     "report": null,
+     "commands": [
+      "python3 verify/tools/purity_scan.py --out <out>/runs/purity-scan.md"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "web-client",
+   "phase": "PH-3",
+   "title": "Web client: type check, lint, build",
+   "suites": "SUITE-WSP-E2E (build)",
+   "items": "EXIT-3-20 (build)",
+   "runs": [
+    {
+     "run": "—",
+     "result": "pass",
+     "counts": "type check, lint and build exit 0",
+     "seconds": 12.5,
+     "log": "logs/web-client-all.txt",
+     "report": null,
+     "commands": [
+      "npm ci --no-audit --no-fund",
+      "npm run check"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "web-scenarios",
+   "phase": "PH-3",
+   "title": "The leave scenarios SCN-601 … SCN-608 through the generated Web UI in a browser",
+   "suites": "SUITE-WSP-E2E",
+   "items": "EXIT-3-20, VER-SCN-3510",
+   "runs": [
+    {
+     "run": "memory",
+     "result": "pass",
+     "counts": "82 of 82 checks",
+     "seconds": 323.0,
+     "log": "logs/web-scenarios-memory.txt",
+     "report": "runs/web-scenarios-memory.json",
+     "commands": [
+      "python3 verify/scenarios/web/run.py --binary target/debug/ubos-server --forge target/debug/forge --report <report>"
+     ]
+    },
+    {
+     "run": "postgres",
+     "result": "pass",
+     "counts": "82 of 82 checks",
+     "seconds": 422.1,
+     "log": "logs/web-scenarios-postgres.txt",
+     "report": "runs/web-scenarios-postgres.json",
+     "commands": [
+      "python3 verify/scenarios/web/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database <database> --report <report>"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ops-production",
+   "phase": "PH-3",
+   "title": "Single-node production deployment: installation by the guide, TLS, restore drill, in-place upgrade, a failing upgrade step, monitoring",
+   "suites": "SUITE-NOD-OPS",
+   "items": "EXIT-3-21 (container), VER-SCN-3520, VER-FAULT-2110, VER-INSP-2600",
+   "runs": [
+    {
+     "run": "postgres (own cluster)",
+     "result": "pass",
+     "counts": "65 of 65 checks",
+     "seconds": 210.4,
+     "log": "logs/ops-production-postgres-own-cluster.txt",
+     "report": "runs/ops-production-postgres-own-cluster.json",
+     "commands": [
+      "python3 verify/ops/ph3-6/run.py --pg-bin /usr/lib/postgresql/16/bin --report <report>"
+     ]
+    }
+   ]
+  }
+ ],
+ "not_runnable": [
+  {
+   "what": "SUITE-DVM-BENCH, SUITE-NOD-BENCH: the benchmark targets",
+   "items": "EXIT-1-09, EXIT-1-17; MET-PERF-010…017",
+   "reason": "reference hardware",
+   "detail": "the targets are stated for ENV-REF-SERVER and ENV-REF-SMALL; the drivers run here on a small data set, no target is measured. Results of record: `verify/reports/exit-1-09/`, `exit-1-17/`, `ph3-7c/`, `ph3-7e/`"
+  },
+  {
+   "what": "SUITE-DVM-PROP, SUITE-DVM-SIM, SUITE-DVM-FAULT at the size of the criteria",
+   "items": "EXIT-1-04, EXIT-1-05, EXIT-1-06",
+   "reason": "hours of machine time",
+   "detail": "1,000,000 cases, 1,000,000 seeds with 30 clean nights and 10,000 crashes; the CI sizes run here. Results of record: `verify/reports/exit-1-04/` … `exit-1-06/` and the nightly workflow"
+  },
+  {
+   "what": "SUITE-DVM-FORM at the bounds of the verification items (`check.sh full`)",
+   "items": "EXIT-0-02, EXIT-1-07, EXIT-2-02",
+   "reason": "hours of machine time",
+   "detail": "the CI bounds run here; the outputs of the full bounds are in `verify/models/reports/`"
+  },
+  {
+   "what": "SUITE-DVM-REPLAY on the two other platforms",
+   "items": "EXIT-1-08",
+   "reason": "other platforms",
+   "detail": "Linux ARM64 and macOS runners (nightly workflow); this machine checks its own platform"
+  },
+  {
+   "what": "Coverage and mutation score of the kernel crates",
+   "items": "EXIT-1-11",
+   "reason": "hours of machine time and tools",
+   "detail": "`cargo-llvm-cov` and `cargo-mutants` with 32 weekly shards (`verify/tools/coverage.sh`, `mutants.sh`, nightly workflow). Result of record: `verify/reports/exit-1-11/`"
+  },
+  {
+   "what": "SUITE-NOD-OPS from the packaged archive, the container image, the Compose file and the Helm chart",
+   "items": "EXIT-1-18",
+   "reason": "packaging toolchain",
+   "detail": "the musl target, Docker and Helm (workflow `package.yml`); the same checks run here from the binary"
+  },
+  {
+   "what": "SUITE-NOD-OPS on ENV-REF-SMALL and on the real production host",
+   "items": "EXIT-1-18, EXIT-3-21",
+   "reason": "external hardware",
+   "detail": "the installation on a fresh host, a real certificate with a third-party scan and the loaded monitoring stack are PH-3 parts 8b … 8d on the owner's host (DEC-131)"
+  },
+  {
+   "what": "SUITE-PH3-LEAVE: the acceptance by people in the browser",
+   "items": "EXIT-3-22, VER-SCN-3530",
+   "reason": "people and the real host",
+   "detail": "PH-3 part 8c (DEC-131)"
+  },
+  {
+   "what": "SUITE-NOD-PEN, external review, usability studies, accessibility audit",
+   "items": "EXIT-2-08, -10, -11",
+   "reason": "external party, PH-4 scope",
+   "detail": "deferred to PH-4 by DEC-116"
+  },
+  {
+   "what": "SUITE-PH2-FINANCE, SUITE-PH3-PILOT, SUITE-DVM-SEC L3, SUITE-NOD-FILES (scan, WORM), SUITE-NOD-SYNC, SUITE-SDK-SKEW, SUITE-FRG-REPRO across platforms, SUITE-FRG-RESOLVE, the suites of CTL, WSP (full Workspace), STU, AGT, EXC, FED, NTY, BRG",
+   "items": "PH-4 and PH-5 exit criteria",
+   "reason": "PH-4 or PH-5 scope",
+   "detail": "not built in PH-1 … PH-3 (DEC-108, DEC-116); SUITE-PH2-FUND and SUITE-PH2-CONTRACTS are deferred (DEC-022)"
+  }
+ ]
+}

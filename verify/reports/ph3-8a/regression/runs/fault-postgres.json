@@ -1,0 +1,60 @@
+{
+  "suite": "SUITE-DVM-FAULT",
+  "item": "VER-FAULT-0001",
+  "criterion": "EXIT-1-06",
+  "decision": "DEC-061",
+  "backend": "postgresql",
+  "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+  "scope": {
+    "tenant": "01900000-0000-7000-8000-0000000000a1",
+    "vae": "2a489fe0-e383-4ea0-8fa8-f9f45d47c1cb"
+  },
+  "workload": "WL-MIXED-OLTP (80% commits of 1–2 updates against the versions read, half with a ledger append; 20% reads)",
+  "workers": 3,
+  "events": {
+    "total": 40,
+    "sigkill": 40,
+    "power_loss": 0,
+    "postgres_restart_ms": 0
+  },
+  "acknowledged_commits": 127,
+  "commits_without_acknowledgement": 9,
+  "lost_acknowledged_commits": 0,
+  "partial_commits": 0,
+  "verifier_findings": 0,
+  "findings": [],
+  "samples": [
+    {
+      "event": 40,
+      "kind": "sigkill",
+      "detail": {
+        "killed": 3
+      },
+      "respawned": 3,
+      "check": {
+        "new_acks": 6,
+        "commits_checked": 6,
+        "ms": 114
+      },
+      "acknowledged": 127,
+      "unacknowledged": 9,
+      "findings": 0
+    }
+  ],
+  "final_check": {
+    "new_acks": 0,
+    "commits_checked": 0,
+    "ms": 62
+  },
+  "passed": true,
+  "ms": 7446,
+  "environment": {
+    "os": "linux",
+    "arch": "x86_64"
+  },
+  "signature": {
+    "alg": "ed25519",
+    "key": "b4d3472b8afa0f13ceb36d641069ce360505c988c5d4bba95875a7195a66e01f",
+    "sig": "121303fa3d5b7d4315858bb3ecc29e67992046bd6f9c5f9a1c3aff6e7667fabeeee0076400b494efd6ab191362888f8e50a5cb7cd9cadc51f353f94da6deac06"
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "suite": "SUITE-NOD-EVENTS",
+  "step": "PH-1 15e",
+  "decision": "DEC-076",
+  "implementation": {
+    "crate": "ubos-node",
+    "version": "0.0.0"
+  },
+  "environment": {
+    "backend": "postgresql",
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "cases": 15,
+  "passed": 15,
+  "skipped": 0,
+  "results": [
+    {
+      "case": "release_order",
+      "clause": "DSN-NOD-201",
+      "result": "pass",
+      "ms": 8699,
+      "evidence": {
+        "objects": 3,
+        "effects": 30
+      }
+    },
+    {
+      "case": "outbox_claims",
+      "clause": "DSN-NOD-201",
+      "result": "pass",
+      "ms": 530,
+      "evidence": {
+        "claimed_a": 4,
+        "claimed_b": 4,
+        "after_lease": 6
+      }
+    },
+    {
+      "case": "subscription_scope",
+      "clause": "DSN-NOD-203",
+      "result": "pass",
+      "ms": 1017,
+      "evidence": {
+        "listeners": [
+          "closed-feature"
+        ],
+        "deliveries": [
+          "closed-feature"
+        ]
+      }
+    },
+    {
+      "case": "handler_process_once",
+      "clause": "DSN-NOD-204",
+      "result": "pass",
+      "ms": 876,
+      "evidence": {
+        "process_id": "1b29a67c-81e5-8aa7-8cdb-d0d19fd2dabe",
+        "redelivery": "already_done",
+        "trigger": {
+          "type": "event",
+          "source": "subscription",
+          "event_id": "00000002-0000-4000-8000-000000000062/1",
+          "event_type": "Pinged",
+          "subscription": "984428a5-ecc3-4d19-8d76-10449fd22de2"
+        }
+      }
+    },
+    {
+      "case": "dead_letters",
+      "clause": "DSN-NOD-209",
+      "result": "pass",
+      "ms": 1843,
+      "evidence": {
+        "job_id": "195f61f8-6ef4-8c34-81f0-bc208b2dfd05",
+        "attempts": 2,
+        "redriven": true
+      }
+    },
+    {
+      "case": "became_effective",
+      "clause": "DSN-NOD-208",
+      "result": "pass",
+      "ms": 3639,
+      "evidence": {
+        "lag_ms": 89
+      }
+    },
+    {
+      "case": "event_log_query_retention",
+      "clause": "DSN-NOD-202",
+      "result": "pass",
+      "ms": 561,
+      "evidence": {
+        "removed": 2
+      }
+    },
+    {
+      "case": "leader_leases",
+      "clause": "DSN-NOD-228",
+      "result": "pass",
+      "ms": 410,
+      "evidence": {
+        "tokens": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "case": "traces",
+      "clause": "NR-OBS-001",
+      "result": "pass",
+      "ms": 586,
+      "evidence": {
+        "trace_id": "64b5409e848442ee8affc54290816137",
+        "spans": [
+          "job.delivery",
+          "ubtp.mutate",
+          "dvm.flush",
+          "store.flush",
+          "dvm.rules",
+          "dvm.ubtp"
+        ]
+      }
+    },
+    {
+      "case": "diagnostics",
+      "clause": "DSN-NOD-615",
+      "result": "pass",
+      "ms": 956,
+      "evidence": {
+        "seconds": 0.459170258,
+        "bytes": 227877,
+        "redactions": 0
+      }
+    },
+    {
+      "case": "files",
+      "clause": "DSN-NOD-320",
+      "result": "pass",
+      "ms": 2114,
+      "evidence": {
+        "file": "sha256:02cd664a4bc574430ccd78003bfd7bb94b869c34bf1fe61b6ea2cb9d2c900d87",
+        "sha256": "c7695e80dbbb204ed0c363c3a4111c7a3f54b9e202b26939e63404f20cf4dbf3",
+        "downloads_logged": 2
+      }
+    },
+    {
+      "case": "file_versions",
+      "clause": "FR-FILE-011",
+      "result": "pass",
+      "ms": 289,
+      "evidence": {
+        "versions": [
+          {
+            "at": "?branch=feature/ev",
+            "version": "sha256:fac4ad4af5fbdf2d9762dfb66b82118fc7128f147c33e536ed345664c53bb905",
+            "file": "sha256:30ab0af821dcdc450dbcac1ddcfcc6a6b936753cfd3fd738acb8f597d1fe7291",
+            "size": 90007
+          },
+          {
+            "at": "?branch=feature/ev&commit=sha256:7868af9f502b3eed5443b4e8273398a6d22d8dc4b9e169659255a39d7249ce41",
+            "version": "sha256:9ed0faf46e24d83a29b102710f3a168ed50e7b0b57ba60e3691f5a66807122da",
+            "file": "sha256:bb1a8e76bc2759aa18225798f7ce2f280927851cb40fdb588763ada047802d9f",
+            "size": 150001
+          },
+          {
+            "at": "?branch=feature/ev&commit=sha256:2e73b4c0159e2e460e1f2839218740cf28e93bf9162854ad0e650611cb37e834",
+            "version": "sha256:fac4ad4af5fbdf2d9762dfb66b82118fc7128f147c33e536ed345664c53bb905",
+            "file": "sha256:30ab0af821dcdc450dbcac1ddcfcc6a6b936753cfd3fd738acb8f597d1fe7291",
+            "size": 90007
+          }
+        ]
+      }
+    },
+    {
+      "case": "idempotency_retention",
+      "clause": "FR-TXN-032",
+      "result": "pass",
+      "ms": 2118,
+      "evidence": {
+        "first": "sha256:db00da3ad225c3fe8a9815f685720b8128d89cd31be5b445042b99a7f7fc5056",
+        "after_retention": "sha256:bd6c52f2006bbaad36a3e449150b6c45239cc6b223b75bec2787b8be9e978f3c",
+        "swept": 1
+      }
+    },
+    {
+      "case": "crash_recovery",
+      "clause": "NR-DUR-006",
+      "result": "pass",
+      "ms": 79056,
+      "evidence": {
+        "effects": 60,
+        "down_ms": 701,
+        "delivered_s_after_restart": 59.4
+      }
+    },
+    {
+      "case": "failover",
+      "clause": "DSN-NOD-228",
+      "result": "pass",
+      "ms": 18655,
+      "evidence": {
+        "takeover_s": 14.8,
+        "tokens": [
+          1,
+          2
+        ]
+      }
+    }
+  ],
+  "seconds": 122.6,
+  "signature": {
+    "alg": "ed25519",
+    "key": "02f5d95adc493a1bc440418dbd8d72df37d4df5c18adb28711db03951ad809ec",
+    "sig": "906d9a5c1dc04c3da37b8be7b229a02b2eea6780797c905059fbe149d547ef0f55042f7d6ea3dfdf193b1555eeb478a53d0ef65055231d97f589ca818fc5e500"
+  }
+}

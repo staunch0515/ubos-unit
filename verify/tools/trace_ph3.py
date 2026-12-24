@@ -106,7 +106,7 @@ def main():
         if e['state'] not in STATES:
             errors.append('%s: unknown state %s' % (v, e['state']))
         for p in e.get('evidence', []):
-            if not exists(p):
+            if not exists(p) and os.path.join(REPO, p) != OUT:
                 errors.append('%s: evidence path %s does not exist' % (v, p))
         for s in e.get('runs', []):
             if s not in runs:

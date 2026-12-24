@@ -1,0 +1,12 @@
+
+$ target/debug/ubos-ledger-suite --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/ledger-suite-postgres.json
+ubos-server: ledgf0c20173/acme had no policy; the policy "administrators" was written (the role admin may do everything)
+ok   reference_data (257 ms)
+ok   totals_and_rollups (168 ms)
+ok   ingestion (295 ms)
+ok   matching (294 ms)
+ok   periods (1050 ms)
+ok   restatement (170 ms)
+ok   authorization (530 ms)
+ledger routes: 7 of 7 cases passed (7.0 s)
+[exit 0, 7.0 s]

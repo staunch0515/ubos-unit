@@ -1,0 +1,150 @@
+
+$ python3 verify/scenarios/web/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/web-scenarios-postgres.json
+== A: leave 2.0, SCN-601 … SCN-607 in the browser (postgres)
+-- SCN-607
+   ok   HR posts the annual grant of 2027 from the page of the leave year: 24 grants (12 employees, 2 leave types)
+   ok   after the grant Alice Zhang has 20 days of annual leave (5 carried in) and 10 of sick leave; Chen Wei has 15
+   ok   A2: a second grant of the same year posts nothing (refused or 0 grants; the balance stays 20)
+-- VER-SCN-3510 step 2
+   ok   validation preview at the field: while the form of a new leave type is typed, the Server's error of the emptied required field is shown below that field, and no error at a field not yet touched
+   ok   create through the generated form: HR adds the leave type Study leave (3 days), and its page opens
+   ok   edit through the generated form: the entitlement is changed to 5 and the page shows it
+   ok   timeline of the edited object: two versions (created, changed), each with the actor Jonas Berg and its time, the change naming the field with its value before and after
+   ok   the list of leave types shows the new one
+   ok   actions follow permissions: an employee reads the leave types and is offered neither New nor Edit
+   ok   the administrator gives Bruno Costa a task (work route)
+   [clock 2027-01-04T09:00]
+-- SCN-601
+-- VER-SCN-3510 step 2
+   ok   navigation follows permissions: Chen Wei is shown Department, Employee, Leave request, Leave approval step and Leave type — not Leave year, Leave policy, Leave action or the ledger
+   ok   the list of employees shows Chen Wei his own record only
+   ok   actions follow permissions: his record offers Approvers, Balance and Request — no port of 1.x, no internal port, no port of HR (Bind, Open balance)
+   ok   a refusal at the field: first day after last day is refused (422) and the reason invalid_period is shown below First day and Last day, not above the form
+   ok   a leave type the organisation does not keep is refused at the field Leave type
+-- SCN-601
+   ok   step 1: on 2027-01-04 Chen Wei submits annual leave 2027-01-11 … 01-12 through the form of his record → pending, 2 days, assigned to his manager Bruno Costa
+   ok   his request offers Withdraw; Decline is shown as not available to him; no internal port is offered
+   ok   his inbox lists the request as one of his that wait for a decision, and nothing to approve
+-- VER-SCN-3510 step 2
+   ok   an employee does not see the requests of others: Dana Okafor's list of leave requests is empty and the address of Chen Wei's request shows no record (404)
+-- SCN-601
+   ok   A2 (as R009): Dana Okafor submits 2 days → pending with Bruno Costa
+   [clock 2027-01-05T09:00]
+-- SCN-601
+-- VER-SCN-3510 step 2
+   ok   the inbox lists approvals and tasks with their counts: Bruno Costa has 2 approvals and 1 task, the navigation shows 3 waiting
+-- SCN-601
+   ok   step 2: on 2027-01-05 Bruno Costa approves from his inbox → the approval is applied; one approval is left
+   ok   A2: the request of Dana Okafor offers Bruno Costa the action Decline (and not Withdraw)
+   ok   A2: he declines → the request is rejected
+-- VER-SCN-3510 step 2
+   ok   the approver keeps reading what he decided: both requests stay in Bruno Costa's list after the decisions (policy leave-request-readers of the Buk; no policy of the organisation)
+-- SCN-601
+   ok   the request is approved, a deduction is posted and the balance is 13
+   ok   postcondition 1: the request shows who approved it and when — its timeline holds every version with its actor and time, the transition pending → approved on 2027-01-05, and names Bruno Costa as the approver
+   ok   A2: Dana Okafor reads her request as rejected; nothing is deducted (the balance is the one before the request, nothing is reserved)
+-- SCN-603
+   ok   step 1: on 2027-01-05 Grace Kim submits 2027-01-18 … 01-22 → pending, 5 days, assigned to her manager Farid Haddad, two steps
+   [clock 2027-01-06T09:00]
+-- SCN-603
+   ok   step 2: on 2027-01-06 Farid Haddad approves from his inbox
+   ok   the request stays pending, now assigned to the department head Elena Petrova; the balance is still 19
+-- SCN-601
+   ok   A4 (as R026): Hugo Martin submits exactly 3 days → one step, with his manager Farid Haddad
+   [clock 2027-01-07T09:00]
+-- SCN-603
+   ok   step 3: on 2027-01-07 Elena Petrova approves from her inbox
+   ok   the request is approved; a deduction of 5 days is posted; the balance is 14
+   ok   postcondition 1: both approvals are in the timeline in order with their dates — Farid Haddad on 2027-01-06, Elena Petrova on 2027-01-07
+-- SCN-601
+   ok   reassignment: Farid Haddad passes the approval of Hugo Martin's request on by picking a person — the list offers the people the policies let read and decide it (the approvers of the ladder Elena Petrova and Jonas Berg, and the two administrators), not the requester, not himself and no other employee; after it his inbox no longer lists the approval
+   ok   the person it was passed on to, Elena Petrova, finds it in her inbox and approves
+   ok   the request is approved and its timeline names Elena Petrova as the approver
+   [clock 2027-01-11T09:00]
+-- SCN-602
+   ok   precondition: Keiko Tanaka has 17 days of annual leave
+   ok   step 1: on 2027-01-11 she submits 2027-02-01 … 02-26 (19 business days) → refused at once with insufficient_balance, shown at the fields of the period; the refusal states 19 days requested and 17 available
+   ok   A4: a Saturday and a Sunday → refused with no_business_days at the fields of the period
+   ok   A5: a period that ends in the next year → refused with invalid_period at the fields of the period
+   ok   postcondition 1: the refused submissions left no request and reserved nothing
+   [clock 2027-01-12T09:00]
+-- SCN-602
+   ok   step 2: on 2027-01-12 she submits 2027-02-01 … 02-19 (14 business days) → accepted as pending; 14 days are reserved
+   ok   A3: days reserved by the pending request count — 4 more days against 3 available are refused
+   [clock 2027-02-08T09:00]
+-- SCN-604
+   ok   step 1: on 2027-02-08 Bruno Costa, the manager, submits 2027-03-01 … 03-03 (3 days) → pending, assigned to the department head Alice Zhang, not to himself
+   [clock 2027-02-09T09:00]
+-- SCN-604
+   ok   step 2: on 2027-02-09 Bruno Costa cannot approve his own request — his inbox lists it among his own requests without an Approve button, the request shows Decline as not available, and the call a page would send is refused (403); the request is unchanged
+   ok   A2: Jonas Berg, who is not the current approver, is offered no decision — nothing in his inbox, Decline not available — and the call is refused (403)
+   [clock 2027-02-10T09:00]
+-- SCN-604
+   ok   step 3: on 2027-02-10 Alice Zhang approves from her inbox
+   ok   the request is approved, 3 days are deducted, and the timeline names Alice Zhang — not the requester — as the approver
+   [clock 2027-03-04T09:00]
+-- SCN-605
+   ok   step 1: on Thursday 2027-03-04 Chen Wei (13 days) submits 2027-03-15 … 03-19 (5 days) → pending with Bruno Costa; the step is due on Monday 2027-03-08
+   [clock 2027-03-08T09:00]
+-- SCN-605
+   ok   on the due day the approval still waits for Bruno Costa, who does not act
+   [clock 2027-03-09T09:00]
+-- SCN-605
+   ok   step 2: at the start of Tuesday 2027-03-09 the step has escalated — Bruno Costa's inbox no longer offers the approval
+   ok   the request is assigned to the department head Alice Zhang; the timeline records the escalation on 2027-03-09 with both persons (Bruno Costa → Alice Zhang)
+   [clock 2027-03-10T09:00]
+-- SCN-605
+   ok   step 3: on 2027-03-10 Alice Zhang approves from her inbox — one decision
+   ok   the request is approved; 5 days are deducted (balance 8)
+   [clock 2027-04-01T09:00]
+-- SCN-606
+   ok   step 1: on 2027-04-01 Grace Kim (14 days) submits 2027-04-26 … 04-30 (5 days) → pending with Farid Haddad
+   [clock 2027-04-02T09:00]
+-- SCN-606
+   ok   her manager approves on 2027-04-02
+   [clock 2027-04-05T09:00]
+-- SCN-606
+   ok   the department head approves on 2027-04-05
+   ok   the request is approved; the balance is 9
+   [clock 2027-04-12T09:00]
+-- SCN-606
+   ok   the approved request offers its requester the action Withdraw
+   ok   step 2: on 2027-04-12 Grace Kim cancels the request → cancelled; the 5 days return (balance 14 again)
+   ok   the timeline shows every transition with its actor and time: pending → approved on 2027-04-05 (approved by Farid Haddad, then Elena Petrova), approved → cancelled on 2027-04-12 by Grace Kim
+   ok   a cancelled request offers no action that can be used
+   [clock 2027-12-31T23:55]
+-- SCN-607
+   ok   step 3: at the end of 2027-12-31 HR closes the year from the page of the leave year → annual balances above 5 days lapse (Alice Zhang 20 → 5, Chen Wei 8 → 5), every sick balance lapses in full (10 → 0)
+   ok   A1: the request of Keiko Tanaka that was still pending at the year end is rejected before the lapse; its reserved days are free (17 → 5 carried over)
+   ok   A2: the close runs once — a second close is not offered or posts nothing; the balance stays 5
+-- VER-SCN-3510 step 2
+   ok   views are generated with no declared view: every view payload the pages received (lists, details, forms) says source generated
+   ok   no page reported an error of its own (console errors, uncaught exceptions) beside the refusals the scenarios ask for
+== B: leave 1.0 → 1.1 → 2.0 with data, SCN-608 in the browser (postgres)
+-- SCN-608
+   ok   precondition: the requests of the sample up to 2027-08-24 were written under 1.0 and 1.1 through the API, the Buk was upgraded 1.0 → 1.1 → 2.0 by the administrator, and the port migrate took the requests in flight over
+   ok   step 2: R012, written under 1.0, is read on its generated page — Reason shows None (the default the lens gives), its state cancelled and its period 2027-04-26 … 04-30 with 5 days are unchanged
+   ok   its timeline holds the versions written under 1.0, each with its actor and time
+   ok   step 3: R021, submitted under 1.1 with a reason, reads Vacation
+   ok   A1: R030, pending at the upgrade to 2.0, keeps its approver (Bruno Costa) and its due date (2027-08-24)
+   ok   A1: Bruno Costa finds it in the inbox and approves it under 2.0
+   ok   the approval took effect — the request moved on (approved, or assigned to the next approver) — and the timeline names the approver
+   ok   the generated form offers the reason as a choice among the listed values only: none, vacation, family, medical, other
+   ok   step 3: Hugo Martin submits a request with the reason vacation → stored with it
+   ok   A2: a value outside the list as reason → the submission is refused (422) with the error at the field reason_code
+   ok   step 4: Keiko Tanaka submits a request without a reason → it reads None
+   ok   every view payload of these pages was generated (no declared view)
+   ok   no page reported an error of its own
+== postgres
+SCN-601              PASS  (14 checks)
+SCN-602              PASS  (7 checks)
+SCN-603              PASS  (6 checks)
+SCN-604              PASS  (5 checks)
+SCN-605              PASS  (6 checks)
+SCN-606              PASS  (8 checks)
+SCN-607              PASS  (6 checks)
+SCN-608              PASS  (13 checks)
+VER-SCN-3510 step 2  PASS  (17 checks)
+82 checks, 0 failed; 422 s on postgres
+leave in the browser: PASS
+[exit 0, 422.1 s]

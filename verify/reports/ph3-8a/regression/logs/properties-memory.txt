@@ -1,0 +1,15 @@
+
+$ target/release/ubos-props --cases 10000 --report verify/reports/ph3-8a/regression/runs/props-memory.json
+VER-PROP-0001 root_history_independence: 10000 cases, 0 failures, 2.5 s
+VER-PROP-0002 timeline_non_overlap: 10000 cases, 0 failures, 0.0 s
+VER-PROP-0003 merge_determinism: 10000 cases, 0 failures, 52.3 s
+  outcomes: conflict 5608, merged with changes 4392, merged unchanged 0
+VER-PROP-0004 tree_incremental: 10000 cases, 0 failures, 42.2 s
+VER-PROP-0100 index_rebuild_equality: 10000 cases, 0 failures, 54.2 s
+VER-PROP-0100 diff_cost_bound: 10000 cases, 0 failures, 17.9 s
+  cost: at most 102 node reads; at most 375‰ of the bound 2·(h+1)·(3·c+1)
+VER-PROP-0100 merge_ledger_completeness: 10000 cases, 0 failures, 30.9 s
+VER-PROP-0100 balance_bitemporal: 10000 cases, 0 failures, 30.2 s
+VER-PROP-0100 cursor_completeness: 10000 cases, 0 failures, 49.7 s
+VER-PROP-0100 process_state_machine: 10000 cases, 0 failures, 13.6 s
+[exit 0, 293.4 s]

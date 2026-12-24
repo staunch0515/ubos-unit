@@ -1,0 +1,48 @@
+
+$ python3 crates/ubos-node/ops/ops_suite.py --binary target/debug/ubos-server --pg-bin /usr/lib/postgresql/16/bin --report verify/reports/ph3-8a/regression/runs/ops-suite-postgres-own-cluster.json
+== install (DSN-NOD-601)
+  ok   install: the binary runs
+  ok   install: the configuration from the example is valid
+== PostgreSQL (INSTALL.md section 3)
+  ok   postgres: initdb
+  ok   postgres: started with WAL archiving
+  ok   postgres: the ubos role and database (not a superuser)
+== invalid configurations (NR-OPER-003)
+  ok   configs: 224 invalid configurations, every one rejected (NR-OPER-003)
+== bootstrap (SCN-001)
+  ok   bootstrap: interrupted after the genesis step (SCN-001 A1)
+  ok   bootstrap: the rerun completes and prints the invitation
+  ok   bootstrap: the administrator signs in through the invitation
+  ok   bootstrap: the genesis Buks system and ontology recorded once each (SCN-001)
+== backups under load (DSN-NOD-620, -623)
+  ok   load: commits
+  ok   backups: a base backup under load
+  ok   backups: 10 restore points under load with recorded heads
+  ok   backups: the WAL archived through the last point
+  ok   backups: no business value in the backup files (DSN-NOD-623)
+  ok   backups: unreadable with another key (DSN-NOD-623 acceptance 1)
+== diagnostic bundle (DSN-NOD-615)
+  ok   bundle: produced within 5 minutes (NR-OPER-005)
+  ok   bundle: no business value, no secret (DSN-NOD-615)
+  ok   load: no failed commit
+== point-in-time restore (DSN-NOD-620, SCN-017)
+  ok   pitr: p00 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p01 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p02 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p03 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p04 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p05 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p06 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p07 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p08 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: p09 restored, heads equal, DVM roots and indexes of the last 1,000 commits verified
+  ok   pitr: a restore past a gap in the WAL chain refused with the last consistent point (SCN-017 A1)
+== upgrade (DSN-NOD-633)
+  ok   upgrade: one command — configuration, backup, point, migrations, install, verification, report
+  ok   upgrade: a failed verification puts the previous binary back
+  ok   upgrade: the node refuses to start after the failed upgrade and names the restore point
+  ok   upgrade: the operator clears the marker after returning to the earlier version
+  ok   upgrade: the node starts ready afterwards
+
+SUITE-NOD-OPS: 35 of 35 checks passed (763.4 s)
+[exit 0, 764.4 s]

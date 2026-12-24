@@ -1,0 +1,64 @@
+{
+  "project": "skeleton",
+  "tests": 4,
+  "passed": 4,
+  "failed": 0,
+  "roots": {
+    "genesis": "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715",
+    "seed": "sha256:0c960a3f0be13b53f7852e281343f7f918311d790eb3ca6a0bdb06a15fdb41c9"
+  },
+  "coverage": {
+    "acme.customer.describe": {
+      "functions": 3,
+      "invoked": 2,
+      "fraction": 0.6666666666666666
+    }
+  },
+  "results": [
+    {
+      "name": "a seeded customer reads back",
+      "kind": "scenario",
+      "file": "tests/customers.yaml",
+      "result": "pass",
+      "ms": 0,
+      "steps": 3,
+      "failure": null
+    },
+    {
+      "name": "describe returns the name",
+      "kind": "port",
+      "file": "tests/customers.yaml",
+      "result": "pass",
+      "ms": 32,
+      "steps": 1,
+      "failure": null
+    },
+    {
+      "name": "greet builds a greeting",
+      "kind": "unit",
+      "file": "tests/customers.yaml",
+      "result": "pass",
+      "ms": 25,
+      "steps": 1,
+      "failure": null
+    },
+    {
+      "name": "double stays in range",
+      "kind": "property",
+      "file": "tests/customers.yaml",
+      "result": "pass",
+      "ms": 236,
+      "steps": 20,
+      "failure": null
+    }
+  ],
+  "fixture_findings": [],
+  "verifier": "did:ubos:k:z6MkhvZJfxe5ZW65G3HLe2AJAp2ENED9mLFgDxMXyZwSC8rt",
+  "records": [
+    {
+      "asset": "acme.customer.describe",
+      "record_id": "sha256:51524f18b22f85161bef41a720169227bedb7b3ec668d0beeefc64a90d27a2af",
+      "result": "pass"
+    }
+  ]
+}

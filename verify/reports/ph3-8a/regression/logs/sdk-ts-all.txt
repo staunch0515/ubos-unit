@@ -1,0 +1,30 @@
+
+$ npm ci --no-audit --no-fund   (in packages/sdk-ts)
+
+added 101 packages in 1s
+[exit 0, 1.4 s]
+
+$ npm run check   (in packages/sdk-ts)
+
+> @ubos/sdk@0.2.0 check
+> npm run typecheck && npm run lint && npm run build && npm run size
+
+
+> @ubos/sdk@0.2.0 typecheck
+> tsc -p tsconfig.json --noEmit && tsc -p tsconfig.examples.json --noEmit
+
+
+> @ubos/sdk@0.2.0 lint
+> eslint .
+
+
+> @ubos/sdk@0.2.0 build
+> tsc -p tsconfig.json
+
+
+> @ubos/sdk@0.2.0 size
+> node tools/size.mjs
+
+ok   minimal application (examples/minimal.ts): 35.7 KB minified, 11.3 KB gzipped (limit 60 KB)
+ok   every export (src/index.ts): 41.7 KB minified, 13.8 KB gzipped (limit 60 KB)
+[exit 0, 6.5 s]

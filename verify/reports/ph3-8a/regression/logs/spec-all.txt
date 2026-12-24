@@ -1,0 +1,33 @@
+
+$ bash docs/tools/regen_all.sh
+PH-0: FR 8, NR 0, CR 0, SCN 0
+PH-1: FR 294, NR 30, CR 4, SCN 13
+PH-2: FR 108, NR 0, CR 0, SCN 8
+PH-3: FR 18, NR 4, CR 0, SCN 0
+PH-4: FR 348, NR 71, CR 42, SCN 32
+PH-5: FR 42, NR 1, CR 8, SCN 3
+PH-0 total 8 must 8 realised 8 covered 8 must-gaps 0
+PH-1 total 328 must 313 realised 326 covered 328 must-gaps 0
+PH-2 total 108 must 103 realised 92 covered 108 must-gaps 0
+PH-3 total 22 must 20 realised 22 covered 22 must-gaps 0
+PH-4 total 461 must 326 realised 419 covered 442 must-gaps 0
+PH-5 total 51 must 39 realised 46 covered 49 must-gaps 0
+PH-1 results: 313 Must, 292 verified, 8 on the workstation only, 13 gaps, 10 without a result
+ids 3418 documents 253
+documents: 263
+items: AR=34, ASM=14, CAP=225, CR=54, CST=18, CTR=36, DAT=107, DEC=131, DSN=704, ENV=7, EXIT=94, EXT=5, FR=818, GL=146, IF=159, IMP=12, IN=6, MET=74, NR=106, OQ=8, PER=33, RSK=46, SCN=75, STD=294, SUITE=80, VER=137
+requirement blocks: CR=54, DSN=704, FR=818, NR=106
+errors: 0
+warnings: 0
+vectors: 2832 (Bitemporal 73, Core 1884, Governance 437, Ledger 171, Proof 73, Protocol 194)
+released vectors kept as released: 98
+BPA 1.0.0: clauses 255, schemas 80, vectors 2626, MUST coverage 217/217 (100%)
+optional parts: 12 (Dialogues, Erasure, Masking, Notifications, Overlays, PackageAdministration, Paths, Quarantine, Relations, Replay, Rest, Search), clauses 19, schemas 4, vectors 177
+errors: 0
+isa.json: unchanged
+January net income 5127.10 total assets 617415.00 cash 311680.00
+finance: files 20, requirements 153 (Must 130, Should 20, Could 3), scenarios 15, uncovered 19 (Must 0)
+errors: 0
+leave sample: 12 employees, 45 requests (32 approved, 4 rejected, 6 refused, 3 cancelled), 90 ledger entries, 5 escalations
+leave sample: errors: 0 (outputs are current)
+[exit 0, 235.2 s]
