@@ -10,8 +10,12 @@
 //! - `eq`: an equality on `country` (1% of the objects), ordered by `country` — the
 //!   order-by pushdown reads `offset + limit` index rows and stops;
 //! - `range`: a range on `balance` (1% of the objects), ordered by `balance`;
-//! - `eq_filter`: the equality with a principal and a policy set on the branch: the
-//!   residual row filter of DSN-DVM-820 (the policy denies one country in ten);
+//! - `eq_filter`: the equality with a principal on a line with a policy set: the
+//!   residual row filter of DSN-DVM-820 (the policy denies one country in ten). The line
+//!   is the protected `release/bench-policy`, branched from the dataset, and the policy
+//!   reaches it through an approved change set: since BPA 1.0-rc13 (STD-ISA-005) a
+//!   branch that is not protected is governed by the policy set of the protected line it
+//!   merges into, never by `Policy` objects of its own (PH-3 part 7d, DEC-129 item 4);
 //! - `page2`: the second page of `eq` through its cursor;
 //! - `key`: a lookup by the unique key.
 //!
@@ -28,6 +32,10 @@ use ubos_types::BpaError;
 use crate::run::summary;
 
 const BRANCH: &str = "feature/bench";
+/// The line with the row policy of `eq_filter`: a protected line (STD-ISA-005).
+const POLICY: &str = "release/bench-policy";
+/// The branch the row policy is written on, merged into [`POLICY`] by a change set.
+const POLICY_SOURCE: &str = "feature/bench-policy";
 const PRINCIPAL: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000002";
 
 fn opt<T: std::str::FromStr>(args: &[String], k: &str, d: T) -> T {
@@ -94,10 +102,6 @@ pub fn query(args: &[String], url: &str) -> Result<Value, BpaError> {
     e.declare_index("Account", "country")?;
     e.declare_index("Account", "balance")?;
     e.other("create_branch", &json!({"name": BRANCH, "from": "main"}))?;
-    // the policy set of `eq_filter`: one country in ten is not readable
-    e.commit(&json!({"branch": BRANCH, "changes": [{"op": "create", "class": "Policy",
-        "object_id": uuid(0xffff_0001), "slug": "readable", "body": {"name": "readable", "description": "bench",
-        "source": "permit(principal, action, resource) when { !(resource is UBOS::Model::Account) || (resource has country && !(resource.country like \"C*0\")) };"}}]}))?;
     let mut rng = Rng(seed | 1);
     let t0 = Instant::now();
     let mut i = 0u64;
@@ -116,6 +120,27 @@ pub fn query(args: &[String], url: &str) -> Result<Value, BpaError> {
         i += n;
     }
     let load_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    // the policy set of `eq_filter`: one country in ten is not readable. It takes effect
+    // on its protected line through an approved change set.
+    e.other("create_branch", &json!({"name": POLICY, "from": BRANCH}))?;
+    e.other(
+        "create_branch",
+        &json!({"name": POLICY_SOURCE, "from": POLICY}),
+    )?;
+    e.commit(&json!({"branch": POLICY_SOURCE, "changes": [{"op": "create", "class": "Policy",
+        "object_id": uuid(0xffff_0001), "slug": "readable", "body": {"name": "readable", "description": "bench",
+        "source": "permit(principal, action, resource) when { !(resource is UBOS::Model::Account) || (resource has country && !(resource.country like \"C*0\")) };"}}]}))?;
+    let cs = uuid(0xffff_0002);
+    e.other(
+        "change_set",
+        &json!({"action": "open", "id": cs, "source": POLICY_SOURCE, "target": POLICY, "title": "the row policy"}),
+    )?;
+    e.other("change_set", &json!({"action": "submit", "id": cs}))?;
+    e.other(
+        "change_set",
+        &json!({"action": "approve", "id": cs, "approver": "did:ubos:bench:approver"}),
+    )?;
+    e.other("change_set", &json!({"action": "merge", "id": cs}))?;
     suite(&mut e, objects, per_commit, rounds, seed, &backend, load_ms)
 }
 
@@ -185,6 +210,7 @@ fn suite(
         let mut f = q(format!(
             "from Account where this.country == \"{c}\" order by this.country limit 100"
         ));
+        f["branch"] = json!(POLICY);
         f["principal"] = json!(PRINCIPAL);
         match run("eq_filter", f, &mut lat) {
             Ok(v) => {

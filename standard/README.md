@@ -33,6 +33,19 @@ gate 1b; the builder rejects a scope that differs from the rule. Vectors are onl
 released vectors keep their identifiers and content, and a released vector that asserts a limit
 the next release lifts is superseded (`vectors/superseded.txt`, STD-CONF-030).
 
+The candidates 1.0-rc8 … 1.0-rc13 (PH-2 and PH-3) are described by their release notes
+(`release/<version>/notes.md`). **BPA 1.0** (PH-3 step 7, DEC-126, DEC-129) is 1.0-rc13
+released — the same clauses, schemas and vectors, file by file — with the version `1.0.0` and
+the tag `bpa-v1.0.0`; `spec/` and `vectors/` hold it, and `release/1.0/` has its scope, notes,
+coverage report and manifest. A final release states `final: {candidate, tag}` in its
+`scope.json`, and the builder checks that it is its candidate (DSN-BPA-001).
+
+| Release | Folder | Tag |
+|---|---|---|
+| BPA 0.1 | `release/0.1/` | `bpa-v0.1.0` |
+| BPA 1.0-rc1 … 1.0-rc13 | `release/1.0-rc1/` … `release/1.0-rc13/` | `bpa-v1.0.0-rc1` … `bpa-v1.0.0-rc13` |
+| **BPA 1.0** | `release/1.0/` | `bpa-v1.0.0` |
+
 ## Building a release (DEC-032)
 
 The normative text lives in `docs/50-system/30-standard/`; everything under `spec/`, `vectors/`
@@ -40,7 +53,7 @@ and `release/<version>/` except `scope.json` is generated — never edit it by h
 
 ```sh
 python3 standard/tools/genvectors.py      # vectors from the cases, expected results from the oracle
-python3 standard/tools/build_release.py   # release in development (1.0-rc7): clauses, schemas, checks, coverage, manifest
+python3 standard/tools/build_release.py   # the current release (1.0): clauses, schemas, checks, coverage, manifest
 ```
 
 Both run from `bash docs/tools/regen_all.sh`. Python 3.9 or later, standard library only.

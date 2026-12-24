@@ -16,6 +16,12 @@ Since 1.0-rc12 (DEC-117, STD-CONF-006) a scope may list optional parts: clauses 
 part of BPA 1.0. They are written to standard/spec/parts/<part>.md, their schemas to
 standard/spec/parts/schemas/, and the coverage report and the manifest count them and their
 vectors apart from the release; a vector that names a clause of a part is a vector of the part.
+A **final release** (BPA 1.0, DEC-126 item 4, DEC-129) states `final: {candidate, tag}` in its
+scope: it is the named release candidate released. The builder checks that its clauses and
+parts are those of the candidate, that every schema and every vector is the file the candidate
+released (same path, same SHA-256, none added, none left out) and that the tag is
+`bpa-v<version>`; the manifest states `status: final`, the candidate and the tag. A scope
+without `final` is a release candidate.
 Prints `errors: N`; exits non-zero on errors.
 
 Usage: python3 standard/tools/build_release.py [version]
@@ -96,7 +102,7 @@ def write(path, text):
 
 
 def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else '1.0-rc13'
+    version = sys.argv[1] if len(sys.argv) > 1 else '1.0'
     rel = os.path.join(STD, 'release', version)
     scope_doc = json.load(open(os.path.join(rel, 'scope.json')))
     cat = clauses()
@@ -129,6 +135,20 @@ def main():
                 errors.append(('scope', '%s is listed as an optional part but the scope rule keeps it' % c))
     parts = sorted(set(part_of.values()))
     core = [c for c in scope if c not in part_of]
+    # a final release has the clauses and parts of its candidate (DEC-126 item 4)
+    final = scope_doc.get('final')
+    candidate = None
+    if final:
+        cand_dir = os.path.join(STD, 'release', final['candidate'])
+        cand_scope = json.load(open(os.path.join(cand_dir, 'scope.json')))
+        candidate = json.load(open(os.path.join(cand_dir, 'manifest.json')))
+        if 'rc' in scope_doc['version'] or not cand_scope['version'].startswith(scope_doc['version'] + '-rc'):
+            errors.append(('final', '%s is not a candidate of %s' % (cand_scope['version'], scope_doc['version'])))
+        if final.get('tag') != 'bpa-v' + scope_doc['version']:
+            errors.append(('final', 'the tag of %s is bpa-v%s' % (scope_doc['version'], scope_doc['version'])))
+        for k in ('profiles', 'clauses', 'parts'):
+            if scope_doc.get(k) != cand_scope.get(k):
+                errors.append(('final', '%s differ from those of %s' % (k, final['candidate'])))
 
     # 2. clauses
     spec_dir = os.path.join(STD, 'spec')
@@ -308,12 +328,28 @@ def main():
         files.append({'path': os.path.relpath(p, STD).replace(os.sep, '/'),
                       'sha256': hashlib.sha256(open(p, 'rb').read()).hexdigest()})
     files.sort(key=lambda x: x['path'])
+    if final:
+        # every schema and vector is the file the candidate released
+        def frozen(fs):
+            return {f['path']: f['sha256'] for f in fs if f['path'].startswith('vectors/')
+                    or '/schemas/' in f['path']}
+        was, now = frozen(candidate['files']), frozen(files)
+        for path in sorted(set(was) | set(now)):
+            if was.get(path) != now.get(path):
+                errors.append(('final', '%s is %s in %s' % (
+                    path, 'not' if path not in was else 'another file' if path in now else 'only', final['candidate'])))
+        if candidate.get('parts') != {name: {'clauses': [c for c in scope if part_of.get(c) == name],
+                                             'vectors': sorted(i for i, p in vector_part.items() if p == name)}
+                                      for name in parts}:
+            errors.append(('final', 'the optional parts differ from those of %s' % final['candidate']))
     manifest = {'standard': 'BPA', 'version': scope_doc['version'], 'profiles': scope_doc['profiles'],
                 'clauses': len(core), 'vectors': len(vectors), 'files': files}
     if 'parts' in scope_doc:
         manifest['parts'] = {name: {'clauses': [c for c in scope if part_of.get(c) == name],
                                     'vectors': sorted(i for i, p in vector_part.items() if p == name)}
                              for name in parts}
+    if final:
+        manifest.update({'status': 'final', 'candidate': candidate['version'], 'tag': final['tag']})
     manifest['content_id'] = content_id('ubos.pack.v1', {k: manifest[k] for k in ('standard', 'version', 'files')})
     write(os.path.join(rel, 'manifest.json'), json.dumps(manifest, indent=2, sort_keys=True) + '\n')
 

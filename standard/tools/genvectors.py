@@ -24,7 +24,8 @@ from bpa.spec import clauses, REPO                       # noqa: E402
 from bpa.store import Store                              # noqa: E402
 
 OUT = os.path.join(REPO, 'standard', 'vectors')
-BASE_RELEASE = '1.0-rc12'   # the released version the release in development is opened on
+BASE_RELEASE = '1.0-rc13'   # the released version the release in development is opened on; BPA 1.0 is
+                            # 1.0-rc13 released (DEC-126 item 4): every vector is a released vector
 AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
          'protection', 'integration', 'search',

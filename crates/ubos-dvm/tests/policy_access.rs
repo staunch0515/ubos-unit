@@ -271,11 +271,11 @@ fn page(a: &mut Adapter, class: &str, role: &str) -> (Vec<String>, Vec<Value>) {
 /// The page decided once per class where no policy looks at the row, and row by row: the
 /// same rows and the same denials. Returns them.
 fn both_ways(a: &mut Adapter, class: &str, role: &str) -> (Vec<String>, Vec<Value>) {
-    a.engine_mut().authz.row_by_row = false;
+    a.engine_mut().authz.test_row_by_row(false);
     let once = page(a, class, role);
-    a.engine_mut().authz.row_by_row = true;
+    a.engine_mut().authz.test_row_by_row(true);
     let rows = page(a, class, role);
-    a.engine_mut().authz.row_by_row = false;
+    a.engine_mut().authz.test_row_by_row(false);
     assert_eq!(once.0, rows.0, "{class} as {role}: rows");
     assert_eq!(once.1, rows.1, "{class} as {role}: denials");
     once

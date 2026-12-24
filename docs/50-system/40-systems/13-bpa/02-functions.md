@@ -17,6 +17,7 @@ depends_on: [UBS-SYS-BPA-01]
   1. Given a release, when its manifest is verified, then every file hash matches, and the signature verifies.
 - **Verification:** INSP, SEC
 - **Origin:** FR-STD-011, FR-STD-013, DEC-018
+- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): a **final release** is a release candidate released. Its `scope.json` states `final: {candidate, tag}`; the builder (`standard/tools/build_release.py`) refuses it unless the profiles, clauses and optional parts are those of the candidate, every schema and vector file has the SHA-256 the candidate's manifest lists (none added, none left out) and the tag is `bpa-v<version>`. The manifest of a final release states `status: final`, `candidate` and `tag`; these members are outside its content identifier, like `clauses` and `vectors`. A scope without `final` is a release candidate. BPA 1.0 (`standard/release/1.0/`, version `1.0.0`, tag `bpa-v1.0.0`) is 1.0-rc13 released.
 
 ### DSN-BPA-002 — Profiles
 - **Statement:** Releases MUST define profiles (Core, Bitemporal, Ledger, Governance, Proof, Sync) with the clauses and vectors in each, and dependencies between profiles (FR-STD-014).

@@ -35,8 +35,10 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed; DEC-117 and
 /// DEC-118: BPA 1.0-rc12, implemented in the parts of PH-3 step 2; DEC-126 item 2: BPA
 /// 1.0-rc13, the candidate of BPA 1.0 final, claimed in PH-3 part 7b — its new vectors
-/// verify clauses claimed before, changed in place).
-const NEXT_RELEASE: &str = "1.0-rc13";
+/// verify clauses claimed before, changed in place; DEC-126 item 4 and DEC-129 item 5:
+/// **BPA 1.0**, released in PH-3 part 7d with the vectors of 1.0-rc13, file by file — the
+/// name is kept, the release it names is the final one).
+const NEXT_RELEASE: &str = "1.0";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",

@@ -37,6 +37,7 @@ and keep their numbers and their place in this file.
 - **Evidence:** signed runner reports of both backends.
 - **Supports:** EXIT-3-16
 - **Phase note:** PH-3 part 7b (DEC-126 item 2): the release the kernel claims is BPA 1.0-rc13, the last candidate before 1.0 (DEC-125, DEC-126), so this item is run on its vectors and its step 3 compares with the claimed set of 1.0-rc12. The conformance test names the release in `NEXT_RELEASE` of `crates/ubos-forge/tests/conformance.rs`.
+- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): the release the kernel claims is **BPA 1.0** (`NEXT_RELEASE` is `1.0`; `forge conform` states `1.0.0` unless `--standard` names another version). BPA 1.0 has the vectors of 1.0-rc13 file by file, so the claimed set and every outcome are those of part 7b: 2,619 pass, 213 not applicable, 0 fail in memory and on PostgreSQL 16, identical per vector (`verify/reports/ph3-7d/`).
 
 ### VER-INSP-9011 — BPA 1.0 release inspection
 - **Verifies:** FR-STD-022, DSN-BPA-003, MET-QUAL-020
@@ -48,6 +49,7 @@ and keep their numbers and their place in this file.
 - **Pass criterion:** 100% coverage of the scope; no open erratum; signed tag `bpa-v1.0.0`.
 - **Evidence:** coverage report, release manifest and release notes of `standard/release/1.0/`. The conformance run on PostgreSQL is VER-CONF-8405.
 - **Supports:** EXIT-3-17
+- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): BPA 1.0 is built as 1.0-rc13 released. Its `scope.json` states `final: {candidate, tag}`, and the builder checks that the profiles, clauses and optional parts are those of the candidate and that every schema and vector file has the SHA-256 of the candidate's manifest. Result: 255 clauses, 80 schemas, 2,626 vectors, 217 of 217 MUST clauses covered; 19 clauses with 177 vectors in 12 optional parts. No erratum is open (release notes, "Errata"); the text differs from 1.0-rc13 by the version line and one informative note on STD-TXN-095 (DEC-128 item 4). The signed tag `bpa-v1.0.0` is the owner's.
 
 ### VER-SEC-2950 — Security by policy: grants, the production preset and protected lines
 - **Verifies:** FR-PKG-032, FR-PKG-062, FR-OPS-014, FR-IAM-101, FR-UX-013, MET-SEC-021

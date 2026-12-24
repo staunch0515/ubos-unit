@@ -77,11 +77,20 @@ pub struct Cache {
     pub(crate) origin: Option<Value>,
     /// Decide every row of a query page on its own, also where no policy looks at the
     /// row (PH-3 part 7e, DEC-127 item 3; DSN-DVM-820). The answers and the decision log
-    /// are the same either way; the setting is for showing that.
-    pub row_by_row: bool,
+    /// are the same either way; the setting is for showing that, and only the tests set
+    /// it ([`Cache::test_row_by_row`]; PH-3 part 7d, DEC-129 item 4).
+    pub(crate) row_by_row: bool,
 }
 
 impl Cache {
+    /// For tests only: decide every row of a query page on its own (`true`), or once
+    /// per class where no policy looks at the row (`false`, the behaviour of a node). No
+    /// host calls it; `crates/ubos-dvm/tests/policy_access.rs` compares the two.
+    #[doc(hidden)]
+    pub fn test_row_by_row(&mut self, on: bool) {
+        self.row_by_row = on;
+    }
+
     /// Forget the compiled state (the registry changed); the settings stay.
     pub fn clear(&mut self) {
         self.model = None;

@@ -20,6 +20,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Supports:** EXIT-2-01, EXIT-3-17
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): BPA 1.0 final moves to PH-3 with EXIT-2-01; the claimed vectors of the latest release candidate are verified in PH-2 by VER-CONF-8421.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): BPA 1.0 final is step 7 of UBS-PH-3 §11; EXIT-3-17 takes over EXIT-2-01. The environment is the single-node Server on PostgreSQL 16, not ENV-REF-SERVER.
+- **Phase note:** PH-3 part 7d (DEC-126 item 4, DEC-129 item 5): run on BPA 1.0 (`standard/release/1.0/`) on the workstation with PostgreSQL 16: `forge conform --profiles Core,Bitemporal,Ledger,Proof,Governance,Protocol --standard 1.0.0` over the 2,832 vector files gives 2,619 pass, 0 fail and 213 not applicable (177 vectors of the optional parts, 29 superseded, 7 the adapter does not run) in memory and on PostgreSQL, identical per vector; the vectors are those of 1.0-rc13 and of every earlier candidate that is not superseded, so step 2 is the same run. Signed runner reports: `verify/reports/ph3-7d/runs/`.
 
 ### VER-INSP-9006 — BPA 1.0-rc8 coverage
 - **Verifies:** FR-STD-022, DSN-BPA-003

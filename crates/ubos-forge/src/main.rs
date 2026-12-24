@@ -15,6 +15,10 @@ use ubos_forge::runner::{Outcome, run_vector};
 #[global_allocator]
 static ALLOC: cap::Cap<std::alloc::System> = cap::Cap::new(std::alloc::System, usize::MAX);
 
+/// The BPA release a conformance report states unless `--standard` names another: the
+/// version of `standard/release/1.0/manifest.json`, the release the kernel claims.
+const STANDARD: &str = "1.0.0";
+
 const USAGE: &str = "usage:
   forge init <dir> [--name <name>] [--json]
   forge check [<project dir>] [--json]
@@ -37,7 +41,7 @@ const USAGE: &str = "usage:
 [--key <file with 64 hex chars> --did <did or key id>] [--verifier <DID document file>] \
 [--l2] [--at <instant>] [--json]
   forge conform --vectors <dir> [--tag <tag>] [--profiles <p1,p2>] [--parts <part1,part2>] [--report <file>] \
-[--key <file with 64 hex chars>] [--standard <version>] [--build <hash>] \
+[--key <file with 64 hex chars>] [--standard <version, default 1.0.0>] [--build <hash>] \
 [--backend memory|postgres] [--database <connection string>] [--l2] [--verbose]";
 
 fn files(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
@@ -171,7 +175,8 @@ fn conform(args: &[String]) -> Result<bool, String> {
     }
     let key = SigningKey::from_bytes(&seed(opts.get("--key").map(String::as_str))?);
     let mut report = json!({
-        "standard_version": opts.get("--standard").cloned().unwrap_or_else(|| "0.1.0".into()),
+        // the release the kernel claims: BPA 1.0 (PH-3 part 7d, DEC-129 item 5)
+        "standard_version": opts.get("--standard").cloned().unwrap_or_else(|| STANDARD.into()),
         "implementation": {"name": "ubos-dvm prototype", "vendor": "UBOS", "version": env!("CARGO_PKG_VERSION"),
                            "build_hash": opts.get("--build").cloned().unwrap_or_default(), "backends": [adapter.backend()]},
         "profiles_claimed": profiles,

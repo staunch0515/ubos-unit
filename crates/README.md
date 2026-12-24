@@ -108,8 +108,9 @@ decisions of a request once (`Prepared::decide` adds the entity of the resource)
 branch looks at the object — its scope names an entity of the class, or its conditions
 name `resource` or an entity of a business class. Where none does, `Prepared::decide_row`
 decides the rows of that class in a page once (allowed or denied, with a denial logged per
-row); otherwise row by row. `Cache::row_by_row` forces the decision row by row for the
-comparison (`crates/ubos-dvm/tests/policy_access.rs`); the full-scale edge benchmark under
+row); otherwise row by row. `Cache::test_row_by_row`, a hidden setter for tests only (part 7d,
+DEC-129 item 4), forces the decision row by row for the comparison
+(`crates/ubos-dvm/tests/policy_access.rs`); the full-scale edge benchmark under
 policy access is `verify/reports/ph3-7e/`.
 
 `ubos-proto` (step 14a, DEC-075) holds what every UBTP binding shares: the envelope checks
