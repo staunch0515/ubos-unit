@@ -759,6 +759,13 @@ impl Engine {
         let open = !self.authz.policy_access || self.authz.suspended;
         let ctx = self.access_ctx(input, &branch)?;
         let vae = self.store.authority();
+        // one principal, action and context for every object named (PH-3 part 7e)
+        let mut prepared = match (&principal, &set) {
+            (Some(p), Some(set)) => {
+                Some(ubos_authz::prepare(&set.0, &set.1, p, "read", &vae, &ctx)?)
+            }
+            _ => None,
+        };
         let mut items = Map::new();
         let names: Vec<String> = list(input.get("objects")).into_iter().collect();
         for name in names {
@@ -791,10 +798,10 @@ impl Engine {
             let Some((o, v)) = found else {
                 continue;
             };
-            let allowed = match (&principal, &set) {
-                (Some(p), Some(set)) => {
+            let allowed = match (&principal, prepared.as_mut()) {
+                (Some(_), Some(prepared)) => {
                     let resource = self.object_resource(&branch, &oid, &o, &v)?;
-                    ubos_authz::authorize(&set.0, &set.1, p, "read", &resource, &vae, &ctx)?.allow
+                    prepared.decide(&resource)?.allow
                 }
                 (Some(_), None) => open,
                 (None, _) => true,

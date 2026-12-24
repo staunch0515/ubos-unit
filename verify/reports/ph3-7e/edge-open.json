@@ -1,0 +1,517 @@
+{
+  "suite": "SUITE-NOD-BENCH",
+  "item": "VER-BENCH-2000",
+  "quick": false,
+  "environment": {
+    "host": "workstation",
+    "cpus": 4,
+    "database": "PostgreSQL",
+    "build": "release"
+  },
+  "params": {
+    "objects": 300000,
+    "rounds": 50,
+    "seconds": 60.0,
+    "workers": 8,
+    "parts": "query,mixed,fairness,ports",
+    "access": "open"
+  },
+  "load_seconds": 425.0,
+  "query": {
+    "objects": 300000,
+    "rounds": 50,
+    "denied_rounds": 10,
+    "latency_ms": {
+      "http/eq": {
+        "n": 50,
+        "p50": 25.58,
+        "p95": 30.9,
+        "p99": 41.16,
+        "max": 41.16,
+        "mean": 25.97,
+        "rows": 5000
+      },
+      "http/eq_denied": {
+        "n": 10,
+        "p50": 310.55,
+        "p95": 349.04,
+        "p99": 349.04,
+        "max": 349.04,
+        "mean": 308.6,
+        "rows": 0
+      },
+      "http/eq_filter": {
+        "n": 50,
+        "p50": 39.26,
+        "p95": 49.27,
+        "p99": 49.67,
+        "max": 49.67,
+        "mean": 39.79,
+        "rows": 5000
+      },
+      "http/key": {
+        "n": 50,
+        "p50": 6.09,
+        "p95": 8.01,
+        "p99": 8.72,
+        "max": 8.72,
+        "mean": 6.29,
+        "rows": 50
+      },
+      "http/page2": {
+        "n": 50,
+        "p50": 34.11,
+        "p95": 43.14,
+        "p99": 56.4,
+        "max": 56.4,
+        "mean": 34.8,
+        "rows": 5000
+      },
+      "http/range": {
+        "n": 50,
+        "p50": 26.64,
+        "p95": 32.36,
+        "p99": 38.06,
+        "max": 38.06,
+        "mean": 27.19,
+        "rows": 5000
+      },
+      "kernel/eq": {
+        "n": 50,
+        "p50": 31.07,
+        "p95": 39.75,
+        "p99": 47.1,
+        "max": 47.1,
+        "mean": 31.19,
+        "rows": 5000
+      },
+      "kernel/eq_denied": {
+        "n": 10,
+        "p50": 424.05,
+        "p95": 444.37,
+        "p99": 444.37,
+        "max": 444.37,
+        "mean": 422.01,
+        "rows": 0
+      },
+      "kernel/eq_filter": {
+        "n": 50,
+        "p50": 42.71,
+        "p95": 56.09,
+        "p99": 277.36,
+        "max": 277.36,
+        "mean": 46.78,
+        "rows": 5000
+      },
+      "kernel/key": {
+        "n": 50,
+        "p50": 7.48,
+        "p95": 10.14,
+        "p99": 13.11,
+        "max": 13.11,
+        "mean": 7.41,
+        "rows": 50
+      },
+      "kernel/page2": {
+        "n": 50,
+        "p50": 33.24,
+        "p95": 41.74,
+        "p99": 5421.42,
+        "max": 5421.42,
+        "mean": 141.32,
+        "rows": 5000
+      },
+      "kernel/range": {
+        "n": 50,
+        "p50": 32.43,
+        "p95": 41.89,
+        "p99": 44.23,
+        "max": 44.23,
+        "mean": 33.54,
+        "rows": 5000
+      },
+      "ws/eq": {
+        "n": 50,
+        "p50": 34.36,
+        "p95": 44.63,
+        "p99": 4553.93,
+        "max": 4553.93,
+        "mean": 124.73,
+        "rows": 5000
+      },
+      "ws/eq_denied": {
+        "n": 10,
+        "p50": 403.53,
+        "p95": 435.03,
+        "p99": 435.03,
+        "max": 435.03,
+        "mean": 404.96,
+        "rows": 0
+      },
+      "ws/eq_filter": {
+        "n": 50,
+        "p50": 47.62,
+        "p95": 58.63,
+        "p99": 282.14,
+        "max": 282.14,
+        "mean": 52.47,
+        "rows": 5000
+      },
+      "ws/key": {
+        "n": 50,
+        "p50": 7.3,
+        "p95": 10.0,
+        "p99": 11.66,
+        "max": 11.66,
+        "mean": 7.42,
+        "rows": 50
+      },
+      "ws/page2": {
+        "n": 50,
+        "p50": 40.51,
+        "p95": 52.14,
+        "p99": 53.98,
+        "max": 53.98,
+        "mean": 41.17,
+        "rows": 5000
+      },
+      "ws/range": {
+        "n": 50,
+        "p50": 34.54,
+        "p95": 40.88,
+        "p99": 44.8,
+        "max": 44.8,
+        "mean": 35.16,
+        "rows": 5000
+      }
+    },
+    "edge_p95_ms": {
+      "ws/eq": 4.88,
+      "http/eq": -8.85,
+      "ws/page2": 10.4,
+      "http/page2": 1.4,
+      "ws/range": -1.01,
+      "http/range": -9.53,
+      "ws/key": -0.14,
+      "http/key": -2.13,
+      "ws/eq_filter": 2.54,
+      "http/eq_filter": -6.82,
+      "ws/eq_denied": -9.34,
+      "http/eq_denied": -95.33
+    },
+    "errors": {},
+    "target": "first 100 rows p95 <= 100 ms (NR-PERF-008)",
+    "met_ordinary_pages": true
+  },
+  "mixed": {
+    "workers": 8,
+    "mix": "70% reads, 20% commits of 1-10 objects, 5% queries, 5% ledger appends",
+    "capacity_ops_per_s": 99.4,
+    "capacity_errors": 0,
+    "target_ops_per_s": 69.6,
+    "achieved_ops_per_s": 58.3,
+    "seconds": 60.0,
+    "errors": 0,
+    "latency_ms": {
+      "append": {
+        "n": 200,
+        "p50": 140.35,
+        "p95": 198.22,
+        "p99": 222.93,
+        "max": 372.97,
+        "mean": 132.08
+      },
+      "commit": {
+        "n": 698,
+        "p50": 141.95,
+        "p95": 204.44,
+        "p99": 235.36,
+        "max": 389.0,
+        "mean": 139.99
+      },
+      "query": {
+        "n": 161,
+        "p50": 128.25,
+        "p95": 188.11,
+        "p99": 209.87,
+        "max": 236.03,
+        "mean": 126.48
+      },
+      "read": {
+        "n": 2437,
+        "p50": 128.92,
+        "p95": 187.5,
+        "p99": 224.62,
+        "max": 391.42,
+        "mean": 124.08
+      },
+      "commit_retries": 0,
+      "all": {
+        "n": 3496,
+        "p50": 131.66,
+        "p95": 192.49,
+        "p99": 228.2,
+        "max": 391.42,
+        "mean": 127.83
+      }
+    },
+    "commit_to_handler_ms": {
+      "idle": {
+        "n": 50,
+        "p50": 65.62,
+        "p95": 79.19,
+        "p99": 295.26,
+        "max": 295.26,
+        "mean": 71.68,
+        "missing": 0
+      },
+      "loaded": {
+        "n": 109,
+        "p50": 225.33,
+        "p95": 324.18,
+        "p99": 357.0,
+        "max": 518.53,
+        "mean": 228.86,
+        "missing": 0
+      },
+      "target": "p95 <= 500 ms, p99 <= 2 s (NR-PERF-011)",
+      "met": true,
+      "measure": "commit time of the ping to commit time of its handler (kernel tx_time)"
+    },
+    "subscription_ms": {
+      "from_request": {
+        "n": 108,
+        "p50": 186.67,
+        "p95": 318.16,
+        "p99": 398.88,
+        "max": 422.67,
+        "mean": 194.27
+      },
+      "from_result": {
+        "n": 108,
+        "p50": 33.4,
+        "p95": 149.15,
+        "p99": 191.96,
+        "max": 214.93,
+        "mean": 52.19
+      },
+      "lost": 0,
+      "measure": "a target subscription on another session: commit request (or its result) to the emit; NR-PERF-015 (PH-2) recorded"
+    }
+  },
+  "fairness": {
+    "probe": "tenant B: one session, 10 operations per second, 85% reads and 15% commits",
+    "baseline": {
+      "a_sessions": 0,
+      "a_paced_ops_per_s": 0.0,
+      "a_ops": 0,
+      "a_errors": 0,
+      "b_ops_per_s": 10.0,
+      "b_errors": 0,
+      "b_latency_ms": {
+        "commit": {
+          "n": 27,
+          "p50": 25.5,
+          "p95": 29.46,
+          "p99": 32.75,
+          "max": 32.75,
+          "mean": 24.87
+        },
+        "read": {
+          "n": 173,
+          "p50": 7.86,
+          "p95": 9.77,
+          "p99": 10.82,
+          "max": 12.55,
+          "mean": 8.07
+        },
+        "commit_retries": 0,
+        "all": {
+          "n": 200,
+          "p50": 8.13,
+          "p95": 27.27,
+          "p99": 29.23,
+          "max": 32.75,
+          "mean": 10.33
+        }
+      }
+    },
+    "a_tenfold": {
+      "a_sessions": 10,
+      "a_paced_ops_per_s": 10.0,
+      "a_ops": 2259,
+      "a_errors": 0,
+      "b_ops_per_s": 10.0,
+      "b_errors": 0,
+      "b_latency_ms": {
+        "commit": {
+          "n": 27,
+          "p50": 27.07,
+          "p95": 45.44,
+          "p99": 49.16,
+          "max": 49.16,
+          "mean": 29.72
+        },
+        "read": {
+          "n": 173,
+          "p50": 8.44,
+          "p95": 16.87,
+          "p99": 19.64,
+          "max": 25.91,
+          "mean": 9.82
+        },
+        "commit_retries": 0,
+        "all": {
+          "n": 200,
+          "p50": 9.39,
+          "p95": 29.41,
+          "p99": 43.5,
+          "max": 49.16,
+          "mean": 12.51
+        }
+      }
+    },
+    "a_flood": {
+      "a_sessions": 16,
+      "a_paced_ops_per_s": 0.0,
+      "a_ops": 1311,
+      "a_errors": 0,
+      "b_ops_per_s": 10.0,
+      "b_errors": 0,
+      "b_latency_ms": {
+        "commit": {
+          "n": 27,
+          "p50": 26.28,
+          "p95": 34.35,
+          "p99": 34.88,
+          "max": 34.88,
+          "mean": 25.34
+        },
+        "read": {
+          "n": 173,
+          "p50": 7.95,
+          "p95": 10.96,
+          "p99": 14.28,
+          "max": 14.69,
+          "mean": 8.2
+        },
+        "commit_retries": 0,
+        "all": {
+          "n": 200,
+          "p50": 8.15,
+          "p95": 26.98,
+          "p99": 31.88,
+          "max": 34.88,
+          "mean": 10.51
+        }
+      }
+    },
+    "a_flood_limited": {
+      "a_sessions": 16,
+      "a_paced_ops_per_s": 0.0,
+      "a_ops": 438,
+      "a_errors": 866910,
+      "b_ops_per_s": 10.0,
+      "b_errors": 0,
+      "b_latency_ms": {
+        "commit": {
+          "n": 27,
+          "p50": 28.69,
+          "p95": 40.57,
+          "p99": 49.39,
+          "max": 49.39,
+          "mean": 30.2
+        },
+        "read": {
+          "n": 173,
+          "p50": 9.6,
+          "p95": 14.67,
+          "p99": 16.55,
+          "max": 19.38,
+          "mean": 10.04
+        },
+        "commit_retries": 0,
+        "all": {
+          "n": 200,
+          "p50": 9.93,
+          "p95": 30.85,
+          "p99": 40.36,
+          "max": 49.39,
+          "mean": 12.76
+        }
+      }
+    },
+    "baseline_after": {
+      "a_sessions": 0,
+      "a_paced_ops_per_s": 0.0,
+      "a_ops": 0,
+      "a_errors": 0,
+      "b_ops_per_s": 10.0,
+      "b_errors": 0,
+      "b_latency_ms": {
+        "commit": {
+          "n": 27,
+          "p50": 27.33,
+          "p95": 35.31,
+          "p99": 35.47,
+          "max": 35.47,
+          "mean": 27.62
+        },
+        "read": {
+          "n": 173,
+          "p50": 9.02,
+          "p95": 10.78,
+          "p99": 12.01,
+          "max": 16.03,
+          "mean": 9.09
+        },
+        "commit_retries": 0,
+        "all": {
+          "n": 200,
+          "p50": 9.25,
+          "p95": 29.93,
+          "p99": 34.2,
+          "max": 35.47,
+          "mean": 11.6
+        }
+      }
+    },
+    "b_p95_increase_percent": {
+      "a_tenfold": 7.8,
+      "a_flood": -1.1,
+      "a_flood_limited": 13.1
+    },
+    "reference": "NR-PERF-022 (PH-4, ENV-REF-CELL): small-tenant p95 increase <= 30%"
+  },
+  "ports": {
+    "small_branch": {
+      "n": 5,
+      "p50": 49.52,
+      "p95": 52.28,
+      "p99": 52.28,
+      "max": 52.28,
+      "mean": 49.74,
+      "errors": []
+    },
+    "dataset_branch": {
+      "n": 5,
+      "p50": 42.49,
+      "p95": 43.96,
+      "p99": 43.96,
+      "max": 43.96,
+      "mean": 42.14,
+      "errors": []
+    },
+    "next_read_ms": {
+      "ms": 11.0,
+      "ok": true
+    }
+  },
+  "met": true,
+  "seconds": 974,
+  "signature": {
+    "alg": "ed25519",
+    "key": "e036b902cde42e573c9deda34d7f849b757173fee3711ae61db97873d12ca3d3",
+    "sig": "f2d0c058c66ad7a6742f754b316728593e3f9c4308494ff1716f69b172a8b61f0de3f13e2428f3253390731b36effc31cae43794894eae0db354013dad1dfc09"
+  }
+}

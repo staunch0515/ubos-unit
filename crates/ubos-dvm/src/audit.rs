@@ -299,29 +299,6 @@ impl Engine {
         Ok(out)
     }
 
-    /// Whether the principal of the input may read the history of the changed object
-    /// (`read_history`; DSN-DVM-804, -820): rows the principal may not read are left out.
-    fn may_read_history(
-        &mut self,
-        input: &Value,
-        branch: &str,
-        ch: &Change,
-    ) -> Result<bool, BpaError> {
-        let Some(principal) = Engine::principal_of(input) else {
-            return Ok(true);
-        };
-        let Some(set) = self.policy_set_at(branch, None)? else {
-            return Ok(true);
-        };
-        let Some((o, v)) = ch.after.as_ref().or(ch.before.as_ref()) else {
-            return Ok(false);
-        };
-        let ctx = self.access_ctx(input, branch)?;
-        let res = self.object_resource(branch, &ch.oid, o, v)?;
-        let d = self.decide_access(&set, branch, &principal, "read_history", &res, &ctx, None)?;
-        Ok(d.allow)
-    }
-
     /// Run a history query: the commits in range, the changes filtered by `keep`, the page
     /// at the cursor's offset and the next cursor.
     fn history_query(
@@ -342,13 +319,46 @@ impl Engine {
             (commits, repo.meta(page.head)?.commit_id)
         };
         let changes = self.changes_in(&commits, only)?;
+        // whether the principal of the input may read the history of a changed object
+        // (`read_history`; DSN-DVM-804, -820): rows it may not read are left out. The
+        // principal, the action and the context are built once (PH-3 part 7e, DEC-127
+        // item 3), every row is decided on the version the change names
+        let principal = Engine::principal_of(input);
+        let set = match &principal {
+            Some(_) => self.policy_set_at(&branch, None)?,
+            None => None,
+        };
+        let ctx = self.access_ctx(input, &branch)?;
+        let vae = self.store.authority();
+        let mut prepared = match (&principal, &set) {
+            (Some(p), Some(set)) => Some(ubos_authz::prepare(
+                &set.0,
+                &set.1,
+                p,
+                "read_history",
+                &vae,
+                &ctx,
+            )?),
+            _ => None,
+        };
         let mut items = Vec::new();
         let mut seen: u64 = 0;
         let mut more = false;
         for (ix, ch) in &changes {
             let c = &commits[*ix];
-            if !keep(ch, c) || !self.may_read_history(input, &branch, ch)? {
+            if !keep(ch, c) {
                 continue;
+            }
+            if let (Some(p), Some(prepared)) = (&principal, prepared.as_mut()) {
+                let Some((o, v)) = ch.after.as_ref().or(ch.before.as_ref()) else {
+                    continue;
+                };
+                let res = self.object_resource(&branch, &ch.oid, o, v)?;
+                let d = prepared.decide(&res)?;
+                self.log_denial(&branch, p, "read_history", &res, &d, None)?;
+                if !d.allow {
+                    continue;
+                }
             }
             if seen < page.offset {
                 seen += 1;

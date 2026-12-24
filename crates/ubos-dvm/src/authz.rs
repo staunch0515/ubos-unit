@@ -30,6 +30,15 @@
 //!   `origin_port` and `origin_asset` (STD-LGS-020 since 1.0-rc12), so that the policies
 //!   a Buk ships permit the reads and writes of its classes through its ports only.
 //!
+//! **The decisions of a page** (PH-3 part 7e, DEC-127 item 3; DSN-DVM-806, -820). The
+//! principal, the action and the context of the decisions of one request are built once
+//! (`ubos_authz::prepare`) and only the entity of the resource per row. Where no policy
+//! that can apply to the objects of a class on the branch looks at the object
+//! (`ubos_authz::Compiled::uniform`), the rows of that class in a query page are decided
+//! once; otherwise row by row. The rows returned and the denials logged are the same.
+//! The changes of a commit share the principal and the context in the same way
+//! ([`Engine::enforce_commit`]).
+//!
 //! Without the setting (the conformance adapter, the `dev` preset with open access) the
 //! named permissions are checked against `grants` alone, as STD-PKG-022 and STD-ISA-005
 //! describe the adapter. The scenarios of a Buk (STD-PKG-003) run without access control
@@ -66,6 +75,10 @@ pub struct Cache {
     /// a `search` in logic): `{origin, origin_port?, origin_asset}`, set by the executor
     /// for that call and added to its decision context.
     pub(crate) origin: Option<Value>,
+    /// Decide every row of a query page on its own, also where no policy looks at the
+    /// row (PH-3 part 7e, DEC-127 item 3; DSN-DVM-820). The answers and the decision log
+    /// are the same either way; the setting is for showing that.
+    pub row_by_row: bool,
 }
 
 impl Cache {
@@ -256,6 +269,20 @@ impl Engine {
     ) -> Result<Decision, BpaError> {
         let vae = self.store.authority();
         let d = ubos_authz::authorize(&set.0, &set.1, principal, action, resource, &vae, ctx)?;
+        self.log_denial(branch, principal, action, resource, &d, process)?;
+        Ok(d)
+    }
+
+    /// Log a denial (DSN-DVM-805): the security log and the decision log.
+    pub(crate) fn log_denial(
+        &mut self,
+        branch: &str,
+        principal: &Principal,
+        action: &str,
+        resource: &Resource,
+        d: &Decision,
+        process: Option<&str>,
+    ) -> Result<(), BpaError> {
         if !d.allow {
             let res = match resource {
                 Resource::Vae => json!({"kind": "vae"}),
@@ -276,7 +303,7 @@ impl Engine {
             self.security_append("authz.deny", rec.clone())?;
             self.decision_log.push(rec);
         }
-        Ok(d)
+        Ok(())
     }
 
     /// The members of a host or adapter input that carry its principal context; an
@@ -452,7 +479,59 @@ impl Engine {
         resource: &Resource,
         ctx: &Map<String, Value>,
     ) -> Result<(), BpaError> {
-        let d = self.decide_access(set, branch, principal, action, resource, ctx, None)?;
+        self.enforce_prepared(
+            &mut HashMap::new(),
+            set,
+            branch,
+            principal,
+            action,
+            resource,
+            ctx,
+        )
+    }
+
+    /// Decide a request with the prepared decisions of its action (PH-3 part 7e, DEC-127
+    /// item 3; DSN-DVM-806): `prepared` holds, by action, what the decisions of one
+    /// principal and context share, built at the first decision of the action. A denial
+    /// is logged as [`Engine::decide_access`] logs it.
+    #[allow(clippy::too_many_arguments)]
+    fn decide_prepared<'a>(
+        &mut self,
+        prepared: &mut HashMap<String, ubos_authz::Prepared<'a>>,
+        set: &'a PolicySet,
+        branch: &str,
+        principal: &Principal,
+        action: &str,
+        resource: &Resource,
+        ctx: &Map<String, Value>,
+    ) -> Result<Decision, BpaError> {
+        if !prepared.contains_key(action) {
+            let vae = self.store.authority();
+            let p = ubos_authz::prepare(&set.0, &set.1, principal, action, &vae, ctx)?;
+            prepared.insert(action.to_string(), p);
+        }
+        let d = prepared
+            .get_mut(action)
+            .expect("prepared above")
+            .decide(resource)?;
+        self.log_denial(branch, principal, action, resource, &d, None)?;
+        Ok(d)
+    }
+
+    /// [`Engine::enforce`] for the decisions of one request, which share the principal
+    /// and the context (the changes of a commit).
+    #[allow(clippy::too_many_arguments)]
+    fn enforce_prepared<'a>(
+        &mut self,
+        prepared: &mut HashMap<String, ubos_authz::Prepared<'a>>,
+        set: &'a PolicySet,
+        branch: &str,
+        principal: &Principal,
+        action: &str,
+        resource: &Resource,
+        ctx: &Map<String, Value>,
+    ) -> Result<(), BpaError> {
+        let d = self.decide_prepared(prepared, set, branch, principal, action, resource, ctx)?;
         if d.allow {
             return Ok(());
         }
@@ -460,7 +539,8 @@ impl Engine {
         if read_actions.contains(&action) {
             return Err(BpaError::new("IAM.NOT_FOUND", "not visible"));
         }
-        let visible = self.decide_access(set, branch, principal, "read", resource, ctx, None)?;
+        let visible =
+            self.decide_prepared(prepared, set, branch, principal, "read", resource, ctx)?;
         if !visible.allow {
             return Err(BpaError::new("IAM.NOT_FOUND", "not visible"));
         }
@@ -488,6 +568,11 @@ impl Engine {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
+        // the principal and the context are those of the commit: built once per action
+        // (PH-3 part 7e, DEC-127 item 3)
+        let mut prepared = HashMap::new();
+        // the actions already permitted on the branch: the same decision for every change
+        let mut on_branch_ok: Vec<&str> = Vec::new();
         for ch in &changes {
             let action = match s(ch, "op") {
                 Some("create") => "create",
@@ -523,12 +608,32 @@ impl Engine {
                     },
                 },
             };
-            self.enforce(&set, branch, &principal, action, &resource, &ctx)?;
+            self.enforce_prepared(
+                &mut prepared,
+                &set,
+                branch,
+                &principal,
+                action,
+                &resource,
+                &ctx,
+            )?;
+            if on_branch_ok.contains(&action) {
+                continue;
+            }
             let on_branch = Resource::Branch {
                 name: branch.to_string(),
                 kind: kind.clone(),
             };
-            self.enforce(&set, branch, &principal, action, &on_branch, &ctx)?;
+            self.enforce_prepared(
+                &mut prepared,
+                &set,
+                branch,
+                &principal,
+                action,
+                &on_branch,
+                &ctx,
+            )?;
+            on_branch_ok.push(action);
         }
         Ok(())
     }

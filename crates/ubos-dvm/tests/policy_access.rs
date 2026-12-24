@@ -249,3 +249,147 @@ fn the_reflection_of_a_class_is_a_read_of_the_class() {
     let r = query(a, "s6", "guest", json!({"class": {"name": "Secret"}}));
     assert_eq!(r["items"][0]["linearization"][0], json!("Secret"), "{r}");
 }
+
+/// The rows of a query of `RITA` with a role, and the denials it logged.
+fn page(a: &mut Adapter, class: &str, role: &str) -> (Vec<String>, Vec<Value>) {
+    ok(a, "decision_log", json!({}));
+    let r = ok(
+        a,
+        "query",
+        json!({"branch": "main", "from": class, "principal": RITA, "role": role, "limit": 100}),
+    );
+    let rows = r["objects"]
+        .as_array()
+        .expect("objects")
+        .iter()
+        .map(|o| o.as_str().expect("object id").to_string())
+        .collect();
+    let log = ok(a, "decision_log", json!({}));
+    (rows, log.as_array().expect("log").clone())
+}
+
+/// The page decided once per class where no policy looks at the row, and row by row: the
+/// same rows and the same denials. Returns them.
+fn both_ways(a: &mut Adapter, class: &str, role: &str) -> (Vec<String>, Vec<Value>) {
+    a.engine_mut().authz.row_by_row = false;
+    let once = page(a, class, role);
+    a.engine_mut().authz.row_by_row = true;
+    let rows = page(a, class, role);
+    a.engine_mut().authz.row_by_row = false;
+    assert_eq!(once.0, rows.0, "{class} as {role}: rows");
+    assert_eq!(once.1, rows.1, "{class} as {role}: denials");
+    once
+}
+
+/// PH-3 part 7e (DEC-127 item 3; DSN-DVM-820): a query page is decided once for a class
+/// where no policy that applies looks at the row, and row by row otherwise; either way the
+/// rows returned and the denials logged are those of the decisions row by row.
+#[test]
+fn a_page_decided_once_gives_the_rows_and_the_denials_of_the_rows_decided_one_by_one() {
+    let mut a = setup();
+    let a = &mut a;
+    let notes: Vec<Value> = (100..140)
+        .map(|n| {
+            json!({"op": "create", "object_id": uuid(n), "class": "Note",
+                "slug": format!("n-{n}"), "body": {"text": format!("note {n}")}})
+        })
+        .chain((200..210).map(|n| {
+            json!({"op": "create", "object_id": uuid(n), "class": "Secret",
+                "slug": format!("s-{n}"), "body": {"text": format!("secret {n}")}})
+        }))
+        .collect();
+    ok(a, "commit", json!({"branch": "main", "changes": notes}));
+
+    // 1. only `readers` (a permit on the class, which does not look at the row): one
+    // decision stands for the page, the permitted one and the denied one
+    let (rows, log) = both_ways(a, "Note", "reader");
+    assert_eq!(rows.len(), 41);
+    assert!(log.is_empty(), "{log:?}");
+    let (rows, log) = both_ways(a, "Note", "guest");
+    assert!(rows.is_empty());
+    assert_eq!(log.len(), 41, "a denial per row");
+    assert!(
+        log.iter()
+            .all(|d| d["resource"]["class"] == json!("Note") && d["outcome"] == json!("deny"))
+    );
+    let (rows, log) = both_ways(a, "Secret", "reader");
+    assert!(rows.is_empty());
+    assert_eq!(log.len(), 11);
+
+    // 2. a policy that looks at the rows of another class: the notes are still decided
+    // once, the secrets row by row (those whose text ends in 3 or 7 are permitted)
+    ok(
+        a,
+        "create_branch",
+        json!({"name": "feature/p2", "from": "main"}),
+    );
+    ok(
+        a,
+        "commit",
+        json!({"branch": "feature/p2", "changes": [policy(11, "some-secrets",
+            "permit(principal in UBOS::Role::\"reader\", action == UBOS::Action::\"read\", resource is UBOS::Model::Secret) when { resource has text && (resource.text like \"*3\" || resource.text like \"*7\") };")]}),
+    );
+    merge_into_main(a, 71, "feature/p2");
+    let (rows, log) = both_ways(a, "Note", "reader");
+    assert_eq!(rows.len(), 41);
+    assert!(log.is_empty());
+    let (rows, log) = both_ways(a, "Secret", "reader");
+    assert_eq!(rows, vec![uuid(203), uuid(207)]);
+    assert_eq!(log.len(), 9);
+    assert!(log.iter().all(|d| d["policies"] == json!([])));
+
+    // 3. a forbid that looks at the notes: they fall back to the decision row by row,
+    // and the denials name the policy
+    ok(
+        a,
+        "create_branch",
+        json!({"name": "feature/p3", "from": "main"}),
+    );
+    ok(
+        a,
+        "commit",
+        json!({"branch": "feature/p3", "changes": [policy(12, "no-fives",
+            "forbid(principal, action, resource in UBOS::Class::\"Note\") when { resource has text && resource.text like \"*5\" };")]}),
+    );
+    merge_into_main(a, 72, "feature/p3");
+    let (rows, log) = both_ways(a, "Note", "reader");
+    assert_eq!(rows.len(), 37);
+    assert_eq!(log.len(), 4);
+    assert!(log.iter().all(|d| d["policies"] == json!(["no-fives"])));
+    let (rows, log) = both_ways(a, "Note", "guest");
+    assert!(rows.is_empty());
+    assert_eq!(log.len(), 41);
+    // the secrets are not notes: the forbid cannot apply to them
+    let (rows, log) = both_ways(a, "Secret", "reader");
+    assert_eq!(rows.len(), 2);
+    assert_eq!(log.len(), 9);
+
+    // 4. a policy that names one row in its scope, and one that names a row by a
+    // literal in its condition: both make the decision depend on the row
+    ok(
+        a,
+        "create_branch",
+        json!({"name": "feature/p4", "from": "main"}),
+    );
+    let one = format!(
+        "forbid(principal, action == UBOS::Action::\"read\", resource == UBOS::Model::Note::\"{}\");",
+        uuid(110)
+    );
+    let literal = format!(
+        "permit(principal in UBOS::Role::\"guest\", action == UBOS::Action::\"read\", resource in UBOS::Class::\"Secret\") when {{ UBOS::Model::Secret::\"{}\" has text }};",
+        uuid(204)
+    );
+    ok(
+        a,
+        "commit",
+        json!({"branch": "feature/p4", "changes": [policy(13, "not-110", &one), policy(14, "literal", &literal)]}),
+    );
+    merge_into_main(a, 73, "feature/p4");
+    let (rows, log) = both_ways(a, "Note", "reader");
+    assert_eq!(rows.len(), 36);
+    assert!(!rows.contains(&uuid(110)));
+    assert_eq!(log.len(), 5);
+    let (rows, log) = both_ways(a, "Secret", "guest");
+    assert_eq!(rows, vec![uuid(204)]);
+    assert_eq!(log.len(), 10);
+}
