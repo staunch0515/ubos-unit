@@ -8,13 +8,20 @@
 //! policy set on the branch the kernel keeps the `grants` of STD-ISA-005, so the released
 //! vectors stand; with one, anything not permitted is denied (FR-IAM-041).
 //!
+//! **The policy set of a branch** (STD-ISA-005 since 1.0-rc13, DEC-125 item 3). A
+//! protected branch (`main`, `release`, `overlay`) is governed by the `Policy` objects at
+//! its head. Every other branch is governed by the policy set of the protected line it
+//! merges into, as that line is at the time of the request, and never by `Policy` objects
+//! of its own ([`Engine::policy_line`]): a policy changes through the write policy of the
+//! protected line.
+//!
 //! **Grants from the policy set** (PH-3 step 3, DEC-119 item 4; findings PK-12, DM-7,
 //! LV-12; FR-PKG-032, FR-OPS-014). A host that restricts its principals sets
 //! [`Cache::policy_access`]. Then the grants of a principal are what the policy set of the
 //! branch gives it, computed for every request:
 //!
-//! * a branch without an enabled policy has the empty policy set, which permits nothing —
-//!   a principal without a grant is allowed nothing;
+//! * a protected line without an enabled policy has the empty policy set, which permits
+//!   nothing — a principal without a grant is allowed nothing;
 //! * the named permissions of the operations (`ubos_authz::PERMISSIONS`: `branch.merge`,
 //!   `changeset.approve`, `buk.install`, `workflow.start`, …) are decided as actions on
 //!   the branch the operation acts on ([`Engine::permitted`]); a `grants` list, when the
@@ -26,7 +33,7 @@
 //! Without the setting (the conformance adapter, the `dev` preset with open access) the
 //! named permissions are checked against `grants` alone, as STD-PKG-022 and STD-ISA-005
 //! describe the adapter. The scenarios of a Buk (STD-PKG-003) run without access control
-//! ([`Cache::suspended`]): a step names at most the DID it runs as, not a role, and the
+//! ([`Cache::suspended`]): a scenario declares no directory of principals, and the
 //! sandbox of a trial is discarded.
 
 use crate::stateful::Engine;
@@ -134,68 +141,101 @@ impl Engine {
         Ok(Some((model, c)))
     }
 
-    /// The policy set in force on a branch at an ordinal (`None` when the branch holds
-    /// no enabled policy).
+    /// The protected line that governs a branch (STD-ISA-005 since 1.0-rc13, DEC-125 item
+    /// 3): the branch itself when it is protected (`main`, `release`, `overlay`,
+    /// STD-VER-012), else the protected line it merges into — the line it was made from,
+    /// directly or through other branches that are not protected. A branch without such a
+    /// line (none is made so) is governed by `main`.
+    pub(crate) fn policy_line(&mut self, branch: &str) -> Result<String, BpaError> {
+        let mut at = branch.to_string();
+        // a chain of working branches is short; the bound only guards a damaged record
+        for _ in 0..64 {
+            if ubos_version::PROTECTED.contains(&ubos_version::branch_kind(&at)) {
+                return Ok(at);
+            }
+            match Repo::new(self.store.as_mut(), &self.registry).branch_source(&at)? {
+                Some(source) if source != at => at = source,
+                _ => break,
+            }
+        }
+        Ok("main".to_string())
+    }
+
+    /// The `Policy` objects at the head of a protected line.
+    fn line_policies(
+        &mut self,
+        line: &str,
+    ) -> Result<Vec<(String, ubos_version::ObjectState)>, BpaError> {
+        let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+        let c = repo.ordinal(line, None)?;
+        Ok(repo
+            .objects_in(line, c, Some("Policy"))?
+            .into_iter()
+            .collect())
+    }
+
+    /// The policy set in force on a branch at an ordinal (`None` when no enabled policy
+    /// governs it and the grants do not come from the policy set).
     ///
-    /// The policies of a branch are its own `Policy` objects: a branch takes those of the
-    /// line it was made from and changes them like any other configuration. Where the
-    /// grants come from the policy set, a branch that holds no `Policy` object at all — a
-    /// branch of a VAE that was made before its policies were, which would permit
-    /// nothing to anybody, not even the change that gives it policies — is governed by
-    /// the policy set of `main` as it is now (PH-3 step 6b, DEC-124: the path of an
-    /// existing VAE into policy access). A branch whose policies are disabled or ended
-    /// holds policies and permits nothing.
+    /// A protected branch is governed by the `Policy` objects at its head, which change
+    /// through its write policy. A branch that is not protected is governed by the policy
+    /// set of the protected line it merges into ([`Engine::policy_line`]), as that line is
+    /// now, and never by `Policy` objects of its own (STD-ISA-005 since 1.0-rc13): a
+    /// policy written on a working branch takes effect when an approved change set merges
+    /// it into the line, so a working branch can neither give itself rights nor be left
+    /// without any. Until PH-3 step 7 a branch read its own policies and fell back to
+    /// `main` when it held none (step 6b, DEC-124).
     pub(crate) fn policy_set_at(
         &mut self,
         branch: &str,
         cseq: Option<u64>,
     ) -> Result<Option<PolicySet>, BpaError> {
-        let inherit = self.authz.policy_access && !self.authz.suspended && branch != "main";
-        let sources = {
+        if self.authz.suspended {
+            return Ok(None);
+        }
+        let line = self.policy_line(branch)?;
+        let objects = if line == branch {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
             let c = match cseq {
                 Some(c) => c,
                 None => repo.ordinal(branch, None)?,
             };
-            let mut objects: Vec<(String, ubos_version::ObjectState)> = repo
-                .objects_in(branch, c, Some("Policy"))?
+            repo.objects_in(branch, c, Some("Policy"))?
                 .into_iter()
-                .collect();
-            if objects.is_empty() && inherit {
-                let c = repo.ordinal("main", None)?;
-                objects = repo
-                    .objects_in("main", c, Some("Policy"))?
-                    .into_iter()
-                    .collect();
-            }
+                .collect()
+        } else {
+            self.line_policies(&line)?
+        };
+        let sources = {
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
             policy_sources(&mut repo, &objects)?
         };
         self.compiled_for(sources)
     }
 
-    /// The policy set in force in a materialised state of a branch; a branch without any
-    /// policy is governed as [`Engine::policy_set_at`] says.
+    /// The policy set in force in a materialised state of a branch: that of the state for
+    /// a protected branch, that of its protected line for any other
+    /// ([`Engine::policy_set_at`]).
     pub(crate) fn policy_set_in(
         &mut self,
         st: &State,
         branch: &str,
     ) -> Result<Option<PolicySet>, BpaError> {
-        let inherit = self.authz.policy_access && !self.authz.suspended && branch != "main";
-        let mut objects: Vec<(String, ubos_version::ObjectState)> = st
-            .objects
-            .iter()
-            .filter(|(_, o)| o.class == "Policy")
-            .map(|(id, o)| (id.clone(), o.clone()))
-            .collect();
+        if self.authz.suspended {
+            return Ok(None);
+        }
+        let line = self.policy_line(branch)?;
+        let objects: Vec<(String, ubos_version::ObjectState)> = if line == branch {
+            st.objects
+                .iter()
+                .filter(|(_, o)| o.class == "Policy")
+                .map(|(id, o)| (id.clone(), o.clone()))
+                .collect()
+        } else {
+            self.line_policies(&line)?
+        };
         let sources = {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
-            if objects.is_empty() && inherit {
-                let c = repo.ordinal("main", None)?;
-                objects = repo
-                    .objects_in("main", c, Some("Policy"))?
-                    .into_iter()
-                    .collect();
-            }
             policy_sources(&mut repo, &objects)?
         };
         self.compiled_for(sources)

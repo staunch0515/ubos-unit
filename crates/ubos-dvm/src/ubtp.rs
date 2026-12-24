@@ -184,10 +184,12 @@ const LEDGER_MUTATIONS: [&str; 7] = [
 ];
 
 /// The approvals, delegations, workflow operations and rule tests as request kinds of
-/// `mutate` (STD-PROTO-014, since 1.0-rc10, DEC-105).
-const WORKFLOW_MUTATIONS: [&str; 7] = [
+/// `mutate` (STD-PROTO-014, since 1.0-rc10, DEC-105); `reassign` since 1.0-rc13
+/// (STD-LGS-041, DEC-126).
+const WORKFLOW_MUTATIONS: [&str; 8] = [
     "approve",
     "withdraw",
+    "reassign",
     "delegation",
     "start_workflow",
     "deliver_event",
@@ -198,7 +200,7 @@ const WORKFLOW_MUTATIONS: [&str; 7] = [
 /// The permission a request kind of [`WORKFLOW_MUTATIONS`] needs under grants, if any.
 fn work_permission(kind: &str) -> Option<&'static str> {
     match kind {
-        "approve" => Some("change.approve"),
+        "approve" | "reassign" => Some("change.approve"),
         "delegation" => Some("delegation.give"),
         "start_workflow" => Some("workflow.start"),
         "deliver_event" => Some("event.deliver"),
@@ -938,6 +940,11 @@ impl Engine {
             "withdraw" => {
                 i.insert("principal".into(), who);
                 self.withdraw_pending_change(&Value::Object(i))?
+            }
+            // the approver who passes the place on is the session's principal
+            "reassign" => {
+                i.insert("principal".into(), who);
+                self.reassign_pending_change(&Value::Object(i))?
             }
             "delegation" => {
                 i.insert("delegator".into(), who);

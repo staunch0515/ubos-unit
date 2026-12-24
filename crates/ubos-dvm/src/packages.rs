@@ -1263,9 +1263,11 @@ impl Engine {
     }
 
     /// One scenario on the branch `sb` of this VAE; its first failing step is a finding.
-    /// The steps run without access control (PH-3 step 3): a step names at most the DID
-    /// it runs as (`as`), never a role, so the policies of the sandbox — those of the
-    /// target and those the Buk ships — could not grant it anything.
+    /// The steps run without access control (PH-3 step 3): a scenario declares no
+    /// directory of principals, so the policies of the sandbox — those of the target and
+    /// those the Buk ships — are not asked. The `role` a step names (STD-PKG-003 since
+    /// 1.0-rc13) is what the guards and rules of the step read (`ctx.role`) and what an
+    /// approval requirement on roles sees.
     ///
     /// Returns what the failing step gave, for a developer (`forge test`): the finding of
     /// a record states the step and the code only.
@@ -1341,13 +1343,42 @@ impl Engine {
         None
     }
 
-    /// One step of a scenario: a commit, a call, a read or an advance of the clock; what
-    /// it gives — the value an `expect` is compared with, and the full result a `label`
-    /// keeps.
+    /// One step of a scenario: a commit, a call, a read, an advance of the clock or a
+    /// decision on a pending change; what it gives — the value an `expect` is compared
+    /// with, and the full result a `label` keeps.
     fn buk_step(&mut self, sb: &str, arch: &Value, st: &Value) -> Result<(Value, Value), BpaError> {
         let older = self.buk_older(arch);
-        let process = s(st, "as").map(|p| json!({"initiator": p}));
+        // the principal of the step and, since 1.0-rc13, the role it acts in
+        let role = s(st, "role").filter(|r| !r.is_empty());
+        let process = s(st, "as").map(|p| {
+            let mut p = json!({"initiator": p});
+            if let Some(r) = role {
+                p["role"] = json!(r);
+            }
+            p
+        });
         match s(st, "do") {
+            // STD-PKG-003 since 1.0-rc13 (finding LV-18): a step decides, rejects or
+            // reassigns the pending change an earlier step stored
+            Some(kind @ ("approve" | "reject" | "reassign")) => {
+                let mut inp = json!({"pending_change_id": st.get("pending_change")});
+                if let Some(c) = s(st, "comment").filter(|c| !c.is_empty()) {
+                    inp["comment"] = json!(c);
+                }
+                let r = if kind == "reassign" {
+                    inp["principal"] = st["as"].clone();
+                    inp["to"] = st["to"].clone();
+                    self.reassign_pending_change(&inp)?
+                } else {
+                    inp["approver"] = st["as"].clone();
+                    inp["decision"] = json!(kind);
+                    if let Some(r) = role {
+                        inp["roles"] = json!([r]);
+                    }
+                    self.approve(&inp)?
+                };
+                Ok((r.clone(), r))
+            }
             Some("advance") => {
                 // the clock of an isolated sandbox moves: the timers that fall due fire
                 self.now = s(st, "to").unwrap_or_default().to_string();
@@ -1386,6 +1417,12 @@ impl Engine {
                     "port": st.get("port"), "params": params.unwrap_or_else(|| json!({}))});
                 if let Some(p) = process {
                     inp["process"] = p;
+                }
+                if let Some(r) = role {
+                    inp["ctx"] = json!({"role": r});
+                }
+                if st["defer"] == json!(true) {
+                    inp["defer"] = json!(true);
                 }
                 let r = self.execute(&inp)?;
                 Ok((r.get("result").cloned().unwrap_or(Value::Null), r))
@@ -2639,7 +2676,14 @@ fn step_refs(st: &Value, results: &BTreeMap<String, Value>) -> Result<Value, Bpa
         }
     }
     let mut out = st.clone();
-    for m in ["changes", "target", "params", "object", "expect"] {
+    for m in [
+        "changes",
+        "target",
+        "params",
+        "object",
+        "expect",
+        "pending_change",
+    ] {
         if let Some(v) = st.get(m) {
             out[m] = walk(v, results)?;
         }

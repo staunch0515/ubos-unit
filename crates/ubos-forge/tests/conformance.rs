@@ -33,8 +33,10 @@ const CLAIMED_RELEASE: &str = "1.0-rc1";
 /// and change-set approvals of step 5 as standardised; DEC-107 and DEC-108: BPA 1.0-rc11
 /// with the lenses of PH-2 step 7b, the Buk package lifecycle of step 7c and the poison
 /// policy of step 7e; the clauses DEC-108 defers to PH-3 are not claimed; DEC-117 and
-/// DEC-118: BPA 1.0-rc12, implemented in the parts of PH-3 step 2).
-const NEXT_RELEASE: &str = "1.0-rc12";
+/// DEC-118: BPA 1.0-rc12, implemented in the parts of PH-3 step 2; DEC-126 item 2: BPA
+/// 1.0-rc13, the candidate of BPA 1.0 final, claimed in PH-3 part 7b — its new vectors
+/// verify clauses claimed before, changed in place).
+const NEXT_RELEASE: &str = "1.0-rc13";
 const RC2_CLAUSES: &[&str] = &[
     "STD-LGS-001",
     "STD-LGS-002",

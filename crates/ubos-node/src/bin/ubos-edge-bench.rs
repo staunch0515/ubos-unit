@@ -1011,7 +1011,7 @@ fn handler_samples(
             .as_u64()
             .ok_or_else(|| err(format!("no commit of {pid}")))?;
         let c = v.call("commit_info", &json!({"branch": OLTP, "time": cseq}))?;
-        ubos_node::schedule::parse(c["tx_time"].as_str().unwrap_or_default())
+        ubos_dvm::types::time::parse_instant(c["tx_time"].as_str().unwrap_or_default())
     };
     let mut lat = Vec::new();
     for (ping, handler) in pairs {

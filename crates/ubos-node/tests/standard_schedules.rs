@@ -43,12 +43,62 @@ fn the_node_fires_the_slots_of_a_standard_schedule_as_its_principal() {
         .build()
         .expect("runtime");
     let id = Arc::new(Identity::memory("acme", "acme").expect("identity"));
-    let jobs_did = id
-        .create_principal("service", "the jobs of the desk", Some("desk.jobs"), None)
-        .expect("principal")["did"]
-        .as_str()
-        .expect("did")
-        .to_string();
+    // the principal of the schedules is registered under the DID the configuration names
+    // (PH-3 part 7b): a Buk that ships a schedule states its `run_as` before the VAE has
+    // the principal
+    let jobs_did = "did:ubos:acme:01890a5d-ac9f-7026-8000-000000000001".to_string();
+    let made = id
+        .create_principal_as(
+            Some(&jobs_did),
+            None,
+            "service",
+            "the jobs of the desk",
+            Some("desk.jobs"),
+            None,
+        )
+        .expect("principal");
+    assert_eq!(made["did"], json!(jobs_did), "{made}");
+    for (did, kind, code) in [
+        // a DID names one principal
+        (jobs_did.as_str(), "service", "TXN.ALREADY_EXISTS"),
+        // a person's DID is the directory's own
+        (
+            "did:ubos:acme:01890a5d-ac9f-7026-8000-000000000002",
+            "human",
+            "MODEL.INVALID_VALUE",
+        ),
+        // the DID is one of this authority, in the registered form
+        (
+            "did:ubos:other:01890a5d-ac9f-7026-8000-000000000003",
+            "service",
+            "MODEL.INVALID_VALUE",
+        ),
+        ("did:ubos:acme:jobs", "agent", "MODEL.INVALID_VALUE"),
+    ] {
+        let e = id
+            .create_principal_as(Some(did), None, kind, "another", None, None)
+            .expect_err("refused");
+        assert_eq!(e.code, code, "{did} {kind}: {e}");
+    }
+    // a DID of a VAE the directory serves, when the caller has established the VAE: the
+    // directory of a tenant need not be called as its VAEs are
+    let desk = "did:ubos:desk:01890a5d-ac9f-7026-8000-000000000004";
+    let made = id
+        .create_principal_as(
+            Some(desk),
+            Some("desk"),
+            "agent",
+            "the desk agent",
+            None,
+            None,
+        )
+        .expect("a principal of the VAE desk");
+    assert_eq!(made["did"], json!(desk), "{made}");
+    assert_eq!(
+        id.principal(desk).expect("known")["kind"],
+        json!("agent"),
+        "found by its DID"
+    );
     let queue = Arc::new(MemJobQueue::default());
     let (q, run_as) = (queue.clone(), jobs_did.clone());
     let handle = VaeHandle::spawn(move || {
@@ -184,5 +234,72 @@ fn the_node_fires_the_slots_of_a_standard_schedule_as_its_principal() {
         .expect("job");
     assert_eq!(j["body"]["state"], json!("succeeded"), "{j}");
     assert_eq!(j["body"]["result"]["status"], json!("fired"), "{j}");
+
+    // an operator holds the schedule (FR-EVT-044, DSN-NOD-225): nothing of it is evaluated
+    // while it is held; released, the slots that passed are missed slots and follow the
+    // misfire policy of the schedule (`fire_all`: each of the three)
+    let listed = |id: &str| {
+        let l = handle
+            .call_blocking("host.schedule_list", json!({}))
+            .expect("list");
+        l["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|x| x["schedule_id"] == json!(id))
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    let l = listed(EVERY_MINUTE);
+    assert_eq!(
+        (&l["paused"], &l["next"][0], &l["run_as"]),
+        (
+            &json!(false),
+            &json!("2027-03-01T00:04:00.000000Z"),
+            &json!(jobs_did)
+        ),
+        "{l}"
+    );
+    assert_eq!(listed(NIGHTLY)["enabled"], json!(false));
+    let hold = |held: bool| {
+        handle
+            .call_blocking(
+                "host.schedule_hold",
+                json!({"schedule": EVERY_MINUTE, "held": held, "by": "did:ubos:acme:operator"}),
+            )
+            .expect("hold")
+    };
+    assert_eq!(hold(true)["held"], json!(true));
+    ubos_node::clock::set(Some("2027-03-01T00:06:20Z")).expect("clock");
+    run_due();
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(
+        counter(&handle)["count"],
+        json!(3),
+        "nothing fires while held"
+    );
+    let l = listed(EVERY_MINUTE);
+    assert_eq!(
+        (&l["paused"], &l["hold"]["by"]),
+        (&json!(true), &json!("did:ubos:acme:operator")),
+        "{l}"
+    );
+    hold(false);
+    run_due();
+    let caught_up = (0..100).any(|_| {
+        std::thread::sleep(Duration::from_millis(100));
+        counter(&handle)["count"] == json!(6)
+    });
+    let c = counter(&handle);
+    assert!(caught_up, "the three slots of the hold are fired: {c}");
+    assert_eq!(c["last"], json!("2027-03-01T00:06:00.000000Z"), "{c}");
+    assert!(listed(EVERY_MINUTE)["hold"].is_null());
+    let unknown = handle
+        .call_blocking(
+            "host.schedule_hold",
+            json!({"schedule": COUNTER, "held": true, "by": "x"}),
+        )
+        .expect_err("no schedule");
+    assert_eq!(unknown.code, "IAM.NOT_FOUND");
     ubos_node::clock::set(None).expect("clock");
 }

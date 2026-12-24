@@ -12,10 +12,13 @@ of `buks/leave/sample/` (DEC-110), which were computed independently of UBOS:
      without a grant is allowed nothing (PH-3 step 3, DEC-119); set the clock to 2027-01-01;
   3. create a second administrator (maker-checker) and a principal per employee with the
      role `leave.employee` — the HR approver with `leave.hr` — and the service principal
-     of the schedules with `leave.jobs`: the roles the policies of the Buk name;
+     of the schedules with `leave.jobs`, under the DID the schedules of leave 2.0 name:
+     the roles the policies of the Buk name;
   4. trust the publisher and the verifier, then stage, approve and merge `leave-1.0.0.buk`;
-  5. load the departments, the employees, the holidays, the leave years 2027 and 2028
-     and the two schedules (grant, close) as the administrator; name the HR approver and
+  5. load the departments, the employees, the holidays and the leave years 2027 and 2028
+     as the administrator, and the schedule of the grant of 2027 — a `Schedule` of the
+     standard, through a change set (leave 1.x ships none; from 2.0 on the Buk ships the
+     schedules of the grant and of the close of every year); name the HR approver and
      post the opening balances as HR; then show that what the policies do not grant is
      refused: an employee posting a balance, reading a colleague's balance, writing a
      balance or reading the ledger directly, using the operator routes, approving a
@@ -89,7 +92,12 @@ WORKFLOW = "1eafe000-0000-4000-8000-000000000041"
 TYPES = {"annual": "1eafe000-0000-4000-8000-000000000011", "sick": "1eafe000-0000-4000-8000-000000000012"}
 # the slots of the two jobs (LV-13): after the opening balances, and at the end of the last day
 GRANT_CRON, GRANT_AT = "5 0 1 1 *", "T00:05:00.000000Z"
-CLOSE_CRON, CLOSE_AT = "55 23 31 12 *", "T23:55:00.000000Z"
+CLOSE_AT = "T23:55:00.000000Z"
+# What leave 2.0 ships for the jobs of a leave year (v2.0/sheets/schedules.yaml): the two
+# schedules, and the DID of the service principal their firings run as, which the
+# organisation registers.
+JOBS_DID = "did:ubos:acme:1eafe000-0000-4000-8000-0000000000f1"
+BUK_GRANT, BUK_CLOSE = "1eafe000-0000-4000-8000-000000000061", "1eafe000-0000-4000-8000-000000000062"
 
 # the registered code of every refusal (buks/leave/README.md, "Refusals")
 REFUSALS = {
@@ -255,8 +263,15 @@ class Demo:
               made == len(self.org["employees"]) and self.org["hr_approver"] in self.sessions
               and all(self.sessions[e].principal == d for e, d in self.did.items()), made)
         st, r = self.http("POST", "/api/v1/identity/principals",
-                          {"kind": "service", "name": "leave-jobs", "role": "leave.jobs"}, self.admin)
-        self.jobs_did = r["did"]
+                          {"did": JOBS_DID, "kind": "service", "name": "leave-jobs", "role": "leave.jobs"}, self.admin)
+        check("the service principal of the leave jobs is registered under the DID the schedules of the Buk name",
+              st == 200 and r.get("did") == JOBS_DID and r.get("role") == "leave.jobs", (st, r))
+        self.jobs_did = JOBS_DID
+        st, r = self.http("POST", "/api/v1/identity/principals",
+                          {"did": JOBS_DID.replace(":acme:", ":elsewhere:"), "kind": "service", "name": "elsewhere"},
+                          self.admin)
+        check("a DID that is not one of this VAE or of the directory is not registered",
+              st == 422 and r.get("code") == "MODEL.INVALID_VALUE", (st, r))
         # a principal who signs in and has no role: no policy grants it anything
         _, p = ident("POST", "principals", {"kind": "human", "name": "Guest"})
         ident("POST", "principals/%s/password" % p["did"], {"username": "guest", "password": EMPLOYEE_PASSWORD})
@@ -367,11 +382,12 @@ class Demo:
         want = {e["id"]: self.ladder(e["id"]) for e in org["employees"]}
         check("the approver ladder of every employee follows the organisation", ladders == want, ladders)
 
-        # the two jobs are schedules of the node (LV-13); a schedule names one target, so
-        # the schedules of a leave year are created with it
-        self.schedules([("grant", YEAR, 1), ("close", YEAR, 2)])
+        # leave 1.x ships no schedule (LV-13): the organisation writes the schedule of the
+        # grant of its first year, a Schedule of the standard (STD-TXN-095). From 2.0 on the
+        # Buk ships the schedules of the grant and of the close, for every year.
+        self.year_schedule()
         st, r = self.admin_api("POST", "clock/run", {})
-        check("the first evaluation of the schedules sets their cursor and fires nothing (SV-5)",
+        check("the first evaluation of the schedule sets its cursor and fires nothing (SV-5)",
               st == 200 and r["run"]["schedules_fired"] == 0 and r["run"]["quiescent"], (st, r))
 
         opened = 0
@@ -468,16 +484,22 @@ class Demo:
                 out.append(a)
         return out
 
-    def schedules(self, which):
-        changes = []
-        for port, year, n in which:
-            name = "leave-%s-%d" % (port, year)
-            changes.append({"op": "create", "class": "PlatformSchedule", "object_id": oid("5c", n), "slug": name, "body": {
-                "name": name, "rule": {"cron": GRANT_CRON if port == "grant" else CLOSE_CRON}, "time_zone": "UTC",
-                "run_as": self.jobs_did,
-                "target": {"kind": "port", "port": port, "target": "ubos://acme/LeaveYear/%d" % year, "params": {}}}})
-        ok, r = self.commit(changes, "schedules of the leave year")
-        check("the schedules %s are committed" % ", ".join(c["slug"] for c in changes), ok, r)
+    def year_schedule(self):
+        """The organisation's own schedule of the grant of the first year: configuration,
+        written on a branch and merged into main by an approved change set (STD-VER-012)."""
+        name, branch, cs = "leave-grant-%d" % YEAR, "feature/leave-schedule", oid("c5", 1)
+        schedule = {"op": "create", "class": "Schedule", "object_id": oid("5c", 1), "slug": name, "body": {
+            "name": name, "rule": {"cron": GRANT_CRON}, "time_zone": "UTC", "run_as": self.jobs_did,
+            "target": {"kind": "port", "port": "grant", "target": "ubos://acme/LeaveYear/%d" % YEAR, "params": {}}}}
+        admin = self.sessions["admin"]
+        self.calls += 3
+        steps = [admin.mutate({"create_branch": {"name": branch}}),
+                 admin.mutate({"commit": {"changes": [schedule], "message": "the grant of %d" % YEAR}}, branch=branch),
+                 admin.mutate({"change_set": {"action": "open", "id": cs, "source": branch, "target": "main",
+                                              "title": "the schedule of the grant of %d" % YEAR}})]
+        check("the schedule %s is written on a branch and a change set opened for it" % name,
+              all(x["type"] == "result" for x in steps), steps)
+        self.change_set(cs, "the schedule of the grant")
 
     def job(self, schedule, slot):
         st, r = self.admin_api("GET", "jobs?kind=schedule")
@@ -574,10 +596,12 @@ class Demo:
         check("the upgrade to 2.0.0 is staged: the class LeaveStep is added, Employee, LeavePolicy and LeaveRequest "
               "change (new ports and fields; no port of 1.x changes but for the mark that keeps the internal ones "
               "out of user interfaces), one lens, 9 new configuration objects (the approval sheet, two workflows, "
-              "six policies — one for the approvals, five for what people read and for the leave types HR keeps)",
+              "six policies — one for the approvals, five for what people read and for the leave types HR keeps) "
+              "and the 2 schedules of the leave year (the grant and the close)",
               st == 200 and r["action"] == "upgrade" and plan.get("from_version") == "1.1.0"
               and changed == ["Employee", "LeavePolicy", "LeaveRequest"] and len(lenses) == 1
-              and cats.get("classes", {}).get("add") == 1 and cats.get("other", {}).get("add") == 9, (st, r))
+              and cats.get("classes", {}).get("add") == 1 and cats.get("other", {}).get("add") == 9
+              and cats.get("schedules", {}).get("add") == 2, (st, r))
         self.change_set(r["change_set"], "upgrade to 2.0")
         self.installed("2.0.0", ["install", "upgrade", "upgrade"], self.records["2.0.0"]["verified_by"])
         after = self.stored()
@@ -821,9 +845,10 @@ class Demo:
               e is not None and e["code"] == "FLOW.TRANSITION_NOT_ALLOWED"
               and str(detail(e)).startswith("year_not_closed"), (r, e))
         r = self.clock(instant(last, CLOSE_AT))
-        job = self.job(oid("5c", 2), instant(last, CLOSE_AT))
+        job = self.job(BUK_CLOSE, instant(last, CLOSE_AT))
         lapses = sum(1 for row in self.expected["ledger"][1:] if row[4] == "lapse")
-        check("the close job ran at the end of 31 December and posted %d lapses" % lapses,
+        check("the close job of the schedule leave-close, which leave 2.0 ships, ran at the end of 31 December "
+              "on the leave year of its slot and posted %d lapses" % lapses,
               job is not None and job["state"] == "done" and job["result"]["result"] == lapses, (r, job))
         self.calls += 1
         r = self.sessions["admin"].mutate({"close_period": {"period": year, "artefact_id": str(uuid.uuid4())}})
@@ -833,17 +858,16 @@ class Demo:
         check("the leave year %d is closed, dated 31 December" % YEAR,
               body.get("closed_on") == last.isoformat() and body.get("granted_on") == "%d-01-01" % YEAR, (st, y))
         self.carried = self.balances()
-        # the first day of the next year: the grant of the new year (outside the sample)
-        self.schedules([("grant", YEAR + 1, 3)])
-        self.admin_api("POST", "clock/run", {})
+        # the first day of the next year: the grant of the new year (outside the sample), by
+        # the schedule leave-grant of the Buk — nobody writes a schedule for the new year
         first = datetime.date(YEAR + 1, 1, 1)
         self.clock(instant(first))
         self.clock(instant(first, GRANT_AT))
-        job, again = self.job(oid("5c", 3), instant(first, GRANT_AT)), self.job(oid("5c", 1), instant(first, GRANT_AT))
+        job, again = self.job(BUK_GRANT, instant(first, GRANT_AT)), self.job(oid("5c", 1), instant(first, GRANT_AT))
         opening = self.balances()
         ent = {t["id"]: t["entitlement_days"] for t in self.org["leave_types"]}
-        check("on 1 January %d the grant job posts the new entitlement on the carry-over, and the job of %d posts nothing again"
-              % (YEAR + 1, YEAR),
+        check("on 1 January %d the grant job of the schedule leave-grant posts the new entitlement on the carry-over, "
+              "and the organisation's schedule of %d posts nothing again" % (YEAR + 1, YEAR),
               job is not None and job["state"] == "done" and job["result"]["result"] == len(opening)
               and again is not None and again["state"] == "done" and again["result"]["result"] == 0
               and all(opening[k] == self.carried[k] + ent[k[1]] for k in opening), (job, again))

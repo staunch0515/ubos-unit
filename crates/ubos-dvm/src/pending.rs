@@ -17,7 +17,7 @@
 //! |---|---|---|
 //! | `execute` with `defer` | the port call, optionally `rerun_of` | the result of `execute` with `pending` |
 //! | `pending_change` | `{pending_change_id}` | the view of the pending change |
-//! | `approve` | `{pending_change_id, approver, decision?, preview?, comment?, auth_level?, on_behalf_of?, roles?, signature?, refuse_ended?}` | the view after the decision; on a pending change that ended, the view as it is or, with `refuse_ended: true`, `FLOW.TRANSITION_NOT_ALLOWED` with `{pending_change_id, state}` (finding LV-21, DEC-121; also `withdraw_pending_change`) |
+//! | `approve` | `{pending_change_id, approver, decision?, preview?, comment?, auth_level?, on_behalf_of?, roles?, signature?}` | the view after the decision; on a pending change that ended, `FLOW.TRANSITION_NOT_ALLOWED` with `{pending_change_id, state}` (STD-TXN-060 since 1.0-rc13, finding LV-21; also `withdraw_pending_change` and `reassign_pending_change`) |
 //! | `reassign_pending_change` | `{pending_change_id, principal, to, comment?}` | the view with `reassignments`, after `principal` passed its place among the approvers to `to`; STD-CONF-005 since 1.0-rc12 |
 //! | `withdraw_pending_change` | `{pending_change_id, principal, reason?}` | the view (`withdrawn`, with `withdrawn_by`, `withdraw_reason` and the approvals as `voided`); STD-CONF-005 since 1.0-rc10 |
 //! | `pending_changes` | `{state?, branch?, initiator?, limit?}` | `{items}`: the views in order of creation; kernel operation |
@@ -212,12 +212,11 @@ fn ended(rec: &Value) -> BpaError {
 }
 
 /// The answer to an approval, a rejection or a withdrawal of a pending change that is not
-/// awaiting one. BPA 1.0-rc12 returns the pending change as it is (STD-TXN-060, the
-/// vectors of 1.0-rc10); a request with `refuse_ended: true` — every request of the
-/// Server — is refused as a reassignment is ([`ended`]). The refusal becomes the only
-/// answer with 1.0-rc13 (DEC-121 item 2).
-fn not_awaiting(rec: &Value, i: &Value) -> Result<Value, BpaError> {
-    match i.get("refuse_ended") == Some(&Value::Bool(true)) && state_of(rec).is_final() {
+/// awaiting one (STD-TXN-060 since 1.0-rc13, finding LV-21): one that has ended is refused
+/// with its state, as a reassignment is ([`ended`]); one whose final approval is being
+/// applied is returned as it is — the request that applies it answers its outcome.
+fn not_awaiting(rec: &Value) -> Result<Value, BpaError> {
+    match state_of(rec).is_final() {
         true => Err(ended(rec)),
         false => Ok(view(rec)),
     }
@@ -1142,15 +1141,14 @@ impl Engine {
     /// `approve {pending_change_id, approver, decision?, preview?, …}` (STD-LGS-043,
     /// IF-DVM-028): record an approval or a rejection of a pending change. The approval
     /// that completes the requirements applies the changes in a new process
-    /// (STD-TXN-060). A decision on a pending change that is no longer pending, or that is
-    /// being applied, returns it as it is; with `refuse_ended` it is refused with
+    /// (STD-TXN-060). A decision on a pending change that has ended is refused with
     /// `FLOW.TRANSITION_NOT_ALLOWED` naming the state ([`not_awaiting`]).
     pub fn approve(&mut self, i: &Value) -> Result<Value, BpaError> {
         let id = s(i, "pending_change_id").ok_or_else(not_found)?.to_string();
         for _ in 0..CAS_ATTEMPTS {
             let mut rec = self.load_pending(&id)?;
             if state_of(&rec) != State::Awaiting {
-                return not_awaiting(&rec, i);
+                return not_awaiting(&rec);
             }
             // the checks and the item are those of every approval (FR-FLOW-046)
             let (a, reject) = self.approval_item(&rec, i)?;
@@ -1193,8 +1191,7 @@ impl Engine {
 
     /// `withdraw_pending_change {pending_change_id}` with the principal of the input: the
     /// requester takes the request back (UBS-SYS-DVM-05 §2). Only the requester may; a
-    /// pending change that is no longer pending is returned as it is, or refused with
-    /// `refuse_ended` ([`not_awaiting`]).
+    /// pending change that has ended is refused with its state ([`not_awaiting`]).
     pub fn withdraw_pending_change(&mut self, i: &Value) -> Result<Value, BpaError> {
         let id = s(i, "pending_change_id").ok_or_else(not_found)?.to_string();
         let who = s(i, "principal").unwrap_or(&self.principal).to_string();
@@ -1207,7 +1204,7 @@ impl Engine {
                 ));
             }
             if state_of(&rec) != State::Awaiting {
-                return not_awaiting(&rec, i);
+                return not_awaiting(&rec);
             }
             fire(&mut rec, Event::Withdraw)?;
             rec["ended_at"] = json!(self.now);

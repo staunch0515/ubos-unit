@@ -328,6 +328,7 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Pass criterion:** every check of the part `clock` passes on both backends.
 - **Evidence:** PH-2 step 22b (DEC-111): the reports of VER-CONF-8427; notes and the way a script drives a year of time in `verify/reports/ph2-22/22b-kernel-server.md` §4.
 - **Supports:** EXIT-2-21
+- **Phase note:** PH-3 part 7b (DEC-126 item 2): two changes of the procedure. The test clock takes any RFC 3339 instant and answers it in canonical form since PH-3 step 6b (IF-NOD-069, DEC-124, finding SV-8), so step 1 checks that such an instant is taken and that what is no instant is refused; the script still expected the refusal of step 22b. The daily schedule of step 2 is an object of the genesis class `Schedule` (STD-TXN-095): a direct commit of it on `main` is refused with `VER.CHANGE_SET_REQUIRED`, and it reaches `main` by a change set a second administrator approves (DSN-NOD-224).
 
 ### VER-CONF-8429 — One became-effective event per segment start; an effect released once per identifier
 - **Verifies:** STD-TIME-050, STD-TXN-050, DSN-DVM-534, FR-TIME-052, FR-TXN-051, FR-TXN-052

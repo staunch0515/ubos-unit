@@ -400,12 +400,45 @@ fn a_change_of_the_ui_member_of_a_port_is_an_annotation() {
             json!([{"change": "annotation", "classification": "additive", "port": "remind"}]),
             "{backend}: {r}"
         );
-        // another change of the port beside `ui` is breaking, as before
+        // `description` documents the port: with `ui` or alone it is an annotation too
+        // (STD-CLS-050 since 1.0-rc13, finding LV-16)
+        for changed in [
+            port(Some(json!({"hidden": true})), "Remind"),
+            port(None, "Remind"),
+        ] {
+            let r = ok(
+                a,
+                "change_class",
+                json!({"class": with_port(2, changed), "branch": BRANCH, "dry_run": true}),
+            );
+            assert_eq!(
+                r["changes"],
+                json!([{"change": "annotation", "classification": "additive", "port": "remind"}]),
+                "{backend}: {r}"
+            );
+        }
+        // `ui` with an added parameter a call may leave out is additive
+        let mut more = port(Some(json!({"label": "Remind"})), "Send a reminder");
+        more["params"] = json!([{"name": "note", "type": "text", "label": "Note",
+            "description": "Note", "required": false}]);
         let r = ok(
             a,
             "change_class",
-            json!({"class": with_port(2, port(Some(json!({"hidden": true})), "Remind")),
-                "branch": BRANCH, "dry_run": true}),
+            json!({"class": with_port(2, more), "branch": BRANCH, "dry_run": true}),
+        );
+        assert_eq!(
+            r["changes"],
+            json!([{"change": "port_params_added", "classification": "additive",
+                "port": "remind", "params": ["note"]}]),
+            "{backend}: {r}"
+        );
+        // another change of the port beside its annotations is breaking, as before
+        let mut other = port(Some(json!({"hidden": true})), "Send a reminder");
+        other["permission"] = json!("remind.all");
+        let r = ok(
+            a,
+            "change_class",
+            json!({"class": with_port(2, other), "branch": BRANCH, "dry_run": true}),
         );
         assert_eq!(r["classification"], "breaking", "{backend}: {r}");
         assert_eq!(r["changes"][0]["change"], "port_changed", "{backend}: {r}");
@@ -424,6 +457,16 @@ fn a_change_of_the_ui_member_of_a_port_is_an_annotation() {
                 "branch": BRANCH, "dry_run": true}),
         );
         assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}: {e}");
+        // `label` is a non-empty text (STD-CLS-003 since 1.0-rc13)
+        for label in [json!(7), json!("")] {
+            let e = fails(
+                a,
+                "change_class",
+                json!({"class": with_port(3, port(Some(json!({"label": label})), "Send a reminder")),
+                    "branch": BRANCH, "dry_run": true}),
+            );
+            assert_eq!(e.code, "MODEL.INVALID_VALUE", "{backend}: {e}");
+        }
     }
 }
 

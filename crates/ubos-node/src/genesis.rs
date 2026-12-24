@@ -7,6 +7,11 @@
 //! `genesis/*.sig`).
 //!
 //! * `system`: the platform classes `Subscription`, `Job`, `PlatformSchedule` and `Tenant`.
+//!   `PlatformSchedule` is retired (PH-3 part 7b, DEC-126): the node drives the schedules
+//!   of the standard, the genesis class `Schedule` (STD-TXN-095), and evaluates no object
+//!   of this class. Its declaration stays in the Buk as released — a VAE records the
+//!   archive root of the genesis Buk it was made with, and genesis upgrades are FR-PKG-073
+//!   — and leaves with the next version of `system`.
 //! * `ontology`: the party–role core `Party` (abstract), `Person`, `Organisation`, `Role`
 //!   and `PartyRole`; the full content of FR-MODEL-091 follows in PH-2.
 //!

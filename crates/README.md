@@ -166,15 +166,22 @@ queue and tenant limits, heartbeats every lease/3, poison after the same error t
 a sweeper that restores lost rows). The kernel's `execute` honours idempotency keys, and the
 stores refuse a second idempotency record at the flush, so a job's work commits once.
 
-Schedules of step 15d (`ubos-node/src/schedule.rs`): the platform class `Schedule` holds a
-cron or business-calendar rule in an IANA time zone, an active window, a misfire policy
-(`skip`, `fire_once`, `fire_all`), a port or logic target and a service principal. The
-leader evaluates the schedules of `main` every second (read again when main's head moves,
-so a committed change applies at the next evaluation); each slot is recorded in
-`schedule_slot` (unique per schedule and slot, migration 0012) before its job is enqueued,
-and the job's identifier is derived from the slot, so a slot fires once whatever the number
-of leaders. Missed slots after an outage and slots recorded while paused follow the misfire
-policy; operators list, pause and resume schedules under `/api/v1/admin/schedules`.
+Schedules (step 15d; the schedules of the standard since PH-3 steps 6b and 7b, DEC-124,
+DEC-126): a schedule is an object of the genesis class `Schedule` (STD-TXN-095) on `main`
+— cron or business-calendar rule in an IANA time zone, an active window, a misfire policy
+(`skip`, `fire_once`, `fire_all`), a target (port, logic, workflow or period close) whose
+members may be expressions over the slot, and the principal a firing runs as. It is
+configuration: a Buk ships it or a change set brings it to `main`. The leader evaluates the
+schedules of `main` every second with the kernel's rule (`schedule_due`; read again when
+main's head moves, so a merged change applies at the next evaluation); a due slot becomes
+a job whose identifier is derived from the schedule and the slot, and the kernel fires a
+slot once (`fire_schedule`), so a slot fires once whatever the number of leaders. The
+cursor of a schedule is kept with the settings of the VAE; missed slots after an outage
+follow the misfire policy. Operators list schedules and hold or release one under
+`/api/v1/admin/schedules` (`pause`, `resume`): a held schedule is not evaluated, and the
+slots of the hold are missed slots on release (`ubos-node/src/platform.rs`). The platform
+class `PlatformSchedule` and the module `ubos-node/src/schedule.rs` of PH-1 are retired;
+the tables of migration 0012 are no longer used.
 
 Configuration of step 16a (`ubos-node/src/config.rs`): `ubos-server --config ubos.toml`
 validates the file against its schema (`ubos-server config-schema`, `check-config`); secrets

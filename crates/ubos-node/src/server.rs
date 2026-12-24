@@ -44,7 +44,6 @@
 use crate::config::Config;
 use crate::identity::{Authenticated, Identity};
 use crate::leases::{Leases, MemLeases};
-use crate::schedule::{MemScheduleStore, ScheduleStore};
 use crate::services::{EventFilter, EventStore, JobFilter, JobStore, MemEventLog, MemJobQueue};
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -464,10 +463,6 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
         }
         "host.deliver" => crate::platform::deliver(vae, &input["job"], &input["principal"]),
         "host.run_port" => crate::platform::run_port(vae, &input["job"], &input["principal"]),
-        "host.run_schedule" => {
-            crate::platform::run_schedule(vae, &input["job"], &input["principal"])
-        }
-        "host.schedules" => crate::platform::schedules(vae, input["known"].as_str()),
         "host.standard_schedules" => {
             crate::platform::standard_schedules(vae, input["known"].as_str())
         }
@@ -533,10 +528,11 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
         "host.project_tenant" => {
             crate::platform::project_tenant(vae, input).map(|w| json!({"written": w}))
         }
-        "host.set_paused" => crate::platform::set_paused(
+        "host.schedule_list" => crate::platform::schedule_list(vae),
+        "host.schedule_hold" => crate::platform::schedule_hold(
             vae,
             input["schedule"].as_str().unwrap_or_default(),
-            input["paused"].as_bool().unwrap_or(false),
+            input["held"].as_bool().unwrap_or(false),
             input["by"].as_str().unwrap_or_default(),
         ),
         "host.run_bulk" => crate::platform::run_bulk(
@@ -585,6 +581,7 @@ pub(crate) fn host_call(vae: &mut Vae, op: &str, input: &Value) -> Result<Value,
             });
             Ok(t)
         }
+        "host.authority" => Ok(json!({"authority": vae.engine_mut().store.authority()})),
         "host.work_counts" => {
             let (applied, fired) = WORK_TIMERS.with(std::cell::Cell::get);
             Ok(json!({"applied": applied, "fired": fired}))
@@ -752,15 +749,6 @@ pub trait VaeSource: Send + Sync {
     /// The configuration versions applied by this node, newest first; `None` when the
     /// source keeps no log.
     fn config_versions(&self, _node: &str, _limit: i64) -> Result<Option<Vec<Value>>, BpaError> {
-        Ok(None)
-    }
-    /// The schedule state of a VAE (step 15d); `None` when the source keeps none (the
-    /// Server then keeps it in memory).
-    fn schedules(
-        &self,
-        _tenant: &str,
-        _authority: &str,
-    ) -> Result<Option<Arc<dyn ScheduleStore>>, BpaError> {
         Ok(None)
     }
 }
@@ -947,19 +935,6 @@ impl VaeSource for NodeVaes {
     fn config_versions(&self, node: &str, limit: i64) -> Result<Option<Vec<Value>>, BpaError> {
         self.0.config_versions(Some(node), limit).map(Some)
     }
-    fn schedules(
-        &self,
-        tenant: &str,
-        authority: &str,
-    ) -> Result<Option<Arc<dyn ScheduleStore>>, BpaError> {
-        let Some(t) = self.0.tenant(tenant)? else {
-            return Ok(None);
-        };
-        Ok(self
-            .0
-            .schedules(&t, authority)?
-            .map(|j| Arc::new(j) as Arc<dyn ScheduleStore>))
-    }
 }
 
 /// This node's view of a VAE's leadership (DSN-NOD-228).
@@ -1040,8 +1015,6 @@ pub struct Server {
     event_stores: Mutex<HashMap<String, Arc<dyn EventStore>>>,
     /// Job stores per VAE (opened once).
     job_stores: Mutex<HashMap<String, Arc<dyn JobStore>>>,
-    /// Schedule stores per VAE (opened once).
-    schedule_stores: Mutex<HashMap<String, Arc<dyn ScheduleStore>>>,
     /// Traces, metrics and logs (DSN-NOD-610).
     pub tracer: Arc<crate::telemetry::Tracer>,
     /// The trace of the request that started each recent process (jobs join it).
@@ -1066,9 +1039,7 @@ pub struct Server {
     config_log: Mutex<Vec<Value>>,
     /// Request budgets per principal: tokens and the time of the last refill.
     budgets: Mutex<HashMap<String, (f64, std::time::Instant)>>,
-    /// The schedules of each VAE's `main` as last read, with main's head (FR-EVT-042).
-    schedule_cache: Mutex<HashMap<String, (String, Vec<Value>)>>,
-    /// The standard schedules of each VAE's `main` at the head they were read at.
+    /// The schedules of each VAE's `main` at the head they were read at (FR-EVT-042).
     standard_cache: Mutex<HashMap<String, (String, Vec<Value>)>>,
     /// Wakes the delivery worker after a release that enqueued deliveries.
     deliver_now: tokio::sync::Notify,
@@ -1102,7 +1073,6 @@ impl Server {
             leaders: Mutex::new(HashMap::new()),
             event_stores: Mutex::new(HashMap::new()),
             job_stores: Mutex::new(HashMap::new()),
-            schedule_stores: Mutex::new(HashMap::new()),
             config: std::sync::RwLock::new(Arc::new(Config::defaults())),
             tracer: Arc::new(crate::telemetry::Tracer::new("node")),
             process_traces: Mutex::new(HashMap::new()),
@@ -1115,7 +1085,6 @@ impl Server {
             config_file: Mutex::new(None),
             config_log: Mutex::new(Vec::new()),
             budgets: Mutex::new(HashMap::new()),
-            schedule_cache: Mutex::new(HashMap::new()),
             standard_cache: Mutex::new(HashMap::new()),
             deliver_now: tokio::sync::Notify::new(),
             release_now: tokio::sync::Notify::new(),
@@ -1166,7 +1135,6 @@ impl Server {
             leaders: Mutex::new(HashMap::new()),
             event_stores: Mutex::new(HashMap::new()),
             job_stores: Mutex::new(HashMap::new()),
-            schedule_stores: Mutex::new(HashMap::new()),
             config: std::sync::RwLock::new(Arc::new(Config::defaults())),
             tracer: Arc::new(crate::telemetry::Tracer::new("node")),
             process_traces: Mutex::new(HashMap::new()),
@@ -1179,7 +1147,6 @@ impl Server {
             config_file: Mutex::new(None),
             config_log: Mutex::new(Vec::new()),
             budgets: Mutex::new(HashMap::new()),
-            schedule_cache: Mutex::new(HashMap::new()),
             standard_cache: Mutex::new(HashMap::new()),
             deliver_now: tokio::sync::Notify::new(),
             release_now: tokio::sync::Notify::new(),
@@ -1965,18 +1932,25 @@ impl Server {
                     .as_str()
                     .unwrap_or_default()
                     .to_string();
-                // a slot of a standard schedule is fired by the kernel (STD-TXN-095)
-                let op = if job["payload"]["standard"] == json!(true) {
-                    "host.fire_standard"
+                // a slot of a schedule is fired by the kernel (STD-TXN-095); a job that
+                // the platform scheduler of PH-1 left in the queue has no runner any more
+                // (the class `PlatformSchedule` is retired, PH-3 part 7b)
+                if job["payload"]["standard"] != json!(true) {
+                    Err((
+                        BpaError::new(
+                            "LOGIC.NOT_AVAILABLE",
+                            "the platform schedule class is retired; write the schedule as a Schedule object (STD-TXN-095)",
+                        ),
+                        true,
+                    ))
                 } else {
-                    "host.run_schedule"
-                };
-                match self.job_principal(&tenant, &run_as, true).await {
-                    Ok(pr) => h
-                        .call(op, json!({"job": job, "principal": pr}))
-                        .await
-                        .map_err(|e| (e, false)),
-                    Err(e) => Err(e),
+                    match self.job_principal(&tenant, &run_as, true).await {
+                        Ok(pr) => h
+                            .call("host.fire_standard", json!({"job": job, "principal": pr}))
+                            .await
+                            .map_err(|e| (e, false)),
+                        Err(e) => Err(e),
+                    }
                 }
             }
             other => Err((
@@ -2176,119 +2150,18 @@ impl Server {
         }
     }
 
-    /// The schedule store of a VAE (opened once; in memory when the source keeps none).
-    fn schedules_of(&self, key: &str) -> Result<Arc<dyn ScheduleStore>, BpaError> {
-        if let Some(st) = self.schedule_stores.lock().expect("schedules").get(key) {
-            return Ok(st.clone());
-        }
-        let (t, a) = key.split_once('/').unwrap_or((key, ""));
-        let st = match self.source.schedules(t, a)? {
-            Some(st) => st,
-            None => Arc::new(MemScheduleStore::default()) as Arc<dyn ScheduleStore>,
-        };
-        self.schedule_stores
-            .lock()
-            .expect("schedules")
-            .insert(key.to_string(), st.clone());
-        Ok(st)
-    }
-
-    /// The schedules of a VAE's `main`, read again only when main's head moved.
-    async fn schedules_now(
-        self: &Shared,
-        key: &str,
-        h: &VaeHandle,
-    ) -> Result<Vec<Value>, BpaError> {
-        let known = self
-            .schedule_cache
-            .lock()
-            .expect("schedule cache")
-            .get(key)
-            .map(|c| c.0.clone());
-        let r = h.call("host.schedules", json!({"known": known})).await?;
-        if r["unchanged"] != json!(true) {
-            let items = r["items"].as_array().cloned().unwrap_or_default();
-            // the cursors of deleted and disabled schedules are forgotten
-            let live: Vec<String> = items
-                .iter()
-                .filter(|it| it["body"]["enabled"] != json!(false))
-                .filter_map(|it| it["schedule_id"].as_str().map(str::to_string))
-                .collect();
-            let (me, k) = (self.clone(), key.to_string());
-            blocking(move || me.schedules_of(&k)?.retain(&live)).await?;
-            self.schedule_cache.lock().expect("schedule cache").insert(
-                key.to_string(),
-                (r["head"].as_str().unwrap_or_default().to_string(), items),
-            );
-        }
-        Ok(self
-            .schedule_cache
-            .lock()
-            .expect("schedule cache")
-            .get(key)
-            .map(|c| c.1.clone())
-            .unwrap_or_default())
-    }
-
     /// Evaluate a VAE's schedules as its leader (DSN-NOD-224…-226; FR-EVT-041…-044): each
-    /// second, the schedules of `main` as committed now (a change takes effect at the next
-    /// evaluation), their slots since the cursor recorded in the schedule state before their
-    /// jobs are enqueued, missed and paused slots by the misfire policy. Returns the jobs
-    /// enqueued.
+    /// second, the `Schedule` objects of `main` as committed now (a change takes effect at
+    /// the next evaluation), their slots since the cursor, missed slots by the misfire
+    /// policy. Returns the jobs enqueued. The schedules are those of the standard
+    /// (STD-TXN-095); the platform's own schedule class and rule evaluation of PH-1 are
+    /// retired (PH-3 part 7b, DEC-126).
     pub async fn evaluate_schedules(
         self: &Shared,
         key: &str,
         h: &VaeHandle,
     ) -> Result<usize, BpaError> {
-        let standard = self.evaluate_standard(key, h).await?;
-        let items = self.schedules_now(key, h).await?;
-        if items.is_empty() {
-            return Ok(standard);
-        }
-        let (me, k) = (self.clone(), key.to_string());
-        let id = self
-            .identity_async(key.split('/').next().unwrap_or_default())
-            .await
-            .ok();
-        let now = crate::clock::now();
-        let done = blocking(move || {
-            let store = me.schedules_of(&k)?;
-            let mut out = Vec::new();
-            for it in &items {
-                let sid = it["schedule_id"].as_str().unwrap_or_default();
-                match crate::schedule::evaluate(store.as_ref(), sid, &it["body"], now) {
-                    Ok(ev) => {
-                        if ev.dropped > 0
-                            && let Some(id) = &id
-                        {
-                            let _ = id.log(
-                                "schedule.slots_dropped",
-                                json!({"vae": k, "schedule": sid, "dropped": ev.dropped}),
-                            );
-                        }
-                        if !ev.specs.is_empty() {
-                            out.push((sid.to_string(), ev));
-                        }
-                    }
-                    // a schedule whose rule does not parse has no slots until it is fixed
-                    Err(e) => me.log_error("schedule", format!("schedule {k} {sid}"), &e),
-                }
-            }
-            Ok((store, out))
-        })
-        .await?;
-        let (store, fired) = done;
-        let mut n = 0;
-        for (sid, ev) in fired {
-            h.call("host.enqueue", json!({"specs": ev.specs})).await?;
-            n += ev.specs.len();
-            let (st, slots) = (store.clone(), ev.firing);
-            blocking(move || crate::schedule::mark_fired(st.as_ref(), &sid, &slots)).await?;
-        }
-        if n > 0 {
-            self.deliver_now.notify_one();
-        }
-        Ok(n + standard)
+        self.evaluate_standard(key, h).await
     }
 
     /// Drive the schedules of the standard on a VAE's `main` (STD-TXN-095; PH-3 step 6b,
@@ -4444,6 +4317,32 @@ async fn identity_api(
     };
     let secrets = s.secrets_async(&tenant).await;
     let segs: Vec<String> = rest.split('/').map(str::to_string).collect();
+    // a principal registered under a given DID (`POST principals {did}`): the DID may be
+    // one of a VAE of the tenant, which the Server establishes here — never the client
+    let mut body = body;
+    if let Some(o) = body.as_object_mut() {
+        o.remove(DID_AUTHORITY);
+        let named = o
+            .get("did")
+            .and_then(Value::as_str)
+            .and_then(|d| d.strip_prefix("did:ubos:"))
+            .and_then(|d| d.split(':').next())
+            .filter(|a| !a.is_empty() && *a != id.authority())
+            .map(str::to_string);
+        if method == Method::POST
+            && rest == "principals"
+            && me.is_some()
+            && let Some(a) = named
+            && let Ok(h) = s.vae_async(&tenant, &a).await
+            && h.call("host.authority", json!({}))
+                .await
+                .ok()
+                .map(|r| r["authority"].clone())
+                == Some(json!(a))
+        {
+            o.insert(DID_AUTHORITY.into(), json!(a));
+        }
+    }
     let (id2, m2, me2, b2, q2, tok, src) = (
         id.clone(),
         method.clone(),
@@ -5061,7 +4960,11 @@ async fn admin_config(
     }
 }
 
-/// The schedule routes of the operator API (step 15d).
+/// The schedule routes of the operator API (step 15d; since PH-3 part 7b over the
+/// schedules of the standard, STD-TXN-095): the `Schedule` objects of `main` with their
+/// cursor, their next slots and whether an operator holds them; the slots of a schedule
+/// that became jobs; and the operator's hold (`pause`) and its release (`resume`,
+/// FR-EVT-044).
 #[allow(clippy::too_many_arguments)]
 async fn admin_schedules(
     s: &Shared,
@@ -5075,60 +4978,44 @@ async fn admin_schedules(
 ) -> Result<Value, BpaError> {
     let h = s.vae_async(tenant, vae).await?;
     match (method.as_str(), p) {
-        ("GET", ["schedules"]) => {
-            let items = s.schedules_now(key, &h).await?;
-            let (me, k) = (s.clone(), key.to_string());
-            blocking(move || {
-                let store = me.schedules_of(&k)?;
-                let now = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now());
-                let mut out = Vec::new();
-                for it in &items {
-                    let sid = it["schedule_id"].as_str().unwrap_or_default();
-                    let b = &it["body"];
-                    let cursor = store.cursor(sid)?;
-                    let (next, error) = match crate::schedule::Rule::from_body(b) {
-                        Ok(r) => {
-                            let mut t = cursor.unwrap_or(now).max(now);
-                            let mut n = Vec::new();
-                            for _ in 0..3 {
-                                match r.next_after(t) {
-                                    Some(x) => {
-                                        n.push(json!(ubos_dvm::types::time::format_instant(&x)));
-                                        t = x;
-                                    }
-                                    None => break,
-                                }
-                            }
-                            (n, Value::Null)
-                        }
-                        Err(e) => (Vec::new(), json!(e.to_string())),
-                    };
-                    out.push(json!({"schedule_id": sid, "name": b["name"], "rule": b["rule"], "time_zone": b["time_zone"],
-                        "misfire": crate::schedule::misfire_of(b).unwrap_or("fire_once"),
-                        "enabled": b.get("enabled").and_then(Value::as_bool).unwrap_or(true),
-                        "paused": b.get("paused").and_then(Value::as_bool).unwrap_or(false),
-                        "cursor": cursor.map(|c| ubos_dvm::types::time::format_instant(&c)), "next": next, "error": error}));
-                }
-                Ok(json!({"items": out}))
-            })
-            .await
-        }
+        ("GET", ["schedules"]) => h.call("host.schedule_list", json!({})).await,
         ("GET", ["schedules", sid, "slots"]) => {
+            // the slots of the schedule that became jobs, newest first: a slot is fired
+            // by its job (`status` is the state of the job)
             let (me, k, sid) = (s.clone(), key.to_string(), sid.to_string());
             let status = q.get("status").cloned();
-            let limit = q.get("limit").and_then(|x| x.parse().ok()).unwrap_or(100);
+            let limit: usize = q.get("limit").and_then(|x| x.parse().ok()).unwrap_or(100);
             blocking(move || {
-                let store = me.schedules_of(&k)?;
-                Ok(json!({"items": store.slots(&sid, status.as_deref(), limit)?}))
+                let Some(jobs) = me.jobs_of(&k)? else {
+                    return Ok(json!({"items": []}));
+                };
+                let f = JobFilter {
+                    state: status,
+                    kind: Some("schedule".into()),
+                    queue: None,
+                    limit: 1_000,
+                };
+                let mut items: Vec<Value> = jobs
+                    .list(&f)?
+                    .into_iter()
+                    .filter(|j| j["payload"]["schedule"] == json!(sid))
+                    .map(|j| {
+                        json!({"slot": j["payload"]["slot"], "status": j["state"],
+                            "job_id": j["job_id"], "attempts": j["attempts"]})
+                    })
+                    .collect();
+                items.sort_by(|a, b| b["slot"].as_str().cmp(&a["slot"].as_str()));
+                items.truncate(limit.clamp(1, 1_000));
+                Ok(json!({"items": items}))
             })
             .await
         }
         ("POST", ["schedules", sid, action @ ("pause" | "resume")]) => {
-            let paused = *action == "pause";
+            let held = *action == "pause";
             let r = h
                 .call(
-                    "host.set_paused",
-                    json!({"schedule": sid, "paused": paused, "by": by}),
+                    "host.schedule_hold",
+                    json!({"schedule": sid, "held": held, "by": by}),
                 )
                 .await;
             if let Ok(id) = s.identity_async(tenant).await {
@@ -5136,7 +5023,7 @@ async fn admin_schedules(
                 let name = format!("admin.schedule_{action}");
                 let _ = blocking(move || id.log(&name, rec)).await;
             }
-            r.map(|c| json!({"ok": true, "commit_id": c["commit_id"]}))
+            r
         }
         _ => Err(BpaError::new("IAM.NOT_FOUND", "unknown admin route")),
     }
@@ -5329,6 +5216,10 @@ fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str, BpaError> {
         .ok_or_else(|| BpaError::new("MODEL.INVALID_VALUE", format!("{k} is required")))
 }
 
+/// The member of the body of `POST principals` in which the Server states the authority of
+/// a VAE of the tenant that the given DID names (set by the Server only).
+const DID_AUTHORITY: &str = "_vae_authority";
+
 #[allow(clippy::too_many_arguments)]
 fn identity_call(
     id: &Identity,
@@ -5379,7 +5270,9 @@ fn identity_call(
         }
         ("POST", ["principals"]) => {
             need_admin(me)?;
-            id.create_principal(
+            id.create_principal_as(
+                body["did"].as_str(),
+                body[DID_AUTHORITY].as_str(),
                 text(body, "kind")?,
                 text(body, "name")?,
                 body["role"].as_str(),

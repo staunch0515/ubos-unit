@@ -483,8 +483,11 @@ def rollback(node, files, admin):
 def clock(node, admin):
     A = lambda m, p, b=None: node.http(m, "/api/v1/admin/" + p, b, admin)[:2]
     W = lambda m, p, b=None: node.http(m, "/api/v1/work/acme/" + p, b, admin)[:2]
+    st, r = A("POST", "clock", {"set": "2027-01-04 09:00"})
+    check("what is no instant is refused", st == 422 and r["code"] == "MODEL.INVALID_VALUE", (st, r))
     st, r = A("POST", "clock", {"set": "2027-01-04T09:00:00Z"})
-    check("an instant is canonical (microseconds, Z)", st == 422 and r["code"] == "MODEL.INVALID_VALUE", (st, r))
+    check("an RFC 3339 instant is taken and answered in the canonical form (microseconds, Z; finding SV-8)",
+          st == 200 and r["now"] == "2027-01-04T09:00:00.000000Z", (st, r))
     st, me, _ = node.http("GET", "/api/v1/identity/me", token=admin)
     did = me.get("did") or me.get("principal", {}).get("did")
     # a task due in two days whose escalation notifies one day after the due time
@@ -496,13 +499,23 @@ def clock(node, admin):
     task = lambda: W("GET", "tasks/item?task_id=%s" % tid)[1]
     # a schedule every day at 06:00 UTC, run by a service principal
     _, svc = node.http("POST", "/api/v1/identity/principals", {"kind": "service", "name": "scheduler"}, admin)[:2]
-    ub = Ubtp(node, admin)
-    sid = "01900000-0000-7000-8000-0000000a22c1"
-    r = ub.mutate({"commit": {"changes": [{"op": "create", "class": "PlatformSchedule", "object_id": sid, "slug": "daily",
-                  "body": {"name": "daily", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": svc["did"],
-                           "target": {"kind": "port", "port": "none", "target": "ubos://acme/GadgetsItem/first",
-                                      "params": {}}}}]}})
-    check("a schedule is committed", r["type"] == "result", r)
+    # a schedule is an object of the genesis class Schedule (STD-TXN-095): configuration,
+    # which reaches main through a change set a second administrator approves
+    ub, second = Ubtp(node, admin), Ubtp(node, node.sign_in(*CHECKER))
+    sid, cs = "01900000-0000-7000-8000-0000000a22c1", "01900000-0000-7000-8000-0000000a22c2"
+    schedule = {"op": "create", "class": "Schedule", "object_id": sid, "slug": "daily",
+                "body": {"name": "daily", "rule": {"cron": "0 6 * * *"}, "time_zone": "UTC", "run_as": svc["did"],
+                         "target": {"kind": "port", "port": "none", "target": "ubos://acme/GadgetsItem/first",
+                                    "params": {}}}}
+    r = ub.mutate({"commit": {"changes": [schedule]}})
+    check("a schedule is not committed on main directly: VER.CHANGE_SET_REQUIRED",
+          r["type"] == "error" and r["body"]["code"] == "VER.CHANGE_SET_REQUIRED", r)
+    steps = [ub.mutate({"create_branch": {"name": "feature/schedule"}}),
+             ub.mutate({"commit": {"changes": [schedule]}}, branch="feature/schedule"),
+             ub.mutate({"change_set": {"action": "open", "id": cs, "source": "feature/schedule", "target": "main",
+                                       "title": "the daily schedule"}}),
+             ub.change_set("submit", cs), second.change_set("approve", cs), ub.change_set("merge", cs)]
+    check("a schedule reaches main by an approved change set", all(x["type"] == "result" for x in steps), steps)
     st, r = A("POST", "clock/run", {})
     check("the due work runs on request and ends quiescent",
           st == 200 and r["run"]["quiescent"] is True and r["run"]["timers"]["applied"] == 0, r)

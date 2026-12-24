@@ -980,6 +980,12 @@ fn check_port(p: &Value, custom: &BTreeSet<String>) -> Result<(), BpaError> {
         if u.get("hidden").is_some_and(|h| !h.is_boolean()) {
             return Err(err("MODEL.INVALID_VALUE", "ui.hidden is boolean"));
         }
+        // STD-CLS-003 since 1.0-rc13: `label` names the port in generated user interfaces
+        if u.get("label")
+            .is_some_and(|l| l.as_str().is_none_or(str::is_empty))
+        {
+            return Err(err("MODEL.INVALID_VALUE", "ui.label is a text"));
+        }
     }
     if p["description"].as_str().is_none_or(|t| t.is_empty()) {
         return Err(err("MODEL.INVALID_VALUE", "description"));

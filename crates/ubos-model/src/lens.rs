@@ -701,11 +701,17 @@ fn ports(d: &Value) -> BTreeMap<String, &Value> {
         .collect()
 }
 
+/// The members of a port that say how it is presented and documented (STD-CLS-050 since
+/// 1.0-rc13).
+const PORT_ANNOTATIONS: [&str; 2] = ["ui", "description"];
+
 /// The names of the parameters `new` adds to the port `old` when that is the only
 /// difference and each of them is optional or has a default; otherwise `None`
 /// (STD-CLS-050 since 1.0-rc12, finding LV-9).
 fn optional_params_added(old: &Value, new: &Value) -> Option<Vec<String>> {
-    if without(old, &["params"]) != without(new, &["params"]) {
+    // 1.0-rc13 (finding LV-16): the annotations of a port do not count
+    const SKIP: [&str; 3] = ["params", "ui", "description"];
+    if without(old, &SKIP) != without(new, &SKIP) {
         return None;
     }
     let params = |p: &Value| -> Vec<Value> {
@@ -825,10 +831,13 @@ pub fn classify(
             (_, None) => add("port_removed", "breaking", json!({"port": n})),
             // 1.0-rc12 (finding LV-9): parameters added to a port that a call may leave
             // out are additive; every other change of a port is breaking
-            // PH-3 part 5c (DEC-123): `ui` says how a user interface presents the port
-            // (label, icon, confirmation text, hidden); a change of it alone changes
+            // STD-CLS-050 since 1.0-rc13 (finding LV-16; PH-3 part 5c, DEC-124 item 1a):
+            // `ui` says how a user interface presents the port (label, icon, confirmation
+            // text, hidden) and `description` documents it; a change of them alone changes
             // nothing for a caller and is an annotation
-            (Some(a), Some(b)) if a != b && without(a, &["ui"]) == without(b, &["ui"]) => {
+            (Some(a), Some(b))
+                if a != b && without(a, &PORT_ANNOTATIONS) == without(b, &PORT_ANNOTATIONS) =>
+            {
                 add("annotation", "additive", json!({"port": n}));
             }
             (Some(a), Some(b)) if a != b => match optional_params_added(a, b) {
