@@ -27,6 +27,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-131 | PH-3 step 8 plan: acceptance on the real production host in parts 8a–8e; the full-year demonstration and SCN-607 on a clocked acceptance instance on the same host; SCN-605 in real time; SCN-608 upgrades production from 1.1 to 2.0; at least three people | Accepted |
 | DEC-132 | PH-3 part 8a dispositions: job execution a duty of the VAE leader, the lease renewed on its own, development starts serve their own tenant; queued deliveries of one subscription and one object wait for an earlier unfinished one; VER-SEC-2950 run as a whole on the real host in 8b; the PH-2 traceability pinned to its accepted vector set; acceptance arrangements | Accepted |
 | DEC-133 | SEC-2950-1 fixed before the acceptance: the permission and visibility check of a port call comes before its lifecycle check, so an unauthorised caller learns nothing of an object's existence or state | Accepted |
+| DEC-134 | The UBTP texts of a missing and of an invisible object, which differ for reads and are fixed by BPA 1.0 vectors, are made one in a BPA 1.0.1 erratum in PH-4 | Accepted |
 
 ---
 
@@ -232,3 +233,12 @@ follow.
   3. The VER-SEC-2950 runner checks the absence of this leak as a pass criterion.
 - **Consequences:** the fix is implemented and validated in the container before 8b. The security report on the real host (DEC-132 item 3) covers it.
 - **Affects:** VER-SEC-2950, EXIT-3-18, MET-SEC-021, DEC-132
+
+### DEC-134 — One text for a missing and an invisible object, in BPA 1.0.1
+- **Date:** 2026-12-25 · **Status:** Accepted
+- **Context:** After the fix of SEC-2950-1 (DEC-133), a port call by a caller that may not see the object gets the answer for a missing object, word for word. For reads over UBTP, the kernel's text for a missing object (`unknown object`, `no object at …`) still differs from its text for an invisible one (`not visible`). DSN-DVM-804 wants the two cases indistinguishable. The BPA 1.0 vectors compare that text (VER-CONF-5412, -5471, -5621, -5625, -5633, -5662, -5664, -5672, -5673), so it cannot change while BPA 1.0 is final and awaiting signature. The leave acceptance is not affected. The owner confirmed the default suggestion.
+- **Decision:**
+  1. BPA 1.0 and the kernel stay as they are for the PH-3 acceptance.
+  2. In PH-4, an erratum BPA 1.0.1 gives a missing and an invisible object one text in UBTP error frames, the vector cases in `standard/tools/cases/` are restated, and the kernel follows.
+- **Consequences:** an open item for PH-4 in `docs/HANDOFF.md`. VER-SEC-2950 on the real host reports the difference as a known item, not as a failure.
+- **Affects:** DSN-DVM-804, VER-SEC-2950, UBS-PH-4, DEC-130, DEC-133
