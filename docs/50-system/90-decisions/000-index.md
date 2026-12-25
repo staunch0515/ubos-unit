@@ -26,6 +26,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-130 | PH-3 part 7d: the 7 in-scope vectors of STD-CLS-023 are run before the tag — the conformance adapter resolves views with the kernel; `forge conform` checks the six profiles of BPA 1.0 by default; the informative sentence on STD-TXN-095 stays in the clause source and the notes | Accepted |
 | DEC-131 | PH-3 step 8 plan: acceptance on the real production host in parts 8a–8e; the full-year demonstration and SCN-607 on a clocked acceptance instance on the same host; SCN-605 in real time; SCN-608 upgrades production from 1.1 to 2.0; at least three people | Accepted |
 | DEC-132 | PH-3 part 8a dispositions: job execution a duty of the VAE leader, the lease renewed on its own, development starts serve their own tenant; queued deliveries of one subscription and one object wait for an earlier unfinished one; VER-SEC-2950 run as a whole on the real host in 8b; the PH-2 traceability pinned to its accepted vector set; acceptance arrangements | Accepted |
+| DEC-133 | SEC-2950-1 fixed before the acceptance: the permission and visibility check of a port call comes before its lifecycle check, so an unauthorised caller learns nothing of an object's existence or state | Accepted |
 
 ---
 
@@ -221,3 +222,13 @@ follow.
      - the acceptance window must not cross a year end; it starts in the first full work week of January 2027.
 - **Consequences:** a supplement to 8a implements items 2, 3 and 4 in the container. 8b … 8d follow when the owner provides the host and the people (DEC-131 item 6).
 - **Affects:** UBS-PH-3, DSN-NOD-008, DSN-NOD-228, SUITE-NOD-EVENTS, VER-SEC-2950, EXIT-3-13, EXIT-3-18, EXIT-3-22, MET-SEC-021, SCN-605, SCN-608, DEC-118, DEC-131
+
+### DEC-133 — SEC-2950-1 fixed before the acceptance
+- **Date:** 2026-12-25 · **Status:** Accepted
+- **Context:** The container dry run of the VER-SEC-2950 runner (DEC-132 item 3) found SEC-2950-1 (low). A principal with no grant that calls a port on an ended object it cannot read gets `FLOW.PORT_UNAVAILABLE` over UBTP and REST, with the object's lifecycle state, because the lifecycle check runs before the port permission check. The Web route answers `IAM.NOT_FOUND`. No action runs, but the object's existence and state leak. The owner decided to fix it now.
+- **Decision:**
+  1. On every entry (UBTP, REST, the Web route), the permission and read-visibility check of a port call comes before the lifecycle and port-availability check. An unauthorised caller gets the same answer as for an object it cannot see. An authorised caller still gets `FLOW.PORT_UNAVAILABLE` with the state.
+  2. BPA 1.0 (`standard/`) is not changed. If a clause fixes the order, the conflict is reported to the owner.
+  3. The VER-SEC-2950 runner checks the absence of this leak as a pass criterion.
+- **Consequences:** the fix is implemented and validated in the container before 8b. The security report on the real host (DEC-132 item 3) covers it.
+- **Affects:** VER-SEC-2950, EXIT-3-18, MET-SEC-021, DEC-132
