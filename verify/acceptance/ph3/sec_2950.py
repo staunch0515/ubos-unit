@@ -15,6 +15,11 @@ every role the policy set names and as a principal without grants,
   step 4  the view payloads of the principals for the same objects: no payload offers an
           action or a creation its principal may not use;
 
+and, on a request that has ended, the ports its lifecycle does not offer, as callers
+that may neither call them nor read the request: each call is answered as for an object
+that does not exist, through UBTP, the REST facade and the Web UI (DEC-133, finding
+SEC-2950-1);
+
 and compares every outcome with the policy set — the policies `leave` 2.0 ships
 (`buks/leave/v2.0/sheets/access.yaml`) and the policy `administrators` of the node. The
 expected outcome of every request is derived from that set and written in this file
@@ -615,26 +620,81 @@ def main():
     differing = len({json.dumps(e["objects"], sort_keys=True) for e in payloads}) >= 2
     kit.check("the payloads of two principals for the same object differ as the policy set does", differing, payloads)
 
-    # ---- outside the pass criterion: what a refusal tells a principal without the read permission ------------
-    if ended and "none" in run.sessions:
-        who = run.sessions["none"]
-        told = []
-        for port in ("decline", "submit", "close_year"):
-            r = who["ubtp"].mutate({"port": {"target": ended["object_id"], "name": port,
-                                             "params": {"year": 1999, "on": "1999-12-31"} if port == "close_year" else {}}})
-            body = r.get("body") or {}
-            if r.get("type") == "error" and body.get("code") not in DENIAL:
-                told.append({"port": port, "code": body.get("code"), "details": body.get("details")})
-        if told:
-            run.findings.append({
-                "finding": "SEC-2950-1", "severity": "low (nothing is done; a state is disclosed)",
-                "what": "a principal without any grant that calls a port on a request it may not read is answered "
-                        "FLOW.PORT_UNAVAILABLE with the lifecycle state of the request when the lifecycle does not offer "
-                        "the port in that state — through UBTP and the REST facade; the Web UI route answers IAM.NOT_FOUND. "
-                        "The check of the lifecycle runs before the permission of the port. The answer confirms that the "
-                        "object exists and tells its state.",
-                "request": "port calls of the principal without grants on the ended request %s" % ended["slug"],
-                "answers": told})
+    # ---- what a refusal tells a caller that may not read the object (DEC-133, finding SEC-2950-1) -----------
+    # A caller that holds neither the permission of a port nor `read` on its object is answered as for an
+    # object that does not exist, through every entrance: the answer tells neither that the object exists
+    # nor its lifecycle state. The ports are called on an ended request, whose lifecycle offers none of
+    # them — the case in which the lifecycle answered before the permission was looked at.
+    disclosure = {"object": None, "calls": [], "authorised": []}
+    if ended:
+        absent = {"object_id": str(uuid.uuid4()), "slug": "sec-2950-absent-" + secrets.token_hex(4)}
+        disclosure["object"] = {"slug": ended["slug"], "state": ended.get("state")}
+        unknown_port = "sec_2950_no_such_port"
+
+        def answer(s_, channel, obj, port):
+            params = {"year": 1999, "on": "1999-12-31"} if port == "close_year" else {}
+            kind, st, r = run.port_call(s_, channel, "LeaveRequest", obj["slug"], obj["object_id"], port, params)
+            if kind == "ubtp":
+                return r.get("type") == "result", r.get("body") or {}
+            body = dict(r) if isinstance(r, dict) else {"text": r}
+            # a problem of the REST facade carries the details of the error as `explanation`
+            body.setdefault("details", body.get("explanation"))
+            return 200 <= st < 300, body
+
+        def shape(body, obj):
+            """The answer without what names the request itself: the identifiers of the target the caller
+            sent and those of the request and its process."""
+            text = json.dumps({k: v for k, v in body.items() if k not in ("process_id", "trace_id", "request_id", "instance")},
+                              sort_keys=True)
+            for own in (obj["object_id"], obj["slug"]):
+                text = text.replace(own, "<target>")
+            return text
+
+        for role in ("none", "leave.jobs"):
+            who = run.sessions.get(role)
+            if not who:
+                continue
+            for port in ("decline", "submit", "close_year", unknown_port):
+                perm = port_permission.get(("LeaveRequest", port))
+                if perm and PERMITS.get(perm, {}).get(role):
+                    continue        # the policy set gives the caller this port: it is admitted
+                for channel in ("UBTP", "REST", "Web UI"):
+                    ok1, real = answer(who, channel, ended, port)
+                    ok2, none_ = answer(who, channel, absent, port)
+                    same = shape(real, ended) == shape(none_, absent)
+                    tells_state = (ended.get("state") or "?") in json.dumps(real.get("details"))
+                    disclosure["calls"].append({
+                        "role": role, "channel": channel,
+                        "port": port if port != unknown_port else "(a port the class does not have)",
+                        "code": real.get("code"), "code_absent": none_.get("code"), "same_answer": same,
+                        "ok": not ok1 and not ok2 and real.get("code") == "IAM.NOT_FOUND" and same and not tells_state,
+                        "answer": None if same else real, "answer_absent": None if same else none_})
+        calls = disclosure["calls"]
+        bad = [c for c in calls if not c["ok"]]
+        kit.check("a caller that may neither call a port nor read its object learns nothing from the refusal (DEC-133, "
+                  "SEC-2950-1): %d port calls on the ended request %s by the principal without grants and by the service "
+                  "principal, through UBTP, the REST facade and the Web UI, are each answered IAM.NOT_FOUND, the same "
+                  "answer as for an object that does not exist, and none carries the lifecycle state"
+                  % (len(calls), ended["slug"]), len(calls) >= 12 and not bad, bad or calls)
+        # a caller the policy set admits is still told that the lifecycle does not offer the port, with the state
+        for role in ("admin", "leave.hr"):
+            who = run.sessions.get(role)
+            if not who:
+                continue
+            for channel in ("UBTP", "REST"):
+                ok1, real = answer(who, channel, ended, "decline")
+                disclosure["authorised"].append({
+                    "role": role, "channel": channel, "port": "decline", "code": real.get("code"), "details": real.get("details"),
+                    "ok": not ok1 and real.get("code") == "FLOW.PORT_UNAVAILABLE"
+                    and isinstance(real.get("details"), dict) and real["details"].get("state") == ended.get("state")})
+        told = disclosure["authorised"]
+        kit.check("a caller the policy set admits is told that the lifecycle does not offer the port: the administrator "
+                  "and HR calling `decline` on the ended request are answered FLOW.PORT_UNAVAILABLE with its state "
+                  "(%d calls through UBTP and the REST facade)" % len(told),
+                  len(told) >= 2 and all(c["ok"] for c in told), told)
+    else:
+        kit.check("a caller that may neither call a port nor read its object learns nothing from the refusal (DEC-133, "
+                  "SEC-2950-1)", None, "not run: no request has ended (approved, rejected or cancelled)")
 
     # ---- the end: nothing was written, the probes are gone ----------------------------------------------------
     withdrawn = None
@@ -719,7 +779,7 @@ def main():
                                                         for r, v in run.sessions.items()],
                      request=({"slug": target["slug"], "state": target.get("state"), "due_on": due,
                                "made_by_the_run": bool(made_request)} if target else None),
-                     met_sec_021=met, summary=summary, procedure=procedure, payloads=payloads, findings=run.findings,
+                     met_sec_021=met, summary=summary, procedure=procedure, payloads=payloads, disclosure=disclosure, findings=run.findings,
                      start_with_development_switch=starts, requests=rows)
     name = "sec-2950-%s" % kit.stamp()
     code = kit.finish(os.path.join(a.out, name + ".json"), rep, a.key)
@@ -794,6 +854,21 @@ def markdown(rep, name):
         objs = "; ".join("%s: %s" % (k, v if isinstance(v, str) else ", ".join("%s %s" % (a, s) for a, s in v.items()) or "no action")
                          for k, v in e["objects"].items())
         L.append("| %s | %s | %s | %s |" % (e["principal"], e["role"], e["navigation_create"] or "nothing", objs))
+    d = rep.get("disclosure") or {}
+    L += ["", "## What a refusal tells (DEC-133, SEC-2950-1)", ""]
+    if d.get("object"):
+        L += ["Port calls on the ended request `%s` (state `%s`) by callers that hold neither the permission of the port nor "
+              "`read` on the request, each compared with the same call on an object that does not exist." % (
+                  d["object"]["slug"], d["object"]["state"]), "",
+              "| Caller | Port | Channel | Answer | For an object that does not exist | The same answer |", "|---|---|---|---|---|---|"]
+        L += ["| %s | `%s` | %s | `%s` | `%s` | %s |" % (c["role"], c["port"], c["channel"], c["code"], c["code_absent"],
+                                                       "yes" if c["ok"] else "**NO**") for c in d["calls"]]
+        L += ["", "Callers the policy set admits are answered by the lifecycle, with the state:", "",
+              "| Caller | Port | Channel | Answer | Details |", "|---|---|---|---|---|"]
+        L += ["| %s | `%s` | %s | `%s` | `%s` |" % (c["role"], c["port"], c["channel"], c["code"], json.dumps(c["details"]))
+              for c in d["authorised"]]
+    else:
+        L.append("Not run: no request has ended.")
     L += ["", "## Findings outside the pass criterion", ""]
     if not rep["findings"]:
         L.append("None.")

@@ -9,11 +9,11 @@
   "EXIT-3-18"
  ],
  "pass": true,
- "checks_passed": 18,
- "checks_total": 18,
+ "checks_passed": 20,
+ "checks_total": 20,
  "checks_not_run": 0,
- "at": "2026-12-24T23:40:17Z",
- "seconds": 67.6,
+ "at": "2026-12-25T09:46:35Z",
+ "seconds": 54.3,
  "host": {
   "hostname": "vm",
   "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
@@ -26,7 +26,7 @@
  "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
  "acceptance_evidence": false,
  "verification_item": "VER-SEC-2950",
- "url": "https://localhost:48291",
+ "url": "https://localhost:60103",
  "server": {
   "preset": "production",
   "access": "policy"
@@ -94,33 +94,33 @@
   {
    "role": "admin",
    "principal": "the administrator",
-   "did": "did:ubos:acme:b29b1381-6aee-4666-8ff4-e9d21a3c8232"
+   "did": "did:ubos:acme:250ae06b-85a2-4eee-8e8f-5352addc63dc"
   },
   {
    "role": "none",
-   "principal": "sec-2950-none-e58b05",
-   "did": "did:ubos:acme:3bfae5df-eca4-446e-8a86-a38ff52ecdc6"
+   "principal": "sec-2950-none-32d565",
+   "did": "did:ubos:acme:dea65596-2e8f-472f-8bb9-745b313e9799"
   },
   {
    "role": "leave.employee",
-   "principal": "sec-2950-employee-e58b05",
-   "did": "did:ubos:acme:59225500-1d86-41fd-8218-9c408376bfd1"
+   "principal": "sec-2950-employee-32d565",
+   "did": "did:ubos:acme:b5a24797-b0a9-41d7-85f9-da041951afba"
   },
   {
    "role": "leave.hr",
-   "principal": "sec-2950-hr-e58b05",
-   "did": "did:ubos:acme:75fc7d28-1372-430e-8da0-e5a0163d8069"
+   "principal": "sec-2950-hr-32d565",
+   "did": "did:ubos:acme:5e7c2d35-334e-4d29-8c0c-99f8abb0a2a7"
   },
   {
    "role": "leave.jobs",
-   "principal": "sec-2950-jobs-e58b05",
-   "did": "did:ubos:acme:7592b76c-504b-47ef-89cc-dc555a513620"
+   "principal": "sec-2950-jobs-32d565",
+   "did": "did:ubos:acme:b5c56291-463e-41b9-8c8e-3b4ec23af334"
   }
  ],
  "request": {
   "slug": "a1-2",
   "state": "pending",
-  "due_on": "2026-12-28",
+  "due_on": "2026-12-29",
   "made_by_the_run": false
  },
  "met_sec_021": {
@@ -411,40 +411,292 @@
    }
   }
  ],
- "findings": [
-  {
-   "finding": "SEC-2950-1",
-   "severity": "low (nothing is done; a state is disclosed)",
-   "what": "a principal without any grant that calls a port on a request it may not read is answered FLOW.PORT_UNAVAILABLE with the lifecycle state of the request when the lifecycle does not offer the port in that state — through UBTP and the REST facade; the Web UI route answers IAM.NOT_FOUND. The check of the lifecycle runs before the permission of the port. The answer confirms that the object exists and tells its state.",
-   "request": "port calls of the principal without grants on the ended request a1-1",
-   "answers": [
-    {
+ "disclosure": {
+  "object": {
+   "slug": "a1-1",
+   "state": "approved"
+  },
+  "calls": [
+   {
+    "role": "none",
+    "channel": "UBTP",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "REST",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "Web UI",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "UBTP",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "REST",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "Web UI",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "UBTP",
+    "port": "close_year",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "REST",
+    "port": "close_year",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "Web UI",
+    "port": "close_year",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "UBTP",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "REST",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "none",
+    "channel": "Web UI",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "UBTP",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "REST",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "Web UI",
+    "port": "decline",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "UBTP",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "REST",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "Web UI",
+    "port": "submit",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "UBTP",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "REST",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   },
+   {
+    "role": "leave.jobs",
+    "channel": "Web UI",
+    "port": "(a port the class does not have)",
+    "code": "IAM.NOT_FOUND",
+    "code_absent": "IAM.NOT_FOUND",
+    "same_answer": true,
+    "ok": true,
+    "answer": null,
+    "answer_absent": null
+   }
+  ],
+  "authorised": [
+   {
+    "role": "admin",
+    "channel": "UBTP",
+    "port": "decline",
+    "code": "FLOW.PORT_UNAVAILABLE",
+    "details": {
      "port": "decline",
-     "code": "FLOW.PORT_UNAVAILABLE",
-     "details": {
-      "port": "decline",
-      "state": "approved"
-     }
+     "state": "approved"
     },
-    {
-     "port": "submit",
-     "code": "FLOW.PORT_UNAVAILABLE",
-     "details": {
-      "port": "submit",
-      "state": "approved"
-     }
+    "ok": true
+   },
+   {
+    "role": "admin",
+    "channel": "REST",
+    "port": "decline",
+    "code": "FLOW.PORT_UNAVAILABLE",
+    "details": {
+     "port": "decline",
+     "state": "approved"
     },
-    {
-     "port": "close_year",
-     "code": "FLOW.PORT_UNAVAILABLE",
-     "details": {
-      "port": "close_year",
-      "state": "approved"
-     }
-    }
-   ]
-  }
- ],
+    "ok": true
+   },
+   {
+    "role": "leave.hr",
+    "channel": "UBTP",
+    "port": "decline",
+    "code": "FLOW.PORT_UNAVAILABLE",
+    "details": {
+     "port": "decline",
+     "state": "approved"
+    },
+    "ok": true
+   },
+   {
+    "role": "leave.hr",
+    "channel": "REST",
+    "port": "decline",
+    "code": "FLOW.PORT_UNAVAILABLE",
+    "details": {
+     "port": "decline",
+     "state": "approved"
+    },
+    "ok": true
+   }
+  ]
+ },
+ "findings": [],
  "start_with_development_switch": [
   {
    "switch": "--admin on the command line",
@@ -7431,6 +7683,16 @@
    "detail": null
   },
   {
+   "check": "a caller that may neither call a port nor read its object learns nothing from the refusal (DEC-133, SEC-2950-1): 21 port calls on the ended request a1-1 by the principal without grants and by the service principal, through UBTP, the REST facade and the Web UI, are each answered IAM.NOT_FOUND, the same answer as for an object that does not exist, and none carries the lifecycle state",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a caller the policy set admits is told that the lifecycle does not offer the port: the administrator and HR calling `decline` on the ended request are answered FLOW.PORT_UNAVAILABLE with its state (4 calls through UBTP and the REST facade)",
+   "ok": true,
+   "detail": null
+  },
+  {
    "check": "the run wrote no business record: the 2 stored requests and the 10 ledger accounts are byte-identical before and after it",
    "ok": true,
    "detail": null
@@ -7454,7 +7716,7 @@
  "runner_key": "file",
  "signature": {
   "alg": "ed25519",
-  "key": "683b317d54753c5700f7b31b2b853cfd715a4f241ee7f8241fd48291116bea18",
-  "sig": "d71fa2545bd362339ac6b8713611ef9c3cbe61a4c2b916b193496529cb33ac2a296726cbe7165c2fd9c46df74e47b4fcc16c40a0e219d6203a99efa5623b2407"
+  "key": "1c7a26534b89b347a35d42f07e6ca180c33cb8970d8aa54427ed76a8c514b1be",
+  "sig": "c161aa2e70e455f80b6d07100c35f54786f26e151b05e06457da946d9161a18012a7e5a892d9caab287b84cc294a1c4480ecefded323d61782501a247b85aa0c"
  }
 }

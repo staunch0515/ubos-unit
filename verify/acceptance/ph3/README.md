@@ -170,7 +170,9 @@ The report is `verify/reports/ph3-8/security/sec-2950-<time>.json` (signed) with
 content as `.md`: **MET-SEC-021**, the number of requests that succeeded beyond the grants
 of the policy set (target 0), the outcome of every request, what of the procedure of the
 item was not run and which suite shows it (the two upgrades with a wrong verification
-record, the idle timeout of a session), and findings outside the pass criterion.
+record, the idle timeout of a session), what a refusal tells a caller that may not read
+the object (DEC-133: the answer for an object that does not exist, a pass criterion), and
+findings outside the pass criterion.
 
 When no request is pending, `--probe-request` instead of `--request`: the employee of the
 people file submits a one-day request for the run (the person types the password) and

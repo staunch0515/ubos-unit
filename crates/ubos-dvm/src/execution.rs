@@ -37,6 +37,17 @@ fn not_found(m: &str) -> BpaError {
     BpaError::new("IAM.NOT_FOUND", m)
 }
 
+/// The answer for a target that names no object: an identifier, or a URI of this VAE.
+fn missing_target(t: &Value) -> BpaError {
+    match ubos_types::addr::parse_uri(t) {
+        Ok(p) => not_found(&format!(
+            "no object at {}",
+            s(&p, "canonical").unwrap_or_default()
+        )),
+        Err(_) => not_found("unknown object"),
+    }
+}
+
 fn last_segment(v: &Value) -> String {
     v.as_str()
         .map(|c| c.rsplit('/').next().unwrap_or(c).to_string())
@@ -78,7 +89,7 @@ pub struct EngineHost<'a> {
     policies: Option<Option<crate::authz::PolicySet>>,
     /// Decisions of this attempt by `(action, class, object, origin)` (DSN-DVM-806); the
     /// origin is the port and the asset of the frame that asks (PH-3 step 3).
-    decisions: BTreeMap<(String, String, Option<String>, String), Option<&'static str>>,
+    decisions: BTreeMap<(String, String, Option<String>, String), Option<BpaError>>,
     /// The stored calendars and rates at the pinned snapshot and the valid time of the
     /// process, resolved when an expression first names one (DSN-DVM-410, -447): the
     /// key is `(pinned commit, asof)`.
@@ -319,10 +330,12 @@ impl<'a> EngineHost<'a> {
             oid.map(str::to_string),
             origin.as_ref().map(Value::to_string).unwrap_or_default(),
         );
-        if let Some(code) = self.decisions.get(&key) {
-            return match code {
+        if let Some(decided) = self.decisions.get(&key) {
+            // the decision as it was made, with its details: the admission of a port
+            // call decides first and the instruction answers with the same refusal
+            return match decided {
                 None => Ok(()),
-                Some(c) => Err(BpaError::new(c, "policy decision")),
+                Some(e) => Err(e.clone()),
             };
         }
         let principal = ubos_authz::Principal {
@@ -418,12 +431,16 @@ impl<'a> EngineHost<'a> {
             }
             Ok(())
         })();
-        let code: Option<&'static str> = match &outcome {
-            Ok(()) => None,
-            Err(e) if e.code == "IAM.NOT_FOUND" => Some("IAM.NOT_FOUND"),
-            Err(_) => Some("IAM.DENIED"),
-        };
-        self.decisions.insert(key, code);
+        // only decisions are kept: a failure of the evaluation is not one
+        match &outcome {
+            Ok(()) => {
+                self.decisions.insert(key, None);
+            }
+            Err(e) if e.code == "IAM.NOT_FOUND" || e.code == "IAM.DENIED" => {
+                self.decisions.insert(key, Some(e.clone()));
+            }
+            Err(_) => {}
+        }
         outcome
     }
 
@@ -872,10 +889,7 @@ impl<'a> EngineHost<'a> {
         if missing_ok {
             return Ok(None);
         }
-        Err(not_found(&format!(
-            "no object at {}",
-            s(&p, "canonical").unwrap_or_default()
-        )))
+        Err(missing_target(t))
     }
 
     fn target(&mut self, core: &mut Core, t: &Value) -> Result<String, BpaError> {
@@ -1923,6 +1937,29 @@ impl<'a> EngineHost<'a> {
     }
 
     // ---- run.* and emit.* ----
+
+    /// The admission of a port call that comes from outside (DSN-DVM-804, DSN-NOD-012;
+    /// DEC-133, finding SEC-2950-1): before `run.port` looks at the lifecycle, a caller
+    /// that holds neither the permission of the port nor `read` on the target is answered
+    /// as for an object that does not exist, so the refusal tells neither that the object
+    /// exists nor its state. A caller that can read the object, or holds the permission,
+    /// is passed to the instruction, whose order is the one of STD-ISA-050: availability,
+    /// then the permission. A port the class does not have is asked for as a read.
+    fn admit_port(&mut self, core: &mut Core, a: &Map<String, Value>) -> Result<(), BpaError> {
+        let oid = self.target(core, &a["target"])?;
+        let cls = self.class_of(core, &oid)?;
+        let port = a.get("port").and_then(Value::as_str).unwrap_or_default();
+        let reg = self.registry(core)?;
+        let action = match reg.class(&cls)?.ports.get(port) {
+            Some(p) => s(&p.decl, "permission").unwrap_or("none").to_string(),
+            None => "read".to_string(),
+        };
+        match self.permit(core, &action, &cls, Some(&oid)) {
+            // word for word the answer of a target that names no object
+            Err(e) if e.code == "IAM.NOT_FOUND" => Err(missing_target(&a["target"])),
+            _ => Ok(()),
+        }
+    }
 
     fn run_port(&mut self, core: &mut Core, a: &Map<String, Value>) -> Result<Value, BpaError> {
         let oid = self.target(core, &a["target"])?;
@@ -3358,7 +3395,12 @@ fn start(
             "params".into(),
             i.get("params").cloned().unwrap_or_else(|| json!({})),
         );
-        let res = host.run_port(core, &a);
+        // the binding of a protocol asks for the admission of its caller (DEC-133)
+        let admitted = match i.get("admit") == Some(&Value::Bool(true)) {
+            true => host.admit_port(core, &a),
+            false => Ok(()),
+        };
+        let res = admitted.and_then(|()| host.run_port(core, &a));
         core.frames.pop();
         let res = res?;
         let oid = host.target(core, i.get("target").unwrap_or(&Value::Null))?;

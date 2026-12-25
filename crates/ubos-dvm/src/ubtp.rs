@@ -658,7 +658,11 @@ impl Engine {
             // process as a pending change; the response names it with its steps
             let mut i = json!({"branch": branch, "target": target, "port": name,
                 "params": p.get("params").cloned().filter(|v| !v.is_null()).unwrap_or_else(|| json!({})),
-                "process": session.process(extra), "ctx": session.ctx(), "defer": true});
+                "process": session.process(extra), "ctx": session.ctx(), "defer": true,
+                // DEC-133 (finding SEC-2950-1): a caller that may neither call the port
+                // nor read the target is answered as for an unknown object, before the
+                // lifecycle of the object is looked at
+                "admit": true});
             if let Some(g) = &session.grants {
                 i["grants"] = json!(g);
             }

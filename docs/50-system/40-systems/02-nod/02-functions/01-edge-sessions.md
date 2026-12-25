@@ -136,6 +136,7 @@ Reading order:
   1. Given a network drop after the server commits, when the client retries with the same key, then it receives the original result.
 - **Verification:** FAULT, CONF
 - **Origin:** FR-INT-011, FR-TXN-031, AR-010
+- **Phase note:** PH-3 (DEC-133; finding SEC-2950-1 of VER-SEC-2950): the port invocation of a `Mutate` message is admitted before its process looks at the lifecycle of the target (DSN-DVM-804): a caller that holds neither the permission of the port nor `read` on the target receives `IAM.NOT_FOUND`, the answer for an object that does not exist, and never `FLOW.PORT_UNAVAILABLE` with the state. The WebSocket and HTTP bindings, the REST facade (DSN-NOD-030) and the port route of the generated user interface all execute a port as this message, so the answer is the same on every entrance. A caller the policy set admits still receives `FLOW.PORT_UNAVAILABLE` with `{port, state}`. Checked by the runner of VER-SEC-2950 as a pass criterion (`verify/acceptance/ph3/sec_2950.py`).
 
 ### DSN-NOD-013 — Query and paging
 - **Statement:** A `Query` message MUST map to the DVM query API with snapshot cursors. The server MUST stream large results in frames of at most 256 KB.

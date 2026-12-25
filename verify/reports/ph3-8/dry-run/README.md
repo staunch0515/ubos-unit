@@ -29,7 +29,8 @@ The evidence of the acceptance itself goes to `../host/`, `../people/` and `../d
 
 ## The security procedure VER-SEC-2950 (run of its own)
 
-Written by `dry_run.py --only security` on 2026-12-24T23:40:21Z (DEC-132 item 3): a simulated host of
+Written by `dry_run.py --only security` on 2026-12-25T09:46:38Z (DEC-132 item 3; run again after the fix
+of finding SEC-2950-1, DEC-133, whose absence the report now checks): a simulated host of
 its own, the administrator's set-up, two requests under 1.1, the upgrade to `leave` 2.0,
 then `sec_2950.py`. Like everything here it is a rehearsal and **not acceptance
 evidence**; the files above are those of the last whole run and were not made again.
@@ -38,6 +39,6 @@ Result: pass (25 of 25 checks of `summary-security.json`).
 
 | Report | Checks | Result |
 |---|---|---|
-| `security/sec-2950-20261224T234017Z.json` | 18 of 18 | pass |
+| `security/sec-2950-20261225T094635Z.json` | 20 of 20 | pass |
 
 `security/*.md` is the same report for reading.

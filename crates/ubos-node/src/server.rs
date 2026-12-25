@@ -266,12 +266,19 @@ pub fn status_of(code: &str) -> u16 {
 /// An RFC 9457 problem with the `code` and `explanation` extensions (STD-PROTO-021).
 pub fn problem(e: &BpaError) -> Value {
     let status = status_of(e.code);
+    // DSN-DVM-804 (DEC-133): one text for a resource that does not exist and for one the
+    // caller may not see, whatever the kernel noted. The error frame of UBTP keeps the
+    // kernel's text, which the vectors of BPA 1.0 compare.
+    let message = match e.code {
+        "IAM.NOT_FOUND" if e.details.is_none() => "not found",
+        _ => e.message.as_str(),
+    };
     let explanation = match &e.details {
         Some(d) => d.clone(),
-        None => json!(e.message),
+        None => json!(message),
     };
     json!({"type": format!("urn:ubos:error:{}", e.code), "title": e.code, "status": status,
-        "detail": e.message, "code": e.code, "explanation": explanation})
+        "detail": message, "code": e.code, "explanation": explanation})
 }
 
 // ---- the VAE actor ----

@@ -87,7 +87,8 @@ The evidence of the acceptance itself goes to `../host/`, `../people/` and `../d
 ONLY_MARK = "## The security procedure VER-SEC-2950"
 ONLY_NOTE = ONLY_MARK + """ (run of its own)
 
-Written by `dry_run.py --only security` on %(at)s (DEC-132 item 3): a simulated host of
+Written by `dry_run.py --only security` on %(at)s (DEC-132 item 3; run again after the fix
+of finding SEC-2950-1, DEC-133, whose absence the report now checks): a simulated host of
 its own, the administrator's set-up, two requests under 1.1, the upgrade to `leave` 2.0,
 then `sec_2950.py`. Like everything here it is a rehearsal and **not acceptance
 evidence**; the files above are those of the last whole run and were not made again.
