@@ -1,6 +1,6 @@
 # Handoff — status of the UBOS specification work
 
-Last updated: 2026-12-25 (PH-3 part 8a and its supplement done, DEC-132; the owner signs `bpa-v1.0.0` and provides the host and the people). This file lets a new Claude session (or a new engineer) continue
+Last updated: 2026-12-25 (PH-3 part 8a and its supplement done, DEC-132; SEC-2950-1 fixed, DEC-133; the owner signs `bpa-v1.0.0` and provides the host and the people). This file lets a new Claude session (or a new engineer) continue
 the work without the earlier conversations. Read `CLAUDE.md` first for the working rules.
 
 ## 1. Background in brief
