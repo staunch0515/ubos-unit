@@ -17,7 +17,6 @@ naming the requirement directly.
 | Title | Requirement | Priority | Methods | Realised by | Verified in suites | Direct VER items |
 |---|---|---|---|---|---|---|
 | The end of a pending change reaches the package | FR-FLOW-047 | Must | CONF, SCN | — | — | VER-CONF-8441, VER-INSP-9012, VER-SCN-4510 |
-| Genesis upgrades | FR-PKG-073 | Must | SCN | DSN-NOD-421, STD-PKG-032 | SUITE-DVM-CONF, SUITE-NOD-AUTH, SUITE-NOD-FILES, SUITE-NOD-HOST … | VER-SCN-4500 |
 | Rooms as resources | FR-ROOMS-011 | Must | SCN | — | — | VER-SCN-4510 |
 | Booking and its states | FR-ROOMS-021 | Must | SCN | — | — | VER-SCN-4510 |
 | Valid slot | FR-ROOMS-022 | Must | SCN | — | — | VER-SCN-4510 |

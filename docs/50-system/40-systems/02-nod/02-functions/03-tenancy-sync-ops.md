@@ -177,7 +177,7 @@ Reading order:
 ### DSN-NOD-421 — Genesis upgrades
 - **Statement:** A node upgrade carrying newer genesis Buks MUST propose upgrade change sets per VAE rather than changing `main` directly (FR-PKG-073).
 - **Rationale:** FR-PKG-073.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given a node upgrade, when started, then each VAE has a pending genesis upgrade change set.
@@ -186,6 +186,7 @@ Reading order:
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
 - **Phase note:** Kept in PH-4 by DEC-137 (PH-4 re-baselined as a small phase): realises FR-PKG-073 for step 2 of UBS-PH-4 §11.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-139 with FR-PKG-073.
 
 ### DSN-NOD-422 — Buk retrieval and verification
 - **Statement:** The node MUST fetch Buks from EXC (CTR-054) or local files, verify signatures and manifests (`PKG.SIGNATURE_INVALID`, `PKG.MANIFEST_INVALID`), and install them through a change set.

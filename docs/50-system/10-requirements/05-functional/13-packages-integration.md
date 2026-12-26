@@ -282,7 +282,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-PKG-073 — Genesis upgrades
 - **Statement:** Genesis Buks MUST upgrade through the normal Buk upgrade process.
 - **Rationale:** No special paths.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer
 - **Acceptance:**
   1. Given a new `system` Buk version, when a node upgrades, then it merges as an upgrade change set.
@@ -293,6 +293,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 - **Phase note:** Kept in PH-4 by DEC-137 (PH-4 re-baselined as a small phase): the PH-3 remainder (step 2 of UBS-PH-4 §11) removes the genesis class `PlatformSchedule` by a genesis upgrade.
 
 ## CAP-PKG-08 — Licence hooks
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-139: the kernel can neither remove a class nor upgrade the genesis Buk through a change set (PH-4 part 2c); doing it needs an upgrade path for the genesis Buk and a rule for classes an upgrade no longer carries, and neither Buk of PH-4 depends on it.
 
 ### FR-PKG-081 — Licence-check logic
 - **Statement:** Buks MAY declare licence-check logic and licensed features. The platform MUST evaluate entitlements at install time and at invocation time of licensed ports.

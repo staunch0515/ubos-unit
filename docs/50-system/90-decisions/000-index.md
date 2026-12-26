@@ -32,6 +32,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-136 | Left after DEC-135, deferred to PH-4: a pending change ended over REST or UBTP does not reach the request (a kernel notice to the Buk, with BPA 1.0.1); a request at the last level of the ladder after its change expires; the recorded approver after Reassign | Accepted |
 | DEC-137 | PH-4 re-baselined as a small phase: BPA 1.0.1 erratum, the PH-3 remainder, a second small Buk `rooms` (meeting-room booking) beside `leave` on one production Server, acceptance on the real host; everything else in PH-4 moves to PH-5; the PH-3 acceptance build is `75c814d` | Accepted |
 | DEC-138 | Detailed plans of PH-4 steps 2 and 3 (`docs/reports/ph4-step2-3-plan-zh.md`) confirmed with the eleven decisions: `leave` 2.1 released once, an expired last level declines the request, the notice names the decider and covers reassignment, a bounded push-down for `eq_denied`, standard view-mode names, `PlatformSchedule` removed by a genesis change set, the overlap rule by serializable ports, principals as people in `rooms`, slots as two instants, a public calendar, booking history from the kernel's object history | Accepted |
+| DEC-139 | Findings of PH-4 parts 2a–2d and 3a: a `ui.defaults` hint now and the parameter-annotation clause in BPA 1.0.1; LV-24 fixed before 2e; port-scoped approval rules to BPA 1.1; parameter type checks and the same-run approval exception into BPA 1.0.1; the decider and time from the step-1 notice; 3b and 3c start; FR-PKG-073 and the general row-policy push-down to PH-5; the visible effects of 2d accepted; the lost denial records of a continued scan fixed in 2f | Accepted |
 
 ---
 
@@ -313,3 +314,21 @@ follow.
       - Step 3: 3a (the trial) starts now and its findings RM-1 … go to the owner before 3b; 3c may run beside 3b; 3d follows 3b and 2b; 3e waits for step 1.
 - **Consequences:** FR-FLOW-047 is amended. Step 1 still waits for the signature of `bpa-v1.0.0`.
 - **Affects:** UBS-PH-4, FR-FLOW-047, FR-PKG-073, FR-ROOMS-023, FR-ROOMS-033, SCN-701 … SCN-706, RSK-055, RSK-056, DEC-129, DEC-130, DEC-135, DEC-136, DEC-137
+
+### DEC-139 — Findings of PH-4 parts 2a–2d and 3a
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** Parts 2a (`leave` 2.1 first batch), 2b (Web UI), 2c (node) and 2d (`eq_denied`) are merged, and the full validation of the four together passes. Part 3a tried `rooms` on the current kernel (`verify/reports/ph4-3a/README.md`, RM-1 … RM-12). Their findings were put to the owner, who confirmed the default suggestion.
+- **Decision:**
+  1. **Defaults of existing parameters** (LV-25, RM-8). Under BPA 1.0, a `default` on an existing port parameter is breaking. A Buk therefore declares the default in the port's `ui` annotation, `ui: {defaults: {<parameter>: <value>}}`, and the Web client reads it. `leave` 2.1 uses it for `reason_code`. A clause that makes the `label`, `description` and `default` of an existing optional parameter annotations is a finding for BPA 1.0.1 (step 1).
+  2. **LV-24** (the kernel takes the lens of the last migration entry of a class, whatever its step) is fixed in the kernel before part 2e. The identity lens 3 → 4 of `leave` 2.1 is then removed.
+  3. **Approval rules limited to one port** (RM-2) are a finding for BPA 1.1. `rooms` uses a step object, as `leave` 2.0 does.
+  4. **Port parameters reach logic without a check of their declared type and presence** (RM-3). The kernel rejecting them is a clause finding for BPA 1.0.1. Until then, `rooms` checks them itself.
+  5. **A governed port called by `run.port` on an object created in the same run skips its approval rule** (RM-4). The standard does not state this exception. Stating or removing it is a clause finding for BPA 1.0.1. `rooms` does not rely on it.
+  6. **The decider and the time of a decision** (RM-9) come from the notice of step 1 (FR-FLOW-047). Until then, `rooms` writes neither field on approval and reads both from the object history (FR-ROOMS-042).
+  7. **Parts 3b and 3c start**, with the shape that 3a found.
+  8. **FR-PKG-073 and DSN-NOD-421 move to PH-5.** The kernel can neither remove a class nor upgrade the genesis Buk through a change set (part 2c), and neither Buk of PH-4 depends on it.
+  9. **The general row-policy push-down moves to PH-5.** Pages whose equalities do not fix every attribute the applicable policies read are still filtered row by row, so criterion 1 of DSN-DVM-820 in its general form is not met. The bounded push-down of 2d stays.
+  10. **The visible effects of 2d are accepted:** a page refused before its scan is logged as one summary denial record, and it is not counted against the scan budget.
+  11. **Denial records of a continued sorted scan** are lost from every segment but the last. This is fixed in part 2f.
+- **Consequences:** the clause findings of items 1, 4 and 5 join step 1 with DEC-134 and FR-FLOW-047. VER-SCN-4500 counts FR-PKG-073 as dispositioned by this decision.
+- **Affects:** UBS-PH-4, UBS-PH-5, FR-PKG-073, DSN-NOD-421, DSN-DVM-820, FR-ROOMS-042, FR-FLOW-047, VER-SCN-4500, DEC-129, DEC-138

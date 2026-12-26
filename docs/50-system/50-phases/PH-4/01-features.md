@@ -14,7 +14,7 @@ depends_on: [UBS-PH-4]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 13 |
+| Functional requirements (FR) | 12 |
 | Non-functional requirements (NR) | 0 |
 | Compliance requirements (CR) | 0 |
 | Scenarios (SCN) | 7 |
@@ -26,12 +26,6 @@ depends_on: [UBS-PH-4]
 | Title | Requirement | Priority |
 |---|---|---|
 | The end of a pending change reaches the package | FR-FLOW-047 | Must |
-
-### Capability PKG-07 — Genesis Buks
-
-| Title | Requirement | Priority |
-|---|---|---|
-| Genesis upgrades | FR-PKG-073 | Must |
 
 ### Capability ROOMS-01 — Rooms
 

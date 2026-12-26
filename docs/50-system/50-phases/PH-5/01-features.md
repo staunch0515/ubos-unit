@@ -14,7 +14,7 @@ depends_on: [UBS-PH-5]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 389 |
+| Functional requirements (FR) | 390 |
 | Non-functional requirements (NR) | 72 |
 | Compliance requirements (CR) | 50 |
 | Scenarios (SCN) | 35 |
@@ -750,6 +750,12 @@ depends_on: [UBS-PH-5]
 | Title | Requirement | Priority |
 |---|---|---|
 | Reproducible verification | FR-PKG-063 | Should |
+
+### Capability PKG-07 — Genesis Buks
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Genesis upgrades | FR-PKG-073 | Must |
 
 ### Capability PKG-08 — Licence hooks
 
