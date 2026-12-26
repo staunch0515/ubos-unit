@@ -16,7 +16,7 @@
   "cpus": 4,
   "simulated": "a directory tree with its own PostgreSQL cluster and a stand-in for systemctl"
  },
- "seconds": 209.8,
+ "seconds": 191.8,
  "versions": {
   "under_test": "0.0.0",
   "next": "0.0.1"
@@ -34,20 +34,20 @@
   "telemetry export": "ok"
  },
  "installation": {
-  "seconds": 7.18,
+  "seconds": 7.46,
   "limit_seconds": 1800,
   "steps": [
    {
     "step": "2 binary, directories, web client",
-    "seconds": 0.05
+    "seconds": 0.06
    },
    {
     "step": "3 PostgreSQL cluster, role, database",
-    "seconds": 0.65
+    "seconds": 0.72
    },
    {
     "step": "4 keys, certificate, configuration",
-    "seconds": 0.05
+    "seconds": 0.06
    },
    {
     "step": "5 bootstrap",
@@ -55,11 +55,11 @@
    },
    {
     "step": "6 service, administrator, first base backup",
-    "seconds": 3.0
+    "seconds": 3.17
    },
    {
     "step": "7 checks",
-    "seconds": 0.05
+    "seconds": 0.07
    }
   ],
   "timed": "from the empty host directory to a ready node with a signed-in administrator and the first base backup; scripted, without the download of the packages"
@@ -68,29 +68,29 @@
   "version": "2.0.0",
   "archive_root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea",
   "employees": 12,
-  "install_seconds": 21.74
+  "install_seconds": 21.44
  },
  "drill": {
-  "seconds": 20.0,
-  "point": "drill-20261224T214454Z",
+  "seconds": 17.34,
+  "point": "drill-20261226T071827Z",
   "vaes": 1,
   "branches": 4,
   "heads_equal": true,
-  "drill_seconds": 17,
-  "public_key": "f88983003d4ca4147c276293618fc124c1406d729e9b8fa097c8d71e40004c0c",
+  "drill_seconds": 15,
+  "public_key": "30aa116dd12a0fe11dd4cef2ac890defe0b5ab0c6b2c9b1427a50ae9b788c3bc",
   "signature": {
    "alg": "ed25519",
-   "public_key": "f88983003d4ca4147c276293618fc124c1406d729e9b8fa097c8d71e40004c0c",
-   "content_hash": "sha256:4fe5e9294e8c97227398cc4cd620edf21692cc7a27f6d65803bea19366d04b7e",
-   "value": "14e3378cc084a298a6b4daa4bceb64e95c953a6514cb00207cc25638d534b8049af6df311bdbd5142f97f208233c3cbac0165bdadbdab10e64e56462c4fdd00f"
+   "public_key": "30aa116dd12a0fe11dd4cef2ac890defe0b5ab0c6b2c9b1427a50ae9b788c3bc",
+   "content_hash": "sha256:a8c5da150039e6a73b7a6cecfea63d0c548a02928472a96ac3868762905c658c",
+   "value": "3416a2800294f430460a04acf5096ce7cf54e12449853157ae8f6f710b2eae08637503972b0add5e12bfdf5e250b2f76d2c02f1e2df06da8d99337927e65f201"
   },
-  "report": "drill-20261224T214512.260Z.json"
+  "report": "drill-20261226T071842.913Z.json"
  },
  "upgrade": {
-  "seconds": 18.88,
+  "seconds": 14.85,
   "from": "0.0.0",
   "to": "0.0.1",
-  "point": "pre-upgrade-1798148712",
+  "point": "pre-upgrade-1798269523",
   "steps": [
    "new version",
    "configuration",
@@ -102,13 +102,13 @@
    "verification",
    "start"
   ],
-  "command_seconds": 14.465707502,
-  "report": "upgrade-20261224T214527.048Z.json"
+  "command_seconds": 10.723279652,
+  "report": "upgrade-20261226T071853.880Z.json"
  },
  "browser_walk": {
   "screens": 17,
   "problems": [],
-  "request": "58063cf3-97c6-41e8-9b54-0a7a5d524462"
+  "request": "5d7032f1-aa77-499e-90f9-e3e1f3aae0e9"
  },
  "monitoring": {
   "metrics": 24,
@@ -176,7 +176,7 @@
   {
    "case": "failing-migration",
    "what": "a storage migration fails after it changed the schema",
-   "seconds": 36.56,
+   "seconds": 30.98,
    "failed_step": "migrations",
    "exit_status": 1,
    "error": "migrations applied\nmigration 9001: injected failure after the schema was changed",
@@ -184,13 +184,13 @@
     "state": "failed",
     "from": "0.0.1",
     "to": "9.9.1-fault",
-    "binary": "/var/tmp/ubos-ph3-6-18851/fault-migration/ubos-server",
-    "point": "pre-upgrade-1798148774",
+    "binary": "/var/tmp/ubos-ph3-6-21153/fault-migration/ubos-server",
+    "point": "pre-upgrade-1798269580",
     "step": "migrations",
-    "started_at": "2026-12-24T21:46:14Z",
+    "started_at": "2026-12-26T07:19:40Z",
     "heads": 4,
     "error": "migrations: migrations applied\nmigration 9001: injected failure after the schema was changed",
-    "failed_at": "2026-12-24T21:46:25Z"
+    "failed_at": "2026-12-26T07:19:49Z"
    },
    "node_refused_exit": 3,
    "heads_before": [
@@ -199,32 +199,32 @@
      "vae": "acme",
      "branch": "loader/leave-2-0-0",
      "cseq": 5,
-     "head": "4369ebe94120f14f066980f1f63368778a983a2edf5526209d2adddfa59142f0",
-     "root": "972550e592e23529d0b5d3002c87cff21463bc4618f28c09e5786e5d5170ef8f"
+     "head": "e5d0afabd12d156812158827e8ffb92799395724006791b6aacf4489cc7ed4d1",
+     "root": "08766267564f1248d89619c30ac1683ecdb41ca8fae691450d17393a96f37bba"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "main",
      "cseq": 91,
-     "head": "fa603ec7f18d6858d957ceed86f5820d7ed90025d723343bb0a5ac47f055add7",
-     "root": "e58242ecb53eaad074028164c1f845c35564ab05b9ca8d577847410e91649352"
+     "head": "82db339e75f91e5f8501b28ca5f6e2ebb3b1bc07b158cd8084c1c35c1a547391",
+     "root": "8e5d03352f879766368d8b44777e1f9fb87bf5ac09d42bdb9e578d72c66e415a"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/2",
      "cseq": 6,
-     "head": "1160aaeccd3ca2f1c9ad86c78bac757066432bfea4ea8df370fd848394c73413",
-     "root": "cc884290f0c635d8a4d697b896e23d1bba6a379c2df2601203f583048759ad4f"
+     "head": "90099f847e34d7c4ae728032884cfd8d84912bec53c1c931feff9c58f533d3cd",
+     "root": "134c0bbb351494aedd71d231e53dc495cd08b58ad51bb5795320ef4d8e858e74"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/4",
      "cseq": 9,
-     "head": "cff44a668050133651dca04903f6518af0f7f4420ececeafbdec87c279053b26",
-     "root": "9d0cf8df7a2297f866b1d0b9ab8e799d8fdeeaadadf9cf4bac31ed009506d671"
+     "head": "1e06e0328574d161293377482b673937a9da96ad3f68788643b4089646008f4d",
+     "root": "8357e45bc3c149dc046dc10232f8a8921eb158235d222ff7747e0901e1ead48e"
     }
    ],
    "heads_after": [
@@ -233,42 +233,42 @@
      "vae": "acme",
      "branch": "loader/leave-2-0-0",
      "cseq": 5,
-     "head": "4369ebe94120f14f066980f1f63368778a983a2edf5526209d2adddfa59142f0",
-     "root": "972550e592e23529d0b5d3002c87cff21463bc4618f28c09e5786e5d5170ef8f"
+     "head": "e5d0afabd12d156812158827e8ffb92799395724006791b6aacf4489cc7ed4d1",
+     "root": "08766267564f1248d89619c30ac1683ecdb41ca8fae691450d17393a96f37bba"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "main",
      "cseq": 91,
-     "head": "fa603ec7f18d6858d957ceed86f5820d7ed90025d723343bb0a5ac47f055add7",
-     "root": "e58242ecb53eaad074028164c1f845c35564ab05b9ca8d577847410e91649352"
+     "head": "82db339e75f91e5f8501b28ca5f6e2ebb3b1bc07b158cd8084c1c35c1a547391",
+     "root": "8e5d03352f879766368d8b44777e1f9fb87bf5ac09d42bdb9e578d72c66e415a"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/2",
      "cseq": 6,
-     "head": "1160aaeccd3ca2f1c9ad86c78bac757066432bfea4ea8df370fd848394c73413",
-     "root": "cc884290f0c635d8a4d697b896e23d1bba6a379c2df2601203f583048759ad4f"
+     "head": "90099f847e34d7c4ae728032884cfd8d84912bec53c1c931feff9c58f533d3cd",
+     "root": "134c0bbb351494aedd71d231e53dc495cd08b58ad51bb5795320ef4d8e858e74"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/4",
      "cseq": 9,
-     "head": "cff44a668050133651dca04903f6518af0f7f4420ececeafbdec87c279053b26",
-     "root": "9d0cf8df7a2297f866b1d0b9ab8e799d8fdeeaadadf9cf4bac31ed009506d671"
+     "head": "1e06e0328574d161293377482b673937a9da96ad3f68788643b4089646008f4d",
+     "root": "8357e45bc3c149dc046dc10232f8a8921eb158235d222ff7747e0901e1ead48e"
     }
    ],
    "heads_equal": true,
    "way_back_problems": [],
-   "report": "upgrade-20261224T214625.187Z.json"
+   "report": "upgrade-20261226T071949.060Z.json"
   },
   {
    "case": "killed-before-start",
    "what": "the command is killed between the migration and the start of the new version",
-   "seconds": 35.82,
+   "seconds": 30.79,
    "failed_step": "verification",
    "exit_status": 137,
    "error": null,
@@ -276,10 +276,10 @@
     "state": "running",
     "from": "0.0.1",
     "to": "9.9.2-fault",
-    "binary": "/var/tmp/ubos-ph3-6-18851/fault-killed/ubos-server",
-    "point": "pre-upgrade-1798148810",
+    "binary": "/var/tmp/ubos-ph3-6-21153/fault-killed/ubos-server",
+    "point": "pre-upgrade-1798269611",
     "step": "verification",
-    "started_at": "2026-12-24T21:46:50Z",
+    "started_at": "2026-12-26T07:20:11Z",
     "heads": 4
    },
    "node_refused_exit": 3,
@@ -289,32 +289,32 @@
      "vae": "acme",
      "branch": "loader/leave-2-0-0",
      "cseq": 5,
-     "head": "4369ebe94120f14f066980f1f63368778a983a2edf5526209d2adddfa59142f0",
-     "root": "972550e592e23529d0b5d3002c87cff21463bc4618f28c09e5786e5d5170ef8f"
+     "head": "e5d0afabd12d156812158827e8ffb92799395724006791b6aacf4489cc7ed4d1",
+     "root": "08766267564f1248d89619c30ac1683ecdb41ca8fae691450d17393a96f37bba"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "main",
      "cseq": 91,
-     "head": "fa603ec7f18d6858d957ceed86f5820d7ed90025d723343bb0a5ac47f055add7",
-     "root": "e58242ecb53eaad074028164c1f845c35564ab05b9ca8d577847410e91649352"
+     "head": "82db339e75f91e5f8501b28ca5f6e2ebb3b1bc07b158cd8084c1c35c1a547391",
+     "root": "8e5d03352f879766368d8b44777e1f9fb87bf5ac09d42bdb9e578d72c66e415a"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/2",
      "cseq": 6,
-     "head": "1160aaeccd3ca2f1c9ad86c78bac757066432bfea4ea8df370fd848394c73413",
-     "root": "cc884290f0c635d8a4d697b896e23d1bba6a379c2df2601203f583048759ad4f"
+     "head": "90099f847e34d7c4ae728032884cfd8d84912bec53c1c931feff9c58f533d3cd",
+     "root": "134c0bbb351494aedd71d231e53dc495cd08b58ad51bb5795320ef4d8e858e74"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/4",
      "cseq": 9,
-     "head": "cff44a668050133651dca04903f6518af0f7f4420ececeafbdec87c279053b26",
-     "root": "9d0cf8df7a2297f866b1d0b9ab8e799d8fdeeaadadf9cf4bac31ed009506d671"
+     "head": "1e06e0328574d161293377482b673937a9da96ad3f68788643b4089646008f4d",
+     "root": "8357e45bc3c149dc046dc10232f8a8921eb158235d222ff7747e0901e1ead48e"
     }
    ],
    "heads_after": [
@@ -323,32 +323,32 @@
      "vae": "acme",
      "branch": "loader/leave-2-0-0",
      "cseq": 5,
-     "head": "4369ebe94120f14f066980f1f63368778a983a2edf5526209d2adddfa59142f0",
-     "root": "972550e592e23529d0b5d3002c87cff21463bc4618f28c09e5786e5d5170ef8f"
+     "head": "e5d0afabd12d156812158827e8ffb92799395724006791b6aacf4489cc7ed4d1",
+     "root": "08766267564f1248d89619c30ac1683ecdb41ca8fae691450d17393a96f37bba"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "main",
      "cseq": 91,
-     "head": "fa603ec7f18d6858d957ceed86f5820d7ed90025d723343bb0a5ac47f055add7",
-     "root": "e58242ecb53eaad074028164c1f845c35564ab05b9ca8d577847410e91649352"
+     "head": "82db339e75f91e5f8501b28ca5f6e2ebb3b1bc07b158cd8084c1c35c1a547391",
+     "root": "8e5d03352f879766368d8b44777e1f9fb87bf5ac09d42bdb9e578d72c66e415a"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/2",
      "cseq": 6,
-     "head": "1160aaeccd3ca2f1c9ad86c78bac757066432bfea4ea8df370fd848394c73413",
-     "root": "cc884290f0c635d8a4d697b896e23d1bba6a379c2df2601203f583048759ad4f"
+     "head": "90099f847e34d7c4ae728032884cfd8d84912bec53c1c931feff9c58f533d3cd",
+     "root": "134c0bbb351494aedd71d231e53dc495cd08b58ad51bb5795320ef4d8e858e74"
     },
     {
      "tenant": "acme",
      "vae": "acme",
      "branch": "~dropped/4",
      "cseq": 9,
-     "head": "cff44a668050133651dca04903f6518af0f7f4420ececeafbdec87c279053b26",
-     "root": "9d0cf8df7a2297f866b1d0b9ab8e799d8fdeeaadadf9cf4bac31ed009506d671"
+     "head": "1e06e0328574d161293377482b673937a9da96ad3f68788643b4089646008f4d",
+     "root": "8357e45bc3c149dc046dc10232f8a8921eb158235d222ff7747e0901e1ead48e"
     }
    ],
    "heads_equal": true,

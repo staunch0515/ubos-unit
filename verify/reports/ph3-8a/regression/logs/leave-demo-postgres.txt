@@ -1,5 +1,5 @@
 
-$ python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/leave-demo-postgres.json
+$ python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/leave-demo-postgres.json
 principals (PostgreSQL)
   ok   the test clock is set to 1 January 2027 before any data
   ok   a principal and a session per employee (12), the HR approver E10 among them
@@ -104,6 +104,6 @@ comparison with buks/leave/sample (PostgreSQL)
   ok   expected-requests.csv: 45 of 45 rows equal
   ok   expected-ledger.csv (per account): 90 of 90 rows equal
   ok   expected-balances.csv: 24 of 24 rows equal
-97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 260.9 s on PostgreSQL
+97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 194.0 s on PostgreSQL
 leave demonstration: PASS
-[exit 0, 261.0 s]
+[exit 0, 194.1 s]

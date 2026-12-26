@@ -74,5 +74,5 @@ $ python3 verify/ops/ph3-6/run.py --pg-bin /usr/lib/postgresql/16/bin --report v
   ok   fault 2: the heads of every VAE equal those before the upgrade (4 branches) and the schema change is gone
   ok   fault 2: the earlier version 0.0.1 serves requests — sign-in, a read, a port call; the Buk is installed
 
-SUITE-NOD-OPS (PH-3): 65 of 65 checks passed (210 s)
-[exit 0, 210.4 s]
+SUITE-NOD-OPS (PH-3): 65 of 65 checks passed (192 s)
+[exit 0, 192.4 s]

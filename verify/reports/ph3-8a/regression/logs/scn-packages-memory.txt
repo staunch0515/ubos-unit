@@ -71,4 +71,4 @@ clock
   ok   and nothing is left to do
   ok   the clock only advances
 67 checks, 0 failed
-[exit 0, 4.9 s]
+[exit 0, 4.5 s]

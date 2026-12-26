@@ -1,5 +1,5 @@
 
-$ target/debug/ubos-store-suite --appends 1000 --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/store-suite-postgres.json
+$ target/debug/ubos-store-suite --appends 1000 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/store-suite-postgres.json
 pass transactions.rollback
 pass transactions.head_cas
 pass transactions.group_abort_alone
@@ -21,4 +21,4 @@ pass roots.verified
 pass roots.corruption_detected
 pass inspection.backend_neutral_traits
 storage suite: 20 of 20 cases passed
-[exit 0, 9.8 s]
+[exit 0, 8.3 s]

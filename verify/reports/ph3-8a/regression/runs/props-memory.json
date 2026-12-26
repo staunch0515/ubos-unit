@@ -9,7 +9,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 2.5
+      "seconds": 2.4
     },
     {
       "item": "VER-PROP-0002",
@@ -25,7 +25,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 52.3,
+      "seconds": 38.4,
       "outcomes": {
         "conflict": 5608,
         "merged_with_changes": 4392,
@@ -38,7 +38,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 42.2
+      "seconds": 33.6
     },
     {
       "item": "VER-PROP-0100",
@@ -46,7 +46,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 54.2
+      "seconds": 44.7
     },
     {
       "item": "VER-PROP-0100",
@@ -54,7 +54,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 17.9,
+      "seconds": 19.2,
       "cost": {
         "max_node_reads": 102,
         "max_reads_per_bound_permille": 375
@@ -66,7 +66,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 30.9
+      "seconds": 27.6
     },
     {
       "item": "VER-PROP-0100",
@@ -74,7 +74,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 30.2
+      "seconds": 24.0
     },
     {
       "item": "VER-PROP-0100",
@@ -82,7 +82,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 49.7
+      "seconds": 59.4
     },
     {
       "item": "VER-PROP-0100",
@@ -90,7 +90,7 @@
       "cases": 10000,
       "seed": 20260930,
       "failures": [],
-      "seconds": 13.6
+      "seconds": 14.4
     }
   ]
 }

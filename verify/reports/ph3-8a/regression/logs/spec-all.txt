@@ -13,9 +13,9 @@ PH-3 total 22 must 20 realised 22 covered 22 must-gaps 0
 PH-4 total 461 must 326 realised 419 covered 442 must-gaps 0
 PH-5 total 51 must 39 realised 46 covered 49 must-gaps 0
 PH-1 results: 313 Must, 292 verified, 8 on the workstation only, 13 gaps, 10 without a result
-ids 3418 documents 253
+ids 3421 documents 253
 documents: 263
-items: AR=34, ASM=14, CAP=225, CR=54, CST=18, CTR=36, DAT=107, DEC=131, DSN=704, ENV=7, EXIT=94, EXT=5, FR=818, GL=146, IF=159, IMP=12, IN=6, MET=74, NR=106, OQ=8, PER=33, RSK=46, SCN=75, STD=294, SUITE=80, VER=137
+items: AR=34, ASM=14, CAP=225, CR=54, CST=18, CTR=36, DAT=107, DEC=134, DSN=704, ENV=7, EXIT=94, EXT=5, FR=818, GL=146, IF=159, IMP=12, IN=6, MET=74, NR=106, OQ=8, PER=33, RSK=46, SCN=75, STD=294, SUITE=80, VER=137
 requirement blocks: CR=54, DSN=704, FR=818, NR=106
 errors: 0
 warnings: 0
@@ -30,4 +30,6 @@ finance: files 20, requirements 153 (Must 130, Should 20, Could 3), scenarios 15
 errors: 0
 leave sample: 12 employees, 45 requests (32 approved, 4 rejected, 6 refused, 3 cancelled), 90 ledger entries, 5 escalations
 leave sample: errors: 0 (outputs are current)
-[exit 0, 235.2 s]
+PH-2 traceability: 108 requirements (103 Must); Must with passing evidence 103, incomplete 0; errors: 0
+PH-3 traceability: 22 requirements (20 Must); Must evidenced 10, waiting for step 8 5, gap 5; errors: 0
+[exit 0, 163.3 s]

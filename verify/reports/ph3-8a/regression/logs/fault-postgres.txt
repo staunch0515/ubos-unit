@@ -1,5 +1,5 @@
 
-$ target/release/ubos-fault --database host=127.0.0.1 user=r8a dbname=r8a_reg --events 40 --workers 3 --verify-every 10 --report verify/reports/ph3-8a/regression/runs/fault-postgres.json
-40/40: 127 acknowledged commits, 9 without acknowledgement, 0 findings, 7 s
-fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 127 acknowledged commits, 9 without acknowledgement, 0 findings: pass
-[exit 0, 7.5 s]
+$ target/release/ubos-fault --database host=127.0.0.1 user=rg2 dbname=rg2_reg --events 40 --workers 3 --verify-every 10 --report verify/reports/ph3-8a/regression/runs/fault-postgres.json
+40/40: 164 acknowledged commits, 10 without acknowledgement, 0 findings, 7 s
+fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 164 acknowledged commits, 10 without acknowledgement, 0 findings: pass
+[exit 0, 7.4 s]

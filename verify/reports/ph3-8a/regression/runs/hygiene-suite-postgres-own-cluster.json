@@ -54,15 +54,15 @@
       "diagnostics.bundle"
     ]
   },
-  "seconds": 16.4,
+  "seconds": 17.2,
   "steps": {
     "corpus_bytes": {
-      "node log (logs and spans)": 11454,
+      "node log (logs and spans)": 11453,
       "telemetry span buffer": 11537,
-      "diagnostic bundle": 42380,
+      "diagnostic bundle": 42367,
       "security-log export": 40,
-      "security log": 23016,
-      "client responses": 51638
+      "security log": 23011,
+      "client responses": 51625
     },
     "event_kinds": [
       "api_key.issued",
@@ -181,7 +181,7 @@
       "detail": null
     },
     {
-      "check": "NR-SEC-009: 0 canary matches over 6 sources (140065 bytes)",
+      "check": "NR-SEC-009: 0 canary matches over 6 sources (140033 bytes)",
       "ok": true,
       "detail": null
     },

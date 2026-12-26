@@ -44,5 +44,5 @@ $ python3 crates/ubos-node/ops/ops_suite.py --binary target/debug/ubos-server --
   ok   upgrade: the operator clears the marker after returning to the earlier version
   ok   upgrade: the node starts ready afterwards
 
-SUITE-NOD-OPS: 35 of 35 checks passed (763.4 s)
-[exit 0, 764.4 s]
+SUITE-NOD-OPS: 35 of 35 checks passed (563.6 s)
+[exit 0, 564.3 s]

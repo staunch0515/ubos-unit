@@ -3,7 +3,7 @@
  "scenario": "VER-SCN-3510",
  "backend": "postgres",
  "result": "pass",
- "seconds": 422.0,
+ "seconds": 438.7,
  "summary": {
   "SCN-601": {
    "checks": 14,

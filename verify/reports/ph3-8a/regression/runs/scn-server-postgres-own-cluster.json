@@ -13,10 +13,10 @@
     "machine": "x86_64",
     "cpus": 4
   },
-  "seconds": 44.3,
+  "seconds": 36.1,
   "steps": {
-    "scn001_root": "sha256:0445ed463de870b4fe8d0461acbcc8ff409e07039bd67f3b8b054fe409cec935",
-    "scn017_restore_seconds": 13.95,
+    "scn001_root": "sha256:b6abb199a1801b6cdecdd0c604b1de08042dc44de3408a4f4d9f1793886beb4c",
+    "scn017_restore_seconds": 10.03,
     "scn017_report": {
       "heads": [
         {
@@ -24,8 +24,8 @@
           "vae": "acme",
           "branch": "main",
           "cseq": 10,
-          "head": "39bdb9bc444a0d4bae2b7948e93f7d43dc941f203e837194dd847f37ae87f7af",
-          "root": "2a2a510b25ded20979aa0e4adadc079c1cf2b1c6179879563a0e2806cbe55897"
+          "head": "612f9d61b7edf9e2e2c4fca69290124f9ff99a68c5df8f3061d197cda5036b54",
+          "root": "c80c04bc2ef4b81190341b2ee6530c8d1dd4ef4c6bda47d6498610e643f78122"
         }
       ],
       "checks": [

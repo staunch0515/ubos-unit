@@ -19,12 +19,12 @@
       "result": "pass",
       "detail": {
         "tenants": [
-          "alpha-7a051f1f",
-          "beta-ab4b33c9"
+          "alpha-d858e2b0",
+          "beta-b274f0ec"
         ],
-        "vae": "450e0058-590d-4180-8942-5bafed003659"
+        "vae": "0b146d7a-5e14-4480-8c38-6ad1cd9e303c"
       },
-      "ms": 40
+      "ms": 47
     },
     {
       "case": "key_hierarchy",
@@ -32,16 +32,16 @@
       "detail": {
         "generations": 2
       },
-      "ms": 72
+      "ms": 68
     },
     {
       "case": "open_vae_signed_commits",
       "result": "pass",
       "detail": {
-        "did": "did:ubos:signco:22247b00-8d1f-4e7e-808a-4296a2a088ad",
-        "commit_id": "sha256:e5528a0e0818f1dda9275cc9ba8aab20241ed1ba8aa5458cd0667a37bddd0418"
+        "did": "did:ubos:signco:9ba575b0-11e4-4878-87c1-ea7bc558ba52",
+        "commit_id": "sha256:bef3f8646689d85eb89ed96468a9bd259af3a77ed0af5d4b255c5446d1738f63"
       },
-      "ms": 338
+      "ms": 334
     },
     {
       "case": "reopen_vae",
@@ -49,7 +49,7 @@
       "detail": {
         "cseq": 2
       },
-      "ms": 494
+      "ms": 498
     },
     {
       "case": "node_key_rotation",
@@ -57,7 +57,7 @@
       "detail": {
         "keys": 2
       },
-      "ms": 483
+      "ms": 548
     },
     {
       "case": "blob_service_isolated",
@@ -65,7 +65,7 @@
       "detail": {
         "blobs": 1
       },
-      "ms": 383
+      "ms": 391
     },
     {
       "case": "secrets",
@@ -73,7 +73,7 @@
       "detail": {
         "handles": 1
       },
-      "ms": 114
+      "ms": 118
     },
     {
       "case": "connector_journaled_and_replayed",
@@ -82,7 +82,7 @@
         "journal_records": 1,
         "model": "LOGIC.TYPE_ERROR"
       },
-      "ms": 619
+      "ms": 595
     },
     {
       "case": "event_log_release",
@@ -90,16 +90,16 @@
       "detail": {
         "events": 1
       },
-      "ms": 252
+      "ms": 280
     },
     {
       "case": "jobs_lease_retry_poison",
       "result": "pass",
       "detail": {
-        "poison": "0d37ab5d-4b94-4b88-8b09-8464b94813e2",
-        "done": "784a9098-ab78-4345-832e-a983f7494dfd"
+        "poison": "83959023-e6fb-44c3-8fb3-d7008e19910d",
+        "done": "8c89215f-20d2-45aa-8adc-da6ace302a25"
       },
-      "ms": 105
+      "ms": 98
     },
     {
       "case": "telemetry_redaction",
@@ -115,16 +115,16 @@
       "case": "entropy_from_host",
       "result": "pass",
       "detail": {
-        "a": "d78f935f-cf5c-4887-8996-c65257a63d04",
-        "b": "71a03655-48d6-4f9a-a3bb-1d7b713c2516"
+        "a": "ada8de6c-9e88-4e1d-bf19-f772c8516f0b",
+        "b": "99204c7d-1559-41c4-b675-e6b298155486"
       },
-      "ms": 439
+      "ms": 427
     }
   ],
-  "seconds": 3.4,
+  "seconds": 3.5,
   "signature": {
     "alg": "ed25519",
-    "key": "f0d1819d0355b1e604ef61ca7fc29c0fd847163134b70c78662985496e6c6a5a",
-    "sig": "7e42fe2dc3e747826e01cc63b6fd7f4f43a874a222bad5a74057cce7566fd6d07ce5f16444b5fe8928c073f4d7dd92990057e921d4bac35ee18519137956000c"
+    "key": "26541df0de31c300ede8989a79aaab8d599ee215c969c193fbdd5aa4fd01777b",
+    "sig": "9384a75b7d1c7a927e3bee8ba7155a3c13ecdff2a68d13e0f85597a15e365bcb6cfb69b37bc9676157d4b50ed85f074ffec825db7cde7b3b8244ff2d40104a08"
   }
 }

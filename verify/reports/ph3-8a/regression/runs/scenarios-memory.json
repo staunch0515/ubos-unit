@@ -35,7 +35,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 13,
+      "ms": 11,
       "steps": 3,
       "failure": null
     },
@@ -44,7 +44,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 168,
+      "ms": 142,
       "steps": 3,
       "failure": null
     },
@@ -53,7 +53,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 172,
+      "ms": 138,
       "steps": 2,
       "failure": null
     },
@@ -62,7 +62,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 204,
+      "ms": 138,
       "steps": 2,
       "failure": null
     },
@@ -71,7 +71,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 199,
+      "ms": 136,
       "steps": 2,
       "failure": null
     },
@@ -80,7 +80,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 206,
+      "ms": 140,
       "steps": 4,
       "failure": null
     },
@@ -89,7 +89,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 232,
+      "ms": 144,
       "steps": 4,
       "failure": null
     },
@@ -98,7 +98,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 181,
+      "ms": 141,
       "steps": 4,
       "failure": null
     },
@@ -107,7 +107,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 190,
+      "ms": 140,
       "steps": 5,
       "failure": null
     },
@@ -116,7 +116,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 257,
+      "ms": 192,
       "steps": 8,
       "failure": null
     },
@@ -125,7 +125,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 237,
+      "ms": 175,
       "steps": 6,
       "failure": null
     },
@@ -134,7 +134,7 @@
       "kind": "scenario",
       "file": "tests/keys.yaml",
       "result": "pass",
-      "ms": 259,
+      "ms": 190,
       "steps": 8,
       "failure": null
     },
@@ -143,7 +143,7 @@
       "kind": "scenario",
       "file": "tests/privacy.yaml",
       "result": "pass",
-      "ms": 195,
+      "ms": 149,
       "steps": 2,
       "failure": null
     },
@@ -152,7 +152,7 @@
       "kind": "scenario",
       "file": "tests/privacy.yaml",
       "result": "pass",
-      "ms": 198,
+      "ms": 140,
       "steps": 1,
       "failure": null
     },
@@ -161,7 +161,7 @@
       "kind": "scenario",
       "file": "tests/privacy.yaml",
       "result": "pass",
-      "ms": 188,
+      "ms": 145,
       "steps": 8,
       "failure": null
     },
@@ -170,7 +170,7 @@
       "kind": "scenario",
       "file": "tests/privacy.yaml",
       "result": "pass",
-      "ms": 195,
+      "ms": 143,
       "steps": 4,
       "failure": null
     },
@@ -179,7 +179,7 @@
       "kind": "scenario",
       "file": "tests/scn-002.yaml",
       "result": "pass",
-      "ms": 194,
+      "ms": 145,
       "steps": 6,
       "failure": null
     },
@@ -188,7 +188,7 @@
       "kind": "scenario",
       "file": "tests/scn-002.yaml",
       "result": "pass",
-      "ms": 168,
+      "ms": 136,
       "steps": 1,
       "failure": null
     },
@@ -197,7 +197,7 @@
       "kind": "scenario",
       "file": "tests/scn-002.yaml",
       "result": "pass",
-      "ms": 267,
+      "ms": 145,
       "steps": 4,
       "failure": null
     },
@@ -206,7 +206,7 @@
       "kind": "scenario",
       "file": "tests/scn-003.yaml",
       "result": "pass",
-      "ms": 317,
+      "ms": 180,
       "steps": 7,
       "failure": null
     },
@@ -215,7 +215,7 @@
       "kind": "scenario",
       "file": "tests/scn-003.yaml",
       "result": "pass",
-      "ms": 204,
+      "ms": 165,
       "steps": 1,
       "failure": null
     },
@@ -224,7 +224,7 @@
       "kind": "scenario",
       "file": "tests/scn-004.yaml",
       "result": "pass",
-      "ms": 363,
+      "ms": 406,
       "steps": 29,
       "failure": null
     },
@@ -233,7 +233,7 @@
       "kind": "scenario",
       "file": "tests/scn-004.yaml",
       "result": "pass",
-      "ms": 206,
+      "ms": 224,
       "steps": 6,
       "failure": null
     },
@@ -242,7 +242,7 @@
       "kind": "scenario",
       "file": "tests/scn-004.yaml",
       "result": "pass",
-      "ms": 206,
+      "ms": 243,
       "steps": 6,
       "failure": null
     },
@@ -251,7 +251,7 @@
       "kind": "scenario",
       "file": "tests/scn-005.yaml",
       "result": "pass",
-      "ms": 230,
+      "ms": 208,
       "steps": 7,
       "failure": null
     },
@@ -260,7 +260,7 @@
       "kind": "scenario",
       "file": "tests/scn-005.yaml",
       "result": "pass",
-      "ms": 255,
+      "ms": 171,
       "steps": 3,
       "failure": null
     },
@@ -269,7 +269,7 @@
       "kind": "scenario",
       "file": "tests/scn-006.yaml",
       "result": "pass",
-      "ms": 247,
+      "ms": 156,
       "steps": 8,
       "failure": null
     },
@@ -278,7 +278,7 @@
       "kind": "scenario",
       "file": "tests/scn-006.yaml",
       "result": "pass",
-      "ms": 250,
+      "ms": 162,
       "steps": 7,
       "failure": null
     },
@@ -287,7 +287,7 @@
       "kind": "scenario",
       "file": "tests/scn-007.yaml",
       "result": "pass",
-      "ms": 258,
+      "ms": 166,
       "steps": 9,
       "failure": null
     },
@@ -296,7 +296,7 @@
       "kind": "scenario",
       "file": "tests/scn-007.yaml",
       "result": "pass",
-      "ms": 243,
+      "ms": 156,
       "steps": 2,
       "failure": null
     },
@@ -305,7 +305,7 @@
       "kind": "scenario",
       "file": "tests/scn-008.yaml",
       "result": "pass",
-      "ms": 251,
+      "ms": 159,
       "steps": 4,
       "failure": null
     },
@@ -314,7 +314,7 @@
       "kind": "scenario",
       "file": "tests/scn-008.yaml",
       "result": "pass",
-      "ms": 247,
+      "ms": 155,
       "steps": 2,
       "failure": null
     },
@@ -323,7 +323,7 @@
       "kind": "scenario",
       "file": "tests/scn-008.yaml",
       "result": "pass",
-      "ms": 291,
+      "ms": 182,
       "steps": 6,
       "failure": null
     },
@@ -332,7 +332,7 @@
       "kind": "scenario",
       "file": "tests/scn-009.yaml",
       "result": "pass",
-      "ms": 323,
+      "ms": 203,
       "steps": 12,
       "failure": null
     },
@@ -341,7 +341,7 @@
       "kind": "scenario",
       "file": "tests/scn-009.yaml",
       "result": "pass",
-      "ms": 338,
+      "ms": 219,
       "steps": 7,
       "failure": null
     },
@@ -350,7 +350,7 @@
       "kind": "scenario",
       "file": "tests/scn-010.yaml",
       "result": "pass",
-      "ms": 2004,
+      "ms": 1559,
       "steps": 4,
       "failure": null
     },
@@ -359,7 +359,7 @@
       "kind": "scenario",
       "file": "tests/scn-010.yaml",
       "result": "pass",
-      "ms": 219,
+      "ms": 125,
       "steps": 1,
       "failure": null
     },
@@ -368,7 +368,7 @@
       "kind": "scenario",
       "file": "tests/scn-011.yaml",
       "result": "pass",
-      "ms": 196,
+      "ms": 152,
       "steps": 4,
       "failure": null
     },
@@ -377,7 +377,7 @@
       "kind": "scenario",
       "file": "tests/scn-011.yaml",
       "result": "pass",
-      "ms": 237,
+      "ms": 141,
       "steps": 2,
       "failure": null
     },
@@ -386,32 +386,32 @@
       "kind": "scenario",
       "file": "tests/scn-018.yaml",
       "result": "pass",
-      "ms": 395,
+      "ms": 239,
       "steps": 59,
       "failure": null
     }
   ],
   "fixture_findings": [],
-  "verifier": "did:ubos:k:z6MkpdV59tBrhcACpLpfTFGQdNyp9gUyjmtp3h6NrMK8LV42",
+  "verifier": "did:ubos:k:z6MkhSXKANRo7DC1N2nQmdTaGBHYn5EeyjkGHvfoe9o85HHP",
   "records": [
     {
       "asset": "acme.agreements",
-      "record_id": "sha256:ea74762ae5861505c4395abb96688c26bf396ad8f0f7e4a26f9764fff545b029",
+      "record_id": "sha256:e43769fcf640ecf63dc92ffdebefd7d2d900b48d941b5817e5a58a8cc99362f7",
       "result": "pass"
     },
     {
       "asset": "acme.runaway",
-      "record_id": "sha256:d9603cea06644159ec181367c5e1181123ab7592b87c5f0c79c4c044d1002d11",
+      "record_id": "sha256:65b3fc0f87f1fe2d1814e7b548ffc83ccaa60c600ae674366f9316a5ee4bf647",
       "result": "pass"
     },
     {
       "asset": "acme.fee",
-      "record_id": "sha256:bf8616f29cc9f07b9f0f10a6bb76c1342d101087236c60c266fd9abf4a422fcd",
+      "record_id": "sha256:5046d55d8bdf695c4181fceea0e5995d5f36ebbc496becf859d164ce5b9b1466",
       "result": "pass"
     },
     {
       "asset": "acme.money",
-      "record_id": "sha256:f24d18b97a03ddbf62c49e8114c1b60f19c5f902127e4eaac41c70990d1bbaf1",
+      "record_id": "sha256:88f03e500be0c2371f5331fe1b52d659c1dc3f8fe2bfb5231edfbd37cb87ff41",
       "result": "pass"
     }
   ]

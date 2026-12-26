@@ -5,17 +5,17 @@
  "access": "policy",
  "result": "pass",
  "failure": null,
- "seconds": 260.9,
+ "seconds": 194.0,
  "timings": {
-  "principals": 5.893,
-  "install": 6.929,
-  "organisation": 12.669,
-  "refusals": 1.198,
-  "upgrade": 11.981,
-  "upgrade20": 28.152,
-  "year": 209.789,
-  "close": 19.495,
-  "compare": 4.215
+  "principals": 4.998,
+  "install": 4.951,
+  "organisation": 9.905,
+  "refusals": 0.795,
+  "upgrade": 9.197,
+  "upgrade20": 22.175,
+  "year": 154.005,
+  "close": 15.172,
+  "compare": 3.472
  },
  "archives": {
   "1.0.0": {

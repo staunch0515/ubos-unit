@@ -95,7 +95,7 @@
       "case": "reference_data",
       "operations": "currencies, fx_rate, convert, calendar, business_day",
       "result": "pass",
-      "ms": 257,
+      "ms": 253,
       "evidence": {
         "rate": "1.1",
         "converted": {
@@ -108,7 +108,7 @@
       "case": "totals_and_rollups",
       "operations": "ledger_totals, ledger_rollup, ledger_hierarchy, query",
       "result": "pass",
-      "ms": 168,
+      "ms": 165,
       "evidence": {
         "rollup": {
           "amount": [
@@ -125,7 +125,7 @@
       "case": "ingestion",
       "operations": "ingest",
       "result": "pass",
-      "ms": 295,
+      "ms": 261,
       "evidence": {
         "ingested": 2,
         "duplicates": 2,
@@ -150,9 +150,9 @@
       "case": "matching",
       "operations": "match, unmatch",
       "result": "pass",
-      "ms": 294,
+      "ms": 269,
       "evidence": {
-        "record": "40abd825-da47-8d2c-91de-51b0b9fb33fd",
+        "record": "d64e0e99-83a1-82af-8fff-3a42ef806f01",
         "cseq": 17
       }
     },
@@ -160,11 +160,11 @@
       "case": "periods",
       "operations": "close_period, reopen_period",
       "result": "pass",
-      "ms": 1050,
+      "ms": 1001,
       "evidence": {
         "tag": "close-all-1",
-        "process": "00000004-0000-4000-8000-000000000014",
-        "initiator": "did:ubos:ledgf0c20173:de107b0c-be82-4b7b-81a2-5b8e710a5585",
+        "process": "00000005-0000-4000-8000-000000000013",
+        "initiator": "did:ubos:ledgba1f0698:22afd9c4-92e3-4ce4-83f7-3b1ac935bda1",
         "replayed": {
           "artefact_id": "01890a5d-ac98-7041-8000-000000000041",
           "balances": [
@@ -184,7 +184,7 @@
               }
             }
           ],
-          "commit_id": "sha256:1be6fa7e194a3b40a73c25ceaabe03dbf9b35fcf2c76f1d1ba692d76c985af2d",
+          "commit_id": "sha256:7b6b802529c41388f80f13a8af7fe848edc11ab8b228eb35a6a9138d1631d0af",
           "cseq": 20,
           "sequence": 1,
           "tag": "close-all-1"
@@ -196,9 +196,9 @@
       "case": "restatement",
       "operations": "restate",
       "result": "pass",
-      "ms": 170,
+      "ms": 136,
       "evidence": {
-        "branch": "correction/suite-0b984673",
+        "branch": "correction/suite-bf3fb2c5",
         "processes": []
       }
     },
@@ -206,20 +206,20 @@
       "case": "authorization",
       "operations": "all",
       "result": "pass",
-      "ms": 530,
+      "ms": 469,
       "evidence": {
         "denied": {
           "action": "update",
           "policies": []
         },
-        "denials_logged": 4
+        "denials_logged": 15
       }
     }
   ],
-  "seconds": 7.0,
+  "seconds": 6.4,
   "signature": {
     "alg": "ed25519",
-    "key": "b67c6ef911eee026aa7ecb7e192cc947f2ee55570979ddc914e7ddf69bfb4080",
-    "sig": "8722dd87b82edd84827a2425af30cac80e0b92fce8f6ca2a605e273e9491d15a43e603562095b37e63120138bfe938b120bac9c303d06c03156a5ce7d5f0c002"
+    "key": "4d2d472165f7d9a1c5f79a6bd29f80af23290e6c5aa0f85a4de78b46de59b43d",
+    "sig": "81c9ea90980bb76c5091f47f4a5cdf98e74e6a5d168b94fbb024a129fba4efdea63a7b4261beb50e7f2d7a10693c21b15251b9ef99ab10ecc803f2225eedc20e"
   }
 }

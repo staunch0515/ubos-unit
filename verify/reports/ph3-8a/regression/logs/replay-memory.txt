@@ -1,4 +1,4 @@
 
 $ target/debug/ubos-replay check --expected verify/replay/expected.json --report verify/reports/ph3-8a/regression/runs/replay-memory.json
 replay check on linux-x86_64: 10000 of 10000 outcomes identical, 1000 of 1000 replays identical: pass
-[exit 0, 278.8 s]
+[exit 0, 215.8 s]

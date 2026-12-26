@@ -95,7 +95,7 @@
       "case": "reference_data",
       "operations": "currencies, fx_rate, convert, calendar, business_day",
       "result": "pass",
-      "ms": 128,
+      "ms": 123,
       "evidence": {
         "rate": "1.1",
         "converted": {
@@ -125,7 +125,7 @@
       "case": "ingestion",
       "operations": "ingest",
       "result": "pass",
-      "ms": 75,
+      "ms": 70,
       "evidence": {
         "ingested": 2,
         "duplicates": 2,
@@ -150,9 +150,9 @@
       "case": "matching",
       "operations": "match, unmatch",
       "result": "pass",
-      "ms": 94,
+      "ms": 85,
       "evidence": {
-        "record": "8c501b66-4f71-872a-8aae-8256c5b8b59e",
+        "record": "d7176cc7-b0d6-8c8f-af32-5e6ba2c3b1ff",
         "cseq": 14
       }
     },
@@ -160,11 +160,11 @@
       "case": "periods",
       "operations": "close_period, reopen_period",
       "result": "pass",
-      "ms": 230,
+      "ms": 220,
       "evidence": {
         "tag": "close-all-1",
         "process": "00000000-0000-4000-8000-000000000016",
-        "initiator": "did:ubos:acme:4e2aa2ce-7fe4-4bbb-8147-a5bbe9f1466a",
+        "initiator": "did:ubos:acme:b6af4d98-1cd4-4325-84e1-854793447a0a",
         "replayed": null,
         "closed_problem": "LEDG.PERIOD_CLOSED"
       }
@@ -173,9 +173,9 @@
       "case": "restatement",
       "operations": "restate",
       "result": "pass",
-      "ms": 44,
+      "ms": 43,
       "evidence": {
-        "branch": "correction/suite-d4259f85",
+        "branch": "correction/suite-ad626fa8",
         "processes": []
       }
     },
@@ -183,20 +183,20 @@
       "case": "authorization",
       "operations": "all",
       "result": "pass",
-      "ms": 156,
+      "ms": 140,
       "evidence": {
         "denied": {
           "action": "update",
           "policies": []
         },
-        "denials_logged": 11
+        "denials_logged": 2
       }
     }
   ],
-  "seconds": 2.6,
+  "seconds": 2.5,
   "signature": {
     "alg": "ed25519",
-    "key": "27d422c71b6b1b1a90839475a3595c139e5176008665e257f9e22af39b111ae3",
-    "sig": "9b7163e8029b6667a5c3ef39416e8c43f631c1dd9fd6a68252b4b5fba5e3d6742031d519fe7adc38cc0f3a7c0d0677c70f1dc533c57b50febe31e5d23bfbf900"
+    "key": "359c525690bafc00a7d58fbcbd0175042db85c042be0f60d46f87f225e79d2d8",
+    "sig": "affeaac18fd8d5c937888b6a97e90a5ef64aa0b00fef70c18983780c6c714952ae3593daa506855239b11bec30b0cf2ff43ffc5eca803d3381c67a92e9ab900d"
   }
 }

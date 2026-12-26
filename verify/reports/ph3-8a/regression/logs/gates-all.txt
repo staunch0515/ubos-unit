@@ -1,11 +1,11 @@
 
 $ cargo fmt --all --check
-[exit 0, 3.0 s]
+[exit 0, 1.9 s]
 
 $ cargo clippy --workspace --all-targets --locked -- -D warnings
     Checking ubos-dvm v0.0.0 (crates/ubos-dvm)
-    Finished `dev` profile [unoptimized] target(s) in 0.73s
-[exit 0, 0.9 s]
+    Finished `dev` profile [unoptimized] target(s) in 0.45s
+[exit 0, 0.6 s]
 
 $ python3 docs/tools/check_deps.py
 dependency graph: crates in UBS-ARC-07 31, manifests checked 21; packages 8, package manifests checked 2

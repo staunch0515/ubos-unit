@@ -3,7 +3,7 @@
  "scenario": "VER-SCN-3510",
  "backend": "memory",
  "result": "pass",
- "seconds": 322.9,
+ "seconds": 301.7,
  "summary": {
   "SCN-601": {
    "checks": 14,
