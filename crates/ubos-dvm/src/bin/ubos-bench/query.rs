@@ -16,6 +16,9 @@
 //!   reaches it through an approved change set: since BPA 1.0-rc13 (STD-ISA-005) a
 //!   branch that is not protected is governed by the policy set of the protected line it
 //!   merges into, never by `Policy` objects of its own (PH-3 part 7d, DEC-129 item 4);
+//! - `eq_denied`: the equality on a country the policy denies (PH-4 part 2d, DEC-138
+//!   item 4): the page a row policy refuses as a whole, which the push-down of the
+//!   policy into the query answers without scanning the rows (0 rows);
 //! - `page2`: the second page of `eq` through its cursor;
 //! - `key`: a lookup by the unique key.
 //!
@@ -215,6 +218,19 @@ fn suite(
         match run("eq_filter", f, &mut lat) {
             Ok(v) => {
                 *rows.entry("eq_filter").or_default() +=
+                    v["objects"].as_array().map_or(0, Vec::len) as u64
+            }
+            Err(_) => errors += 1,
+        }
+        let mut d = q(format!(
+            "from Account where this.country == \"C{:02}\" order by this.country limit 100",
+            (r % 10) * 10
+        ));
+        d["branch"] = json!(POLICY);
+        d["principal"] = json!(PRINCIPAL);
+        match run("eq_denied", d, &mut lat) {
+            Ok(v) => {
+                *rows.entry("eq_denied").or_default() +=
                     v["objects"].as_array().map_or(0, Vec::len) as u64
             }
             Err(_) => errors += 1,

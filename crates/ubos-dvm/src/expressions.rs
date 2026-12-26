@@ -339,6 +339,66 @@ impl Engine {
             )?),
             _ => None,
         };
+        // the bounded push-down of the row policy (PH-4 part 2d, DEC-138 item 4;
+        // DSN-DVM-820): where the `where` fixes, by equalities, every attribute of the
+        // row that the policies read, the rows the query can return are decided once,
+        // before any is fetched. If that decision is a denial for every class of the
+        // query, no row is scanned, fetched or decided: the page is empty, as it is
+        // after the decisions row by row, and one summary record stands for the denials
+        let mut refused = false;
+        if let (Some(p), Some(prepared), Some(w), false) =
+            (&principal, prepared.as_mut(), &where_, row_by_row)
+            && let Some(fixed) = ubos_query::fixed(w)
+        {
+            let mut values = serde_json::Map::new();
+            for (f, v) in &fixed {
+                if matches!(v, Val::Text(_) | Val::Bool(_)) {
+                    values.insert(f.clone(), ubos_expr::to_json(v)?);
+                }
+            }
+            let classes: Vec<String> = if only {
+                vec![cls.clone()]
+            } else {
+                reg.subclasses(&cls)
+            };
+            let mut policies: BTreeSet<String> = BTreeSet::new();
+            let mut fields: BTreeSet<String> = BTreeSet::new();
+            let mut all = !values.is_empty();
+            let mut decided = false;
+            for c in &classes {
+                if !all {
+                    break;
+                }
+                let class = reg.class(c)?;
+                if class.is_abstract {
+                    continue;
+                }
+                match prepared.decide_fixed(
+                    c,
+                    &class.linearization,
+                    &branch,
+                    &branch_kind,
+                    &values,
+                )? {
+                    Some((d, rests_on)) if !d.allow => {
+                        decided = true;
+                        policies.extend(d.policies);
+                        fields.extend(rests_on);
+                    }
+                    _ => all = false,
+                }
+            }
+            if all && decided {
+                refused = true;
+                // the names of the fields, never their values (DSN-DVM-805)
+                denied_log.push(
+                    json!({"principal": p.id, "action": "read", "branch": branch,
+                    "resource": {"kind": "rows", "class": cls, "fields": fields},
+                    "summary": true, "outcome": "deny", "policies": policies,
+                    "at": now_text, "query": spec.hash}),
+                );
+            }
+        }
         let mut repo = Repo::new(self.store.as_mut(), reg);
         let (st, commit_id, evaluated_at): (State, String, Value) = if view_path {
             let (view, snap) = repo.view(&branch, &sel)?;
@@ -391,6 +451,8 @@ impl Engine {
                 (None, None) => None,
             };
             let scanned = match &best {
+                // a page refused before the scan reads no index row
+                Some(_) if refused => Some(Vec::new()),
                 Some(b) => repo.field_scan(
                     &branch,
                     cseq,
@@ -436,6 +498,7 @@ impl Engine {
                     let ids: Vec<String> = rows.into_iter().map(|(id, _)| id).collect();
                     repo.objects_in_ids(&branch, cseq, &ids)?
                 }
+                None if refused => std::collections::BTreeMap::new(),
                 None => {
                     let mut n = 0u64;
                     for c in &classes {
@@ -463,7 +526,11 @@ impl Engine {
         let mut cands: Vec<Row> = Vec::new();
         // the versions of the candidates in one read (step 13d)
         let mut hashes: Vec<String> = Vec::new();
-        for o in st.objects.values() {
+        // a refused page has no candidates (on the view path the snapshot stays, for
+        // the reference data of the expressions)
+        let none = std::collections::BTreeMap::new();
+        let objects = if refused { &none } else { &st.objects };
+        for o in objects.values() {
             let lin = &reg.class(&o.class)?.linearization;
             if !(if only {
                 o.class == cls
@@ -478,7 +545,7 @@ impl Engine {
             }
         }
         let fetched = repo.versions(&hashes)?;
-        for (oid, o) in &st.objects {
+        for (oid, o) in objects {
             let lin = &reg.class(&o.class)?.linearization;
             let hit = if only {
                 o.class == cls

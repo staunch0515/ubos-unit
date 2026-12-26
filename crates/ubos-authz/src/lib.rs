@@ -29,6 +29,12 @@
 //! ([`Compiled::uniform`]), so that the rows of a query page are decided once where no
 //! applicable policy looks at the row ([`Prepared::decide_row`]) — the option DEC-074
 //! item 1 left open, without the crate's experimental partial evaluation.
+//!
+//! PH-4 part 2d (DEC-138 item 4): the bounded push-down of a row policy into a query. A
+//! compiled policy set also says which attributes of the row its policies read
+//! ([`Compiled::reads`]); where a query fixes every one of them by an equality of its
+//! `where`, the rows the query can return are decided once, before any of them is
+//! fetched, on a row that carries the fixed values ([`Prepared::decide_fixed`]).
 
 use cedar_policy::{
     Authorizer, Context, Decision as CedarDecision, Entities, Entity, EntityId, EntityTypeName,
@@ -416,6 +422,13 @@ struct Shape {
     /// the only two ways an expression reaches the entity of a row. Also set for a policy
     /// the analysis cannot read: such a policy is taken to see the row.
     sees_row: bool,
+    /// The attributes of the row the conditions read (PH-4 part 2d, DEC-138 item 4), when
+    /// reading attributes is all they do with the row: every `resource` of the conditions
+    /// is the left side of `resource.a` or `resource has a` (the attribute is listed) or
+    /// of `resource is T` without `in` (the type of a row is that of its class), and no
+    /// entity of a business class is named by a literal. `None` when the conditions reach
+    /// the row in another way, or the analysis cannot read them.
+    reads: Option<BTreeSet<String>>,
 }
 
 /// The namespace of the entity types of the business classes.
@@ -436,6 +449,45 @@ fn sees_row(e: &Value) -> bool {
     }
 }
 
+/// Collect into `out` the attributes of the row an expression of a policy in its JSON
+/// form reads; `false` when the expression reaches the row otherwise than by reading its
+/// attributes (see [`Shape::reads`]).
+fn reads(e: &Value, out: &mut BTreeSet<String>) -> bool {
+    let is_resource = |v: &Value| {
+        v.as_object().is_some_and(|m| {
+            m.len() == 1 && m.get("Var").and_then(Value::as_str) == Some("resource")
+        })
+    };
+    match e {
+        Value::Object(m) => m.iter().all(|(k, v)| {
+            if k == "Var" && v.as_str() == Some("resource") {
+                return false;
+            }
+            if k == "__entity" && s(v, "type").is_none_or(|t| t.starts_with(MODEL_NS)) {
+                return false;
+            }
+            if m.len() == 1
+                && let Some(args) = v.as_object()
+                && args.get("left").is_some_and(is_resource)
+            {
+                match k.as_str() {
+                    "." | "has" if args.len() == 2 => {
+                        if let Some(a) = s(v, "attr") {
+                            out.insert(a.to_string());
+                            return true;
+                        }
+                    }
+                    "is" if args.len() == 2 && s(v, "entity_type").is_some() => return true,
+                    _ => {}
+                }
+            }
+            reads(v, out)
+        }),
+        Value::Array(a) => a.iter().all(|v| reads(v, out)),
+        _ => true,
+    }
+}
+
 /// The shape of a policy; a policy whose JSON form is not as expected sees the row and
 /// applies to every action, so that the analysis never decides for it.
 fn shape_of(p: &Policy) -> Shape {
@@ -444,6 +496,7 @@ fn shape_of(p: &Policy) -> Shape {
         is_type: None,
         entity: None,
         sees_row: true,
+        reads: None,
     };
     let Ok(j) = p.to_json() else {
         return unknown;
@@ -497,11 +550,17 @@ fn shape_of(p: &Policy) -> Shape {
         }
         _ => return unknown,
     };
+    let mut attrs = BTreeSet::new();
+    let attrs = j
+        .get("conditions")
+        .is_some_and(|c| reads(c, &mut attrs))
+        .then_some(attrs);
     Shape {
         actions,
         is_type,
         entity,
         sees_row: j.get("conditions").is_none_or(sees_row),
+        reads: attrs,
     }
 }
 
@@ -526,39 +585,92 @@ impl Compiled {
     /// satisfied nor in error. Whatever the analysis does not recognise counts as looking
     /// at the row.
     pub fn uniform(&self, action: &str, class: &str, lineage: &[String], branch: &str) -> bool {
+        self.shapes
+            .iter()
+            .all(|p| match p.applies(action, class, lineage, branch) {
+                Applies::Never => true,
+                Applies::ByRow => false,
+                Applies::ByScope => !p.sees_row,
+            })
+    }
+
+    /// The attributes of the row that the decision of `action` on an object of a class on
+    /// a branch can depend on (PH-4 part 2d, DEC-138 item 4; DSN-DVM-820), or `None` when
+    /// a policy that can apply to such an object reaches it otherwise than by reading its
+    /// attributes — by its identifier in the scope, by `resource` used in another way, by
+    /// an entity of a business class named by a literal — or cannot be read by the
+    /// analysis.
+    ///
+    /// The argument is that of [`Compiled::uniform`]: two rows of the class on the branch
+    /// differ in their identifier and their attributes only. A policy that reads only the
+    /// attributes listed here evaluates alike — satisfied, not satisfied or in error —
+    /// for two rows that agree in these attributes, so the decision and its determining
+    /// policies are the same for both.
+    pub fn reads(
+        &self,
+        action: &str,
+        class: &str,
+        lineage: &[String],
+        branch: &str,
+    ) -> Option<BTreeSet<String>> {
+        let mut out = BTreeSet::new();
+        for p in &self.shapes {
+            match p.applies(action, class, lineage, branch) {
+                Applies::Never => {}
+                Applies::ByRow => return None,
+                Applies::ByScope => out.extend(p.reads.as_ref()?.iter().cloned()),
+            }
+        }
+        Some(out)
+    }
+}
+
+/// Whether the scope of a policy can match the rows of a class on a branch.
+enum Applies {
+    /// No row of the class: another action, another type, a branch, class or business
+    /// object the row is not in.
+    Never,
+    /// The scope names an entity of the row's type: the identifier of the row decides.
+    ByRow,
+    /// Every row of the class alike, as far as the scope goes.
+    ByScope,
+}
+
+impl Shape {
+    fn applies(&self, action: &str, class: &str, lineage: &[String], branch: &str) -> Applies {
         let row_type = format!("{MODEL_NS}{class}");
-        self.shapes.iter().all(|p| {
-            if p.actions
-                .as_ref()
-                .is_some_and(|a| !a.iter().any(|x| x == action))
-            {
-                return true;
-            }
-            if p.is_type.as_ref().is_some_and(|t| *t != row_type) {
-                return true;
-            }
-            match &p.entity {
-                // the identifier of the row decides
-                Some((_, t, _)) if *t == row_type => return false,
-                // never equal to an entity of another type
-                Some((true, _, _)) => return true,
-                Some((false, t, id)) => {
-                    let within = match t.as_str() {
-                        "UBOS::Class" => lineage.iter().any(|c| c == id),
-                        "UBOS::Branch" => id == branch,
-                        // the VAE: every row is in it, or none
-                        "UBOS::VAE" => true,
-                        // a row is in its branch, its classes and the VAE only
-                        _ => false,
-                    };
-                    if !within {
-                        return true;
-                    }
+        if self
+            .actions
+            .as_ref()
+            .is_some_and(|a| !a.iter().any(|x| x == action))
+        {
+            return Applies::Never;
+        }
+        if self.is_type.as_ref().is_some_and(|t| *t != row_type) {
+            return Applies::Never;
+        }
+        match &self.entity {
+            // the identifier of the row decides
+            Some((_, t, _)) if *t == row_type => Applies::ByRow,
+            // never equal to an entity of another type
+            Some((true, _, _)) => Applies::Never,
+            Some((false, t, id)) => {
+                let within = match t.as_str() {
+                    "UBOS::Class" => lineage.iter().any(|c| c == id),
+                    "UBOS::Branch" => id == branch,
+                    // the VAE: every row is in it, or none
+                    "UBOS::VAE" => true,
+                    // a row is in its branch, its classes and the VAE only
+                    _ => false,
+                };
+                if within {
+                    Applies::ByScope
+                } else {
+                    Applies::Never
                 }
-                None => {}
             }
-            !p.sees_row
-        })
+            None => Applies::ByScope,
+        }
     }
 }
 
@@ -848,6 +960,80 @@ impl Prepared<'_> {
             Some(d) => Ok(d.clone()),
             None => self.decide(resource),
         }
+    }
+}
+
+/// The field types whose value a query fixes for the policy engine by an equality (PH-4
+/// part 2d): the attribute of the row is the text or the boolean of the body as it is.
+const FIXABLE: &[&str] = &["text", "enum", "boolean"];
+
+/// The identifier of the row that stands for the rows of a query in
+/// [`Prepared::decide_fixed`]; no decision taken there depends on it.
+const ANY_ROW: &str = "00000000-0000-0000-0000-000000000000";
+
+impl Prepared<'_> {
+    /// Decide the request for every object of a class on a branch whose fields have the
+    /// values `fixed`, without any of them (PH-4 part 2d, DEC-138 item 4; DSN-DVM-820):
+    /// `Some` with the decision and the attributes it rests on when the policies that can
+    /// apply to such an object read of it only attributes that are the same for all of
+    /// them ([`Compiled::reads`]) — `class` and `branch`; a field the entity model does
+    /// not show (it is an attribute of no row); a field of a type in [`FIXABLE`] that
+    /// `fixed` gives as a text or a boolean. `None` otherwise: the rows are then decided
+    /// as before. The decision is that of [`Prepared::decide`] on any such object.
+    pub fn decide_fixed(
+        &mut self,
+        class: &str,
+        lineage: &[String],
+        branch: &str,
+        branch_kind: &str,
+        fixed: &Map<String, Value>,
+    ) -> Result<Option<(Decision, Vec<String>)>, BpaError> {
+        if !self.model.actions.contains(&self.action) {
+            return Ok(None);
+        }
+        let Some(visible) = self.model.visible.get(class) else {
+            return Ok(None);
+        };
+        let Some(attrs) = self.compiled.reads(&self.action, class, lineage, branch) else {
+            return Ok(None);
+        };
+        let mut body = Map::new();
+        let mut rests_on = Vec::new();
+        for a in attrs {
+            match a.as_str() {
+                "class" | "branch" => continue,
+                "slug" | "state" => return Ok(None),
+                _ => {}
+            }
+            let Some((_, t)) = visible.iter().find(|(f, _)| *f == a) else {
+                continue;
+            };
+            let v = match fixed.get(&a) {
+                Some(v) if FIXABLE.contains(&t.as_str()) => v,
+                _ => return Ok(None),
+            };
+            let fits = if t == "boolean" {
+                v.is_boolean()
+            } else {
+                v.is_string()
+            };
+            if !fits {
+                return Ok(None);
+            }
+            body.insert(a.clone(), v.clone());
+            rests_on.push(a);
+        }
+        let d = self.decide(&Resource::Object {
+            oid: ANY_ROW.to_string(),
+            class: class.to_string(),
+            lineage: lineage.to_vec(),
+            branch: branch.to_string(),
+            branch_kind: branch_kind.to_string(),
+            slug: String::new(),
+            state: None,
+            body,
+        })?;
+        Ok(Some((d, rests_on)))
     }
 }
 

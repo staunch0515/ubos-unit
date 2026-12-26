@@ -417,6 +417,46 @@ pub fn bounds(where_: &Node, indexed: &[(String, String)]) -> Vec<Bound> {
         .collect()
 }
 
+/// The fields a `where` fixes (PH-4 part 2d, DEC-138 item 4; DSN-DVM-820): `Some` with
+/// the `(field, literal)` of every `this.<field> == <literal>` when the whole expression
+/// is a conjunction of equalities and inequalities (`==`, `!=`) of a member of `this`
+/// with a literal that is not null, `None` for any other expression. Every object such a
+/// `where` accepts has these values in these fields, and the `where` evaluates on every
+/// object without an error (`==` and `!=` are defined for every pair of values);
+/// so a decision that holds for every object with these values holds for every row the
+/// query can return. Of two equalities on one field the first stands (no object
+/// satisfies both unless they agree).
+pub fn fixed(where_: &Node) -> Option<Vec<(String, Val)>> {
+    let mut out: Vec<(String, Val)> = Vec::new();
+    let mut todo = vec![where_];
+    while let Some(n) = todo.pop() {
+        match n {
+            Node::And(_, a, b) => {
+                // right first, so that the conjuncts come off the stack left to right
+                todo.push(b);
+                todo.push(a);
+            }
+            Node::Cmp(_, op, l, r) => {
+                let (field, lit) = match (this_field(l), r.as_ref()) {
+                    (Some(f), Node::Lit(_, v, _)) => (f, v),
+                    _ => match (l.as_ref(), this_field(r)) {
+                        (Node::Lit(_, v, _), Some(f)) => (f, v),
+                        _ => return None,
+                    },
+                };
+                if lit.is_null() || !matches!(*op, "==" | "!=") {
+                    return None;
+                }
+                if *op == "==" && !out.iter().any(|(f, _)| f == field) {
+                    out.push((field.to_string(), lit.clone()));
+                }
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
 /// The bound to scan: an equality first, then the one with both ends, then any.
 pub fn best_bound(bounds: &[Bound]) -> Option<&Bound> {
     bounds
