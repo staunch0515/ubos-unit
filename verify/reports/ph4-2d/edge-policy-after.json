@@ -1,0 +1,213 @@
+{
+  "suite": "SUITE-NOD-BENCH",
+  "item": "VER-BENCH-2000",
+  "quick": false,
+  "environment": {
+    "host": "workstation",
+    "cpus": 4,
+    "database": "PostgreSQL",
+    "build": "release"
+  },
+  "params": {
+    "objects": 300000,
+    "rounds": 50,
+    "seconds": 60.0,
+    "workers": 8,
+    "parts": "query",
+    "access": "policy"
+  },
+  "load_seconds": 643.5,
+  "query": {
+    "objects": 300000,
+    "rounds": 50,
+    "denied_rounds": 10,
+    "latency_ms": {
+      "http/eq": {
+        "n": 50,
+        "p50": 34.78,
+        "p95": 39.89,
+        "p99": 46.12,
+        "max": 46.12,
+        "mean": 34.83,
+        "rows": 5000
+      },
+      "http/eq_denied": {
+        "n": 10,
+        "p50": 11.35,
+        "p95": 13.02,
+        "p99": 13.02,
+        "max": 13.02,
+        "mean": 10.72,
+        "rows": 0
+      },
+      "http/eq_filter": {
+        "n": 50,
+        "p50": 48.59,
+        "p95": 61.77,
+        "p99": 64.41,
+        "max": 64.41,
+        "mean": 50.08,
+        "rows": 5000
+      },
+      "http/key": {
+        "n": 50,
+        "p50": 10.09,
+        "p95": 12.18,
+        "p99": 14.27,
+        "max": 14.27,
+        "mean": 10.18,
+        "rows": 50
+      },
+      "http/page2": {
+        "n": 50,
+        "p50": 42.1,
+        "p95": 49.52,
+        "p99": 51.95,
+        "max": 51.95,
+        "mean": 42.97,
+        "rows": 5000
+      },
+      "http/range": {
+        "n": 50,
+        "p50": 35.86,
+        "p95": 42.23,
+        "p99": 46.57,
+        "max": 46.57,
+        "mean": 35.86,
+        "rows": 5000
+      },
+      "kernel/eq": {
+        "n": 50,
+        "p50": 37.57,
+        "p95": 45.34,
+        "p99": 94.18,
+        "max": 94.18,
+        "mean": 37.76,
+        "rows": 5000
+      },
+      "kernel/eq_denied": {
+        "n": 10,
+        "p50": 9.97,
+        "p95": 12.48,
+        "p99": 12.48,
+        "max": 12.48,
+        "mean": 9.98,
+        "rows": 0
+      },
+      "kernel/eq_filter": {
+        "n": 50,
+        "p50": 47.89,
+        "p95": 59.87,
+        "p99": 65.51,
+        "max": 65.51,
+        "mean": 47.65,
+        "rows": 5000
+      },
+      "kernel/key": {
+        "n": 50,
+        "p50": 9.96,
+        "p95": 12.87,
+        "p99": 19.85,
+        "max": 19.85,
+        "mean": 10.23,
+        "rows": 50
+      },
+      "kernel/page2": {
+        "n": 50,
+        "p50": 42.45,
+        "p95": 54.43,
+        "p99": 6973.34,
+        "max": 6973.34,
+        "mean": 181.67,
+        "rows": 5000
+      },
+      "kernel/range": {
+        "n": 50,
+        "p50": 40.51,
+        "p95": 48.73,
+        "p99": 52.3,
+        "max": 52.3,
+        "mean": 40.75,
+        "rows": 5000
+      },
+      "ws/eq": {
+        "n": 50,
+        "p50": 41.49,
+        "p95": 47.44,
+        "p99": 6140.94,
+        "max": 6140.94,
+        "mean": 162.66,
+        "rows": 5000
+      },
+      "ws/eq_denied": {
+        "n": 10,
+        "p50": 11.93,
+        "p95": 19.27,
+        "p99": 19.27,
+        "max": 19.27,
+        "mean": 12.53,
+        "rows": 0
+      },
+      "ws/eq_filter": {
+        "n": 50,
+        "p50": 53.76,
+        "p95": 66.55,
+        "p99": 70.78,
+        "max": 70.78,
+        "mean": 54.32,
+        "rows": 5000
+      },
+      "ws/key": {
+        "n": 50,
+        "p50": 11.75,
+        "p95": 14.07,
+        "p99": 15.71,
+        "max": 15.71,
+        "mean": 11.87,
+        "rows": 50
+      },
+      "ws/page2": {
+        "n": 50,
+        "p50": 51.01,
+        "p95": 59.63,
+        "p99": 67.19,
+        "max": 67.19,
+        "mean": 51.37,
+        "rows": 5000
+      },
+      "ws/range": {
+        "n": 50,
+        "p50": 43.06,
+        "p95": 50.75,
+        "p99": 54.37,
+        "max": 54.37,
+        "mean": 43.56,
+        "rows": 5000
+      }
+    },
+    "edge_p95_ms": {
+      "ws/eq": 2.1,
+      "http/eq": -5.45,
+      "ws/page2": 5.2,
+      "http/page2": -4.91,
+      "ws/range": 2.02,
+      "http/range": -6.5,
+      "ws/key": 1.2,
+      "http/key": -0.69,
+      "ws/eq_filter": 6.68,
+      "http/eq_filter": 1.9,
+      "ws/eq_denied": 6.79,
+      "http/eq_denied": 0.54
+    },
+    "errors": {},
+    "target": "first 100 rows p95 <= 100 ms (NR-PERF-008)",
+    "met_ordinary_pages": true
+  },
+  "met": false,
+  "seconds": 1148,
+  "signature": {
+    "alg": "ed25519",
+    "key": "3907048d665fecd8af36342f2498501f36cbb386f8cbb85abeba89ae04389c0e",
+    "sig": "1effefb713f815da52d2fdb5ec8ce2855923630602c4ab41587679aff9b91f88be0352a41f325b5abb7363f2eeb89472dc00f59db08136d4315e44662b381806"
+  }
+}

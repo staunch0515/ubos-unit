@@ -39,6 +39,16 @@
 //! The changes of a commit share the principal and the context in the same way
 //! ([`Engine::enforce_commit`]).
 //!
+//! **A page refused before the scan** (PH-4 part 2d, DEC-138 item 4; DSN-DVM-820, -805).
+//! Where the `where` of a query fixes, by equalities with literals, every attribute of
+//! the row that the policies read (`ubos_query::fixed`, `ubos_authz::Compiled::reads`),
+//! the rows the query can return are decided once on a row with the fixed values
+//! (`ubos_authz::Prepared::decide_fixed`). If that is a denial for every class of the
+//! query, no row is scanned, fetched or decided (`Engine::query`): the page is empty, as
+//! after the decisions row by row, and one summary record stands for the denials of the
+//! page. Anything else — a permitted decision, an attribute the query does not fix, a
+//! policy the analysis does not read — leaves the query as it was.
+//!
 //! Without the setting (the conformance adapter, the `dev` preset with open access) the
 //! named permissions are checked against `grants` alone, as STD-PKG-022 and STD-ISA-005
 //! describe the adapter. The scenarios of a Buk (STD-PKG-003) run without access control
@@ -76,8 +86,10 @@ pub struct Cache {
     /// for that call and added to its decision context.
     pub(crate) origin: Option<Value>,
     /// Decide every row of a query page on its own, also where no policy looks at the
-    /// row (PH-3 part 7e, DEC-127 item 3; DSN-DVM-820). The answers and the decision log
-    /// are the same either way; the setting is for showing that, and only the tests set
+    /// row (PH-3 part 7e, DEC-127 item 3; DSN-DVM-820) and where the page would be
+    /// refused before the scan (PH-4 part 2d, DEC-138 item 4). The answers are the same
+    /// either way, and so is the decision log but for the summary record of a page
+    /// refused before the scan; the setting is for showing that, and only the tests set
     /// it ([`Cache::test_row_by_row`]; PH-3 part 7d, DEC-129 item 4).
     pub(crate) row_by_row: bool,
 }
