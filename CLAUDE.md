@@ -38,7 +38,7 @@ and, for comparison, on the owner's separate Java system.
 6. **Generated files are never edited by hand** (`INDEX/`, `50-phases/PH-*/01-features.md`,
    `60-verification/2*-trace*.md`, `finance-requirements/21-expected-results.md`,
    `finance-requirements/sample-company/*.csv`, `finance-requirements/90-traceability.md`,
-   `buks/leave/sample/expected-*.csv`,
+   `buks/leave/sample/expected-*.csv`, `buks/rooms/sample/expected-*.csv`,
    `standard/spec/`, `standard/vectors/`, `standard/release/*/coverage.md` and `manifest.json`;
    vectors are written as cases in `standard/tools/cases/`).
    Edit the sources, then regenerate.
