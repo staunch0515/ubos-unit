@@ -1,0 +1,267 @@
+# The model of the rooms Buk 1.0 (FR-ROOMS-011 … -042): rooms, the rooms policy, bookings
+# and the decisions of bookings.
+#
+# People are principals (DEC-138 item 8): the requester, the room manager and the rooms
+# administrator are DIDs held as text. The Buk has no class of persons and reads nothing
+# of another Buk (FR-ROOMS, reading rule 7).
+#
+# A slot is two instants in UTC, `start` and `end`; the end does not belong to it
+# (DEC-138 item 9). The history of a booking is the object history the kernel keeps
+# (DEC-138 item 11): there is no history class.
+#
+# Links that the logic follows hold object identifiers (text); `Booking.room` is the same
+# link as a reference, for the pages that show it.
+classes:
+  - name: Room
+    label: Room
+    description: >-
+      A meeting room (FR-ROOMS-011): a unique name, a capacity in seats, the mark
+      "requires approval" with the room manager who decides, and the state active or
+      retired. Rooms are added by the port add_room of the rooms policy.
+    namespace: rooms
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/rooms-room"
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the room, type: text, required: true, constraints: {min_length: 1}}
+      - {name: capacity, label: Capacity, description: Seats, type: integer, required: true, constraints: {min: 1}}
+      - {name: requires_approval, label: Requires approval, description: A booking of the room waits for the decision of the room manager, type: boolean, required: true}
+      - {name: manager, label: Room manager, description: "The principal (DID) of the room manager, who decides the bookings of the room and may cancel them", type: text}
+    validations:
+      - name: manager_required
+        rule: "not this.requires_approval or this.manager is not null"
+        severity: error
+        message: "manager_required: a room that requires approval names its room manager"
+    ports:
+      - name: book
+        description: Book the room for a slot (FR-ROOMS-021 … -023, -031); the booking is confirmed at once, or pending with the room manager when the room requires approval
+        kind: command
+        permission: rooms.book
+        impl: rooms.logic#book
+        # a retired room takes no booking (room_retired)
+        states: [active]
+        params:
+          - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+          - {name: start, label: Start, description: "Start of the slot (UTC), a multiple of 15 minutes", type: instant, required: true}
+          - {name: end, label: End, description: "End of the slot (UTC), on the day of the start or its 24:00; the end does not belong to the slot", type: instant, required: true}
+          - {name: requester, label: Requester, description: "The principal (DID) who asks; left out, the signed-in person. A booking in the name of another person is refused (not_requester)", type: text}
+      - name: calendar
+        description: The bookings of the room that hold a slot in a range of days, ordered by start (FR-ROOMS-041); with include_final, the rejected, cancelled and expired ones as well
+        kind: query
+        permission: rooms.read
+        impl: rooms.logic#room_calendar
+        params:
+          - {name: from_day, label: From, description: First day, type: date, required: true}
+          - {name: to_day, label: To, description: Last day (included), type: date, required: true}
+          - {name: include_final, label: Include ended bookings, description: "List rejected, cancelled and expired bookings as well", type: boolean}
+      - name: set_approval
+        description: Set whether the room requires approval, and its room manager (FR-ROOMS-011); bookings already submitted are not changed (FR-ROOMS-031)
+        kind: command
+        permission: rooms.administer
+        impl: rooms.logic#set_approval
+        states: [active]
+        params:
+          - {name: requires_approval, label: Requires approval, description: A booking of the room waits for the decision of the room manager, type: boolean, required: true}
+          - {name: manager, label: Room manager, description: "The principal (DID) of the room manager; left out, the room has none", type: text}
+      - name: retire
+        description: Retire the room (FR-ROOMS-011); it keeps its bookings and takes no new one
+        kind: command
+        permission: rooms.administer
+        impl: rooms.logic#retire
+        states: [active]
+        transition: retire
+        params: []
+
+  - name: RoomsPolicy
+    label: Rooms policy
+    description: >-
+      The one object of the organisation's room booking (FR-ROOMS-011): it names the
+      rooms administrator, takes new rooms, and lists the calendar of all rooms and a
+      person's own bookings (FR-ROOMS-041).
+    namespace: rooms
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the policy object, type: text, required: true}
+      - {name: administrator, label: Rooms administrator, description: "The principal (DID) of the rooms administrator, who decides the bookings a room manager makes of the own room and may cancel any booking; the room manager of no room", type: text}
+    ports:
+      - name: add_room
+        description: Add a room (FR-ROOMS-011); the result is the room
+        kind: command
+        permission: rooms.administer
+        impl: rooms.logic#add_room
+        params:
+          - {name: name, label: Name, description: Name of the room, type: text, required: true}
+          - {name: capacity, label: Capacity, description: Seats (at least 1), type: integer, required: true, constraints: {min: 1}}
+          - {name: requires_approval, label: Requires approval, description: A booking of the room waits for the decision of the room manager, type: boolean}
+          - {name: manager, label: Room manager, description: The principal (DID) of the room manager, type: text}
+      - name: set_administrator
+        description: Name the rooms administrator (FR-ROOMS-011); a room manager is refused (manager_is_administrator)
+        kind: command
+        permission: rooms.administer
+        impl: rooms.logic#set_administrator
+        params:
+          - {name: principal, label: Rooms administrator, description: The principal (DID) of the rooms administrator, type: text, required: true}
+      - name: calendar
+        description: The bookings of all rooms that hold a slot in a range of days, ordered by start, then by room name (FR-ROOMS-041); with include_final, the rejected, cancelled and expired ones as well
+        kind: query
+        permission: rooms.read
+        impl: rooms.logic#calendar
+        params:
+          - {name: from_day, label: From, description: First day, type: date, required: true}
+          - {name: to_day, label: To, description: Last day (included), type: date, required: true}
+          - {name: include_final, label: Include ended bookings, description: "List rejected, cancelled and expired bookings as well", type: boolean}
+      - name: my_bookings
+        description: The bookings of the signed-in person in every state, ordered by start, then by room name (FR-ROOMS-041)
+        kind: query
+        permission: rooms.read
+        impl: rooms.logic#my_bookings
+        params: []
+
+  - name: Booking
+    label: Booking
+    description: >-
+      A booking of a room for a slot, from its submission to its end (FR-ROOMS-021). It
+      is created by the port book of its room; its state and its slot change only by its
+      ports, and it is never deleted.
+    namespace: rooms
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/rooms-booking"
+    fields:
+      - {name: room, label: Room, description: The room, type: reference, required: true, constraints: {target_class: Room}}
+      - {name: room_id, label: Room (identifier), description: Object identifier of the room, type: text, required: true}
+      - {name: room_name, label: Room name, description: Name of the room, type: text, required: true}
+      - {name: requester, label: Requester, description: The principal (DID) who asked, type: text, required: true}
+      - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+      - {name: start, label: Start, description: Start of the slot (UTC), type: instant, required: true}
+      - {name: end, label: End, description: "End of the slot (UTC): the instant after its last one", type: instant, required: true}
+      - {name: submitted_at, label: Submitted at, description: The instant of the submission, type: instant, required: true}
+      - {name: decider, label: Assigned to, description: "The principal (DID) the decision is or was assigned to: the room manager, or the rooms administrator when the requester is the room manager (FR-ROOMS-031)", type: text}
+      - {name: decision, label: Open decision, description: Object identifier of the booking decision the booking waits for, type: text}
+      # DEC-139 item 6 (finding RM-9): the changes of an approval are computed when it is
+      # asked for, so an approval writes neither field — who approved and when is in the
+      # history of the booking — until the notice of BPA 1.0.1 hands both to the package
+      - {name: decided_by, label: Decided by, description: "The principal (DID) who rejected the booking; who approved one is in its history", type: text}
+      - {name: decided_at, label: Decided at, description: "The instant of the rejection; that of an approval is in the history of the booking", type: instant}
+      - {name: reason, label: Reason, description: Reason of a rejection or a cancellation, type: text}
+      - {name: cancelled_by, label: Cancelled by, description: The principal (DID) who cancelled the booking, type: text}
+    validations:
+      - name: slot_order
+        rule: "this.start < this.end"
+        severity: error
+        message: "invalid_slot: the start is before the end"
+    ports:
+      - name: status
+        description: The booking as it is — its state and its fields
+        kind: query
+        permission: rooms.read
+        impl: rooms.logic#status
+        ui: {hidden: true}
+        params: []
+      # `ui: {hidden: true}` keeps a port out of generated user interfaces: confirm and
+      # reopen are called by the logic of the Buk only (permission rooms.internal, which
+      # no role holds), open and expire by the approval workflow
+      - name: confirm
+        description: Confirm the booking; called by the port book for a room without approval and by the granted decision of a booking — a booking that waits for a decision is refused (not_granted)
+        kind: command
+        permission: rooms.internal
+        impl: rooms.logic#confirm
+        ui: {hidden: true}
+        states: [pending]
+        transition: confirm
+        params: []
+      - name: reject
+        description: Reject the booking as the person it is assigned to, with a reason (FR-ROOMS-032); the guard refuses everyone else (not_approver)
+        kind: command
+        permission: rooms.book
+        impl: rooms.logic#reject
+        states: [pending]
+        transition: reject
+        guards: ["ctx.principal == this.decider"]
+        params:
+          - {name: reason, label: Reason, description: Why the booking is rejected, type: text, required: true}
+      - name: cancel
+        description: Cancel the booking while it holds its slot and the slot has not ended (FR-ROOMS-024) — as its requester, or with a reason as the room manager of its room or the rooms administrator; anyone else is refused (not_allowed)
+        kind: command
+        permission: rooms.book
+        impl: rooms.logic#cancel
+        states: [pending, confirmed]
+        transition: cancel
+        params:
+          - {name: reason, label: Reason, description: "Why the booking is cancelled; required of the room manager and the rooms administrator", type: text}
+      - name: move
+        description: Move the booking to another slot of its room as its requester (FR-ROOMS-025); in a room that requires approval the moved booking is decided again
+        kind: command
+        permission: rooms.book
+        impl: rooms.logic#move
+        states: [pending, confirmed]
+        guards: ["ctx.principal == this.requester"]
+        params:
+          - {name: start, label: Start, description: "Start of the new slot (UTC), a multiple of 15 minutes", type: instant, required: true}
+          - {name: end, label: End, description: "End of the new slot (UTC), on the day of the start or its 24:00", type: instant, required: true}
+      - name: reopen
+        description: Return a confirmed booking to pending when it is moved in a room that requires approval; called by the port move
+        kind: command
+        permission: rooms.internal
+        impl: rooms.logic#reopen
+        ui: {hidden: true}
+        states: [confirmed]
+        transition: reopen
+        # where no policy set closes the port (rooms.internal), nobody but the requester
+        # reaches it
+        guards: ["ctx.principal == this.requester"]
+        params: []
+      - name: open
+        description: Whether the booking still waits for the decision named; asked by the approval workflow at the start of the slot
+        kind: query
+        permission: rooms.read
+        impl: rooms.logic#open
+        ui: {hidden: true}
+        params:
+          - {name: decision, label: Decision, description: Object identifier of the booking decision, type: text, required: true}
+      - name: expire
+        description: End a booking that is still pending at the start of its slot; called by the approval workflow, and refused before the start of the slot (not_due)
+        kind: command
+        permission: rooms.flow
+        impl: rooms.logic#expire
+        ui: {hidden: true}
+        states: [pending]
+        transition: expire
+        params: []
+
+  # An approval rule selects objects, not one port of them (finding RM-2, DEC-139 item 3):
+  # the approval of a booking is asked for on an object of this class, one per decision —
+  # the first submission and every move that is decided again.
+  - name: BookingDecision
+    label: Booking decision
+    description: >-
+      One request for the decision of a booking of a room that requires approval
+      (FR-ROOMS-031, -032). Its port grant needs the approval of the decider it names
+      (sheets/approval.yaml); the approved change confirms the booking.
+    namespace: rooms
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: booking, label: Booking, description: Object identifier of the booking, type: text, required: true}
+      - {name: requester, label: Requester, description: The principal (DID) of the requester of the booking, type: text, required: true}
+      - {name: decider, label: Assigned to, description: The principal (DID) who decides, type: text, required: true}
+      - {name: asked_by, label: Asked by, description: "The principal (DID) who asked for the decision: the requester", type: text, required: true}
+      - {name: outcome, label: Outcome, description: "open, granted, or ended when the booking was rejected, cancelled, moved or expired", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the decision; the approval rule stores the call as a pending change for the decider, and the approved change confirms the booking. Called by the approval workflow as the requester
+        kind: command
+        permission: rooms.flow
+        impl: rooms.logic#grant
+        # the inbox offers the ports reject and cancel of the booking in place of the
+        # rejection and the withdrawal of the pending change (DEC-135, finding RM-7)
+        ui: {hidden: true, approval: {object: booking, reject: reject, withdraw: cancel}}
+        guards: ['this.outcome == "open"', "ctx.principal == this.asked_by"]
+        params: []

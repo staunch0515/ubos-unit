@@ -159,6 +159,14 @@ jobs:
             --report scenarios-leave-memory.json
           python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge \
             --backend postgres --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-leave-postgres.json
+      - name: the rooms Buk, built and verified by Forge, version 1.0, its tests in memory and on PostgreSQL (EXIT-4-18, VER-SCN-4510)
+        run: FORGE=target/debug/forge DATABASE="host=127.0.0.1 user=postgres dbname=bpa" bash buks/rooms/build.sh
+      - name: the rooms Buk on a Server, SCN-701 … -704 and -706 over HTTP, in memory and beside leave 2.0 on PostgreSQL (VER-SCN-4510)
+        run: |
+          python3 buks/rooms/server_check.py --binary target/debug/ubos-server --forge target/debug/forge \
+            --report scenarios-rooms-memory.json
+          python3 buks/rooms/server_check.py --binary target/debug/ubos-server --forge target/debug/forge --with-leave \
+            --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-rooms-postgres.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

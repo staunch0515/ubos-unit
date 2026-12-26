@@ -1,0 +1,12 @@
+# Seed data of the rooms Buk: the one policy object. The rooms, their room managers and
+# the rooms administrator are data of the organisation (FR-ROOMS, reading rule 6): the
+# organisation adds its rooms (port add_room) and names its rooms administrator (port
+# set_administrator) without a new version of the Buk. The lifecycles, the approval rule
+# and the workflow are in sheets/.
+changes:
+  - op: create
+    class: RoomsPolicy
+    object_id: b00c0000-0000-4000-8000-000000000002
+    slug: rooms-policy
+    valid: {from: "2000-01-01"}
+    body: {name: Rooms policy}

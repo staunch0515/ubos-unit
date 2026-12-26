@@ -1,0 +1,68 @@
+# The approval of a booking (FR-ROOMS-031, -032): the approval rule and the workflow that
+# asks for it, shipped as `object` items.
+#
+# An approval rule of BPA 1.0 selects objects, not one port of them (finding RM-2 of
+# verify/reports/ph4-3a/README.md, DEC-139 item 3), so the decision of a booking is an
+# object of its own class, BookingDecision, with one command port, grant — the shape of
+# the approval steps of the leave Buk 2.0. The rule requires one approval for it, by the
+# person the decision names; the kernel never lets the requester approve.
+objects:
+  - object_id: b00c0000-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: rooms-approvals
+    body:
+      name: rooms.approvals
+      layer: vendor
+      description: One approval for the port grant of a booking decision, by the decider it names (FR-ROOMS-032)
+      source: 'BookingDecision { approvals: {count: 1, approvers: "this.decider"}; }'
+  - object_id: b00c0000-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: rooms-approval
+    body:
+      name: rooms.approval
+      description: >-
+        The decision of one booking of a room that requires approval (FR-ROOMS-031, -032):
+        ask for the approval of its decision object — a deferring request, so the kernel
+        stores a pending change for the decider (finding RM-4) — then wait for the start
+        of the slot, a timer on an instant (RM-5), and expire the booking when it still
+        waits for this decision then. One instance per decision: started by the
+        submission and by every move that is decided again. The steps run as the
+        principal who started the instance, the requester.
+      variables:
+        - {name: booking, type: text}
+        - {name: decision, type: text}
+        - {name: start, type: instant}
+        - {name: open, type: boolean}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.decision
+          port: grant
+          defer: true
+          next: wait
+        wait:
+          type: timer
+          due: params.start
+          next: check
+        # a port that changes the state is available in the states it names, so the
+        # workflow asks first and expires only a booking that still waits for the
+        # decision of this instance; a booking decided or moved meanwhile is left alone
+        check:
+          type: action
+          target_expr: params.booking
+          port: open
+          params: {decision: params.decision}
+          result: open
+          next: route
+        route:
+          type: decision
+          cases:
+            - {when: params.open == true, next: expire}
+          default: done
+        expire:
+          type: action
+          target_expr: params.booking
+          port: expire
+          next: done
+        done: {type: end}

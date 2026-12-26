@@ -1,0 +1,32 @@
+# SCN-702 A2, FR-ROOMS-023 (4): submissions for one room at the same moment. The overlap
+# rule reads — the bookings a query finds — and writes nothing the others see, so the
+# ports book and move are serializable and retryable (logic/rooms.yaml): of several
+# submissions for overlapping slots exactly one is accepted and the others are refused
+# with room_occupied, whatever their order (finding RM-1 of verify/reports/ph4-3a/README.md).
+#
+# Tests of `kind: scenario` on the installed fixture; they are not shipped with the Buk.
+# On PostgreSQL (`forge test v1.0 --backend postgres --database …`) the submissions of a
+# `concurrent` step run at once, every writer on a connection of its own; in memory they
+# run one after the other.
+tests:
+  - name: rooms-concurrent-same-slot
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/race, from: main}}
+      - {op: execute, label: atlas, input: {ctx: &jonas {principal: "did:example:jonas", role: rooms.admin}, branch: feature/race, target: &policy b00c0000-0000-4000-8000-000000000002, port: add_room, params: {name: Atlas, capacity: 4}}}
+      - {op: execute, label: boardroom, input: {ctx: *jonas, branch: feature/race, target: *policy, port: add_room, params: {name: Boardroom, capacity: 16, requires_approval: true, manager: "did:example:ines"}}}
+      # twelve submissions of Atlas from 14:00 to 15:00
+      - concurrent: 12
+        op: execute
+        input: {ctx: &dana {principal: "did:example:dana", role: rooms.user}, branch: feature/race, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Race, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}
+        expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 11}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/race, target: {"$ref": "atlas/result/object_id"}, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: [{title: Race, start: "2027-03-01T14:00:00.000000Z", state: confirmed}]}}}
+      # the same for a room that requires approval: one pending booking, one pending change
+      - concurrent: 8
+        op: execute
+        input: {ctx: *dana, branch: feature/race, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Race, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}
+        expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 7}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/race, target: {"$ref": "boardroom/result/object_id"}, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: [{title: Race, state: pending}]}}}
+      - {op: pending_changes, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:dana"}]}}}
