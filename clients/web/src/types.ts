@@ -140,13 +140,36 @@ export interface Card {
   related?: Record<string, Related>;
 }
 
+/** A port of an object that a person uses in place of a decision on a pending change. */
+export interface Instead {
+  object_id: string;
+  port: string;
+  label: string;
+  title?: string;
+  /** Whether the principal can call the port on the object now. */
+  available: boolean;
+  /** The number of parameters of the port; one with parameters is filled in on its page. */
+  params: number;
+}
+
 export interface Approval {
   pending_change_id: string;
   state: string;
   initiator?: string;
   requested_at?: string;
   expires_at?: string;
-  subjects: { port?: string; port_label?: string; object_id?: string; card?: Card }[];
+  subjects: {
+    port?: string;
+    port_label?: string;
+    object_id?: string;
+    card?: Card;
+    /**
+     * The ports that refuse and take back the approval of this subject (DEC-135): where
+     * it is given, the item offers them — and never the rejection and the withdrawal of
+     * the pending change, which would leave the object of the port as it is.
+     */
+    instead?: { reject?: Instead; withdraw?: Instead };
+  }[];
   /** The principal is an approver the change names and may pass it on. */
   reassignable?: boolean;
 }

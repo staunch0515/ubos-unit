@@ -1,7 +1,7 @@
 # PH-3 验收记录（第 8 步，DEC-131）
 
 > 本文件是模板。验收时逐项填写，全体签字后提交。
-> 证据文件都在本目录（`verify/reports/ph3-8/`）下；`dry-run/` 里的文件是容器演练，`rehearsal/` 里的文件是清单的浏览器演练（含已知缺陷 D-1、D-2、K-1 等），都**不是验收证据**。
+> 证据文件都在本目录（`verify/reports/ph3-8/`）下；`dry-run/` 里的文件是容器演练，`rehearsal/` 里的文件是清单的浏览器演练（含演练发现的缺陷 D-1、D-2、K-1 及其修复后的复演，DEC-135），都**不是验收证据**。
 > 清单和命令见 `verify/acceptance/ph3/`。
 > 时间窗口（DEC-132 第 5 项）：2027 年 1 月的第一个完整工作周，D1 = 1 月 4 日（周一），D4 = 1 月 7 日（周四）；SCN-605 需要四个工作日，不跨年末。
 
@@ -71,7 +71,7 @@ EXIT-3-21 在真实主机上：□ 满足　□ 不满足　　管理员签名�
 - 报告“Findings outside the pass criterion”一节的内容（没有则写“无”），并抄入第 4 节：
   ______________________________________________________________
 - 报告签名有效（`kit.py check`），且没有 `dry run` 标记：□ 是
-- 运行之后经理的 Inbox 里 P2（`a1-2`）显示为三个相同的条目（演练缺陷 K-1），经理批准其中一条后全部消失：□ 是　□ 没有出现
+- 报告的检查 “the run leaves no pending change behind” 通过；运行之后经理的 Inbox 里 P2（`a1-2`）仍只有一个条目，`admin_setup.py status` 的 `pending_changes` 与运行前相同（演练缺陷 K-1 已修复，DEC-135）：□ 是
 
 EXIT-3-18：□ 满足　□ 不满足　　管理员签名：____________　日期：____________
 
@@ -86,7 +86,7 @@ EXIT-3-18：□ 满足　□ 不满足　　管理员签名：____________　日
 |---|---|---|---|---|---|
 | 首次设置 | 安装 `leave` 1.1、注册人员与角色、建组织、HR 开账 | 管理员、A4 | `checklist-admin.pdf` | □ 完成 | |
 | SCN-608 | 1.1 下的申请 P1、P2；注册服务主体（DEC-128 第 1 项）；升级到 2.0；旧申请可读、余额不变、待审批申请保留审批人和到期日 | 管理员、A1、A2 | `scn-608-upgrade-<时间>.json`、`checklist-employee.pdf` 第 1 节、`checklist-manager.pdf` 第 1 节 | □ 通过 | |
-| SCN-601 | 短假由经理批准（Inbox 的 Approve）；驳回（申请页面的 Decline）不扣天数 | A1、A2 | `checklist-employee.pdf` 第 2 节、`checklist-manager.pdf` 第 2 节 | □ 通过 | |
+| SCN-601 | 短假由经理批准（Inbox 的 Approve）；驳回（Inbox 条目的 Reject，确认后执行；与申请页面的 Decline 相同）不扣天数 | A1、A2 | `checklist-employee.pdf` 第 2 节、`checklist-manager.pdf` 第 2 节 | □ 通过 | |
 | SCN-602 | 超过余额、无工作日的申请在提交时被拒 | A1 | `checklist-employee.pdf` 第 3 节 | □ 通过 | |
 | SCN-603 | 超过三天需两级审批，最后一级批准后才扣天数 | A1、A2、A3 | `checklist-employee.pdf` 第 4 节、`checklist-manager.pdf` 第 3 节、`checklist-head.pdf` 第 2 节 | □ 通过 | |
 | SCN-604 | 不能审批自己的申请；不是当前审批人不能审批 | A2、A3 | `checklist-manager.pdf` 第 4 节、`checklist-head.pdf` 第 1、3 节 | □ 通过 | |
@@ -94,7 +94,7 @@ EXIT-3-18：□ 满足　□ 不满足　　管理员签名：____________　日
 | SCN-606 | 撤回已批准的申请，天数退回 | A1、A2 | `checklist-employee.pdf` 第 6 节、`checklist-manager.pdf` 第 6 节 | □ 通过 | |
 | 最终余额 | A1 年假 5、A2 年假 12、其余 15；病假都是 10 | A4 | `checklist-hr.pdf` 第 1.3 节 | □ 一致 | |
 
-- 验收中没有人点过 Inbox 条目上的 Reject、Reassign 或（申请人自己条目上的）Withdraw（演练缺陷 D-1、D-2；点过的写入第 4 节）：□ 是
+- 经理在 Inbox 条目上点 Reject 并确认之后，申请变为 Rejected、占用的天数释放、条目从所有人的 Inbox 里消失（演练缺陷 D-1、D-2 已修复，DEC-135）；验收中没有人点过 Reassign（点过的写入第 4 节）：□ 是
 - SCN-605 的实际日期：提交 ____-__-__，到期日 ____-__-__，升级后首次看到 ____-__-__ __:__。
 - 1.1 下的申请是经接口由本人输入密码提交的（1.1 版没有给普通人员的页面，见 `verify/acceptance/ph3/README.md`）：□ 已知悉
 

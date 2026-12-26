@@ -120,7 +120,7 @@ A2 年假：15 → Q6 批准后 **12**。A3、A4 年假保持 15。四个人的�
 - **申请的状态**显示在申请名称右边的小标签里：**Pending**、**Approved**、**Rejected**、**Cancelled**。
 - 申请页面上有**两个 Reason 栏**：第一个是结束原因（平时是 —），**第二个**才是请假原因（Vacation、Family …）。清单里的 “Reason” 指第二个。
 - **Inbox 的条目**标题是 “Grant: Leave approval step xxxxxxxx”，不写申请的代号和天数。认条目看 **REQUEST** 一栏（申请的名称，如 `a1-3`）和 **REQUESTER**（申请人）；点 **REQUEST** 的链接可以打开申请看 **Days**。同时有几条时，**先核对 REQUEST 再点按钮**。
-- **在 Inbox 里只用 Approve。** 不要点条目上的 **Reject**、**Reassign**，申请人也不要点自己条目上的 **Withdraw**：这三个按钮处理的是“审批请求”而不是申请本身——点了之后申请仍是 **Pending**、天数仍被占用，却从所有人的 Inbox 里消失，要等到期日之后自动升级才会重新出现（演练记录的缺陷 D-1、D-2）。**驳回**在申请页面上点 **Decline**；**撤回**在申请页面上点 **Withdraw**。万一点错，写进“偏差”栏并告诉管理员。
+- **Inbox 条目上的 Reject 和 Withdraw 就是申请本身的驳回和撤回**（演练缺陷 D-1、D-2 已修复，DEC-135）。审批人点条目上的 **Reject**、申请人点自己条目上的 **Withdraw**，条目下方先出现一句确认，例如 “Reject a1-4? This is its action Decline; it cannot be undone.”——**此时还没有执行**；再点一次 **Reject**（或 **Withdraw**）才执行，点 **Back** 则什么都不变。执行后页面上方显示 “Rejected.”（或 “Withdrawn.”），申请变为 **Rejected**（或 **Cancelled**），占用的天数释放，条目从所有人的 Inbox 里消失。这和在申请页面上点 **Decline**、**Withdraw** 是同一个动作，两种做法都可以。**Reassign**（把审批转给别人）不在验收步骤里，**不要点**：点了之后改由别人审批，后面的步骤和预期结果就对不上了；万一点了，写进“偏差”栏并告诉管理员。
 - **History** 里最新的记录在最上面，时间是 **UTC**（比北京时间晚 8 小时：北京时间 08:10 显示为 `12:10 AM UTC`）。记录的第一行写 “Changed by <申请人>”，因为审批流程以申请人的名义运行；谁批准的看下一行 “Approved by <姓名>”。
 - 别人的员工记录你无权查看，所以有些栏显示成 `1eafe000` 这样的短编号而不是姓名；这是预期现象。
 

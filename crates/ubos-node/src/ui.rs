@@ -11,7 +11,7 @@
 //! | `GET session` | who the caller is: `{principal, principal_kind, role?, auth_level?, vae, access, catalogue_version}` | — |
 //! | `GET navigation` | the classes the caller may use, each with the ports it is permitted (`Engine::navigation`) | query `branch?` |
 //! | `POST view` | a view payload (IF-DVM-014): of an object in the mode `detail`, `form` or `card`; of a class in the mode `form` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
-//! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054) | query `limit?` |
+//! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054); a subject whose port names the ports that refuse and take back its approval carries them as `instead` (DEC-135) | query `limit?` |
 //! | `GET history` | the timeline of an object: its changes in commit order with who, when, what and why, and its valid-time segments (DSN-WSP-108) | query `object`, `branch?` |
 //! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104) | `{object, port, params?, branch?}` |
 //! | `POST save` | creates an object of a class or updates an object from the values of its form, as one commit of the caller; a refusal names its errors per field | `{class?, object?, staged, slug?, message?, branch?}` |
@@ -502,6 +502,11 @@ impl Ui<'_> {
                     if let Some(card) = self.card(vae, oid) {
                         if let (Some(class), Some(port)) = (s(&card, "class"), s(q, "port")) {
                             subject["port_label"] = json!(port_text(vae, class, port).0);
+                            // DEC-135: the refusal and the withdrawal of this approval
+                            // are ports of an object, where the declaration says so
+                            if let Some(instead) = self.instead(vae, class, port, oid) {
+                                subject["instead"] = instead;
+                            }
                         }
                         subject["card"] = card;
                     }
@@ -526,6 +531,53 @@ impl Ui<'_> {
             json!({"principal": me, "tasks": tasks["items"], "approvals": approvals,
             "requested": requested, "counts": counts}),
         )
+    }
+
+    /// What a person uses in place of the rejection and the withdrawal of a pending change
+    /// of a port (DEC-135, IF-NOD-073). The declaration of the port may carry the hint
+    /// `ui: {approval: {object?, reject?, withdraw?}}`: the approval the port asks for is
+    /// refused by the port `reject` and taken back by the port `withdraw` of the object
+    /// the field `object` of the target names (of the target itself without `object`).
+    /// The rejection and the withdrawal of the pending change leave the objects as they
+    /// are (STD-TXN-060), so a package whose objects follow the decision names the ports
+    /// that end them. The answer is `{reject?, withdraw?}`, each `{object_id, port, label,
+    /// title?, available, params}` as `POST port` reports the port to the caller; a port
+    /// the caller cannot see is left out. `None` without the hint.
+    fn instead(&self, vae: &mut Vae, class: &str, port: &str, oid: &str) -> Option<Value> {
+        let decl = vae
+            .engine_mut()
+            .registry
+            .class(class)
+            .ok()?
+            .ports
+            .get(port)
+            .map(|p| p.decl.clone())?;
+        let hint = decl["ui"]["approval"].as_object()?.clone();
+        let target = match hint.get("object").and_then(Value::as_str) {
+            Some(field) => self
+                .payload(vae, &json!({}), Some(oid), "detail")
+                .ok()
+                .and_then(|p| s(&p["data"], field).map(str::to_string)),
+            None => Some(oid.to_string()),
+        };
+        let mut out = json!({});
+        for action in ["reject", "withdraw"] {
+            let (Some(name), Some(target)) = (hint.get(action).and_then(Value::as_str), &target)
+            else {
+                continue;
+            };
+            let Ok(form) = self.port(vae, &json!({"object": target, "port": name})) else {
+                continue;
+            };
+            let mut item = json!({"object_id": form["object_id"], "port": name,
+                "label": form["port_label"], "available": form["available"],
+                "params": form["fields"].as_array().map_or(0, Vec::len)});
+            if let Some(t) = form.get("title") {
+                item["title"] = t.clone();
+            }
+            out[action] = item;
+        }
+        Some(out)
     }
 
     /// Whether a pending change waits for the caller's approval: the caller did not ask

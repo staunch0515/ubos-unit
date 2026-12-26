@@ -10,7 +10,7 @@
 // INFO.json is the description `setup.py --no-grant --date 2027-01-01` writes. run.py
 // starts the Server, runs this script and prints the result per scenario.
 
-import { admin, as, check, day, finish, info, person, scenario, steps, viewSources, unexpected } from "./lib.mjs";
+import { admin, api, as, check, day, finish, info, person, scenario, steps, viewSources, unexpected } from "./lib.mjs";
 import {
   approve, approveByCall, attributed, balance, employee, fillRequest, listed, openRequest, pendingOf, request, sameDay,
 } from "./leave.mjs";
@@ -234,6 +234,63 @@ await steps("SCN-601", async () => {
       + "request, nothing is reserved)",
       r.state === "rejected" && r.fields.deduction === "—" && b.balance === R.danaBefore.balance && b.reserved === 0,
       { state: r.state, b, before: R.danaBefore });
+  });
+});
+
+// DEC-135 (defects D-1 and D-2 of the checklist rehearsal): the Reject and the Withdraw of
+// an item of the inbox are the ports Decline and Withdraw of the request — the request
+// ends, its days are free again — and each asks before it acts.
+await steps("SCN-601", async () => {
+  const X = {};
+  await as("E04", async (dana) => {
+    X.one = await request(dana, { type: "annual", from: "2027-01-25", to: "2027-01-25" });
+    X.two = await request(dana, { type: "annual", from: "2027-01-26", to: "2027-01-26" });
+    const b = await balance(dana, "annual");
+    check("A2 from the inbox: Dana Okafor submits two requests of one day → both pending with Bruno Costa, 2 days reserved",
+      X.one.state === "pending" && X.two.state === "pending" && b.balance === R.danaBefore.balance && b.reserved === 2, { X, b });
+  });
+  await as("E02", async (bruno) => {
+    const inbox = await bruno.inbox();
+    const item = inbox.items.find((t) => t.includes(X.one.slug)) ?? "";
+    const r = await bruno.confirmed(X.one.slug, "Reject", "05a-inbox-reject-asks");
+    const after = await bruno.inbox();
+    const q = await openRequest(bruno, X.one.slug);
+    check("A2 from the inbox: Bruno Costa presses Reject on the item → the inbox asks first and sends nothing; the "
+      + "confirmed Reject is the port Decline of the request (no rejection of the pending change), the request is "
+      + "rejected and the item is gone",
+      item.includes("Reject") && /^Reject /.test(r.question) && r.question.includes("Decline") && r.inputs === 0 && r.early === 0
+      && /\/execute$/.test(r.route) && r.status === 200 && r.said === "Rejected." && q.state === "rejected"
+      && !after.items.some((t) => t.includes(X.one.slug)) && after.items.some((t) => t.includes(X.two.slug)),
+      { r, state: q.state, after });
+  });
+  await as("E04", async (dana) => {
+    const q = await openRequest(dana, X.one.slug);
+    const b = await balance(dana, "annual");
+    const inbox = await dana.inbox();
+    check("A2 from the inbox: Dana Okafor reads the request as rejected, its day is free again (1 day reserved, by "
+      + "the other request), and her inbox lists only the other request",
+      q.state === "rejected" && b.balance === R.danaBefore.balance && b.reserved === 1
+      && inbox.sections["YOUR REQUESTS THAT WAIT FOR A DECISION"] === 1 && inbox.items.some((t) => t.includes(X.two.slug)), { q, b, inbox });
+    scenario("SCN-606");
+    const own = inbox.items.find((t) => t.includes(X.two.slug)) ?? "";
+    const r = await dana.confirmed(X.two.slug, "Withdraw", "05b-inbox-withdraw-asks");
+    const after = await dana.inbox();
+    const w = await openRequest(dana, X.two.slug);
+    const free = await balance(dana, "annual");
+    check("A1 from the inbox: Dana Okafor presses Withdraw on her own item → the inbox asks first and sends nothing; "
+      + "the confirmed Withdraw is the port Withdraw of the request, the request is cancelled, nothing is reserved "
+      + "and the ledger is unchanged",
+      own.includes("Withdraw") && /^Withdraw /.test(r.question) && r.inputs === 0 && r.early === 0 && /\/execute$/.test(r.route)
+      && r.status === 200 && r.said === "Withdrawn." && w.state === "cancelled" && free.balance === R.danaBefore.balance
+      && free.reserved === 0 && after.sections["YOUR REQUESTS THAT WAIT FOR A DECISION"] === undefined, { r, state: w.state, free, after });
+  });
+  await as("E02", async (bruno) => {
+    const inbox = await bruno.inbox();
+    const pending = await api("GET", `/api/v1/pending/${info.vae}/changes?state=pending`, undefined, await bruno.token());
+    const left = (pending.body?.items ?? []).filter((c) => JSON.stringify(c).includes(X.one.id) || JSON.stringify(c).includes(X.two.id));
+    check("neither request is left in an inbox: Bruno Costa's inbox lists none of them, and no pending change of "
+      + "their approval steps waits",
+      !inbox.items.some((t) => t.includes(X.one.slug) || t.includes(X.two.slug)) && left.length === 0, { inbox, left });
   });
 });
 

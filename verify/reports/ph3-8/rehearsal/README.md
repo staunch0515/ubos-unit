@@ -159,6 +159,10 @@ instance).
 
 ## Defects found (recorded, not fixed)
 
+D-1, D-2 and K-1 were fixed afterwards (DEC-135): see "After DEC-135" below. The
+descriptions here are those of the rehearsal and are kept as they were written. D-3 … D-6
+are deferred to PH-4.
+
 **D-1 — the Reject of an Inbox item leaves the leave request pending and out of every
 Inbox** (Web UI with the `leave` Buk 2.0; severity: high for the acceptance, a person
 would take this button for the rejection).
@@ -216,6 +220,70 @@ pending changes the run made (`POST …/changes/{id}/withdraw` as their requeste
 that the number of pending changes is the same before and after. Screenshot
 `01-4.2a-inbox-after-security`. Until then the checklists 01 (4.2a, 4.5) and 03 (1.1)
 and the record say what to expect.
+
+## After DEC-135 — the steps of D-1, D-2 and K-1 again
+
+On 2026-12-26, after the fix, the steps the three defects touched were followed again in
+the browser — **again a rehearsal, not acceptance evidence**. Instance P was made anew by
+`dry_run.py --only security --hold` (the simulated host, `leave` 1.1 with P1 approved and
+P2 pending, the upgrade to 2.0, then `run_host.py security --request a1-2`); the browser
+is driven by `after-dec-135.mjs` of this directory (Chromium by Playwright, headless,
+viewport 1100 × 720, `deviceScaleFactor` 1, one context per person, the certificate of
+the test authority accepted), whose report is `after-dec-135.json`: **9 of 9 checks**.
+The screenshots are the files `after-<name>.png`. The day of the two requests is Monday
+2026-12-28, the one business day of the leave year 2026 that P1 and P2 leave free.
+
+**What was changed.**
+
+- *Cause of D-1 and D-2.* An approval of `leave` 2.0 is the kernel's: the approver
+  approves the pending change of the port `grant` of the approval step, and the applied
+  change moves the request on. A refusal has no such path: the rejection and the
+  withdrawal of a pending change end the pending change and leave every object as it is
+  (STD-TXN-060), and the kernel tells a package nothing of it. The Inbox offered exactly
+  these two decisions of the pending change, so the request stayed pending with its step
+  open and its days reserved, with no pending change left for anybody's Inbox.
+- *Fix.* The port `grant` of the approval step declares which ports of which object
+  refuse and take back its approval (`ui: {hidden: true, approval: {object: request,
+  reject: decline, withdraw: withdraw}}`, an annotation of the port; BPA 1.0 keeps other
+  members of `ui` as given). The Inbox route reports them with each item (IF-NOD-073
+  `instead`: the port, its label and whether the caller can call it), and the Web client
+  makes **Reject** and **Withdraw** of such an item the ports **Decline** and
+  **Withdraw** of the request — with their guards, in one commit with the end of the
+  step — and offers neither where the person cannot call the port. Both buttons ask
+  first: the item shows "Reject a1-3? This is its action Decline; it cannot be undone."
+  with **Reject** and **Back**; nothing is sent before the second press. No logic of the
+  Buk, nothing of the kernel and nothing of `standard/` changed.
+- *K-1.* `sec_2950.py` lists the pending changes before its calls, withdraws those the run
+  made as their requester (`POST …/changes/{id}/withdraw`) and has the new check "the run
+  leaves no pending change behind"; the report has a section "Pending changes".
+
+| Step | On | Result | Screenshot | Note |
+|---|---|---|---|---|
+| 01 — 4.2a | P | ok, **K-1 gone** | — | 21 of 21; "the run leaves no pending change behind (DEC-135, K-1): the 2 it made … are withdrawn by their requester, and the 1 pending changes that waited before the run are those that wait after it (1)"; MET-SEC-021 = 0 over 575 requests |
+| 01 — 4.5 | P | ok | — | `admin_setup.py status`: `"pending_changes": 1` after 4.2a |
+| 03 — 1.1 | P | ok | `after-01-4.2a-inbox-after-security` | WAITING FOR YOUR APPROVAL (1): P2 once |
+| 02 — 2.3 | P | ok | `after-02-2.3-own-item` | the employee's own item (`a1-3`) with **Withdraw** and **History** |
+| 03 — 2.3, as first written | P | ok, **D-1 gone** | `after-d1-inbox-reject-asks`, `after-d1-inbox-rejected`, `after-d1-request-rejected`, `after-d1-request-history` | **Reject** on the item of `a1-3` asks and sends nothing; the second **Reject** answers "Rejected."; the item is gone; the request reads **Rejected**, decided on the day, its history "Changed by <manager> · Pending → Rejected" |
+| 02 — 2.6 | P | ok | `after-d1-balance-released` | for the employee the request is Rejected; BALANCE 13, RESERVED 1 (P2) — as before the request (RESERVED was 2 while it waited); no Inbox holds it and no pending change of its step waits |
+| probe of D-2 | P | ok, **D-2 gone** | `after-d2-inbox-withdraw-asks`, `after-d2-inbox-withdrawn`, `after-d2-request-cancelled`, `after-d2-manager-inbox` | the employee submits the day again (`a1-4`); **Withdraw** on the own item asks; **Back** leaves the item and the request (Pending) as they are; **Withdraw**, then **Withdraw** answers "Withdrawn."; the request reads **Cancelled**, RESERVED is 1 again; the manager's Inbox holds P2 only |
+
+On instances with the test clock (the `dev` preset, as instance C was), the same two
+paths are checks of VER-SCN-3510 since this fix (`verify/scenarios/web/run.py`, SCN-601
+A2 and SCN-606 A1 "from the inbox", 5 checks): 87 of 87 on the memory backend.
+
+The checklists follow the fixed behaviour: the manager's step 2.3 is again the **Reject**
+of the Inbox item (with the confirmation), the warnings against Reject and Withdraw are
+gone, and the notes on the three items of P2 are replaced (overview section 7; 01 steps
+4.2a and 4.5; 02 head notes, 2.3, 2.6, 6.3; 03 head notes, 1.1, 1.2, 2.3, 4.3, 4.4; 04
+head notes; the kit README; the acceptance record). **Reassign** stays out of the
+checklists: it passes the approval on to another person, which no step expects.
+
+**Still open.** A caller of the API who rejects or withdraws the pending change itself
+(`POST /api/v1/pending/{vae}/changes/{id}/reject` or `…/withdraw`, or the same through
+UBTP) still leaves the request pending until its step escalates — the Web client no
+longer does that for an item whose port names the ports to use. Closing it for every
+caller needs the kernel to tell a package that a pending change ended, which BPA 1.0
+does not have.
 
 ## What could not be rehearsed in the container
 

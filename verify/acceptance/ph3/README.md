@@ -220,11 +220,15 @@ sign them. The signed checklists are scanned into `verify/reports/ph3-8/people/`
 What the checklists rely on in the Web UI, as the rehearsal found it (overview section 7):
 a request is named `<code of the employee>-<n>` (`a1-3`); an item of the Inbox is titled
 "Grant: Leave approval step …" and is recognised by its field REQUEST; an approval is the
-**Approve** of the Inbox item; a rejection is the **Decline** of the request and a
-cancellation the **Withdraw** of the request — not the Reject, Reassign and Withdraw of
-the Inbox item, which act on the pending change of the approval and leave the request
-pending (defects D-1 and D-2 of the rehearsal). After `run_host.py security --request
-a1-2` the manager's Inbox shows P2 three times until one of the items is approved (K-1).
+**Approve** of the Inbox item; a rejection is the **Reject** of the Inbox item or the
+**Decline** of the request, and a cancellation the **Withdraw** of the requester's own
+Inbox item or of the request — the same two ports of the request either way, and the
+Inbox asks before it acts (DEC-135: the defects D-1 and D-2 of the rehearsal are fixed;
+the buttons used to reject and withdraw the pending change of the approval and left the
+request pending). **Reassign** of an Inbox item passes the approval on to another
+person; no step of the checklists uses it. `run_host.py security --request a1-2`
+withdraws the pending changes it makes and checks that those that wait after the run are
+those that waited before it (DEC-135, K-1): the manager's Inbox shows P2 once.
 
 ### Requests under 1.1
 

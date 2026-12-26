@@ -501,6 +501,22 @@ the UI routes do not run it; it stays a port for workflows, logic and the API. M
 of the member `ui` alone is an annotation of a port, so marking the ports of 1.x is no
 breaking change of their classes.
 
+**Rejecting and withdrawing from the inbox (DEC-135).** An approval is the kernel's: the
+approver approves the pending change of `LeaveStep.grant`. A refusal is not — the
+rejection and the withdrawal of a pending change leave the objects as they are
+(STD-TXN-060), so a request whose pending change was rejected or withdrawn stayed
+`pending` with its days reserved and out of every inbox until its step escalated
+(defects D-1 and D-2 of the checklist rehearsal). `LeaveStep.grant` therefore declares
+`ui: {hidden: true, approval: {object: request, reject: decline, withdraw: withdraw}}`:
+a client that lists the pending change offers, in place of its rejection and its
+withdrawal, the ports `decline` and `withdraw` of the request the step names (IF-NOD-073
+`instead`), with their guards — the Reject of the approver's inbox item and the Withdraw
+of the requester's own item are the same actions as on the page of the request. The
+member is an annotation of the port; nothing of the logic changed. A caller of the API
+who rejects or withdraws the pending change itself (`POST …/changes/{id}/reject`,
+`…/withdraw`, or UBTP) still leaves the request pending until the step escalates: the
+kernel tells a package nothing of the end of a pending change (BPA 1.0).
+
 **Refusals at their fields (DEC-123).** The refusals of a submission name the parameters
 they are about in the details of the `fail` — `invalid_period`, `no_business_days` and
 `insufficient_balance` name `first_day` and `last_day` (`details.fields`), and

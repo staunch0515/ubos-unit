@@ -9,11 +9,11 @@
   "EXIT-3-18"
  ],
  "pass": true,
- "checks_passed": 20,
- "checks_total": 20,
+ "checks_passed": 21,
+ "checks_total": 21,
  "checks_not_run": 0,
- "at": "2026-12-25T09:46:35Z",
- "seconds": 54.3,
+ "at": "2026-12-26T07:23:18Z",
+ "seconds": 62.7,
  "host": {
   "hostname": "vm",
   "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
@@ -26,7 +26,7 @@
  "simulated": "container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence",
  "acceptance_evidence": false,
  "verification_item": "VER-SEC-2950",
- "url": "https://localhost:60103",
+ "url": "https://localhost:38431",
  "server": {
   "preset": "production",
   "access": "policy"
@@ -34,7 +34,7 @@
  "buk": {
   "name": "leave",
   "version": "2.0.0",
-  "archive_root": "sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea"
+  "archive_root": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e"
  },
  "policy_set": [
   {
@@ -94,27 +94,27 @@
   {
    "role": "admin",
    "principal": "the administrator",
-   "did": "did:ubos:acme:250ae06b-85a2-4eee-8e8f-5352addc63dc"
+   "did": "did:ubos:acme:eaacfecb-c34c-4b7c-8a63-acebbdfdd7e3"
   },
   {
    "role": "none",
-   "principal": "sec-2950-none-32d565",
-   "did": "did:ubos:acme:dea65596-2e8f-472f-8bb9-745b313e9799"
+   "principal": "sec-2950-none-fbaa34",
+   "did": "did:ubos:acme:83e3dc86-a5e3-45ab-8550-0920a3064b71"
   },
   {
    "role": "leave.employee",
-   "principal": "sec-2950-employee-32d565",
-   "did": "did:ubos:acme:b5a24797-b0a9-41d7-85f9-da041951afba"
+   "principal": "sec-2950-employee-fbaa34",
+   "did": "did:ubos:acme:655c4cc4-83c3-44bd-8962-4e7b5f49537b"
   },
   {
    "role": "leave.hr",
-   "principal": "sec-2950-hr-32d565",
-   "did": "did:ubos:acme:5e7c2d35-334e-4d29-8c0c-99f8abb0a2a7"
+   "principal": "sec-2950-hr-fbaa34",
+   "did": "did:ubos:acme:a0a33e7a-b58e-4589-824f-85ef8edeee2a"
   },
   {
    "role": "leave.jobs",
-   "principal": "sec-2950-jobs-32d565",
-   "did": "did:ubos:acme:b5c56291-463e-41b9-8c8e-3b4ec23af334"
+   "principal": "sec-2950-jobs-fbaa34",
+   "did": "did:ubos:acme:bd8822d1-dfb9-4898-8ef3-c366cfecba12"
   }
  ],
  "request": {
@@ -122,6 +122,24 @@
   "state": "pending",
   "due_on": "2026-12-29",
   "made_by_the_run": false
+ },
+ "pending_changes": {
+  "before": 1,
+  "made_by_the_run": [
+   {
+    "pending_change_id": "00000006-0000-4000-8000-00000000014b",
+    "initiator": "did:ubos:acme:eaacfecb-c34c-4b7c-8a63-acebbdfdd7e3",
+    "requester": "the administrator",
+    "withdrawn": true
+   },
+   {
+    "pending_change_id": "00000006-0000-4000-8000-00000000014d",
+    "initiator": "did:ubos:acme:eaacfecb-c34c-4b7c-8a63-acebbdfdd7e3",
+    "requester": "the administrator",
+    "withdrawn": true
+   }
+  ],
+  "after": 1
  },
  "met_sec_021": {
   "metric": "MET-SEC-021",
@@ -7693,6 +7711,11 @@
    "detail": null
   },
   {
+   "check": "the run leaves no pending change behind (DEC-135, K-1): the 2 it made — the calls of the port `grant` of the approval step that the policy set and the guard admit, which the kernel stores for the approver — are withdrawn by their requester, and the 1 pending changes that waited before the run are those that wait after it (1)",
+   "ok": true,
+   "detail": null
+  },
+  {
    "check": "the run wrote no business record: the 2 stored requests and the 10 ledger accounts are byte-identical before and after it",
    "ok": true,
    "detail": null
@@ -7716,7 +7739,7 @@
  "runner_key": "file",
  "signature": {
   "alg": "ed25519",
-  "key": "1c7a26534b89b347a35d42f07e6ca180c33cb8970d8aa54427ed76a8c514b1be",
-  "sig": "c161aa2e70e455f80b6d07100c35f54786f26e151b05e06457da946d9161a18012a7e5a892d9caab287b84cc294a1c4480ecefded323d61782501a247b85aa0c"
+  "key": "cb3b5e0c23d0f71ab9c0762f05c50c9b4ede8dbff30535872fb299e89a223872",
+  "sig": "6ea3bff7d745f60813797aa84fc804d18b1239cd0133fd1c01169afdad8b99d155fb2bf5632e1e6d22a15557c88d32a62d730d5447f4aa99f074c79ea843f401"
  }
 }

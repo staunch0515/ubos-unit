@@ -1,0 +1,128 @@
+{
+ "backend": "after",
+ "checks": [
+  {
+   "scenario": "K-1",
+   "check": "checklist 01 step 4.2a, 03 step 1.1: after `run_host.py security --request a1-2` the manager's Inbox holds P2 once — WAITING FOR YOUR APPROVAL (1) — and `admin_setup.py status` gave pending_changes 1",
+   "ok": true
+  },
+  {
+   "scenario": "D-1",
+   "check": "checklist 02 step 2.6: the employee submits a request of one day → pending with the manager, one more day reserved",
+   "ok": true
+  },
+  {
+   "scenario": "D-1",
+   "check": "checklist 02 step 2.3: the employee's Inbox lists the request among the own ones, with Withdraw and History",
+   "ok": true
+  },
+  {
+   "scenario": "D-1",
+   "check": "checklist 03 step 2.3 as first written (Reject in the Inbox): the item offers Approve, Reject, Reassign and History; Reject asks first and sends nothing; the confirmed Reject says \"Rejected.\", the request is Rejected and the item is gone",
+   "ok": true
+  },
+  {
+   "scenario": "D-1",
+   "check": "D-1 is gone: the request is Rejected for the employee too, its day is released (the balance and the days reserved are those before the request), nobody's Inbox holds it and no pending change of its step waits",
+   "ok": true
+  },
+  {
+   "scenario": "D-2",
+   "check": "the employee submits the day again → pending, the day reserved",
+   "ok": true
+  },
+  {
+   "scenario": "D-2",
+   "check": "Withdraw of the own Inbox item asks first; Back leaves the item and the request as they are (Pending)",
+   "ok": true
+  },
+  {
+   "scenario": "D-2",
+   "check": "D-2 is gone: the confirmed Withdraw says \"Withdrawn.\", the request is Cancelled, its day is released and the employee's Inbox no longer lists it",
+   "ok": true
+  },
+  {
+   "scenario": "D-2",
+   "check": "the manager's Inbox holds neither request — only P2, once — and no pending change of their steps waits",
+   "ok": true
+  }
+ ],
+ "passed": 9,
+ "failed": 0,
+ "views": {
+  "sources": [
+   "generated"
+  ],
+  "declared": 0
+ },
+ "problems": [],
+ "requests": {
+  "rejected": {
+   "status": 200,
+   "id": "a8030933-5963-4765-97f1-290b0d4160c9",
+   "slug": "a1-3",
+   "state": "pending",
+   "fields": {
+    "actions": "1",
+    "current approver": "1eafe000",
+    "principal of the current approver": "Jing Li",
+    "assigned on": "Dec 26, 2026",
+    "balance": "—",
+    "cancelled on": "—",
+    "chain": "6bc2f7d3",
+    "days": "1",
+    "decided on": "—",
+    "deduction": "—",
+    "due on": "Dec 29, 2026",
+    "employee": "Yuan Gong",
+    "first day": "Dec 28, 2026",
+    "approver ladder": "1eafe000, 1eafe000, 1eafe000",
+    "last day": "Dec 28, 2026",
+    "leave type": "Annual leave",
+    "level": "0",
+    "approvers who may read it": "Jing Li, Fu Zeren, Ren Shi",
+    "reason": "None",
+    "requester": "Yuan Gong",
+    "approval step": "fe59d0b5",
+    "open steps": "0",
+    "submitted on": "Dec 26, 2026"
+   }
+  },
+  "cancelled": {
+   "status": 200,
+   "id": "faf2a9c6-70a8-4cab-a204-08d775ab7a40",
+   "slug": "a1-4",
+   "state": "pending",
+   "fields": {
+    "actions": "1",
+    "current approver": "1eafe000",
+    "principal of the current approver": "Jing Li",
+    "assigned on": "Dec 26, 2026",
+    "balance": "—",
+    "cancelled on": "—",
+    "chain": "365fdd57",
+    "days": "1",
+    "decided on": "—",
+    "deduction": "—",
+    "due on": "Dec 29, 2026",
+    "employee": "Yuan Gong",
+    "first day": "Dec 28, 2026",
+    "approver ladder": "1eafe000, 1eafe000, 1eafe000",
+    "last day": "Dec 28, 2026",
+    "leave type": "Annual leave",
+    "level": "0",
+    "approvers who may read it": "Jing Li, Fu Zeren, Ren Shi",
+    "reason": "None",
+    "requester": "Yuan Gong",
+    "approval step": "3c1fbb8d",
+    "open steps": "0",
+    "submitted on": "Dec 26, 2026"
+   }
+  }
+ },
+ "balance_before": {
+  "status": 200,
+  "balance": 13,
+  "reserved": 1
+ }
+}
