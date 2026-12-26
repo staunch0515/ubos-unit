@@ -20,6 +20,10 @@ jobs:
         run: bash docs/tools/regen_all.sh
       - name: generated files are committed
         run: git diff --exit-code
+      - name: traceability with evidence is current — PH-2 as accepted, PH-3 (VER-INSP-9502; also the last step of regen_all.sh)
+        run: |
+          python3 verify/tools/trace_ph2.py --check
+          python3 verify/tools/trace_ph3.py --check
 
   typescript:
     name: typescript sdk
