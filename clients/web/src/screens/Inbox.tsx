@@ -2,18 +2,24 @@
 // asked for and is still open (DSN-WSP-112). An approval is decided here: approve,
 // reject with a reason, or pass on to another person, chosen among those the Server
 // reports as able to decide it.
+//
+// DEC-135: the rejection and the withdrawal of a pending change leave the object it is
+// about as it is. Where the Server names the ports that refuse and take back the approval
+// (`instead` of the subject, IF-NOD-073), Reject and Withdraw are those ports — the same
+// as on the page of their object — and are not offered when the principal cannot call
+// them. Reject and Withdraw end something for good, so each asks before it acts.
 
 import { useState, type ReactNode } from "react";
 import { Button, Input, Label, ListBox, ListBoxItem, Popover, Select, SelectValue, TextField } from "react-aria-components";
 import { useApi } from "../context";
 import { DECIDED, useLoad } from "../hooks";
 import { instant, short, words } from "../format";
-import type { Approval, Candidates, Inbox, Task, Values } from "../types";
+import type { Approval, Candidates, Inbox, Instead, Task, Values } from "../types";
 import { valueText } from "../widgets/show";
 import { StatusBadge } from "../widgets/status";
 import { Failure, Fields, Loading, PageHead } from "./parts";
 
-type Mode = "reject" | "reassign" | null;
+type Mode = "reject" | "reassign" | "withdraw" | null;
 
 function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: Inbox; mine: boolean; onDone: (said: string) => void }): ReactNode {
   const api = useApi();
@@ -38,14 +44,38 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
     });
   };
 
+  const failed = (e: Error) => {
+    setBusy(false);
+    setError(e.message);
+  };
+
   const decide = (action: "approve" | "reject" | "withdraw" | "reassign", said: string) => {
     setBusy(true);
     setError(undefined);
     const body: Values = action === "reject" ? { comment: text } : action === "reassign" ? { to: text.trim() } : {};
-    api.decide(id, action, body).then(() => onDone(said), (e: Error) => {
-      setBusy(false);
-      setError(e.message);
-    });
+    api.decide(id, action, body).then(() => onDone(said), failed);
+  };
+
+  // DEC-135: the ports that stand for the rejection and the withdrawal, where the Server
+  // names them. `undefined`: the pending change itself is rejected or withdrawn; `null`:
+  // the action is a port the principal cannot call, so it is not offered.
+  const instead = item.subjects.find((s) => s.instead)?.instead;
+  const port = (action: "reject" | "withdraw"): Instead | null | undefined =>
+    instead === undefined ? undefined : instead[action]?.available ? instead[action] : null;
+  const rejectBy = port("reject");
+  const withdrawBy = port("withdraw");
+  const by = mode === "reject" ? rejectBy : mode === "withdraw" ? withdrawBy : undefined;
+
+  const call = (p: Instead, said: string) => {
+    setBusy(true);
+    setError(undefined);
+    api.execute(p.object_id, p.port, {}).then(() => onDone(said), failed);
+  };
+
+  const ask = (next: Mode) => {
+    setText("");
+    setError(undefined);
+    setMode(next);
   };
 
   return (
@@ -66,11 +96,19 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
       {mode === null ? (
         <div className="form-foot">
           {mine ? (
-            <Button className="button" isDisabled={busy} onPress={() => decide("withdraw", "Withdrawn.")}>Withdraw</Button>
+            withdrawBy === null ? null : withdrawBy?.params ? (
+              <a className="button" href={`#/o/${withdrawBy.object_id}/do/${withdrawBy.port}`}>Withdraw</a>
+            ) : (
+              <Button className="button" isDisabled={busy} onPress={() => ask("withdraw")}>Withdraw</Button>
+            )
           ) : (
             <>
               <Button className="button primary" isDisabled={busy} onPress={() => decide("approve", "Approved.")}>Approve</Button>
-              <Button className="button" isDisabled={busy} onPress={() => { setText(""); setMode("reject"); }}>Reject</Button>
+              {rejectBy === null ? null : rejectBy?.params ? (
+                <a className="button" href={`#/o/${rejectBy.object_id}/do/${rejectBy.port}`}>Reject</a>
+              ) : (
+                <Button className="button" isDisabled={busy} onPress={() => ask("reject")}>Reject</Button>
+              )}
               {item.reassignable && <Button className="button quiet" isDisabled={busy} onPress={passOn}>Reassign</Button>}
             </>
           )}
@@ -78,7 +116,17 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
         </div>
       ) : (
         <div className="decide">
-          {mode === "reject" ? (
+          {mode === "withdraw" ? (
+            <p className="confirm" role="alert">
+              {by
+                ? <>Withdraw {by.title ? <strong>{by.title}</strong> : "it"}? This is its action {words(by.label)}; it cannot be undone.</>
+                : <>Withdraw what you asked for? It will no longer wait for a decision; this cannot be undone.</>}
+            </p>
+          ) : mode === "reject" && by ? (
+            <p className="confirm" role="alert">
+              Reject {by.title ? <strong>{by.title}</strong> : "it"}? This is its action {words(by.label)}; it cannot be undone.
+            </p>
+          ) : mode === "reject" ? (
             <TextField className="field" value={text} onChange={setText} autoFocus isRequired validationBehavior="aria">
               <Label>Reason of the rejection</Label>
               <Input />
@@ -116,12 +164,22 @@ function ApprovalItem({ item, inbox, mine, onDone }: { item: Approval; inbox: In
           <div className="form-foot">
             <Button
               className="button primary"
-              isDisabled={busy || text.trim() === ""}
-              onPress={() => (mode === "reject" ? decide("reject", "Rejected.") : decide("reassign", "Passed on."))}
+              isDisabled={busy || (by === undefined && mode !== "withdraw" && text.trim() === "")}
+              onPress={() => {
+                if (mode === "withdraw") {
+                  if (by) call(by, "Withdrawn.");
+                  else decide("withdraw", "Withdrawn.");
+                } else if (mode === "reject") {
+                  if (by) call(by, "Rejected.");
+                  else decide("reject", "Rejected.");
+                } else {
+                  decide("reassign", "Passed on.");
+                }
+              }}
             >
-              {mode === "reject" ? "Reject" : "Reassign"}
+              {mode === "withdraw" ? "Withdraw" : mode === "reject" ? "Reject" : "Reassign"}
             </Button>
-            <Button className="button quiet" onPress={() => setMode(null)}>Cancel</Button>
+            <Button className="button quiet" isDisabled={busy} onPress={() => setMode(null)}>{mode === "withdraw" || by ? "Back" : "Cancel"}</Button>
           </div>
         </div>
       )}

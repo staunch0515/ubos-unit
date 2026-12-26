@@ -82,7 +82,11 @@ export class Person {
   }
 
   static async signIn(who, { width = 1280, height = 800 } = {}) {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+    // `ignore_https_errors`: a Server behind the certificate of a test authority (the
+    // rehearsal of the acceptance checklists on a simulated host)
+    const context = await browser.newContext({
+      viewport: { width, height }, deviceScaleFactor: 1, ignoreHTTPSErrors: info.ignore_https_errors === true,
+    });
     const page = await context.newPage();
     const p = new Person(who, page, context);
     page.on("console", (m) => {
@@ -316,6 +320,39 @@ export class Person {
     if (r.ok()) await this.page.getByRole("main").locator("p.done").waitFor();
     await this.settle();
     return { status: r.status(), body: await r.json().catch(() => null) };
+  }
+
+  /**
+   * Reject or withdraw the item of the inbox that holds a text (DEC-135): the button asks
+   * first and sends nothing; the same button of the question acts. Gives the question,
+   * the number of decisions sent before the answer, the route the answer went to and its
+   * status.
+   */
+  async confirmed(text, button, shot) {
+    const decision = (url) => /\/api\/v1\/pending\/|\/execute$/.test(new URL(url).pathname);
+    const sent = [];
+    const listen = (q) => { if (q.method() === "POST" && decision(q.url())) sent.push(q.url()); };
+    this.page.on("request", listen);
+    const item = this.item(text);
+    await item.getByRole("button", { name: button, exact: true }).click();
+    const panel = item.locator(".decide");
+    await panel.locator(".confirm").waitFor();
+    await this.settle();
+    const question = (await panel.locator(".confirm").innerText()).replace(/\s+/g, " ").trim();
+    const inputs = await panel.locator("input").count();
+    const early = sent.length;
+    if (shot) await this.shot(shot);
+    const done = this.page.waitForResponse((r) => r.request().method() === "POST" && decision(r.url()));
+    await panel.getByRole("button", { name: button, exact: true }).click();
+    const r = await done;
+    if (r.ok()) await this.page.getByRole("main").locator("p.done").waitFor();
+    await this.settle();
+    this.page.off("request", listen);
+    return {
+      question, inputs, early, route: new URL(r.url()).pathname, status: r.status(),
+      said: r.ok() ? (await this.page.getByRole("main").locator("p.done").innerText()).trim() : "",
+      body: await r.json().catch(() => null),
+    };
   }
 
   // -- the history

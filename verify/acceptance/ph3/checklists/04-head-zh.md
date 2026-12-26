@@ -6,7 +6,7 @@
 - 地址：`https://<域名>/app/`。登录页填 **Username**、**Password**，点 **Sign in**。
 - 界面是英文的，本清单里**加粗的英文**就是屏幕上的字。
 - 待你审批的申请在 **Inbox** 的 **WAITING FOR YOUR APPROVAL (n)** 下面。每个条目的标题是 “Grant: Leave approval step …”；**认条目看 REQUEST 一栏**（申请在系统里的名称，如 `a1-5`，见 `00-overview-zh.md` 第 4 节）和 **REQUESTER**。
-- 每个条目有 **Approve**、**Reject**、**Reassign**、**History**。**只用 Approve**（点一次，显示 “Approved.”，条目消失）；**不要点 Reject 和 Reassign**（见总览第 7 节）。
+- 每个条目有 **Approve**、**Reject**、**Reassign**、**History**。**批准点 Approve**（点一次，显示 “Approved.”，条目消失）。验收步骤里你不需要驳回任何申请：**Reject**（点了会先要求确认，确认后申请变为 Rejected，见总览第 7 节）和 **Reassign** 都不要点。
 - 每天请在北京时间 08:00 之后操作。
 
 ## 1. SCN-604 A2 不是当前审批人就不能审批（D1）

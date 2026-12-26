@@ -40,6 +40,15 @@ that is not due), or a call the Buk itself refuses after the policy admitted it 
 of a port, a missing parameter) — the report says which. The runner reads the requests
 and the ledger before and after and fails when they differ.
 
+One permitted call leaves something that is no business record: the port `grant` of the
+approval step, called by the principal that asked for the approval (the administrator,
+for a request of 1.x the upgrade took over), is stored by the kernel as a pending change
+for the approver — once through UBTP and once through the REST facade. The runner lists
+the pending changes before the calls, withdraws those the run made as their requester
+(`POST /api/v1/pending/{tenant}/changes/{id}/withdraw`) and fails when the pending
+changes after the run are not those before it (DEC-135, finding K-1 of the checklist
+rehearsal: the approver's inbox showed the request three times).
+
 The ports of a request are called on a **pending** request, which nobody's probe can
 decide: `--request <slug>` names it (on production: the request P2, after the upgrade to
 2.0 and before the manager approves it). `--probe-request` makes one instead: the first
@@ -185,11 +194,20 @@ class Run:
         self.admin_token = self.setup.token
         self.sessions = {}                # role -> {did, token, ubtp, name}
         self.made_request = None          # the probe request, until it is withdrawn
+        self.pending_before = None        # the pending changes before the calls of the run (DEC-135, K-1)
         self.retired = False
         atexit.register(self.cleanup)
 
     def cleanup(self):
-        """Whatever ends the run: the probe request is withdrawn and the probes are deprovisioned."""
+        """Whatever ends the run: the pending changes the run made and the probe request are withdrawn and the
+        probes are deprovisioned."""
+        if self.pending_before is not None:
+            try:
+                made, left = self.withdraw_made()
+                if made:
+                    print("the run ended early: %d pending changes it made are withdrawn, %d are left" % (len(made), len(left)))
+            except BaseException as e:  # noqa: BLE001
+                print("THE PENDING CHANGES OF THE RUN ARE NOT WITHDRAWN (%s): their requester withdraws them" % (e,))
         if self.made_request:
             try:
                 self.made_request["session"].mutate({"port": {"target": self.made_request["object_id"], "name": "withdraw",
@@ -208,6 +226,35 @@ class Run:
     # -- principals
     def admin_http(self, method, path, body=None):
         return self.api.http(method, path, body, self.admin_token)[:2]
+
+    # -- pending changes (DEC-135, K-1)
+    def pending(self):
+        """The pending changes that wait, as the administrator reads them: id -> initiator."""
+        st, r = self.admin_http("GET", "/api/v1/pending/%s/changes?state=pending&limit=1000" % self.api.tenant)
+        if st != 200:
+            raise SystemExit("the pending changes cannot be listed: %s %s" % (st, json.dumps(r)[:300]))
+        return {c["pending_change_id"]: c.get("initiator") for c in r.get("items", [])}
+
+    def withdraw_made(self):
+        """Withdraw the pending changes that were not there before the calls, each as its requester (only the
+        requester may). Returns what the run made and what could not be withdrawn; the list of before is given up,
+        so a second call does nothing."""
+        before, self.pending_before = self.pending_before, None
+        if before is None:
+            return [], []
+        made = [{"pending_change_id": i, "initiator": who} for i, who in sorted(self.pending().items()) if i not in before]
+        left = []
+        for c in made:
+            s = next((x for x in self.sessions.values() if x["did"] == c["initiator"]), None)
+            st, r = (0, "no session of the run is its requester") if s is None else self.api.http(
+                "POST", "/api/v1/pending/%s/changes/%s/withdraw" % (self.api.tenant, c["pending_change_id"]),
+                {"reason": "made by the security run VER-SEC-2950"}, token=s["token"])[:2]
+            c["requester"] = s["name"] if s else None
+            c["withdrawn"] = st == 200 and r.get("state") == "withdrawn"
+            if not c["withdrawn"]:
+                c["answer"] = [st, r]
+                left.append(c)
+        return made, left
 
     def probes(self):
         tag = secrets.token_hex(3)
@@ -412,6 +459,8 @@ def main():
               "name a pending request with --request, or use --probe-request" if target is None else target.get("state"))
     ended = next((x for x in requests if x.get("state") in ("approved", "rejected", "cancelled")), None)
     before = s.stored() if employees else None
+    pending_before = run.pending()
+    run.pending_before = pending_before
 
     sat, sun = weekend()
     emp = employees[0] if employees else None
@@ -697,6 +746,16 @@ def main():
                   "SEC-2950-1)", None, "not run: no request has ended (approved, rejected or cancelled)")
 
     # ---- the end: nothing was written, the probes are gone ----------------------------------------------------
+    # DEC-135 (K-1): the pending changes the run made are withdrawn by their requester, before the probe request
+    # ends (which would invalidate those of its step) and before the probes are deprovisioned
+    made_changes, left_changes = run.withdraw_made()
+    pending_after = run.pending()
+    kit.check("the run leaves no pending change behind (DEC-135, K-1): the %d it made — the calls of the port `grant` "
+              "of the approval step that the policy set and the guard admit, which the kernel stores for the approver — "
+              "are withdrawn by their requester, and the %d pending changes that waited before the run are those that "
+              "wait after it (%d)" % (len(made_changes), len(pending_before), len(pending_after)),
+              not left_changes and sorted(pending_after) == sorted(pending_before),
+              {"not_withdrawn": left_changes, "before": sorted(pending_before), "after": sorted(pending_after)})
     withdrawn = None
     if made_request:
         r = made_request["session"].mutate({"port": {"target": made_request["object_id"], "name": "withdraw", "params": {}}})
@@ -779,6 +838,8 @@ def main():
                                                         for r, v in run.sessions.items()],
                      request=({"slug": target["slug"], "state": target.get("state"), "due_on": due,
                                "made_by_the_run": bool(made_request)} if target else None),
+                     pending_changes={"before": len(pending_before), "made_by_the_run": made_changes,
+                                      "after": len(pending_after)},
                      met_sec_021=met, summary=summary, procedure=procedure, payloads=payloads, disclosure=disclosure, findings=run.findings,
                      start_with_development_switch=starts, requests=rows)
     name = "sec-2950-%s" % kit.stamp()
@@ -849,6 +910,16 @@ def markdown(rep, name):
     L += ["", "## Checks", "", "| Check | Result |", "|---|---|"]
     for c in rep["checks"]:
         L.append("| %s | %s |" % (c["check"].replace("|", "\\|"), "not run" if c["ok"] is None else ("ok" if c["ok"] else "**FAIL**")))
+    pc = rep.get("pending_changes")
+    if pc:
+        L += ["", "## Pending changes (DEC-135, K-1)", "",
+              "%d pending changes waited before the run and %d wait after it. The run made %d — permitted calls of the port "
+              "`grant` of the approval step, which the kernel stores for the approver — and withdrew each as its requester."
+              % (pc["before"], pc["after"], len(pc["made_by_the_run"])), ""]
+        if pc["made_by_the_run"]:
+            L += ["| Pending change | Requester | Withdrawn |", "|---|---|---|"]
+            L += ["| `%s` | %s | %s |" % (c["pending_change_id"], c.get("requester") or "—", "yes" if c.get("withdrawn") else "**NO**")
+                  for c in pc["made_by_the_run"]]
     L += ["", "## Payloads (step 4)", "", "| Principal | Role | May create | Actions offered per object |", "|---|---|---|---|"]
     for e in rep["payloads"]:
         objs = "; ".join("%s: %s" % (k, v if isinstance(v, str) else ", ".join("%s %s" % (a, s) for a, s in v.items()) or "no action")

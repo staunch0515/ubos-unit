@@ -85,5 +85,13 @@ shape: a value, the members of a map as names and values, the items of a list. I
 inbox an approval is passed on by picking a person from the list the Server reports
 (`GET candidates`, IF-NOD-079); the action is offered where the approval names the user.
 
+Reject and Withdraw of an inbox item ask before they act (DEC-135): the item shows what
+will end, and nothing is sent until the same button is pressed again; Back leaves the
+item as it is. Where the Server names the ports that refuse and take back the approval
+of an item (`instead` of the subject, IF-NOD-073), Reject and Withdraw execute those
+ports (`POST execute`) — a port with parameters is opened as its form — and an action
+whose port the user cannot call is not offered; the pending change itself is rejected
+or withdrawn only where the Server names none.
+
 The screens behind the sign-in are loaded when one is first shown (`React.lazy`), so the
 build is several files, the largest about 285 kB (90 kB compressed).

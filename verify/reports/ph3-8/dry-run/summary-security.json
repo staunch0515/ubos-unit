@@ -10,8 +10,8 @@
  "checks_passed": 25,
  "checks_total": 25,
  "checks_not_run": 0,
- "at": "2026-12-25T09:46:38Z",
- "seconds": 101.5,
+ "at": "2026-12-26T07:23:21Z",
+ "seconds": 108.7,
  "host": {
   "hostname": "vm",
   "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
@@ -26,76 +26,76 @@
  "steps": [
   {
    "step": "host check",
-   "command": "check_host.py --stage after-install --key <work>/dry-run-runner.key --out <work>/out/host --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --binary <work>/host/usr/local/bin/ubos-server --web <work>/host/usr/local/share/ubos/web --config <work>/host/etc/ubos/ubos.toml --port 60103 --metrics-port 47383 --pg-port 42121 --data-dir <work>/host/var/lib/postgresql/16/main --backup-dir <work>/host/var/backups/ubos --min-disk-gb 10",
+   "command": "check_host.py --stage after-install --key <work>/dry-run-runner.key --out <work>/out/host --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --binary <work>/host/usr/local/bin/ubos-server --web <work>/host/usr/local/share/ubos/web --config <work>/host/etc/ubos/ubos.toml --port 38431 --metrics-port 47587 --pg-port 51803 --data-dir <work>/host/var/lib/postgresql/16/main --backup-dir <work>/host/var/backups/ubos --min-disk-gb 10",
    "exit_status": 0,
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "step": "people",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence people --people <work>/people.json",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence people --people <work>/people.json",
    "exit_status": 0,
    "seconds": 1.4
   },
   {
    "step": "install leave 1.1",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence install --version 1.1.0",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence install --version 1.1.0",
    "exit_status": 0,
-   "seconds": 5.7
+   "seconds": 6.8
   },
   {
    "step": "organisation",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence organisation",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence organisation",
    "exit_status": 0,
    "seconds": 1.1
   },
   {
    "step": "hr-opening",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence hr-opening",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence hr-opening",
    "exit_status": 0,
-   "seconds": 3.9
+   "seconds": 4.1
   },
   {
    "step": "1.1: request W1 (approved under 1.1)",
-   "command": "leave_1x.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-29 --last 2026-12-30 --reason vacation",
+   "command": "leave_1x.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-29 --last 2026-12-30 --reason vacation",
    "exit_status": 0,
-   "seconds": 0.9
+   "seconds": 0.8
   },
   {
    "step": "1.1: the manager approves W1",
-   "command": "leave_1x.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state approve --username jingli --request a1-1",
+   "command": "leave_1x.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state approve --username jingli --request a1-1",
    "exit_status": 0,
    "seconds": 0.5
   },
   {
    "step": "1.1: request W2 (pending at the upgrade)",
-   "command": "leave_1x.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-31 --last 2026-12-31 --reason family",
+   "command": "leave_1x.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state request --username yuangong --type annual --first 2026-12-31 --last 2026-12-31 --reason family",
    "exit_status": 0,
-   "seconds": 0.9
+   "seconds": 0.7
   },
   {
    "step": "service-principal",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence service-principal",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence service-principal",
    "exit_status": 0,
    "seconds": 0.3
   },
   {
    "step": "SCN-608 upgrade",
-   "command": "admin_setup.py --url https://localhost:60103 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence upgrade --report <work>/out/people/scn-608-upgrade-20261225T094520Z.json",
+   "command": "admin_setup.py --url https://localhost:38431 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence upgrade --report <work>/out/people/scn-608-upgrade-20261226T072158Z.json",
    "exit_status": 0,
-   "seconds": 20.5
+   "seconds": 17.5
   },
   {
    "step": "VER-SEC-2950 security procedure",
-   "command": "run_host.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-a71de60658f051c32/verify/reports/ph3-8/dry-run/security --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --url https://localhost:60103 security --state <work>/acceptance-state --request a1-2",
+   "command": "run_host.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-a68b79392179df91f/verify/reports/ph3-8/dry-run/security --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --url https://localhost:38431 security --state <work>/acceptance-state --request a1-2",
    "exit_status": 0,
-   "seconds": 54.5
+   "seconds": 62.9
   }
  ],
  "reports": [
   {
-   "file": "security/sec-2950-20261225T094635Z.json",
+   "file": "security/sec-2950-20261226T072318Z.json",
    "pass": true,
-   "checks": "20 of 20",
+   "checks": "21 of 21",
    "not_run": 0,
    "signature_valid": true,
    "simulated": true
@@ -110,10 +110,10 @@
   "upgrade"
  ],
  "only": "security",
- "simulated_installation_seconds": 6.7,
+ "simulated_installation_seconds": 7.4,
  "binary": {
-  "path": "/home/user/ubos-unit/.claude/worktrees/agent-a71de60658f051c32/target/debug/ubos-server",
-  "sha256": "e8ed80f5fd1a1959269d8a5afc1b54d580d7a0952f760110abf9db043d1f2703"
+  "path": "target/debug/ubos-server",
+  "sha256": "04209c2eee3e23695a426176223322e1d9a5e6a89e42fe48f1f7e0bca2651ac8"
  },
  "checks": [
   {
@@ -246,7 +246,7 @@
  "runner_key": "file",
  "signature": {
   "alg": "ed25519",
-  "key": "1c7a26534b89b347a35d42f07e6ca180c33cb8970d8aa54427ed76a8c514b1be",
-  "sig": "7f271d0fe670dbb668c5294c9124e56c83fcc17ce8ee5cde2bca0c96bb9b767261bfad337bba3f2c8e003c6cfa6ab77e38192812288edd6597857ddea9804909"
+  "key": "cb3b5e0c23d0f71ab9c0762f05c50c9b4ede8dbff30535872fb299e89a223872",
+  "sig": "a4a66be0da652a8d4ed4349d83c43f98e3d5df619b349133340b5d9930ad0c0071b0431ddaebe09fd8063d928213fd531a18c16917114649ebc76b3a4434dc0a"
  }
 }

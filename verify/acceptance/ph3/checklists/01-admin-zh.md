@@ -102,14 +102,15 @@ L="python3 verify/acceptance/ph3/leave_1x.py --url $U"
   - [ ] “every request the policy set permits is admitted”
   - [ ] “the run wrote no business record”（申请和台账在运行前后逐字节相同）
   - [ ] “the 4 probe principals are deprovisioned”（脚本临时注册的 4 个探测账号 `sec-2950-…` 已注销）
+  - [ ] “the run leaves no pending change behind”（脚本撤回了自己留下的审批请求；运行前后等待审批的条目相同）
   - [ ] 最后 `PASS`；报告在 `verify/reports/ph3-8/security/sec-2950-<时间>.json` 和同名 `.md`。
   约 2 分钟，不停服务，不改业务数据。`.md` 末尾“Findings outside the pass criterion”如有内容，抄入验收记录第 4 节。
-  **已知现象（演练记录的缺陷 K-1）：** 这次运行会给 P2 多留下两条重复的审批请求，所以之后经理的 **Inbox** 里 P2 显示三条完全相同的条目（**WAITING FOR YOUR APPROVAL (3)**），`$A status` 的 `pending_changes` 是 3。经理批准其中任意一条，三条一起消失。请事先告诉经理。
+  **演练缺陷 K-1 已修复（DEC-135）：** 运行中脚本以管理员身份调用审批步骤的 `grant`，内核会把它存成等待经理审批的请求；脚本在结束前把自己留下的这些请求撤回，并核对运行前后等待审批的条目完全相同（上面最后一项检查）。所以运行之后经理的 **Inbox** 里 P2 仍然只有一条（**WAITING FOR YOUR APPROVAL (1)**），`$A status` 的 `pending_changes` 仍是 1。不是这样的话，写入验收记录第 4 节。
 - [ ] 4.3 通知大家：现在可以在浏览器里登录了（`$U/app/`）。员工先做 `02-employee-zh.md` 的第 1 节（核对升级前的申请）。
 - [ ] 4.4 节点原地升级（库里有真人数据和 2.0 的业务包；约 1 分钟不可用，先通知大家）：
   `sudo python3 verify/acceptance/ph3/run_host.py --key $K upgrade [--binary <新版本的二进制>]` → `PASS`。
   没有更新的版本时不带 `--binary`，报告里会写明 `same_build`（同一版本重新走了一遍升级流程）。
-- [ ] 4.5 `$A status`：`buk` 一栏是 `"status": "installed", "version": "2.0.0"`，`people` 里四个人都在。`pending_changes` 是此刻等待审批的条目数：经理批准 P2 之前是 1（做过 4.2a 则是 3），批准 P2 之后、还没有新申请时是 0。
+- [ ] 4.5 `$A status`：`buk` 一栏是 `"status": "installed", "version": "2.0.0"`，`people` 里四个人都在。`pending_changes` 是此刻等待审批的条目数：经理批准 P2 之前是 1（做没做过 4.2a 都是 1），批准 P2 之后、还没有新申请时是 0。
 
 ## 5. 见证日常流程（D1、D2、D4）
 

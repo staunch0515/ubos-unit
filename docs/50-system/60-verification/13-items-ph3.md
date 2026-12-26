@@ -63,6 +63,7 @@ and keep their numbers and their place in this file.
 - **Pass criterion:** 0 requests succeed beyond the grants of the policy set, and every granted request succeeds; the test clock and the development routes do not exist; the three stagings are refused; the session needs a new sign-in; no payload carries an action its principal may not use.
 - **Evidence:** security report.
 - **Supports:** EXIT-3-18
+- **Phase note:** DEC-135 item 2 (finding K-1 of the checklist rehearsal): a permitted call of the port `grant` of an approval step by the principal that asked for the approval is stored by the kernel as a pending change for the approver. The runner lists the pending changes before its calls, withdraws those it made as their requester and compares; the pass criterion includes that the pending changes that wait after the run are those that waited before it.
 
 ### VER-SCN-3500 — The `leave` Buk 2.0 on the kernel's approvals and ledger reads
 - **Verifies:** SCN-601, SCN-602, SCN-603, SCN-604, SCN-605, SCN-606, SCN-607, SCN-608; the leave requirements of UBS-REQ-05-20; MET-BIZ-005, MET-BIZ-006, MET-BIZ-007
@@ -88,6 +89,7 @@ and keep their numbers and their place in this file.
 - **Pass criterion:** 100% of the scenarios pass through the browser; every check of step 2 passes; 0 lines of leave-specific code in the Web UI.
 - **Evidence:** browser scenario report with traces, code scan.
 - **Supports:** EXIT-3-20
+- **Phase note:** DEC-135 item 1 (defects D-1 and D-2 of the checklist rehearsal): step 1 also rejects a request by the Reject of the approver's inbox item and withdraws one by the Withdraw of the requester's own item (SCN-601 A2, SCN-606 A1). Each asks before it acts and sends nothing until confirmed; the request is then `rejected` or `cancelled`, its days are no longer reserved, and no pending change of its approval step waits (IF-NOD-073 `instead`, DSN-WSP-112).
 
 ### VER-SCN-3520 — Single-node production deployment: installation, restore drill and upgrade
 - **Verifies:** FR-OPS-014, FR-OPS-023, FR-OPS-034, NR-OPER-001, MET-OPS-022, MET-OPS-023

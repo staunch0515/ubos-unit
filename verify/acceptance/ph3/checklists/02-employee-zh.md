@@ -7,7 +7,7 @@
 - 日期表（P1、P2、Q1 … Q8，以及每条申请在系统里的名称，如 `a1-3`）在 `00-overview-zh.md` 第 4 节，由管理员填好发给你。界面的用法见同一文件第 7 节，先读一遍。
 - 每天请在北京时间 08:00 之后操作。
 - 看到的和清单不一样：不要重试绕过，写进最后的“偏差”栏并截图。
-- **不要点 Inbox 里自己条目上的 Withdraw**（那不是撤回申请，见总览第 7 节）。撤回只在第 6 节做，在申请页面上。
+- **Inbox** 里自己条目上的 **Withdraw** 就是撤回申请，和申请页面上的 **Withdraw** 是同一个动作；点了以后先出现一句确认，再点一次才执行，点 **Back** 则不变（见总览第 7 节）。验收步骤里只在第 6 节撤回 Q8，**其他申请不要撤回**。
 
 **怎样查余额：** 导航点 **Employee** → 点自己的名字 → 点 **Balance** → **Leave type** 键入 `annual`（年假）或 `sick`（病假）→ 点表单下方的 **Balance** 按钮。结果里 **BALANCE** 是余额，**RESERVED** 是被待审批申请占用的天数。再点 **Back to <你的姓名>** 回到自己的记录。
 **怎样提交申请：** 导航点 **Employee** → 点自己的名字 → 点 **Request** → **Leave type** 键入 `annual`；**First day**、**Last day** 是日期选择框，选日期表里的日期；**Reason** 是下拉框（清单没写原因时不选）→ 点表单下方的 **Request** 按钮 → 页面显示 **Done.** → 点 **Open the result** 打开新申请。
@@ -34,10 +34,10 @@
 
 - [ ] 2.1 提交 Q1：`annual`，2 个工作日，**Reason** 选 Vacation。页面显示 **Done.**。
 - [ ] 2.2 点 **Open the result**：申请名称 `a1-3`，状态 **Pending**，**Days** 为 2，**Principal of the current approver** 是经理的姓名。查余额：BALANCE 12，RESERVED 2。
-- [ ] 2.3 **Inbox** 里 **YOUR REQUESTS THAT WAIT FOR A DECISION (1)** 下有一个条目，**REQUEST** 一栏是 `a1-3`，**APPROVER** 是经理。**只看，不要点条目上的 Withdraw。**
+- [ ] 2.3 **Inbox** 里 **YOUR REQUESTS THAT WAIT FOR A DECISION (1)** 下有一个条目，**REQUEST** 一栏是 `a1-3`，**APPROVER** 是经理；条目上有 **Withdraw** 和 **History** 两个按钮。**这一步只看，不要撤回 Q1**（误点了 **Withdraw** 会先出现确认，点 **Back** 返回即可）。
 - [ ] 2.4 经理批准后重新打开 Q1（或刷新页面）：状态 **Approved**。点右上角的 **History**：最上面一条写 “Changed by <你的姓名> · Pending → Approved”，下一行 “Approved by <经理姓名>”，带时间（UTC）。点 **Back to the record** 返回。
 - [ ] 2.5 年假余额：**10**。
-- [ ] 2.6（SCN-601 A2）提交 Q2：`annual`，1 天（名称 `a1-4`）。经理驳回（经理在申请页面上点 **Decline**）后：状态 **Rejected**，页面上的 **Decline**、**Withdraw** 都变灰；年假余额仍是 BALANCE **10**，RESERVED 0。
+- [ ] 2.6（SCN-601 A2）提交 Q2：`annual`，1 天（名称 `a1-4`）。经理驳回（经理在 Inbox 的条目上点 **Reject** 并确认）后：状态 **Rejected**，页面上的 **Decline**、**Withdraw** 都变灰；年假余额仍是 BALANCE **10**，RESERVED 0。
 
 ## 3. SCN-602 超过余额的申请被拒（D1）
 
@@ -67,7 +67,7 @@
 
 - [ ] 6.1 提交 Q8：`annual`，2 个工作日（名称 `a1-7`）。等经理批准。
 - [ ] 6.2 批准后：状态 **Approved**；年假余额 BALANCE **4**（RESERVED 1，是还在等待的 Q7）。
-- [ ] 6.3 打开 Q8（**Leave request** → `a1-7`，不是 Inbox），点 **Withdraw**；下一页写 “Nothing needs to be filled in.”，再点一次 **Withdraw** 按钮；页面显示 **Done.** 和 “RESULT: Cancelled”。点 **Back to a1-7**：状态 **Cancelled**；**Decline**、**Withdraw** 都是灰的，不再有可用的操作。
+- [ ] 6.3 打开 Q8（**Leave request** → `a1-7`；已批准的申请不在 Inbox 里），点 **Withdraw**；下一页写 “Nothing needs to be filled in.”，再点一次 **Withdraw** 按钮；页面显示 **Done.** 和 “RESULT: Cancelled”。点 **Back to a1-7**：状态 **Cancelled**；**Decline**、**Withdraw** 都是灰的，不再有可用的操作。
 - [ ] 6.4 年假余额回到 BALANCE **6**（RESERVED 1）。
 - [ ] 6.5 病假余额（**Balance**，`sick`）：BALANCE **10**，RESERVED 0，全程没有变过。
 

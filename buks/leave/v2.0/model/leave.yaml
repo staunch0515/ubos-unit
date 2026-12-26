@@ -213,8 +213,10 @@ classes:
       # interfaces: the ports a workflow or another port calls (submit, approve, ask,
       # overdue, escalate, close_year), and the ports of 1.x that pass the call on to a
       # port of 2.0 (reject, cancel) or that a page replaces (status). People decline and
-      # withdraw; they approve in their inbox. A change of `ui` alone is an annotation of
-      # a port, not a breaking change.
+      # withdraw — on the page of the request, or by the Reject and the Withdraw of the
+      # item of their inbox, which are these two ports (`ui.approval` of the port grant
+      # of the approval step, DEC-135); they approve in their inbox. A change of `ui`
+      # alone is an annotation of a port, not a breaking change.
       - name: decline
         description: Reject the request as its current approver (FR-LEAVE-042, -043); the guards refuse the requester (self_approval) and everyone who is not the current approver (not_current_approver)
         kind: command
@@ -281,7 +283,13 @@ classes:
         kind: command
         permission: leave.request
         impl: leave.logic#grant_step
-        ui: {hidden: true}
+        # `ui.approval` (DEC-135): the rejection and the withdrawal of the pending change
+        # of this port leave the request as it is — pending, with its days reserved, and
+        # out of every inbox until the step escalates. A person refuses and takes back
+        # the approval by the ports decline and withdraw of the request the step names; a
+        # client that lists the pending change offers those in place of its rejection
+        # and its withdrawal. An annotation of the port, as `hidden` is.
+        ui: {hidden: true, approval: {object: request, reject: decline, withdraw: withdraw}}
         guards: ['this.outcome == "open"', "ctx.principal == this.asked_by"]
         params: []
 
