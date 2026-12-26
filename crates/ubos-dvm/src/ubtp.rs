@@ -64,6 +64,9 @@ pub struct Session {
     principal: String,
     kind: String,
     role: Option<String>,
+    /// The further roles of a principal that holds several (DEC-140 item 3): every role
+    /// of it, `role` first; empty for a principal with at most one role.
+    roles: Vec<String>,
     grants: Option<Vec<String>>,
     /// The authentication level the host established (the `auth_level` of the decision
     /// context, DSN-NOD-105), if any.
@@ -131,6 +134,9 @@ impl Session {
         input["principal_kind"] = json!(self.kind);
         if let Some(r) = &self.role {
             input["role"] = json!(r);
+        }
+        if !self.roles.is_empty() {
+            input["roles"] = json!(self.roles);
         }
         if let Some(a) = &self.auth_level {
             input["auth_level"] = json!(a);
@@ -388,12 +394,15 @@ impl Engine {
             principal,
             kind,
             role,
+            roles,
             grants,
             auth_level,
         } = ubos_proto::negotiate(body)?;
         session.principal = principal.unwrap_or_else(|| self.principal.clone());
         session.kind = kind;
         session.role = role;
+        // a principal with one role is what it was: `roles` is stated for several only
+        session.roles = if roles.len() > 1 { roles } else { Vec::new() };
         session.grants = grants;
         session.auth_level = auth_level;
         session.open = true;
@@ -666,6 +675,9 @@ impl Engine {
             if let Some(g) = &session.grants {
                 i["grants"] = json!(g);
             }
+            if !session.roles.is_empty() {
+                i["roles"] = json!(session.roles);
+            }
             match self.execute(&i) {
                 Ok(r) if r.get("pending").is_some_and(|p| !p.is_null()) => {
                     let id = r["pending"]["pending_change_id"]
@@ -936,7 +948,9 @@ impl Engine {
             // the principal of a decision is the session's, never the body's
             "approve" => {
                 i.insert("approver".into(), who);
-                if let Some(role) = &session.role {
+                if !session.roles.is_empty() {
+                    i.insert("roles".into(), json!(session.roles));
+                } else if let Some(role) = &session.role {
                     i.insert("roles".into(), json!([role]));
                 }
                 self.approve(&Value::Object(i))?
@@ -966,6 +980,9 @@ impl Engine {
             _ => {
                 i.insert("branch".into(), json!(branch));
                 i.insert("process".into(), session.process(extra));
+                if kind == "start_workflow" && !session.roles.is_empty() {
+                    i.insert("roles".into(), json!(session.roles));
+                }
                 match kind {
                     "start_workflow" => self.start_workflow(&Value::Object(i))?,
                     _ => self.deliver_event(&Value::Object(i))?,

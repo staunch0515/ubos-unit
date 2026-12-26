@@ -279,7 +279,9 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
             let mut i = id;
             i["approver"] = json!(caller.principal);
             i["decision"] = json!(action.name());
-            if let Some(r) = &caller.role {
+            if !caller.roles.is_empty() {
+                i["roles"] = json!(caller.roles);
+            } else if let Some(r) = &caller.role {
                 i["roles"] = json!([r]);
             }
             if let Some(a) = &caller.auth_level {

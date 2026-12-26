@@ -698,14 +698,21 @@ impl Engine {
                 who.insert(k.to_string(), json!(v));
             }
         }
+        // the roles a host states of a principal that holds several (DEC-140 item 3)
+        if let Some(r) = i.get("roles").filter(|r| r.is_array()) {
+            who.insert("roles".into(), r.clone());
+        }
         self.wf_started_by(&branch, &iid, &Value::Object(who))?;
         self.wf_run(&branch, &iid)?;
         self.workflow(&json!({"branch": branch, "instance": iid}))
     }
 
     /// Keep the role and the kind of the principal who started an instance beside it
-    /// (`{principal_kind?, role?}`; nothing when both are absent): its action steps run in
-    /// them. Used by `start_workflow` and for the instances `run.workflow` creates.
+    /// (`{principal_kind?, role?, roles?}`; nothing when all are absent): its action steps
+    /// run in them. `roles` are the roles a host states of a principal that holds several
+    /// (DEC-140 item 3): the steps are decided for all of them, and `role` stays the role
+    /// of their context. Used by `start_workflow` and for the instances `run.workflow`
+    /// creates.
     pub(crate) fn wf_started_by(
         &mut self,
         branch: &str,
@@ -717,6 +724,10 @@ impl Engine {
             if let Some(v) = s(who, k) {
                 kept.insert(k.to_string(), json!(v));
             }
+        }
+        let roles = ubos_proto::role_set(s(who, "role"), who.get("roles"));
+        if roles.len() > usize::from(s(who, "role").is_some()) {
+            kept.insert("roles".into(), json!(roles));
         }
         if kept.is_empty() {
             return Ok(());
@@ -899,8 +910,14 @@ impl Engine {
         };
         let mut input = json!({"branch": branch, "target": target,
             "port": st["port"], "params": params, "process": process});
-        if let Some(who) = self.store.meta(&Self::wf_who_key(branch, iid))? {
-            input["ctx"] = who;
+        if let Some(mut who) = self.store.meta(&Self::wf_who_key(branch, iid))? {
+            // the roles of the initiator beside the role of the context
+            if let Some(r) = who.as_object_mut().and_then(|w| w.remove("roles")) {
+                input["roles"] = r;
+            }
+            if who.as_object().is_some_and(|w| !w.is_empty()) {
+                input["ctx"] = who;
+            }
         }
         if st["defer"] == json!(true) {
             // PH-3 step 4: an action step may run as a deferring request, as a step

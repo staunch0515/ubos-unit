@@ -8,7 +8,7 @@
 //!
 //! | Method and path under `/api/v1/ui/{vae}` | Answer | Input |
 //! |---|---|---|
-//! | `GET session` | who the caller is: `{principal, principal_kind, role?, auth_level?, vae, access, catalogue_version}` | — |
+//! | `GET session` | who the caller is: `{principal, principal_kind, role?, roles?, auth_level?, vae, access, catalogue_version}` (`roles`: every role of a principal who holds several, `role` first; DEC-140 item 3) | — |
 //! | `GET navigation` | the classes the caller may use, each with the ports it is permitted (`Engine::navigation`) | query `branch?` |
 //! | `POST view` | a view payload (IF-DVM-014) in a mode of STD-CLS-023: of an object in the mode `view`, `edit`, `card` or `print`; of a class in the mode `create` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
 //! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054); a subject whose port names the ports that refuse and take back its approval carries them as `instead` (DEC-135) | query `limit?` |

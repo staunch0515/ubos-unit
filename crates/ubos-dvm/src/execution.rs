@@ -345,9 +345,9 @@ impl<'a> EngineHost<'a> {
             kind: s(&core.context, "principal_kind")
                 .unwrap_or("human")
                 .to_string(),
-            roles: s(&core.context, "role")
-                .map(|r| vec![r.to_string()])
-                .unwrap_or_default(),
+            // the role of the context and the roles the host states of the principal
+            // beside it (DEC-140 item 3)
+            roles: ubos_proto::role_set(s(&core.context, "role"), Some(&json!(core.roles))),
             auth_level: s(&core.context, "auth_level").map(str::to_string),
         };
         let mut ctx = self
@@ -1654,6 +1654,22 @@ impl<'a> EngineHost<'a> {
         }
     }
 
+    /// The principal context a workflow instance keeps of the process that started it
+    /// ([`Engine::wf_started_by`]): the kind and the role of its context, and the roles
+    /// the host states of the principal beside that role (DEC-140 item 3).
+    pub(crate) fn started_by(core: &Core) -> Value {
+        let mut who = Map::new();
+        for k in ["principal_kind", "role"] {
+            if let Some(v) = s(&core.context, k) {
+                who.insert(k.to_string(), json!(v));
+            }
+        }
+        if !core.roles.is_empty() {
+            who.insert("roles".into(), json!(core.roles));
+        }
+        Value::Object(who)
+    }
+
     /// The context the decisions and the cascade see (STD-LGS-020, -031; DEC-067).
     fn decision_ctx(&mut self, core: &Core) -> Result<Value, BpaError> {
         let c = &core.context;
@@ -1836,6 +1852,9 @@ impl<'a> EngineHost<'a> {
             if let Some(v) = core.context.get(k).filter(|v| v.is_string()) {
                 input[k] = v.clone();
             }
+        }
+        if !core.roles.is_empty() {
+            input["roles"] = json!(core.roles);
         }
         let from = input
             .get("from")
@@ -3050,7 +3069,7 @@ impl Engine {
                         // in the role and the kind of the principal of the process
                         // (PH-3 step 4), as an instance of `start_workflow` runs
                         for iid in &core.starts {
-                            self.wf_started_by(&branch, iid, &core.context)?;
+                            self.wf_started_by(&branch, iid, &EngineHost::started_by(&core))?;
                             self.wf_run(&branch, iid)?;
                         }
                     }

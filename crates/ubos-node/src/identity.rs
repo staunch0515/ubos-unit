@@ -92,6 +92,54 @@ fn denied(reason: &str, details: Value) -> BpaError {
     e
 }
 
+/// The roles a principal holds (DEC-140 item 3), from its record: `role` first, then the
+/// further roles of `roles`, each once. A record with the one member `role` — every
+/// record written before a principal could hold several — is a set of one.
+pub fn roles_of(principal: &Value) -> Vec<String> {
+    ubos_proto::role_set(s(principal, "role"), principal.get("roles"))
+}
+
+/// The most roles a principal holds.
+pub const MAX_ROLES: usize = 32;
+
+/// Write a set of roles into the record of a principal: `role` is the first — the role
+/// of the execution context of what the principal starts (STD-CTX-001) —, and `roles`
+/// lists them all when there are several. A set of one is stored as before (`role`
+/// alone), a principal without a role has neither member.
+fn put_roles(p: &mut Value, roles: &[String]) {
+    let Some(m) = p.as_object_mut() else { return };
+    m.remove("role");
+    m.remove("roles");
+    if let Some(first) = roles.first() {
+        m.insert("role".into(), json!(first));
+    }
+    if roles.len() > 1 {
+        m.insert("roles".into(), json!(roles));
+    }
+}
+
+/// The roles a request names, checked: texts, none empty, each once, at most
+/// [`MAX_ROLES`].
+fn checked_roles(roles: &[String]) -> Result<Vec<String>, BpaError> {
+    let mut out: Vec<String> = Vec::new();
+    for r in roles {
+        if r.trim().is_empty() || r.trim() != r {
+            return Err(invalid(
+                "a role is a non-empty text without surrounding spaces",
+            ));
+        }
+        if !out.contains(r) {
+            out.push(r.clone());
+        }
+    }
+    if out.len() > MAX_ROLES {
+        return Err(invalid(&format!(
+            "a principal holds at most {MAX_ROLES} roles"
+        )));
+    }
+    Ok(out)
+}
+
 fn invalid(m: &str) -> BpaError {
     BpaError::new("MODEL.INVALID_VALUE", m)
 }
@@ -545,9 +593,9 @@ pub struct Authenticated {
 }
 
 impl Authenticated {
-    /// Whether the principal holds the `admin` role.
+    /// Whether the principal holds the `admin` role (among its roles, DEC-140 item 3).
     pub fn is_admin(&self) -> bool {
-        s(&self.principal, "role") == Some("admin")
+        roles_of(&self.principal).iter().any(|r| r == "admin")
             && self
                 .scopes
                 .as_deref()
@@ -568,8 +616,14 @@ impl Authenticated {
         let grants = grants_of(self.scopes.as_deref(), own.as_deref());
         let mut c = json!({"kind": "in_process", "principal": self.did, "principal_kind": self.kind,
             "auth_level": self.level});
-        if let Some(r) = s(&self.principal, "role") {
+        // a principal with one role states it as before; one with several states them
+        // all beside the first, which is the role of the execution context
+        let roles = roles_of(&self.principal);
+        if let Some(r) = roles.first() {
             c["role"] = json!(r);
+        }
+        if roles.len() > 1 {
+            c["roles"] = json!(roles);
         }
         if let Some(g) = grants {
             c["grants"] = json!(g);
@@ -803,12 +857,14 @@ impl Identity {
     /// Create a principal: a registered-form DID, `invited` for a human (active once a
     /// credential is set), `active` for a service or agent.
     ///
-    /// A principal has at most one role (PH-3 step 6b, DEC-124): the role of its
-    /// sessions, of the processes it starts (`role` of the execution context, STD-CTX-001)
-    /// and of the principal a policy decides about. A person who does the work of two
-    /// roles is given a role that the policies grant both to — policies name roles, and
-    /// a policy may name several. Where the principal is acted for, the Server states
-    /// this role to the kernel's directory of principals ([`crate::ledger::acted_for`]).
+    /// A principal created here has at most one role; [`Identity::create_principal_with`]
+    /// and [`Identity::set_roles`] give it several (PH-4 step 4, DEC-140 item 3, which
+    /// replaces the one role of DEC-124). The first role is the `role` of the execution
+    /// context of what the principal starts (STD-CTX-001: one role per request); the
+    /// policy set decides about the principal as a member of every role it holds, and an
+    /// approval or a task that names a role admits it for any of them. Where the
+    /// principal is acted for, the Server states its roles to the kernel's directory of
+    /// principals ([`crate::ledger::acted_for`]).
     pub fn create_principal(
         &self,
         kind: &str,
@@ -837,6 +893,24 @@ impl Identity {
         role: Option<&str>,
         grants: Option<Vec<String>>,
     ) -> Result<Value, BpaError> {
+        let roles: Vec<String> = role.map(str::to_string).into_iter().collect();
+        self.create_principal_with(did, vae_authority, kind, name, &roles, grants)
+    }
+
+    /// [`Identity::create_principal_as`] with the roles of the principal as a set
+    /// (DEC-140 item 3): the first is its `role`. A set of one is the principal
+    /// [`Identity::create_principal_as`] creates.
+    pub fn create_principal_with(
+        &self,
+        did: Option<&str>,
+        vae_authority: Option<&str>,
+        kind: &str,
+        name: &str,
+        roles: &[String],
+        grants: Option<Vec<String>>,
+    ) -> Result<Value, BpaError> {
+        let roles = checked_roles(roles)?;
+        let role = roles.first().map(String::as_str);
         if !KINDS.contains(&kind) {
             return Err(invalid("principal kind is human, service or agent"));
         }
@@ -880,18 +954,66 @@ impl Identity {
         let now = self.now();
         let mut p = json!({"did": did, "kind": kind, "name": name, "state": state,
             "created_at": now, "updated_at": now});
-        if let Some(r) = role {
-            p["role"] = json!(r);
-        }
+        put_roles(&mut p, &roles);
         if let Some(g) = grants {
             p["grants"] = json!(g);
         }
         self.backend.put("principal", &did, &p)?;
+        let mut record = json!({"principal": did, "kind": kind, "name": name, "role": role});
+        if roles.len() > 1 {
+            record["roles"] = json!(roles);
+        }
+        self.log("principal.created", record)?;
+        Ok(p)
+    }
+
+    /// Set the roles of a principal (PH-4 step 4, DEC-140 item 3): the set replaces the
+    /// roles it holds, the first being its `role`; an empty set leaves it without a role.
+    /// A deprovisioned principal keeps what it had. The change is written to the security
+    /// log with the roles before and after; the sessions of the principal are not revoked
+    /// — the Server closes its protocol sessions, so the next request of the principal
+    /// acts in the new roles.
+    pub fn set_roles(&self, did: &str, roles: &[String]) -> Result<Value, BpaError> {
+        let roles = checked_roles(roles)?;
+        let mut p = self.principal(did)?;
+        if s(&p, "state") == Some("deprovisioned") {
+            return Err(BpaError::new(
+                "FLOW.TRANSITION_NOT_ALLOWED",
+                "the roles of a deprovisioned principal do not change",
+            ));
+        }
+        let from = roles_of(&p);
+        if from == roles {
+            return Ok(p);
+        }
+        put_roles(&mut p, &roles);
+        p["updated_at"] = json!(self.now());
+        self.backend.put("principal", did, &p)?;
         self.log(
-            "principal.created",
-            json!({"principal": did, "kind": kind, "name": name, "role": role}),
+            "principal.roles",
+            json!({"principal": did, "from": from, "to": roles}),
         )?;
         Ok(p)
+    }
+
+    /// Add roles to and remove roles from those a principal holds
+    /// ([`Identity::set_roles`]): the roles it keeps stay in their order, the added ones
+    /// follow. A role to remove that it does not hold, and a role to add that it holds,
+    /// change nothing.
+    pub fn change_roles(
+        &self,
+        did: &str,
+        add: &[String],
+        remove: &[String],
+    ) -> Result<Value, BpaError> {
+        let mut roles = roles_of(&self.principal(did)?);
+        roles.retain(|r| !remove.contains(r));
+        for r in checked_roles(add)? {
+            if !roles.contains(&r) {
+                roles.push(r);
+            }
+        }
+        self.set_roles(did, &roles)
     }
 
     /// A principal by DID (`IAM.NOT_FOUND` when unknown).

@@ -567,6 +567,9 @@ impl Engine {
             }
         }
         let grants = i.get("grants").filter(|g| g.is_array()).cloned();
+        // the roles the directory of the host holds of a principal with several
+        // (`roles` beside `ctx.role`; DEC-140 item 3)
+        let roles = i.get("roles").filter(|r| r.is_array()).cloned();
         let as_principal = |mut input: Value| {
             if let Some(c) = &host {
                 input["ctx"] = c.clone();
@@ -574,6 +577,9 @@ impl Engine {
             }
             if let Some(g) = &grants {
                 input["grants"] = g.clone();
+            }
+            if let Some(r) = &roles {
+                input["roles"] = r.clone();
             }
             input
         };
@@ -589,9 +595,13 @@ impl Engine {
                 .clone(),
             "workflow" => {
                 let iid = derived_uuid(&json!(["ubos.schedule.instance.v1", oid, slot]))?;
-                let r = self.start_workflow(&json!({"branch": target,
+                let mut start = json!({"branch": target,
                     "definition": t["definition"], "instance_id": iid,
-                    "variables": or(&t["variables"], json!({})), "process": process}))?;
+                    "variables": or(&t["variables"], json!({})), "process": process});
+                if let Some(r) = &roles {
+                    start["roles"] = r.clone();
+                }
+                let r = self.start_workflow(&start)?;
                 json!({"instance_id": r["instance_id"], "status": r["status"]})
             }
             _ => {

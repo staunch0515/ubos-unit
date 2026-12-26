@@ -181,15 +181,21 @@ pub fn error_frame(id: &str, e: &BpaError, reply_to: Option<&str>, trace: Option
 }
 
 /// The credentials of the in-process binding (STD-PROTO-020): a trusted caller's
-/// principal, kind, role and grants.
+/// principal, kind, role and grants. A caller whose principal holds several roles
+/// (DEC-140 item 3) states them as `roles` beside `role`: `role` stays the one role of
+/// the execution context (STD-CTX-001), and `roles` is outside BPA 1.0.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InProcess {
     /// Principal DID; the binding's default principal when absent.
     pub principal: Option<String>,
     /// Principal kind (`human` by default).
     pub kind: String,
-    /// Role, if any.
+    /// Role, if any: the role of the execution context (STD-CTX-001). With `roles` and
+    /// without `role` it is the first of them.
     pub role: Option<String>,
+    /// Every role the principal holds, `role` first and each once (DEC-140 item 3);
+    /// empty without a role.
+    pub roles: Vec<String>,
     /// `None` leaves the caller unrestricted; a list restricts it to those permissions.
     pub grants: Option<Vec<String>>,
     /// Authentication level the host established (`password`, `mfa`, `api_key`; the
@@ -246,10 +252,12 @@ pub fn negotiate(body: &Map<String, Value>) -> Result<InProcess, BpaError> {
         }
     };
     let text = |k: &str| cred.get(k).and_then(Value::as_str).map(str::to_string);
+    let roles = role_set(cred.get("role").and_then(Value::as_str), cred.get("roles"));
     Ok(InProcess {
         principal: text("principal"),
         kind: text("principal_kind").unwrap_or_else(|| "human".into()),
-        role: text("role"),
+        role: roles.first().cloned(),
+        roles,
         auth_level: text("auth_level"),
         grants: cred.get("grants").filter(|v| !v.is_null()).map(|g| {
             g.as_array()
@@ -260,6 +268,25 @@ pub fn negotiate(body: &Map<String, Value>) -> Result<InProcess, BpaError> {
                 .collect()
         }),
     })
+}
+
+/// The roles a principal holds (DEC-140 item 3), from the one `role` and the list `roles`
+/// a host states of it: `role` first — it is the role of the execution context
+/// (STD-CTX-001) —, then the further texts of `roles` in their order, each role once and
+/// none empty. A principal with one role has a set of one.
+pub fn role_set(role: Option<&str>, roles: Option<&Value>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let listed = roles
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str);
+    for r in role.into_iter().chain(listed) {
+        if !r.is_empty() && !out.iter().any(|x| x == r) {
+            out.push(r.to_string());
+        }
+    }
+    out
 }
 
 /// The result body of a handshake.

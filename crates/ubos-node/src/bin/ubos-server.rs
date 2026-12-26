@@ -591,10 +591,13 @@ fn bootstrap(cfg: &Config, classes: Option<Value>, new_invitation: bool) -> i32 
             .tenant(tenant)?
             .ok_or_else(|| BpaError::new("IAM.NOT_FOUND", "tenant"))?;
         let id = node.identity(&t)?;
-        let active = id
-            .principals()?
-            .iter()
-            .any(|p| p["role"] == "admin" && p["kind"] == "human" && p["state"] == "active");
+        let active = id.principals()?.iter().any(|p| {
+            ubos_node::identity::roles_of(p)
+                .iter()
+                .any(|r| r == "admin")
+                && p["kind"] == "human"
+                && p["state"] == "active"
+        });
         if active || !new_invitation {
             return Ok(json!({"check": "administrator", "ok": true,
                 "detail": if active { "an administrator exists" } else { "an invitation is pending (--new-invitation issues another)" }}));

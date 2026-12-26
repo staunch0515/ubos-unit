@@ -116,6 +116,8 @@ export interface PortForm extends Named {
 export interface Session extends Named {
   principal: string;
   role?: string;
+  /** Every role of a principal who holds several, `role` first. */
+  roles?: string[];
   vae: string;
   access: string;
   catalogue_version: string;

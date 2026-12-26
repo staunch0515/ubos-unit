@@ -1837,6 +1837,7 @@ impl Server {
             {
                 Ok(
                     json!({"did": p["did"], "kind": p["kind"], "role": p.get("role").cloned().unwrap_or(Value::Null),
+                    "roles": p.get("roles").cloned().unwrap_or(Value::Null),
                     "grants": p.get("grants").cloned().unwrap_or(Value::Null)}),
                 )
             }
@@ -2485,8 +2486,9 @@ impl Server {
         blocking(move || me.identity(&t)).await
     }
 
-    /// The principal a request acts for (`on_behalf_of`) with the role the tenant's
-    /// identity gives it: `{did, roles}` for the kernel's directory of principals
+    /// The principal a request acts for (`on_behalf_of`) with the roles the tenant's
+    /// identity gives it (one, or several since DEC-140 item 3): `{did, roles}` for the
+    /// kernel's directory of principals
     /// ([`crate::ledger::acted_for`]). None without `on_behalf_of` or for a principal the
     /// identity does not know as active.
     async fn acted_for(self: &Shared, tenant: &str, input: &Value) -> Option<Value> {
@@ -2497,7 +2499,7 @@ impl Server {
         if p["state"] != json!("active") {
             return None;
         }
-        let roles: Vec<&str> = p["role"].as_str().into_iter().collect();
+        let roles = crate::identity::roles_of(&p);
         Some(json!({"did": did, "roles": roles}))
     }
 
@@ -2709,7 +2711,7 @@ impl Server {
                 .and_then(|b| ubos_proto::negotiate(b).ok())
                 .map(|c| {
                     json!({"principal": c.principal, "principal_kind": c.kind, "role": c.role,
-                        "auth_level": c.auth_level, "grants": c.grants})
+                        "roles": c.roles, "auth_level": c.auth_level, "grants": c.grants})
                 })
         } else {
             None
@@ -3899,6 +3901,9 @@ impl Server {
                 if let Some(r) = p.get("role").filter(|r| r.is_string()) {
                     who["role"] = r.clone();
                 }
+                if let Some(r) = p.get("roles").filter(|r| r.is_array()) {
+                    who["roles"] = r.clone();
+                }
                 who
             })
             .collect();
@@ -4313,8 +4318,10 @@ fn problem_response(e: &BpaError) -> Response {
 /// | `POST sign-out` | bearer | — |
 /// | `GET me` | bearer | — |
 /// | `GET did/{did}` | anyone | the DID document (STD-ADDR-010) |
-/// | `GET principals`, `POST principals` | admin | `{kind, name, role?, grants?}` |
+/// | `GET principals`, `POST principals` | admin | `{kind, name, role?, roles?, grants?}`: `roles` is the set of roles of the principal, `role` — when given — the first of them |
 /// | `GET principals/{did}` | admin or self | — |
+/// | `GET principals/{did}/roles` | admin or self | → `{principal, role?, roles}` |
+/// | `POST principals/{did}/roles` | admin | `{add?, remove?}` or `{roles}` (the whole set, the first being `role`) → the principal; its protocol sessions are closed (DEC-140 item 3) |
 /// | `POST principals/{did}/state` | admin | `{state}` |
 /// | `POST principals/{did}/password` | admin or self | `{username, password}` |
 /// | `POST credentials/{username}/totp`, `…/totp/confirm` | admin or owner | — / `{code}` |
@@ -5261,6 +5268,40 @@ fn need_bearer(me: Option<&Authenticated>) -> Result<&Authenticated, BpaError> {
     me.ok_or_else(|| BpaError::with_details("IAM.DENIED", json!({"reason": "bearer_required"})))
 }
 
+/// A member of a body that lists roles: absent or a list of texts.
+fn role_list(body: &Value, k: &str) -> Result<Vec<String>, BpaError> {
+    match &body[k] {
+        Value::Null => Ok(Vec::new()),
+        Value::Array(a) if a.iter().all(Value::is_string) => Ok(a
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect()),
+        _ => Err(BpaError::new(
+            "MODEL.INVALID_VALUE",
+            format!("{k} is a list of roles"),
+        )),
+    }
+}
+
+/// An administrator does not take the role `admin` from its own principal: `roles` is
+/// the set it would keep (`removing` false) or the roles it would lose.
+fn own_admin_role(
+    me: &Authenticated,
+    did: &str,
+    roles: &[String],
+    removing: bool,
+) -> Result<(), BpaError> {
+    let named = roles.iter().any(|r| r == "admin");
+    if me.did == did && named == removing {
+        return Err(BpaError::with_details(
+            "IAM.DENIED",
+            json!({"reason": "own_admin_role"}),
+        ));
+    }
+    Ok(())
+}
+
 fn strings(v: &Value) -> Option<Vec<String>> {
     v.as_array().map(|a| {
         a.iter()
@@ -5330,14 +5371,57 @@ fn identity_call(
         }
         ("POST", ["principals"]) => {
             need_admin(me)?;
-            id.create_principal_as(
+            let roles = ubos_proto::role_set(
+                body["role"].as_str(),
+                Some(&json!(role_list(body, "roles")?)),
+            );
+            id.create_principal_with(
                 body["did"].as_str(),
                 body[DID_AUTHORITY].as_str(),
                 text(body, "kind")?,
                 text(body, "name")?,
-                body["role"].as_str(),
+                &roles,
                 strings(&body["grants"]),
             )
+        }
+        ("GET", ["principals", did, "roles"]) => {
+            need_self_or_admin(me, did)?;
+            let p = id.principal(did)?;
+            Ok(
+                json!({"principal": did, "role": p.get("role").cloned().unwrap_or(Value::Null),
+                "roles": crate::identity::roles_of(&p)}),
+            )
+        }
+        // PH-4 step 4 (DEC-140 item 3): a principal holds a set of roles; the set is
+        // replaced (`roles`) or changed (`add`, `remove`). The protocol sessions of the
+        // principal are closed, so its next request acts in the roles it now holds.
+        ("POST", ["principals", did, "roles"]) => {
+            let a = need_admin(me)?;
+            let p = if body.get("roles").is_some_and(|r| !r.is_null()) {
+                if ["add", "remove"]
+                    .iter()
+                    .any(|k| body.get(*k).is_some_and(|v| !v.is_null()))
+                {
+                    return Err(BpaError::new(
+                        "MODEL.INVALID_VALUE",
+                        "roles is the whole set; add and remove change it",
+                    ));
+                }
+                let roles = role_list(body, "roles")?;
+                own_admin_role(a, did, &roles, false)?;
+                id.set_roles(did, &roles)?
+            } else {
+                let (add, remove) = (role_list(body, "add")?, role_list(body, "remove")?);
+                if add.is_empty() && remove.is_empty() {
+                    return Err(BpaError::new(
+                        "MODEL.INVALID_VALUE",
+                        "roles, add or remove is required",
+                    ));
+                }
+                own_admin_role(a, did, &remove, true)?;
+                id.change_roles(did, &add, &remove)?
+            };
+            Ok(json!({"principal": p, "_close": {"principal": did}}))
         }
         ("GET", ["principals", did]) => {
             need_self_or_admin(me, did)?;

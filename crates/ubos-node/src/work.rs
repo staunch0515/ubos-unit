@@ -239,6 +239,11 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         _ => caller.permit(vae, BRANCH, "read", &Resource::Class(TASK_CLASS.into()))?,
     }
     caller.onto(&mut input);
+    if op == "queue_define" {
+        // `roles` of this operation are the roles of the queue, which this group does
+        // not take from a request; the roles of the caller are not the queue's
+        input.as_object_mut().map(|i| i.remove("roles"));
+    }
     // the roles of the principal acted for, as the tenant's identity has them
     crate::ledger::acted_for(vae, request)?;
     if request["mutating"] == json!(true) && !matches!(op, "delegation" | "revoke_delegation") {

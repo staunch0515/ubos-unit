@@ -531,10 +531,9 @@ impl Node {
         let mut invitation = Value::Null;
         if let Some(user) = admin {
             let id = self.identity(&t)?;
-            let has_admin = id
-                .principals()?
-                .iter()
-                .any(|p| p["role"] == "admin" && p["kind"] == "human");
+            let has_admin = id.principals()?.iter().any(|p| {
+                identity::roles_of(p).iter().any(|r| r == "admin") && p["kind"] == "human"
+            });
             let ran = !has_admin;
             if ran {
                 invitation = id.invite(user, "admin", 24 * 3600)?;
