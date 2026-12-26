@@ -1,0 +1,72 @@
+listing,at,by,kind,scope,from_day,to_day,final_states,row,booking,room,start,end,title,requester,state
+A001,2027-03-01T08:00Z,chen,calendar,all,2027-03-01,2027-03-01,no,0,,,,,,,
+A007,2027-03-01T08:11Z,chen,calendar,all,2027-03-01,2027-03-01,no,1,B01,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Design review,chen,confirmed
+A008,2027-03-01T08:12Z,chen,my_bookings,own,,,yes,1,B01,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Design review,chen,confirmed
+A030,2027-03-01T09:10Z,dana,calendar,atlas,2027-03-01,2027-03-01,no,1,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A030,2027-03-01T09:10Z,dana,calendar,atlas,2027-03-01,2027-03-01,no,2,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A030,2027-03-01T09:10Z,dana,calendar,atlas,2027-03-01,2027-03-01,no,3,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A057,2027-03-03T14:06Z,ines,calendar,boardroom,2027-03-03,2027-03-03,yes,1,B10,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Offsite planning,grace,rejected
+A057,2027-03-03T14:06Z,ines,calendar,boardroom,2027-03-03,2027-03-03,yes,2,B11,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Hiring panel,dana,cancelled
+A057,2027-03-03T14:06Z,ines,calendar,boardroom,2027-03-03,2027-03-03,yes,3,B12,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Roadmap,chen,expired
+A057,2027-03-03T14:06Z,ines,calendar,boardroom,2027-03-03,2027-03-03,yes,4,B16,boardroom,2027-03-03T14:30Z,2027-03-03T15:30Z,Design critique,dana,pending
+A074,2027-03-04T09:11Z,chen,calendar,birch,2027-03-01,2027-03-05,yes,1,B03,birch,2027-03-01T10:00Z,2027-03-01T11:00Z,Client call,grace,confirmed
+A074,2027-03-04T09:11Z,chen,calendar,birch,2027-03-01,2027-03-05,yes,2,B17,birch,2027-03-05T10:00Z,2027-03-05T11:00Z,Supplier review,dana,rejected
+A074,2027-03-04T09:11Z,chen,calendar,birch,2027-03-01,2027-03-05,yes,3,B14,birch,2027-03-05T14:00Z,2027-03-05T15:00Z,Workshop prep,grace,cancelled
+A075,2027-03-05T08:00Z,dana,calendar,all,2027-03-01,2027-03-01,no,1,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A075,2027-03-05T08:00Z,dana,calendar,all,2027-03-01,2027-03-01,no,2,B03,birch,2027-03-01T10:00Z,2027-03-01T11:00Z,Client call,grace,confirmed
+A075,2027-03-05T08:00Z,dana,calendar,all,2027-03-01,2027-03-01,no,3,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A075,2027-03-05T08:00Z,dana,calendar,all,2027-03-01,2027-03-01,no,4,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A075,2027-03-05T08:00Z,dana,calendar,all,2027-03-01,2027-03-01,no,5,B06,boardroom,2027-03-01T14:00Z,2027-03-01T16:00Z,Partner workshop,dana,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,1,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,2,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,3,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,4,B19,atlas,2027-03-04T09:00Z,2027-03-04T10:00Z,Standup,grace,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,5,B20,atlas,2027-03-04T10:30Z,2027-03-04T11:30Z,Sprint planning,dana,confirmed
+A076,2027-03-05T08:01Z,dana,calendar,atlas,2027-03-01,2027-03-05,no,6,B15,atlas,2027-03-04T23:00Z,2027-03-05T00:00Z,Release window,chen,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,1,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,2,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,3,B06,boardroom,2027-03-01T14:00Z,2027-03-01T16:00Z,Partner workshop,dana,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,4,B11,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Hiring panel,dana,cancelled
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,5,B16,boardroom,2027-03-03T14:30Z,2027-03-03T15:30Z,Design critique,dana,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,6,B20,atlas,2027-03-04T10:30Z,2027-03-04T11:30Z,Sprint planning,dana,confirmed
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,7,B17,birch,2027-03-05T10:00Z,2027-03-05T11:00Z,Supplier review,dana,rejected
+A078,2027-03-05T08:06Z,dana,my_bookings,own,,,yes,8,B21,atlas,2027-03-05T15:00Z,2027-03-05T16:00Z,Week review,dana,confirmed
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,1,B01,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Design review,chen,cancelled
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,2,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,3,B03,birch,2027-03-01T10:00Z,2027-03-01T11:00Z,Client call,grace,confirmed
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,4,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,5,B05,boardroom,2027-03-01T13:00Z,2027-03-01T15:00Z,Quarterly review,grace,rejected
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,6,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A079,2027-03-05T08:07Z,dana,calendar,all,2027-03-01,2027-03-01,yes,7,B06,boardroom,2027-03-01T14:00Z,2027-03-01T16:00Z,Partner workshop,dana,confirmed
+A080,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-01,no,1,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A080,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-01,no,2,B03,birch,2027-03-01T10:00Z,2027-03-01T11:00Z,Client call,grace,confirmed
+A080,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-01,no,3,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A080,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-01,no,4,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A080,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-01,no,5,B06,boardroom,2027-03-01T14:00Z,2027-03-01T16:00Z,Partner workshop,dana,confirmed
+A081,2027-03-05T17:00Z,jonas,calendar,all,2027-03-02,2027-03-02,no,1,B09,boardroom,2027-03-02T09:30Z,2027-03-02T10:30Z,Managers' sync,ines,confirmed
+A082,2027-03-05T17:00Z,jonas,calendar,all,2027-03-03,2027-03-03,no,1,B16,boardroom,2027-03-03T14:30Z,2027-03-03T15:30Z,Design critique,dana,confirmed
+A083,2027-03-05T17:00Z,jonas,calendar,all,2027-03-04,2027-03-04,no,1,B19,atlas,2027-03-04T09:00Z,2027-03-04T10:00Z,Standup,grace,confirmed
+A083,2027-03-05T17:00Z,jonas,calendar,all,2027-03-04,2027-03-04,no,2,B20,atlas,2027-03-04T10:30Z,2027-03-04T11:30Z,Sprint planning,dana,confirmed
+A083,2027-03-05T17:00Z,jonas,calendar,all,2027-03-04,2027-03-04,no,3,B15,atlas,2027-03-04T23:00Z,2027-03-05T00:00Z,Release window,chen,confirmed
+A084,2027-03-05T17:00Z,jonas,calendar,all,2027-03-05,2027-03-05,no,1,B21,atlas,2027-03-05T15:00Z,2027-03-05T16:00Z,Week review,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,1,B01,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Design review,chen,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,2,B07,atlas,2027-03-01T10:00Z,2027-03-01T11:00Z,Customer interview,grace,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,3,B03,birch,2027-03-01T10:00Z,2027-03-01T11:00Z,Client call,grace,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,4,B02,atlas,2027-03-01T12:00Z,2027-03-01T13:00Z,Sprint planning,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,5,B05,boardroom,2027-03-01T13:00Z,2027-03-01T15:00Z,Quarterly review,grace,rejected
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,6,B04,atlas,2027-03-01T14:00Z,2027-03-01T15:00Z,Retrospective,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,7,B06,boardroom,2027-03-01T14:00Z,2027-03-01T16:00Z,Partner workshop,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,8,B09,boardroom,2027-03-02T09:30Z,2027-03-02T10:30Z,Managers' sync,ines,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,9,B08,boardroom,2027-03-02T13:00Z,2027-03-02T15:00Z,Quarterly review,grace,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,10,B10,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Offsite planning,grace,rejected
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,11,B11,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Hiring panel,dana,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,12,B12,boardroom,2027-03-03T14:00Z,2027-03-03T15:00Z,Roadmap,chen,expired
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,13,B16,boardroom,2027-03-03T14:30Z,2027-03-03T15:30Z,Design critique,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,14,B19,atlas,2027-03-04T09:00Z,2027-03-04T10:00Z,Standup,grace,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,15,B18,atlas,2027-03-04T10:00Z,2027-03-04T11:00Z,Design review,chen,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,16,B13,boardroom,2027-03-04T10:00Z,2027-03-04T11:00Z,Budget review,chen,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,17,B20,atlas,2027-03-04T10:30Z,2027-03-04T11:30Z,Sprint planning,dana,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,18,B15,atlas,2027-03-04T23:00Z,2027-03-05T00:00Z,Release window,chen,confirmed
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,19,B17,birch,2027-03-05T10:00Z,2027-03-05T11:00Z,Supplier review,dana,rejected
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,20,B14,birch,2027-03-05T14:00Z,2027-03-05T15:00Z,Workshop prep,grace,cancelled
+A085,2027-03-05T17:00Z,jonas,calendar,all,2027-03-01,2027-03-05,yes,21,B21,atlas,2027-03-05T15:00Z,2027-03-05T16:00Z,Week review,dana,confirmed

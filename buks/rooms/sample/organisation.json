@@ -1,0 +1,18 @@
+{
+  "name": "Harbor Lane Studio",
+  "time_zone": "UTC",
+  "policy": {"slot_minutes": 15},
+  "people": [
+    {"id": "chen", "name": "Chen Wei"},
+    {"id": "dana", "name": "Dana Okafor"},
+    {"id": "grace", "name": "Grace Kim"},
+    {"id": "ines", "name": "Ines Moreau"},
+    {"id": "jonas", "name": "Jonas Berg"}
+  ],
+  "rooms_administrator": "jonas",
+  "rooms": [
+    {"id": "atlas", "name": "Atlas", "capacity": 4, "requires_approval": false, "manager": null},
+    {"id": "birch", "name": "Birch", "capacity": 8, "requires_approval": false, "manager": null},
+    {"id": "boardroom", "name": "Boardroom", "capacity": 16, "requires_approval": true, "manager": "ines"}
+  ]
+}

@@ -18,6 +18,8 @@ python3 "$DIR/../../standard/tools/gen_isa_json.py"
 sh "$DIR/../finance-requirements/tools/regen.sh"
 # Leave sample organisation (buks/leave/sample, DEC-110): the expected results must be current
 python3 "$DIR/../../buks/leave/sample/tools/expected.py" --check
+# Rooms sample organisation (buks/rooms/sample, DEC-138): the expected outcomes must be current
+python3 "$DIR/../../buks/rooms/sample/tools/expected.py" --check
 # Traceability with evidence (verify/tools, DEC-132 item 4): the accepted PH-2 report and the PH-3
 # report must be current and their inputs sound — evidence paths exist, the regression runs they
 # name passed. Standard library only, no build, no database, under a second each.
