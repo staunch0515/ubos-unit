@@ -518,6 +518,10 @@ stays. The self-check `certificate` warns 30 days before the expiry, the alert
 business data. When the node does not start: `ubos-server diagnostics --config
 /etc/ubos/ubos.toml --out bundle.json`.
 
+**Command line.** `ubos-server --help` prints the commands and their options and ends;
+`ubos-server --version` prints the version. A command or an option the Server does not
+know, and an option without its value, end with status 2 and start nothing.
+
 **Runbooks.** `monitoring/runbooks.md` holds the runbook of every alert.
 
 ## 13. Firewall and network
