@@ -543,6 +543,13 @@ pub fn deliver(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, B
     )
 }
 
+/// The roles of a principal that holds several (`roles` of what the tenant's identity
+/// says of it; DEC-140 item 3), for the host input beside the `role` of the context.
+fn several_roles(principal: &Value) -> Option<Value> {
+    let all = ubos_proto::role_set(principal["role"].as_str(), principal.get("roles"));
+    (all.len() > 1).then(|| json!(all))
+}
+
 /// Run a handler or a schedule's target (`{kind: "port" | "logic", …}`) as the process
 /// `process`; parameters may refer to `event` (`$event.<path>`).
 #[allow(clippy::too_many_arguments)]
@@ -593,6 +600,9 @@ fn run_handler(
     if let Some(g) = principal.get("grants").filter(|g| g.is_array()) {
         input["grants"] = g.clone();
     }
+    if let Some(r) = several_roles(principal) {
+        input["roles"] = r;
+    }
     let r = vae.call("execute", &input)?;
     Ok(
         json!({"status": "done", "process_id": pid, "result": r.get("result").cloned().unwrap_or(Value::Null)}),
@@ -642,6 +652,9 @@ pub fn run_port(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Value, 
         "process": process, "ctx": ctx});
     if let Some(g) = principal.get("grants").filter(|g| g.is_array()) {
         input["grants"] = g.clone();
+    }
+    if let Some(r) = several_roles(principal) {
+        input["roles"] = r;
     }
     let r = vae.call("execute", &input)?;
     Ok(
@@ -857,6 +870,9 @@ pub fn fire_standard(vae: &mut Vae, job: &Value, principal: &Value) -> Result<Va
         "ctx": ctx});
     if let Some(g) = principal.get("grants").filter(|g| g.is_array()) {
         input["grants"] = g.clone();
+    }
+    if let Some(r) = several_roles(principal) {
+        input["roles"] = r;
     }
     let r = vae.call("fire_schedule", &input)?;
     Ok(json!({"status": r["status"], "process_id": r["process_id"], "result": r.get("result")}))

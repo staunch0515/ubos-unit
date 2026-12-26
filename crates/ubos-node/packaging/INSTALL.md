@@ -282,6 +282,19 @@ the web client or over the API (`buks/leave/README.md`;
 `verify/scenarios/web/setup.py` loads the sample organisation this way). People then
 sign in at `$URL/app/`.
 
+A person who uses several Buks holds a role of each. An administrator gives a principal
+several roles when it is created (`"roles": ["leave.employee", "rooms.user"]` in place of
+`"role"`) or later, and takes a role away again:
+
+   $ curl -s -X POST $URL/api/v1/identity/principals/<did>/roles -H "authorization: Bearer $T" \
+          -H 'content-type: application/json' -d '{"add": ["rooms.user"]}'
+   $ curl -s -X POST $URL/api/v1/identity/principals/<did>/roles -H "authorization: Bearer $T" \
+          -H 'content-type: application/json' -d '{"remove": ["rooms.user"]}'
+   $ curl -s -H "authorization: Bearer $T" $URL/api/v1/identity/principals/<did>/roles
+
+The change is written to the security log and holds from the next request of the
+person, who stays signed in. A principal with one role is what it always was.
+
 ## 9. Monitoring
 
 The node exports its metrics in the Prometheus text format on the listener

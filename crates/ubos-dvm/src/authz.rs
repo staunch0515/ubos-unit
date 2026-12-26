@@ -344,21 +344,12 @@ impl Engine {
     /// or `roles`, `auth_level`), or none when the input names no principal.
     pub(crate) fn principal_of(input: &Value) -> Option<Principal> {
         let id = s(input, "principal")?;
-        let mut roles: Vec<String> = input
-            .get("roles")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(str::to_string)
-            .collect();
-        if let Some(r) = s(input, "role") {
-            roles.push(r.to_string());
-        }
         Some(Principal {
             id: id.to_string(),
             kind: s(input, "principal_kind").unwrap_or("human").to_string(),
-            roles,
+            // every role once (DEC-140 item 3): a host states the roles of a principal
+            // that holds several as `roles`, the role of the context among them
+            roles: ubos_proto::role_set(s(input, "role"), input.get("roles")),
             auth_level: s(input, "auth_level").map(str::to_string),
         })
     }

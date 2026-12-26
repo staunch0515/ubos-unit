@@ -196,6 +196,10 @@ pub struct Core {
     pub origins: BTreeMap<String, Value>,
     /// The workflow instances `run.workflow` created in the unit of work (STD-ISA-056).
     pub starts: Vec<String>,
+    /// The roles the host states of the principal beside the `role` of the context
+    /// (`roles` of the input; DEC-140 item 3): what the principal may do is decided for
+    /// all of them. They are no member of `ctx`: logic reads the one `ctx.role`.
+    pub roles: Vec<String>,
     /// The re-evaluation mode recorded in the derivations of the process (STD-TIME-041):
     /// `as_effective` unless a restatement runs the process in another mode.
     pub mode: String,
@@ -306,6 +310,14 @@ impl Core {
             process_kind: process_kind.to_string(),
             origins: BTreeMap::new(),
             starts: Vec::new(),
+            roles: i
+                .get("roles")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect(),
             mode: "as_effective".to_string(),
         })
     }

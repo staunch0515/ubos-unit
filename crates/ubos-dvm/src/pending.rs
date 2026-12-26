@@ -547,12 +547,7 @@ impl Engine {
         // `run.workflow` are created by the applying commit and run after it, in the role
         // and the kind of the principal of the deferring process (PH-3 step 4)
         if !core.starts.is_empty() {
-            let mut who = Map::new();
-            for k in ["principal_kind", "role"] {
-                if let Some(v) = s(&core.context, k) {
-                    who.insert(k.to_string(), json!(v));
-                }
-            }
+            let who = crate::execution::EngineHost::started_by(core);
             rec["starts"] = json!({"instances": core.starts, "who": who});
         }
         // STD-ISA-053: the table versions the process evaluated go to the rule binding of

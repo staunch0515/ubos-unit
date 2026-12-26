@@ -245,6 +245,9 @@ pub(crate) struct Caller {
     pub(crate) principal: String,
     pub(crate) kind: String,
     pub(crate) role: Option<String>,
+    /// Every role of a principal that holds several (DEC-140 item 3), `role` first; empty
+    /// for a principal with at most one role.
+    pub(crate) roles: Vec<String>,
     pub(crate) auth_level: Option<String>,
     pub(crate) grants: Option<Vec<String>>,
 }
@@ -253,8 +256,9 @@ pub(crate) struct Caller {
 /// of a request with `on_behalf_of`; PH-3 step 6b, DEC-124): its roles are written to the
 /// kernel's directory of principals (STD-ISA-071), from which the kernel takes the roles
 /// of a principal acted for (STD-LGS-041). The identity of the tenant is where a
-/// principal has its role — one role, the one a session of it would carry —, and without
-/// this entry a delegate could not work a task assigned to the role of the delegator.
+/// principal has its roles — those a session of it would carry; one, or several since
+/// DEC-140 item 3 —, and without this entry a delegate could not work a task assigned to
+/// a role of the delegator.
 /// The clearances of an entry stay as they are.
 pub(crate) fn acted_for(vae: &mut Vae, request: &Value) -> Result<(), BpaError> {
     let Some(did) = s(&request["acted_for"], "did").filter(|d| !d.is_empty()) else {
@@ -287,6 +291,10 @@ impl Caller {
                 .unwrap_or_else(|| vae.engine_mut().principal.clone()),
             kind: s(who, "principal_kind").unwrap_or("human").to_string(),
             role: s(who, "role").map(str::to_string),
+            roles: {
+                let all = ubos_proto::role_set(s(who, "role"), who.get("roles"));
+                if all.len() > 1 { all } else { Vec::new() }
+            },
             auth_level: s(who, "auth_level").map(str::to_string),
             grants: who.get("grants").and_then(Value::as_array).map(|g| {
                 g.iter()
@@ -303,6 +311,9 @@ impl Caller {
         input["principal_kind"] = json!(self.kind);
         if let Some(r) = &self.role {
             input["role"] = json!(r);
+        }
+        if !self.roles.is_empty() {
+            input["roles"] = json!(self.roles);
         }
         if let Some(a) = &self.auth_level {
             input["auth_level"] = json!(a);

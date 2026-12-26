@@ -1,0 +1,266 @@
+{
+ "suite": "several-roles-server-check",
+ "backend": "postgres",
+ "browser": false,
+ "archives": {
+  "leave": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e",
+  "rooms": "sha256:1b343b340afe397eebcdc7c755d2c6d54d8779a195cd2fb779c76e1f4412b441"
+ },
+ "result": "pass",
+ "failure": null,
+ "numbers": {
+  "buks": [
+   [
+    "leave",
+    "2.0.0"
+   ],
+   [
+    "rooms",
+    "1.0.0"
+   ]
+  ],
+  "navigation_one_role": {
+   "lstaff": [
+    "Employee",
+    "LeaveRequest",
+    "LeaveType"
+   ],
+   "chen": [
+    "Booking",
+    "Room"
+   ]
+  },
+  "navigation_two_roles": {
+   "pat": [
+    "Booking",
+    "Employee",
+    "LeaveRequest",
+    "LeaveType",
+    "Room"
+   ],
+   "quinn": [
+    "Booking",
+    "Employee",
+    "LeaveRequest",
+    "LeaveType",
+    "Room"
+   ]
+  },
+  "rows": {
+   "pat": {
+    "Booking": 4,
+    "LeaveRequest": 1,
+    "Room": 2
+   },
+   "quinn": {
+    "Booking": 4,
+    "LeaveRequest": 1,
+    "Room": 2
+   },
+   "chen": {
+    "Booking": 4,
+    "LeaveRequest": 0,
+    "Room": 2
+   },
+   "lstaff": {
+    "Booking": 0,
+    "LeaveRequest": 0,
+    "Room": 0
+   }
+  },
+  "leave": {
+   "state": "approved",
+   "balance": {
+    "balance": 8,
+    "employee_code": "ROLES-QUINN",
+    "leave_type_code": "annual",
+    "reserved": 0
+   }
+  },
+  "role_changes_logged": 2
+ },
+ "checks": [
+  {
+   "check": "the test clock is set to 2027-03-01T08:00:00.000000Z and its due work has run",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the publisher of the leave archive is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verifier of the leave archive is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installation of leave 2.0.0 is staged with its verification record",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the change set of the installation of leave is submitted, approved by the second administrator and merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the publisher of the rooms archive is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verifier of the rooms archive is trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installation of rooms 1.0.0 is staged with its verification record",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the change set of the installation of rooms is submitted, approved by the second administrator and merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave 2.0.0 and rooms 1.0.0 are installed on the one Server",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal created with one role is stored and answered as before: `role`, and no member `roles`",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a principal created with a set of roles has the first as `role` and the set as `roles`",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: a department, five employees and the leave year 2027 are committed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the HR approver is named and ten days of annual leave are opened for Quinn Abara and Leave Staff",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Jonas Berg is the rooms administrator; Atlas is added, and the Boardroom, which requires approval, with Pat Novak as its room manager",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a person with the one role leave.employee is refused the ports of rooms, a person with the one role rooms.user those of leave, and the navigation of each shows the classes of the own Buk only",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the session of a person with one role names the role and no set of roles",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "before: Pat Novak (leave.employee) is refused a booking and sees no class of rooms",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "a person who is no administrator does not change roles (IAM.DENIED, admin_required)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "an administrator adds the role rooms.user to Pat Novak: the first role stays leave.employee, the roles are leave.employee and rooms.user",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "Pat Novak reads the own roles",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the protocol session Pat Novak had open is closed by the change (a session states the roles of its handshake); the sign-in stays",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "with the same sign-in the session of Pat Novak names the role leave.employee and both roles",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-707 step 3: the navigation of Pat Novak and of Quinn Abara shows the classes of both Buks",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: Quinn Abara (rooms.user first, leave.employee second) asks for two days; the request is pending in the inbox of the manager Pat Novak",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: a person of rooms only does not decide it; Pat Novak approves it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Pat Novak (leave.employee first, rooms.user second) books Atlas 09:00-10:00 \u2014 confirmed at once",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Quinn Abara is refused the overlapping slot (room_occupied) and books 10:00-11:00",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Chen Wei's booking of the Boardroom is pending in the inbox of its room manager Pat Novak; a person of leave only does not decide it; Pat Novak approves it and it is confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Pat Novak books the Boardroom herself \u2014 pending with the rooms administrator, whom the approval workflow of the booking reached acting as Pat Novak; she cannot approve it, Jonas Berg does, and it is confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the generated lists: Pat Novak and Quinn Abara see bookings, rooms and leave requests; Chen Wei no leave request, Leave Staff no booking and no room",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the test clock is set to 2027-03-01T09:00:00.000000Z and its due work has run",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the request of Quinn Abara is approved and the balance is 10 - 2 = 8 days, none reserved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "an administrator removes the role rooms.user from Pat Novak: one role is stored as one role again",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "after: Pat Novak is refused a booking and sees no class of rooms; her own record of leave is still hers to read",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the security log holds the two changes of the roles of Pat Novak with the roles before and after",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "passed": 36,
+ "failed": 0
+}

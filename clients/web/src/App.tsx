@@ -75,7 +75,7 @@ function Shell({ api, onSignedOut }: { api: Api; onSignedOut: () => void }): Rea
         <span className="brand">UBOS</span>
         <span className="who">
           {name && <span>{name}</span>}
-          {session.data?.role && <span className="hint">{session.data.role}</span>}
+          {session.data?.role && <span className="hint">{(session.data.roles ?? [session.data.role]).join(", ")}</span>}
           <Button className="button quiet" onPress={signOut}>Sign out</Button>
         </span>
       </header>
