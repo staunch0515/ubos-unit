@@ -663,3 +663,73 @@ fn the_push_down_refuses_a_page_only_where_the_query_fixes_what_the_policies_rea
     assert_eq!(d["resource"]["fields"], json!([]));
     assert!(summary(a, "reader", "this.kind == \"a\"").is_none());
 }
+
+/// PH-4 part 2f (DEC-139 item 11; DSN-DVM-820): a sorted scan that is continued — the
+/// first index rows it read did not fill the page — logs the denial of every row it
+/// read, not only those of its last segment. 400 `Doc` objects, of which the principal
+/// may read the three with the highest `kind`: the ordered page of three reads the index
+/// in more than one scan, and its denial records are those of the same query without an
+/// order, one per denied row.
+#[test]
+fn a_continued_sorted_scan_keeps_the_denial_records_of_every_segment() {
+    let mut a = Adapter::new().expect("adapter");
+    let a = &mut a;
+    ok(a, "set_now", json!({"now": "2026-12-01T09:00:00.000000Z"}));
+    ok(a, "load_genesis", json!({"classes": [doc_class()]}));
+    a.engine_mut().declare_index("Doc", "kind").expect("index");
+    let rows: Vec<Value> = (0..400u32)
+        .map(|n| {
+            let (owner, kind) = if n >= 397 {
+                (RITA, format!("z{n:03}"))
+            } else {
+                ("x", format!("k{n:03}"))
+            };
+            json!({"op": "create", "object_id": uuid(1000 + n), "class": "Doc",
+                "slug": format!("d-{n}"),
+                "body": {"owner": owner, "kind": kind, "open": true, "level": 1, "readers": []}})
+        })
+        .collect();
+    ok(a, "commit", json!({"branch": "main", "changes": rows}));
+    ok(
+        a,
+        "create_branch",
+        json!({"name": "feature/pol", "from": "main"}),
+    );
+    let own = "permit(principal in UBOS::Role::\"reader\", action == UBOS::Action::\"read\", resource in UBOS::Class::\"Doc\") when { resource has owner && resource.owner == context.principal };";
+    ok(
+        a,
+        "commit",
+        json!({"branch": "feature/pol", "changes": [policy(20, "own", own)]}),
+    );
+    merge_into_main(a, 80, "feature/pol");
+    a.engine_mut().authz.policy_access = true;
+
+    let plain = json!({"branch": "main", "from": "Doc", "where": "this.kind >= \"a\""});
+    let mut ordered = plain.clone();
+    ordered["order_by"] = json!([{"path": "this.kind"}]);
+    ordered["limit"] = json!(3);
+    let denied = |log: &[Value]| {
+        let mut ids: Vec<String> = log
+            .iter()
+            .filter(|d| d["outcome"] == json!("deny"))
+            .map(|d| d["resource"]["object_id"].as_str().expect("id").to_string())
+            .collect();
+        ids.sort();
+        ids
+    };
+    for row_by_row in [false, true] {
+        let (page, log) = asked(a, row_by_row, "reader", &ordered);
+        assert_eq!(
+            page["objects"],
+            json!([uuid(1397), uuid(1398), uuid(1399)]),
+            "row_by_row={row_by_row}"
+        );
+        let (all, all_log) = asked(a, row_by_row, "reader", &plain);
+        assert_eq!(all["objects"], page["objects"], "row_by_row={row_by_row}");
+        let ids = denied(&log);
+        assert_eq!(ids.len(), 397, "row_by_row={row_by_row}");
+        assert_eq!(ids, denied(&all_log), "row_by_row={row_by_row}");
+        let expected: Vec<String> = (0..397u32).map(|n| uuid(1000 + n)).collect();
+        assert_eq!(ids, expected, "row_by_row={row_by_row}: one record a row");
+    }
+}

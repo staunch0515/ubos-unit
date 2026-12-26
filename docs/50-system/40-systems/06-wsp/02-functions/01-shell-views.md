@@ -118,6 +118,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** PH-3 part 5c (DEC-123): an error is shown at the field it is about also when it comes from a rule over several fields or from the refusal of a port: the Server names the fields (IF-NOD-072, IF-NOD-076, IF-NOD-077) and the client shows the message below each of them; only an error that names no field of the form is shown above the form.
 - **Phase note:** PH-4 part 2b (DEC-138; D-5 of DEC-135): a field without a value starts from the default its declaration gives, and the form sends that value with the others: what the form shows is what it sends. The forms ask for the payload in the modes `edit` (an object) and `create` (a new object of a class).
+- **Phase note:** PH-4 part 2f (DEC-139 item 1): the form of a port also starts from the values the port names in its `ui` annotation (`ui: {defaults: {<parameter>: <value>}}`), for parameters that declare no default. The Server gives them as the `default` of the fields (IF-NOD-075), so the client treats both alike: the form shows the value, sends it, and a choice offers no empty entry beside its values. `leave` 2.1 names `none` for the reason of a request this way.
 
 ### DSN-WSP-105 — Draft autosave
 - **Statement:** Unsaved form state MUST autosave locally (and optionally to a draft branch for long edits) and restore after reload (FR-UX-034).

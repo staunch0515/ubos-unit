@@ -13,7 +13,7 @@
 //! | `POST view` | a view payload (IF-DVM-014) in a mode of STD-CLS-023: of an object in the mode `view`, `edit`, `card` or `print`; of a class in the mode `create` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
 //! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054); a subject whose port names the ports that refuse and take back its approval carries them as `instead` (DEC-135) | query `limit?` |
 //! | `GET history` | the timeline of an object: its changes in commit order with who, when, what and why, and its valid-time segments (DSN-WSP-108) | query `object`, `branch?` |
-//! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104) | `{object, port, params?, branch?}` |
+//! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104); a parameter the port names in `ui: {defaults: {…}}` starts from that value (DEC-139 item 1) | `{object, port, params?, branch?}` |
 //! | `POST save` | creates an object of a class or updates an object from the values of its form, as one commit of the caller; a refusal names its errors per field | `{class?, object?, staged, slug?, message?, branch?}` |
 //! | `POST execute` | executes a port (the `mutate` of the facade); a refusal names its errors per field | `{object, port, params?, branch?}` |
 //! | `GET candidates` | the people a pending change that waits for the caller can be passed on to: the active human principals of the tenant whom the policy set permits `read` and `approve` on what the change asks for (PH-3 part 5c, DEC-123) | query `pending_change` |
@@ -909,6 +909,20 @@ impl Ui<'_> {
                 return Err(invalid("params is the JSON map of the port's parameters"));
             }
             out["errors"] = json!(check_values(&out["fields"], params, false));
+        }
+        // the starting values the port names for its form (`ui.defaults`, DEC-139 item
+        // 1): a parameter that declares no default starts from the value named there.
+        // They are given after the check above: only a declared default stands for a
+        // value that was not sent
+        if let Some(defaults) = decl["ui"]["defaults"].as_object() {
+            for f in out["fields"].as_array_mut().into_iter().flatten() {
+                let named = s(f, "name").and_then(|n| defaults.get(n));
+                if let Some(v) = named.filter(|v| !v.is_null())
+                    && f.get("default").is_none()
+                {
+                    f["default"] = v.clone();
+                }
+            }
         }
         Ok(out)
     }

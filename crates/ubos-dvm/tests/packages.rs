@@ -780,3 +780,50 @@ fn an_upgrade_merge_on_a_protected_line_applies_whole_or_not_at_all() {
         assert_eq!(names(&mut a, "main")[0].1, "1.0.0", "{backend}");
     }
 }
+
+/// DEC-139 item 2 (finding LV-24 of the leave Buk): a class change takes the lens of the
+/// migration that starts at the current schema version of the class, and none when the
+/// archive holds none for that step. The archive of 3.0.0 still holds the lens 1 → 2;
+/// its step 2 → 3 changes a label and is installed without a lens.
+#[test]
+fn a_class_change_takes_the_lens_of_its_own_step() {
+    for (backend, mut a) in adapters("a_class_change_takes_the_lens_of_its_own_step") {
+        setup(&mut a);
+        let v1 = gadgets_at(&mut a, "1.0.0", 1, false);
+        install(&mut a, &v1, json!([]), 1);
+        ok(&mut a, "commit", gadget(0x800, BRANCH));
+        let v2 = gadgets_at(&mut a, "2.0.0", 2, false);
+        install(&mut a, &v2, json!([]), 2);
+
+        let mut grade = field("grade", true);
+        grade["label"] = json!("Quality grade");
+        let lens = json!({"class": "Gadget", "from": 1, "to": 2,
+            "ops": [{"op": "default", "field": "grade", "value": "b"}]});
+        let mut items = lens_items(2, lens);
+        items.push(json!({"path": "classes/gadget", "kind": "class",
+            "content": class("Gadget", "acme.gadgets", 3, vec![field("name", true), grade])}));
+        items.push(seed_item(json!({"name": "One", "grade": "a"})));
+        items.push(scenario(json!({"name": "T", "grade": "a"})));
+        let v3 = archive(
+            &mut a,
+            manifest("acme.gadgets", "3.0.0", json!([])),
+            json!(items),
+        );
+        let staged = install(&mut a, &v3, json!([]), 3);
+        assert_eq!(staged["action"], "upgrade", "{backend}");
+        let changes = staged["plan"]["class_changes"].as_array().expect("steps");
+        assert_eq!(changes.len(), 1, "{backend}: {staged}");
+        assert_eq!(changes[0]["from"], 2, "{backend}");
+        assert_eq!(changes[0]["to"], 3, "{backend}");
+        assert!(changes[0].get("lens").is_none(), "{backend}: {staged}");
+        let rid = ubos_dvm::buk::record_id("acme.gadgets");
+        let rec = ok(&mut a, "read", json!({"branch": BRANCH, "object_id": rid}))["body"].clone();
+        assert_eq!(rec["classes"], json!({"Gadget": 3}), "{backend}");
+        // the record written under schema version 1 is still read through the lens 1 → 2
+        assert_eq!(
+            read_on(&mut a, 0x800, None)["body"],
+            json!({"name": "x", "grade": "b"}),
+            "{backend}"
+        );
+    }
+}

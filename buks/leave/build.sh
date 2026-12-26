@@ -34,7 +34,7 @@ if [ "$differing" != "$ALLOWED" ]; then
 fi
 
 # Version 2.1 is version 2.0 with the fixes of PH-4 step 2: only these files may differ.
-ALLOWED='forge.toml logic/leave.yaml model/leave.yaml tests/shipped.yaml'
+ALLOWED='forge.toml logic/leave.yaml model/leave.yaml model/organisation.yaml tests/shipped.yaml'
 differing=$({ diff -rq v2.0 v2.1 || true; } | sed -E 's#^Files v2\.0/(.*) and v2\.1/.* differ$#\1#; s#^Only in v2\.[01]/?(.*): (.*)$#\1/\2#; s#^/##' | sort | tr '\n' ' ' | sed 's/ $//')
 if [ "$differing" != "$ALLOWED" ]; then
   echo "build: v2.0 and v2.1 differ in [$differing], expected [$ALLOWED]" >&2

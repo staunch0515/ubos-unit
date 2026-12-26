@@ -133,9 +133,11 @@ struct Row {
 
 /// What a repeated scan of the order-by pushdown carries over (step 13d): the rows that
 /// passed so far with their sort keys, the key the next scan starts from, the objects
-/// already read at that key, and the index rows read so far (the scan budget).
+/// already read at that key, the index rows read so far (the scan budget), and the denial
+/// records of the rows read so far (DEC-139 item 11).
 struct Carry {
     rows: Vec<(Row, Vec<Option<OrderKey>>)>,
+    denied: Vec<Value>,
     lo: Vec<u8>,
     seen: BTreeSet<String>,
     scanned: u64,
@@ -163,7 +165,7 @@ impl Engine {
         &mut self,
         i: &Value,
         chunk: Option<usize>,
-        carry: Option<Carry>,
+        mut carry: Option<Carry>,
     ) -> Result<Value, BpaError> {
         let spec = ubos_query::spec_of(i)?;
         let branch = s(i, "branch").unwrap_or("main").to_string();
@@ -299,7 +301,12 @@ impl Engine {
             None => None,
         };
         let branch_kind = self.branch_meta(&branch)?.kind;
-        let mut denied_log: Vec<Value> = Vec::new();
+        // a continued scan goes on with the denial records of the rows it read before:
+        // the log names every row the query denied, whatever the number of scans
+        let mut denied_log: Vec<Value> = carry
+            .as_mut()
+            .map(|c| std::mem::take(&mut c.denied))
+            .unwrap_or_default();
         let now = self.now.clone();
         let now_text = self.now.clone();
         // the view path (a parent line, a tag or transaction-time coordinate, or
@@ -675,6 +682,7 @@ impl Engine {
                 Some(next.max(1)),
                 Some(Carry {
                     rows: passed,
+                    denied: denied_log,
                     lo,
                     seen,
                     scanned: scanned_total,

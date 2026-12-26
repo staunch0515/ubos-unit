@@ -785,11 +785,15 @@ impl Engine {
         let old_content = old.map_or(&none, |o| &o["content"]);
         let today = self.today();
         let of = |x: &Value| content[s(x, "path").unwrap_or_default()].clone();
-        let migrations: BTreeMap<String, Value> = list(&arch["items"])
+        // the migrations by class and by the schema version they start from: an archive
+        // holds one for every step that has a lens, and a class change takes the one of
+        // its own step (DEC-139 item 2)
+        let migrations: BTreeMap<(String, i64), Value> = list(&arch["items"])
             .filter(|x| s(x, "kind") == Some("migration"))
             .map(|x| {
                 let c = of(x);
-                (s(&c, "class").unwrap_or_default().to_string(), c)
+                let from = c["from"].as_i64().unwrap_or_default();
+                ((s(&c, "class").unwrap_or_default().to_string(), from), c)
             })
             .collect();
         for x in list(&arch["items"]) {
@@ -891,7 +895,7 @@ impl Engine {
                         Some(cur) if schema_version(&c) < schema_version(cur) => {}
                         Some(cur) if *cur != c => {
                             let lens = migrations
-                                .get(name)
+                                .get(&(name.to_string(), schema_version(cur)))
                                 .and_then(|g| s(g, "lens"))
                                 .map(str::to_string);
                             prep.class_changes.push((c.clone(), lens, path.to_string()));
