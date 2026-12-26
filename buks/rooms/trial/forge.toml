@@ -1,0 +1,17 @@
+[project]
+name = "roomstrial"
+version = "0.1.0"
+# Throw-away project of the trial of PH-4 part 3a (verify/reports/ph4-3a/README.md): a
+# minimal model of meeting-room booking on the kernel as it is. It is not the `rooms`
+# Buk and is never installed on a Server that people use.
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:rooms-trial.ubos.example"
+abi = "^1.0"
+namespaces = ["roomstrial"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Commercial"
+description = "Trial of PH-4 part 3a: what meeting-room booking needs from the kernel (overlap under concurrency, approval of one port, instants, deferring calls, timers, refusal details)"

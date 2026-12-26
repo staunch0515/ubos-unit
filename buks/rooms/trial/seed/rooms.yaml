@@ -1,0 +1,10 @@
+# Seed data of the trial: the three rooms of FR-ROOMS-011 and one object per probe.
+changes:
+  - {op: create, class: Room, object_id: 700b5000-0000-4000-8000-000000000101, slug: atlas, valid: {from: "2000-01-01"}, body: {name: Atlas, capacity: 4, requires_approval: false}}
+  - {op: create, class: Room, object_id: 700b5000-0000-4000-8000-000000000102, slug: birch, valid: {from: "2000-01-01"}, body: {name: Birch, capacity: 8, requires_approval: false}}
+  - {op: create, class: Room, object_id: 700b5000-0000-4000-8000-000000000103, slug: boardroom, valid: {from: "2000-01-01"}, body: {name: Boardroom, capacity: 16, requires_approval: true, manager: "did:example:ines"}}
+  - {op: create, class: ProbeClass, object_id: 700b5000-0000-4000-8000-000000000201, slug: probe-class, valid: {from: "2000-01-01"}, body: {decider: "did:example:ines"}}
+  - {op: create, class: ProbeOrigin, object_id: 700b5000-0000-4000-8000-000000000202, slug: probe-origin, valid: {from: "2000-01-01"}, body: {decider: "did:example:ines"}}
+  - {op: create, class: ProbeDecision, object_id: 700b5000-0000-4000-8000-000000000203, slug: probe-decision, valid: {from: "2000-01-01"}, body: {decider: "did:example:ines"}}
+  - {op: create, class: ProbeState, object_id: 700b5000-0000-4000-8000-000000000204, slug: probe-state, valid: {from: "2000-01-01"}, body: {decider: "did:example:ines", note: ask}}
+  - {op: create, class: ProbeState, object_id: 700b5000-0000-4000-8000-000000000205, slug: probe-state-plain, valid: {from: "2000-01-01"}, body: {decider: "did:example:ines"}}

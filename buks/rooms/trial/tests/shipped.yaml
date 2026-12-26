@@ -1,0 +1,23 @@
+# One scenario shipped with the archive (`kind: buk`, STD-PKG-003): `forge test` and
+# `forge verify` run it in an isolated sandbox with the Buk installed. It shows the shape
+# the scenarios of the `rooms` Buk will have for an approval and an expiry (findings RM-5
+# and RM-12 of verify/reports/ph4-3a/README.md).
+tests:
+  - name: roomstrial-approval-and-expiry
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", label: b, target: 700b5000-0000-4000-8000-000000000103, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+      - {do: call, target: {"$step": "b/result/object_id"}, port: status, expect: {state: pending, fields: {decider: "did:example:ines"}}}
+      # RM-12: the workflow of the Buk asked for the approval, but a step cannot name the
+      # pending change it stored; the scenario asks again itself and decides its own
+      - {do: call, as: "did:example:chen", label: g, defer: true, target: {"$step": "b/result/fields/decision"}, port: grant}
+      - {do: approve, as: "did:example:chen", pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "g/pending/pending_change_id"}}
+      - {do: call, target: {"$step": "b/result/object_id"}, port: status, expect: {state: confirmed}}
+      # RM-5: a second booking is still pending at the start of its slot
+      - {do: call, as: "did:example:dana", label: e, target: 700b5000-0000-4000-8000-000000000103, port: book, params: {title: Late, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}
+      - {do: advance, to: "2027-03-01T13:59:59.999999Z"}
+      - {do: call, target: {"$step": "e/result/object_id"}, port: status, expect: {state: pending}}
+      - {do: advance, to: "2027-03-01T14:00:00.000000Z"}
+      - {do: call, target: {"$step": "e/result/object_id"}, port: status, expect: {state: expired}}

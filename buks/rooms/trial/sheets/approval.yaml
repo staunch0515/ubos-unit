@@ -1,0 +1,88 @@
+# The approval rules of the trial (finding RM-2) and the approval workflow (findings RM-4,
+# RM-5). One governance sheet per variant, so that a variant the kernel does not accept
+# does not take the others with it.
+objects:
+  # the fallback shape: the approval of the only command port of a class of its own
+  - object_id: 700b5000-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: roomstrial-decisions
+    body:
+      name: roomstrial.decisions
+      layer: vendor
+      description: One approval for the port grant of a booking decision, by the decider it names
+      source: 'BookingDecision { approvals: {count: 1, approvers: "this.decider"}; }'
+  # variant A: the rule on the class
+  - object_id: 700b5000-0000-4000-8000-000000000052
+    class: GovernanceSheet
+    slug: roomstrial-probe-class
+    body:
+      name: roomstrial.probe.class
+      layer: vendor
+      description: "Variant A of finding RM-2: the approval rule selects the class"
+      source: 'ProbeClass { approvals: {count: 1, approvers: "this.decider"}; }'
+  # variant C: a decision whose condition names a parameter only the port confirm has
+  - object_id: 700b5000-0000-4000-8000-000000000054
+    class: GovernanceSheet
+    slug: roomstrial-probe-decision
+    body:
+      name: roomstrial.probe.decision
+      layer: vendor
+      description: "Variant C of finding RM-2: a decision that requires the approval when the parameter ask is true"
+      source: 'ProbeDecision { decisions: [{name: "confirm_needs_approval", when: "params.ask == true", outcome: "require", steps: ["approval"]}]; }'
+  # variant D: an attribute qualifier over the object (a control: qualifiers do select
+  # for an approval rule)
+  - object_id: 700b5000-0000-4000-8000-000000000055
+    class: GovernanceSheet
+    slug: roomstrial-probe-state
+    body:
+      name: roomstrial.probe.state
+      layer: vendor
+      description: "Variant D of finding RM-2: the approval rule selects the objects whose note is ask"
+      source: 'ProbeState[this.note == "ask"] { approvals: {count: 1, approvers: "this.decider"}; }'
+  - object_id: 700b5000-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: roomstrial-approval
+    body:
+      name: roomstrial.approval
+      description: >-
+        The decision of one booking (trial): ask for the approval of its decision object
+        (a deferring request, so the kernel stores a pending change), wait for the start
+        of the slot — a timer on an instant — and expire the booking when it is still
+        pending then.
+      variables:
+        - {name: booking, type: text}
+        - {name: decision, type: text}
+        - {name: start, type: instant}
+        - {name: open, type: boolean}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.decision
+          port: grant
+          defer: true
+          next: wait
+        wait:
+          type: timer
+          due: params.start
+          next: check
+        # a port that changes the state is available in the states it names, so the
+        # workflow asks first and expires a booking that is still pending
+        check:
+          type: action
+          target_expr: params.booking
+          port: open
+          params: {decision: params.decision}
+          result: open
+          next: route
+        route:
+          type: decision
+          cases:
+            - {when: params.open == true, next: expire}
+          default: done
+        expire:
+          type: action
+          target_expr: params.booking
+          port: expire
+          next: done
+        done: {type: end}
