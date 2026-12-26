@@ -28,6 +28,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-132 | PH-3 part 8a dispositions: job execution a duty of the VAE leader, the lease renewed on its own, development starts serve their own tenant; queued deliveries of one subscription and one object wait for an earlier unfinished one; VER-SEC-2950 run as a whole on the real host in 8b; the PH-2 traceability pinned to its accepted vector set; acceptance arrangements | Accepted |
 | DEC-133 | SEC-2950-1 fixed before the acceptance: the permission and visibility check of a port call comes before its lifecycle check, so an unauthorised caller learns nothing of an object's existence or state | Accepted |
 | DEC-134 | The UBTP texts of a missing and of an invisible object, which differ for reads and are fixed by BPA 1.0 vectors, are made one in a BPA 1.0.1 erratum in PH-4 | Accepted |
+| DEC-135 | Defects of the checklist rehearsal: D-1 (Reject in the Inbox), D-2 (Withdraw in the Inbox) and K-1 (pending changes left by the VER-SEC-2950 runner) fixed before the acceptance; D-3 … D-6 deferred to PH-4 | Accepted |
 
 ---
 
@@ -242,3 +243,20 @@ follow.
   2. In PH-4, an erratum BPA 1.0.1 gives a missing and an invisible object one text in UBTP error frames, the vector cases in `standard/tools/cases/` are restated, and the kernel follows.
 - **Consequences:** an open item for PH-4 in `docs/HANDOFF.md`. VER-SEC-2950 on the real host reports the difference as a known item, not as a failure.
 - **Affects:** DSN-DVM-804, VER-SEC-2950, UBS-PH-4, DEC-130, DEC-133
+
+### DEC-135 — Defects of the checklist rehearsal
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** The browser rehearsal of the people's checklists (`verify/reports/ph3-8/rehearsal/README.md`) found these defects:
+  - D-1: Reject on an Inbox item leaves the leave request pending with its days reserved, and the item disappears from every Inbox;
+  - D-2: Withdraw on one's own Inbox item has the same effect, in one click and without a confirmation;
+  - D-3 … D-6: minor defects;
+  - K-1: the VER-SEC-2950 runner leaves two pending changes behind.
+
+  People in the acceptance are likely to use the Inbox buttons. The owner confirmed the default suggestion.
+- **Decision:**
+  1. D-1 and D-2 are fixed before the acceptance. A refusal or withdrawal made from the Inbox has the same effect on the request as Decline or Withdraw on the request itself, or the Inbox does not offer it. A request never stays pending without an open item in some Inbox.
+  2. K-1 is fixed in the kit: the runner withdraws the changes it created and compares the number of pending changes before and after the run.
+  3. D-3 (a balance without ledger entries shows no 0), D-4 (two fields both labelled Reason), D-5 (short references that cannot be told apart, raw references in the department list, two empty choices) and D-6 (`ubos-server --help` gives no output) are deferred to PH-4.
+  4. The checklists and the acceptance record follow the fixed behaviour.
+- **Consequences:** the fix is validated in the container, including a rerun of the affected rehearsal steps, before 8b.
+- **Affects:** SCN-601, SCN-602, SCN-605, VER-SEC-2950, VER-SCN-3530, EXIT-3-22, UBS-PH-4, DEC-132

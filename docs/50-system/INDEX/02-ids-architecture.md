@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (134)
+## DEC (135)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -228,4 +228,5 @@ depends_on: [UBS-IDX-00]
 | DEC-132 | PH-3 part 8a dispositions | `90-decisions/000-index.md` |
 | DEC-133 | SEC-2950-1 fixed before the acceptance | `90-decisions/000-index.md` |
 | DEC-134 | One text for a missing and an invisible object, in BPA 1.0.1 | `90-decisions/000-index.md` |
+| DEC-135 | Defects of the checklist rehearsal | `90-decisions/000-index.md` |
 
