@@ -103,9 +103,10 @@ await page.getByRole("heading", { name: /Waiting for your approval/ }).waitFor()
 await page.getByRole("navigation").getByRole("link", { name: "Employee", exact: true }).waitFor();
 await snap(page, "approver-inbox");
 await page.getByRole("button", { name: "Reject" }).click();
-await page.getByLabel("Reason of the rejection").waitFor();
-await snap(page, "approver-reject-reason");
-await page.getByRole("button", { name: "Cancel" }).click();
+// Reject of a leave step is the request's own Decline: it asks first (DEC-135)
+await page.getByRole("alert").getByText(/^Reject /).waitFor();
+await snap(page, "approver-reject-confirm");
+await page.getByRole("button", { name: "Back" }).click();
 await page.getByRole("button", { name: "Approve" }).click();
 await page.getByText("Approved.").waitFor();
 await snap(page, "approver-approved");
