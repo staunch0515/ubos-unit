@@ -10,7 +10,7 @@
 //! |---|---|---|
 //! | `GET session` | who the caller is: `{principal, principal_kind, role?, auth_level?, vae, access, catalogue_version}` | — |
 //! | `GET navigation` | the classes the caller may use, each with the ports it is permitted (`Engine::navigation`) | query `branch?` |
-//! | `POST view` | a view payload (IF-DVM-014): of an object in the mode `detail`, `form` or `card`; of a class in the mode `form` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
+//! | `POST view` | a view payload (IF-DVM-014) in a mode of STD-CLS-023: of an object in the mode `view`, `edit`, `card` or `print`; of a class in the mode `create` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
 //! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054); a subject whose port names the ports that refuse and take back its approval carries them as `instead` (DEC-135) | query `limit?` |
 //! | `GET history` | the timeline of an object: its changes in commit order with who, when, what and why, and its valid-time segments (DSN-WSP-108) | query `object`, `branch?` |
 //! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104) | `{object, port, params?, branch?}` |
@@ -90,8 +90,11 @@ pub const ROUTES: &[Route] = &[
     route("POST", "save", "ui.save"),
 ];
 
-/// The modes of a view payload (IF-DVM-014).
-const MODES: &[&str] = &["detail", "form", "list", "card"];
+/// The modes of a view payload (IF-DVM-014) are those of STD-CLS-023, with no other name
+/// for any of them (PH-4 part 2b, DEC-138 item 5): of an object …
+const OBJECT_MODES: &[&str] = &["view", "edit", "card", "print"];
+/// … and of a class.
+const CLASS_MODES: &[&str] = &["create", "list"];
 
 /// Rows of a list page: the default and the most.
 const PAGE: u64 = 50;
@@ -341,9 +344,18 @@ impl Ui<'_> {
 
     fn view(&self, vae: &mut Vae, input: &Value) -> Result<Value, BpaError> {
         let object = self.object(vae, input)?;
-        let mode = s(input, "mode").unwrap_or(if object.is_some() { "detail" } else { "list" });
-        if !MODES.contains(&mode) {
-            return Err(invalid("mode is detail, form, list or card"));
+        let mode = s(input, "mode").unwrap_or(if object.is_some() { "view" } else { "list" });
+        let modes = if object.is_some() {
+            OBJECT_MODES
+        } else {
+            CLASS_MODES
+        };
+        if !modes.contains(&mode) {
+            return Err(invalid(if object.is_some() {
+                "the mode of an object is view, edit, card or print"
+            } else {
+                "the mode of a class is create or list"
+            }));
         }
         if object.is_some() || mode != "list" {
             if object.is_none() && s(input, "class").is_none() {
@@ -555,7 +567,7 @@ impl Ui<'_> {
         let hint = decl["ui"]["approval"].as_object()?.clone();
         let target = match hint.get("object").and_then(Value::as_str) {
             Some(field) => self
-                .payload(vae, &json!({}), Some(oid), "detail")
+                .payload(vae, &json!({}), Some(oid), "view")
                 .ok()
                 .and_then(|p| s(&p["data"], field).map(str::to_string)),
             None => Some(oid.to_string()),
@@ -645,7 +657,7 @@ impl Ui<'_> {
         // not shown, and of a masked field only that it changed
         let view = vae.call(
             "view",
-            &self.as_caller(json!({"object_id": oid, "mode": "detail"})),
+            &self.as_caller(json!({"object_id": oid, "mode": "view"})),
         )?;
         let visible: HashMap<&str, &Value> = view["fields"]
             .as_array()
@@ -754,7 +766,8 @@ impl Ui<'_> {
         if object.is_none() && s(input, "class").is_none() {
             return Err(invalid("a form names an object or a class"));
         }
-        let p = self.payload(vae, input, object.as_deref(), "form")?;
+        let mode = if object.is_some() { "edit" } else { "create" };
+        let p = self.payload(vae, input, object.as_deref(), mode)?;
         let class = s(&p, "class").unwrap_or_default().to_string();
         let mut errors = p["errors"].as_array().cloned().unwrap_or_default();
         for k in staged.keys() {
@@ -844,7 +857,7 @@ impl Ui<'_> {
             .ok_or_else(|| invalid("the request names a port"))?
             .to_string();
         // the view decides whether the caller may read the object and what is available
-        let view = self.payload(vae, &json!({}), Some(&oid), "detail")?;
+        let view = self.payload(vae, &json!({}), Some(&oid), "view")?;
         let class = s(&view, "class").unwrap_or_default().to_string();
         let decl = vae
             .engine_mut()

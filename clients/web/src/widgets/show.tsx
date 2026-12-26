@@ -2,18 +2,25 @@
 
 import type { ReactNode } from "react";
 import type { Json } from "../types";
-import { date, instant, isUuid, plain, short } from "../format";
+import { date, instant, isAddress, isUuid, plain, short, tail } from "../format";
 import type { Names, ShowProps } from "./catalogue";
 
-/** A text that names an object the principal may read, a principal, or neither. */
-function named(text: string, names: Names): ReactNode {
+/** A text that names an object the principal may read, a principal, or neither. A
+ *  reference the payload gives no name for — an address, an object identifier, the value
+ *  of a reference field — names nothing the principal may read: every one of them is
+ *  shown the same way, as not visible with the end of the reference, never as the
+ *  address (the Server does not say whether the object exists). */
+function named(text: string, names: Names, reference = false): ReactNode {
   const object = names.related?.[text];
   if (object) {
     return <a href={`#/o/${object.object_id}`} title={object.label}>{short(object.title)}</a>;
   }
   const principal = names.principals?.[text];
   if (principal) return <span title={text}>{principal}</span>;
-  if (isUuid(text) || text.startsWith("did:")) return <span className="mono" title={text}>{short(text)}</span>;
+  if (text.startsWith("did:")) return <span className="mono" title={text}>{short(text)}</span>;
+  if (reference || isAddress(text) || isUuid(text)) {
+    return <span className="unseen">(not visible) <span className="mono">{tail(text)}</span></span>;
+  }
   return text;
 }
 
@@ -57,5 +64,5 @@ export function InstantValue({ value }: ShowProps): ReactNode {
 }
 
 export function ReferenceValue({ value, names }: ShowProps): ReactNode {
-  return <span>{named(plain(value), names)}</span>;
+  return <span>{named(plain(value), names, true)}</span>;
 }

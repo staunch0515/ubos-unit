@@ -61,6 +61,7 @@ interface Named {
 
 export interface ViewPayload extends Named {
   class: string;
+  /** A mode of the standard (STD-CLS-023): `view`, `edit`, `create`, `list`, `card` or `print`. */
   mode: string;
   label: string;
   description?: string;

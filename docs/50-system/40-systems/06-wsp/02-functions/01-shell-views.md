@@ -38,6 +38,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Origin:** FR-UX-014, CTR-010
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): version 1.0 of the catalogue is built in PH-3 with the widgets that the generated views of small packages use (text, number, decimal, date, instant, enum, reference picker, status badge, timeline, action bar); the other widgets follow in PH-4.
+- **Phase note:** PH-4 part 2b (DEC-138; D-5 of DEC-135), for every Buk: a value that names an object for which the payload gives no name — an address, an object identifier, the value of a reference field — is shown as "(not visible)" with the end of the reference, the same way everywhere and never as the `ubos://` address; the Server does not say whether such an object exists. An identifier nobody reads in full is shortened to its end, where identifiers made one after the other differ, not to its beginning. The enum widget of an optional field offers the empty choice "—" only when the declaration of the field gives no default.
 
 ### DSN-WSP-003 — Context-aware rendering
 - **Statement:** The renderer MUST send device class, viewport and locale in view requests so the DVM can resolve the most specific view (FR-UX-015); the same payload MUST render on web, desktop and mobile (FR-UX-073).
@@ -116,6 +117,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Origin:** FR-UX-031, FR-RULE-035, NR-USE-006
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** PH-3 part 5c (DEC-123): an error is shown at the field it is about also when it comes from a rule over several fields or from the refusal of a port: the Server names the fields (IF-NOD-072, IF-NOD-076, IF-NOD-077) and the client shows the message below each of them; only an error that names no field of the form is shown above the form.
+- **Phase note:** PH-4 part 2b (DEC-138; D-5 of DEC-135): a field without a value starts from the default its declaration gives, and the form sends that value with the others: what the form shows is what it sends. The forms ask for the payload in the modes `edit` (an object) and `create` (a new object of a class).
 
 ### DSN-WSP-105 — Draft autosave
 - **Statement:** Unsaved form state MUST autosave locally (and optionally to a draft branch for long edits) and restore after reload (FR-UX-034).
@@ -141,6 +143,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Origin:** FR-UX-032, FR-QRY-062, FR-FLOW-023
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): PH-3 builds lists from the generated list view with filters, sorting and paging; saved queries (FR-QRY-061), column selection, grouping, bulk actions and export follow in PH-4.
+- **Phase note:** PH-4 part 2b (DEC-138 item 5): the columns of a generated list are, after the name of the row, the first seven fields in the order of their declaration that hold a value in a loaded row, then the state. Required fields are no longer put first.
 
 ### DSN-WSP-107 — Detail pages
 - **Statement:** Detail pages MUST show the object, related objects, available actions with reasons (DSN-DVM-732), comments, attachments and history (FR-UX-033).
@@ -154,6 +157,7 @@ depends_on: [UBS-SYS-WSP-01]
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Kept in PH-3 by DEC-116 (PH-3 re-baselined around usable small packages): comments and attachments follow in PH-4.
 - **Phase note:** PH-3 part 5c (DEC-123): the actions of a detail page are the ports people use: a port its declaration keeps out of user interfaces (`ui: {hidden: true}`, IF-DVM-014) is neither an action nor an entry of the navigation. The result of a port is shown whatever its shape — a value, the members of a map, the items of a list.
+- **Phase note:** PH-4 part 2b (DEC-138; D-3 and D-5 of DEC-135): a detail page asks for the payload in the mode `view` and shows the fields in the order of their declaration. A query port that answers nothing — no value, or an empty list — is shown as "No result."; "Done." is said of a command. References the reader may not follow are shown as DSN-WSP-002 says.
 
 ### DSN-WSP-108 — Timeline and as-of browsing
 - **Statement:** Every object MUST have a timeline view of valid-time segments and transaction history (FR-UX-051), and the whole workspace MUST support an as-of mode that pins all views to a chosen `(asof, time)` with a persistent banner (FR-UX-052).

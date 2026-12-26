@@ -345,13 +345,15 @@ pub fn stated_fields(v: &Value) -> Vec<String> {
 }
 
 /// What the snapshot resolves for a view: the registry with the extensions in force, the
-/// lifecycle, the state, the view (declared or generated) and the effective sheet values.
+/// lifecycle, the state, the view (declared or generated), the effective sheet values and
+/// the fields of the class in the order of their declaration.
 type Resolved = (
     Registry,
     Option<Lifecycle>,
     Option<String>,
     Value,
     ubos_rules::Effective,
+    Vec<String>,
 );
 
 impl Engine {
@@ -437,10 +439,18 @@ impl Engine {
     }
 
     /// `view {branch, object_id | class, mode?, staged?, principal?, role?, device?,
-    /// locale?, ...coordinates}`: the view payload (DSN-DVM-920).
+    /// locale?, ...coordinates}`: the view payload (DSN-DVM-920). The mode is one of the
+    /// six of STD-CLS-023 ([`VIEW_MODES`]; `view` without one), another name fails with
+    /// `MODEL.INVALID_VALUE` (PH-4 part 2b, DEC-138 item 5). The fields come in the order
+    /// of their declaration and are read-only in a display mode, as [`Engine::resolve_view`]
+    /// gives them.
     pub fn view(&mut self, input: &Value) -> Result<Value, BpaError> {
         let branch = s(input, "branch").unwrap_or("main").to_string();
-        let mode = s(input, "mode").unwrap_or("detail").to_string();
+        let mode = s(input, "mode").unwrap_or("view").to_string();
+        if !VIEW_MODES.contains(&mode.as_str()) {
+            return Err(invalid(format!("mode is one of {}", VIEW_MODES.join(", "))));
+        }
+        let display = DISPLAY_MODES.contains(&mode.as_str());
         let oid = s(input, "object_id").map(str::to_string);
         // the snapshot: the object's view, or the branch view for a class form
         let (object, st, ev): (
@@ -565,7 +575,7 @@ impl Engine {
         // the effective definition at the snapshot, the lifecycle, the declared view and
         // the sheets
         let authority = self.store.authority();
-        let (reg, lc, state, view, eff): Resolved = {
+        let (reg, lc, state, view, eff, order): Resolved = {
             let mut repo = Repo::new(self.store.as_mut(), &self.registry);
             let exts = extensions_of(&mut repo, &st)?;
             let reg: Cow<Registry> = if exts.is_empty() {
@@ -610,7 +620,8 @@ impl Engine {
                 &ctx,
                 state.as_deref(),
             )?;
-            (reg, lc, state, view, eff)
+            let order = declared_order(&reg, &exts, reg.class(&class)?);
+            (reg, lc, state, view, eff, order)
         };
         let value = |p: &str| eff.get(p).map(|(v, _)| v.clone()).unwrap_or(Value::Null);
         // a map-typed property cascades per key (`field_visibility.note`; STD-LGS-001)
@@ -647,14 +658,16 @@ impl Engine {
         let mut fields = Vec::new();
         let mut data = Map::new();
         let mut shown: Vec<String> = Vec::new();
-        for (name, decl) in &eff_class.fields {
+        for name in &order {
+            let decl = &eff_class.fields[name];
             let vis = visibility.get(name).and_then(Value::as_str);
             if vis == Some("hidden") || lc_hidden.contains(name) {
                 continue;
             }
             let t = s(decl, "type").unwrap_or("json");
             let computed = decl.get("computed").is_some_and(|c| !c.is_null());
-            let read_only = !may_write
+            let read_only = display
+                || !may_write
                 || sheet_read_only
                 || computed
                 || vis == Some("read_only")

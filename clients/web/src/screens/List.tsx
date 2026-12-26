@@ -1,5 +1,5 @@
 // The list of a class: the rows the principal may read, in a table whose columns are the
-// fields of the payload (DSN-WSP-106). Sorting and the filter work on the loaded rows;
+// fields of the payload in its order — the order of their declaration (DSN-WSP-106). Sorting and the filter work on the loaded rows;
 // "Load more" asks the Server for the next page.
 
 import { useMemo, useState, type ReactNode } from "react";
@@ -34,8 +34,8 @@ export function ListScreen({ cls }: { cls: string }): ReactNode {
   const stateful = rows.some((r) => r.state);
 
   const columns = useMemo(() => {
-    // the first column names the row and opens it; then the fields that hold a value in
-    // a loaded row, the required ones first
+    // the first column names the row and opens it; then the first fields, in the order of
+    // the payload, that hold a value in a loaded row
     const cols = [
       column.accessor((r) => r.title ?? r.slug ?? "", {
         id: "$title",
@@ -48,7 +48,6 @@ export function ListScreen({ cls }: { cls: string }): ReactNode {
         const v = r.data[f.name];
         return v !== undefined && v !== null && v !== "" && v !== r.title;
       }))
-      .sort((a, b) => Number(b.required) - Number(a.required))
       .slice(0, MAX_COLUMNS);
     for (const f of fields) {
       cols.push(column.accessor((r) => plain(r.data[f.name]), {

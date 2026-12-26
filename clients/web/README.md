@@ -93,5 +93,21 @@ ports (`POST execute`) — a port with parameters is opened as its form — and 
 whose port the user cannot call is not offered; the pending change itself is rejected
 or withdrawn only where the Server names none.
 
+## Modes, order and references (PH-4 part 2b, DEC-138)
+
+The client asks for view payloads in the modes of the standard (STD-CLS-023): `view` for
+the page of an object, `edit` for its form, `create` for the form of a new object and
+`list` for the list of a class. A page shows the fields in the order of the payload, which
+is the order of their declaration; the columns of a list are the first seven of them that
+hold a value in a loaded row.
+
+A value that names an object for which the payload gives no name — an address, an object
+identifier, the value of a reference field — is shown as "(not visible)" with the end of
+the reference, never as its `ubos://` address. An identifier is shortened to its end,
+where identifiers made one after the other differ. A field without a value starts from
+the default its declaration gives, and the form sends it; the select of an optional field
+offers the empty choice "—" only when the field declares no default. A query port that
+answers nothing says "No result."; "Done." is said of a command.
+
 The screens behind the sign-in are loaded when one is first shown (`React.lazy`), so the
 build is several files, the largest about 285 kB (90 kB compressed).

@@ -1,6 +1,7 @@
 // The form of a port of an object: its parameters as fields, checked by the Server while
 // they are typed, and its execution (DSN-WSP-104, -107). A call the rules of the
 // organisation hold for approval is answered with a pending change: the screen says so.
+// A query that answers nothing says "No result." — "Done." is said of a command.
 
 import { useCallback, useState, type ReactNode } from "react";
 import { useApi } from "../context";
@@ -70,6 +71,7 @@ export function PortScreen({ object, port }: { object: string; port: string }): 
   );
   if (done) {
     const result = done.result;
+    const empty = result === undefined || result === null || (Array.isArray(result) && result.length === 0);
     const made = result !== null && typeof result === "object" && !Array.isArray(result) && typeof result.object_id === "string"
       ? result.object_id
       : undefined;
@@ -78,9 +80,9 @@ export function PortScreen({ object, port }: { object: string; port: string }): 
         {head}
         <div className="frame pad" role="status">
           <p className="done">
-            {done.pending ? "Sent. It waits for approval." : "Done."}
+            {done.pending ? "Sent. It waits for approval." : p.kind === "query" && empty ? "No result." : "Done."}
           </p>
-          {!made && result !== undefined && result !== null && (
+          {!made && !empty && (
             <div className="result" aria-label="Result">
               {typeof result !== "object" && <span className="label">Result: </span>}
               <Result value={result} names={done} />
