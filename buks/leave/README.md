@@ -652,17 +652,18 @@ second batch (part 2e); until then `v2.1/` is work in progress and its archive r
 | Item | In 2.0 | In 2.1 | File |
 |---|---|---|---|
 | D-3: a balance with no figure | the port `Employee.balance` returns `null` for an account nothing was posted to, and a generated page shows no figure | the same four fields as for any account, with the balance 0 and 0 days reserved. An account without entries has no pending request — a submission against it is refused with `insufficient_balance` — so 0 is what the ledger and the requests give | `logic/leave.yaml` (`balance`) |
-| D-4: two fields labelled Reason | `LeaveRequest.reason_code` and `LeaveRequest.reason` both have the label `Reason` | `reason` has the label `Rejection reason`; `reason_code` keeps `Reason`. The class goes to schema version 4 (LV-9: every change of a declaration takes the next version), with a lens that changes nothing (LV-24) | `model/leave.yaml` |
-| The default of the reason (the Buk side of D-5) | the parameter `reason_code` of `Employee.request` is optional and the logic takes `none` for a missing one, but the declaration does not say so; a form offers an empty choice beside `none` | **not changed**: `default: none` on the parameter is a breaking change of the class under BPA 1.0 and is refused (LV-25). `model/organisation.yaml` is that of 2.0 | — |
+| D-4: two fields labelled Reason | `LeaveRequest.reason_code` and `LeaveRequest.reason` both have the label `Reason` | `reason` has the label `Rejection reason`; `reason_code` keeps `Reason`. The class goes to schema version 4 (LV-9: every change of a declaration takes the next version), without a lens (LV-24, fixed in the kernel in part 2f) | `model/leave.yaml` |
+| The default of the reason (the Buk side of D-5) | the parameter `reason_code` of `Employee.request` is optional and the logic takes `none` for a missing one, but the declaration does not say so; a form offers an empty choice beside `none` | the port `Employee.request` names the starting value in its `ui` annotation, `ui: {defaults: {reason_code: none}}` (DEC-139 item 1), and a generated form starts from `none` and offers no empty choice. The parameter is declared as in 2.0: `default: none` on it is a breaking change of the class under BPA 1.0 and is refused (LV-25). `Employee` goes to schema version 4 (LV-9), without a lens | `model/organisation.yaml` |
 
 The other side of D-3 is generic work of the Web client (part 2b): what a page shows for an
 empty result of a query port.
 
 ### The upgrade 2.0 → 2.1
 
-`forge verify --previous` accepts 2.1 as an upgrade of 2.0, and so does a Server: one class
-changes (`LeaveRequest` 3 → 4, classified `additive`), the logic asset changes, one lens is
-added, no object is rewritten and nothing is to be migrated. The first read of the shipped
+`forge verify --previous` accepts 2.1 as an upgrade of 2.0, and so does a Server: two
+classes change (`LeaveRequest` 3 → 4 and `Employee` 3 → 4, annotations, classified
+`additive`), the logic asset changes, no lens is added, no object is rewritten and nothing
+is to be migrated. The first read of the shipped
 scenario `leave-request` — the balance of an employee before anything is posted — expects 0
 and 0 (2.0: `null`); the other steps and scenarios are those of 2.0.
 
@@ -670,7 +671,9 @@ Checked once by hand on a Server in memory, at the end of the demonstration of 2
 year 2027 of the sample, 39 stored requests, 26 ledger accounts): the plan names the one
 class change with its lens; after the merge the stored versions and the ledger entries are
 equal to those before, every request reads the same body in schema version 4 as it did in
-version 3, and the balances read as before.
+version 3, and the balances read as before. That check was made with the first form of
+2.1, which gave `LeaveRequest` an identity lens 3 → 4 (LV-24) and did not change
+`Employee`; since part 2f the upgrade is checked by `build.sh` only.
 
 ### The demonstration stays on 2.0
 
@@ -685,8 +688,8 @@ upgrade check of `build.sh`.
 
 | No. | Severity | Finding | Workaround in the Buk | Recommended generic fix |
 |---|---|---|---|---|
-| LV-24 | Medium | An installation gives a class change the lens of the **last** migration item the archive holds for the class, whatever step that lens maps (`crates/ubos-dvm/src/packages.rs`: the migrations are collected by class name). A class that has lenses for earlier steps can therefore take no later step without a lens: the step 3 → 4 of `LeaveRequest`, an annotation, was handed the lens 2 → 3 and refused — "the lens maps this class from its current schema version", which `forge verify` shows as `MODEL.INVALID_VALUE` without the message (LV-9). A lens needs at least one operation, and one whose backward direction is not exact (`default`) makes the step `breaking`. | The lens `LeaveRequest` 3 → 4 maps every reason code to itself (`map_enum`): exact in both directions, nothing rewritten. | Choose the migration item whose `from` is the current schema version of the class, and none when the archive holds none for that step. With that fix the lens 3 → 4 goes before 2.1 is released (part 2e). |
-| LV-25 | Medium | A `default` declared on an existing parameter of a port is `port_changed`, `breaking` (`MODEL.MIGRATION_REQUIRED`; STD-CLS-050: of a port only `ui` and `description` are annotations; a changed `label` of a parameter is breaking as well). For a field the `label`, the `description` and the `default` are annotations. The Buk cannot tell a client that the optional `reason_code` of `Employee.request` stands for `none` without a new port. | None: the declaration of 2.0 stays, and the logic takes `none` for a missing reason as before. A fourth submission port only for a preselected choice is not worth its cost (LV-9, LV-16). | One of: (a) BPA 1.0.1 counts `label`, `description` and `default` of a parameter as annotations when the parameter stays optional — a change of the standard, for step 1; (b) a presentation hint in `ui` of the port, which is an annotation today (as `ui.approval`, DEC-135), read by the Web client in place of the parameter's `default`. |
+| LV-24 | Medium | An installation gives a class change the lens of the **last** migration item the archive holds for the class, whatever step that lens maps (`crates/ubos-dvm/src/packages.rs`: the migrations are collected by class name). A class that has lenses for earlier steps can therefore take no later step without a lens: the step 3 → 4 of `LeaveRequest`, an annotation, was handed the lens 2 → 3 and refused — "the lens maps this class from its current schema version", which `forge verify` shows as `MODEL.INVALID_VALUE` without the message (LV-9). A lens needs at least one operation, and one whose backward direction is not exact (`default`) makes the step `breaking`. | The lens `LeaveRequest` 3 → 4 maps every reason code to itself (`map_enum`): exact in both directions, nothing rewritten. | Choose the migration item whose `from` is the current schema version of the class, and none when the archive holds none for that step. With that fix the lens 3 → 4 goes before 2.1 is released (part 2e). **Fixed in part 2f** (DEC-139 item 2): an installation takes the migration item whose `from` is the current schema version of the class; the identity lens is removed from `model/leave.yaml`. |
+| LV-25 | Medium | A `default` declared on an existing parameter of a port is `port_changed`, `breaking` (`MODEL.MIGRATION_REQUIRED`; STD-CLS-050: of a port only `ui` and `description` are annotations; a changed `label` of a parameter is breaking as well). For a field the `label`, the `description` and the `default` are annotations. The Buk cannot tell a client that the optional `reason_code` of `Employee.request` stands for `none` without a new port. | None: the declaration of 2.0 stays, and the logic takes `none` for a missing reason as before. A fourth submission port only for a preselected choice is not worth its cost (LV-9, LV-16). | One of: (a) BPA 1.0.1 counts `label`, `description` and `default` of a parameter as annotations when the parameter stays optional — a change of the standard, for step 1; (b) a presentation hint in `ui` of the port, which is an annotation today (as `ui.approval`, DEC-135), read by the Web client in place of the parameter's `default`. **(b) built in part 2f** (DEC-139 item 1): `ui.defaults` of a port names the starting values of its parameters, and the form of the port (`POST port`) gives them as the defaults of the fields that declare none; (a) is a clause finding for BPA 1.0.1. |
 
 ## Findings
 

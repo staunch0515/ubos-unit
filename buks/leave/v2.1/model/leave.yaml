@@ -331,13 +331,6 @@ lenses:
     to: 3
     ops:
       - {op: default, field: requester, value: ""}
-  # 2.1: the step 3 -> 4 changes a label and needs no lens, but the installation hands the
-  # last lens of a class to every step the class takes (finding LV-24), and a step with a
-  # lens of another step is refused. A class that has lenses therefore needs one for each
-  # later step. This one maps every reason code to itself: it changes nothing in either
-  # direction, and nothing stored is rewritten.
-  - class: LeaveRequest
-    from: 3
-    to: 4
-    ops:
-      - {op: map_enum, field: reason_code, mapping: {none: none, vacation: vacation, family: family, medical: medical, other: other}}
+  # 2.1: the step 3 -> 4 changes a label and has no lens: an installation gives a class
+  # change the lens of its own step, and none when the archive holds none for that step
+  # (finding LV-24, fixed in the kernel: DEC-139 item 2).

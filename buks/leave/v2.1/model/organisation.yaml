@@ -29,8 +29,10 @@ classes:
     parent: DataObject
     kind: definition
     # version 2 (Buk 1.1) adds the port request_leave_with_reason, version 3 (Buk 2.0) the
-    # port request; the fields are those of version 1
-    schema_version: 3
+    # port request; version 4 (Buk 2.1) adds the starting value of the reason to the `ui`
+    # of the port request: an annotation, which needs the next schema version and no lens
+    # (finding LV-9); the fields are those of version 1
+    schema_version: 4
     keys: [[code], [principal]]
     fields:
       - {name: code, label: Code, description: Personnel number, type: text, required: true}
@@ -71,6 +73,10 @@ classes:
         permission: leave.request
         impl: leave.logic#request
         guards: ["ctx.principal == this.principal"]
+        # 2.1: the form of the port starts from the reason none, the value the logic takes
+        # for a missing one. A `default` on the parameter would be a breaking change of
+        # the class under BPA 1.0 (finding LV-25); `ui` is an annotation (DEC-139 item 1)
+        ui: {defaults: {reason_code: none}}
         params:
           - {name: leave_type, label: Leave type, description: Code of the leave type, type: text, required: true}
           - {name: first_day, label: First day, description: First day of leave, type: date, required: true}

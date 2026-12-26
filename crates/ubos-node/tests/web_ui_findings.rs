@@ -52,6 +52,12 @@ fn classes() -> Value {
     status["constraints"] = json!({"allowed_values": ["open", "closed"]});
     let mut readers = field("readers", "list", "Readers");
     readers["constraints"] = json!({"item_type": {"type": "text"}});
+    // two optional parameters of the port `close`: one declares a default, one does not
+    let mut outcome = field("outcome", "enum", "Outcome");
+    outcome["constraints"] = json!({"allowed_values": ["solved", "kept"]});
+    outcome["default"] = json!("solved");
+    let mut tone = field("tone", "enum", "Tone");
+    tone["constraints"] = json!({"allowed_values": ["calm", "loud"]});
     let port = |name: &str, params: Value, ui: Option<Value>| {
         let mut p = json!({"name": name, "kind": "command", "description": name,
             "params": params, "permission": "case.work", "impl": format!("acme.desk#{name}")});
@@ -69,8 +75,11 @@ fn classes() -> Value {
             "rule": "this.closed is null or this.opened is null or this.closed >= this.opened",
             "message": "a case is closed on or after the day it was opened"}],
         "ports": [
-            port("close", json!([required(field("note", "text", "Note")), field("closed", "date", "Closed")]),
-                Some(json!({"label": "Close the case"}))),
+            // `ui.defaults` (DEC-139 item 1): the starting values of the form of the port
+            port("close", json!([required(field("note", "text", "Note")), field("closed", "date", "Closed"),
+                    outcome, tone]),
+                Some(json!({"label": "Close the case",
+                    "defaults": {"note": "nothing to add", "outcome": "kept", "tone": "calm", "other": 1}}))),
             port("sweep", json!([]), Some(json!({"hidden": true}))),
             port("stamp", json!([]), Some(json!({"hidden": true})))],
     }, {
@@ -344,6 +353,36 @@ fn a_hidden_port_is_kept_out_of_the_navigation_the_actions_and_the_ui_routes() {
         (200, Some("Close the case")),
         "{f}"
     );
+    // DEC-139 item 1: a parameter starts from the value the port names in `ui.defaults`,
+    // unless it declares a default itself; a name that is no parameter gives nothing
+    let default_of = |f: &Value, name: &str| {
+        f["fields"]
+            .as_array()
+            .and_then(|l| l.iter().find(|x| x["name"] == name))
+            .unwrap_or_else(|| panic!("the field {name}: {f}"))
+            .get("default")
+            .cloned()
+    };
+    assert_eq!(default_of(&f, "tone"), Some(json!("calm")), "{f}");
+    assert_eq!(default_of(&f, "outcome"), Some(json!("solved")), "{f}");
+    assert_eq!(default_of(&f, "note"), Some(json!("nothing to add")), "{f}");
+    assert_eq!(default_of(&f, "closed"), None, "{f}");
+    assert_eq!(f["fields"].as_array().map(Vec::len), Some(4), "{f}");
+    // a starting value is a hint to the form and stands for nothing that was not sent:
+    // a required parameter that is missing is still an error
+    let (st, f) = n.ui(
+        &n.ann,
+        "POST",
+        "port",
+        json!({"object": CASE, "port": "close", "params": {"tone": "loud"}}),
+    );
+    assert_eq!(st, 200, "{f}");
+    assert_eq!(
+        errors(&f),
+        [("note".to_string(), "MODEL.CONSTRAINT_VIOLATED".to_string())],
+        "{f}"
+    );
+    assert_eq!(default_of(&f, "note"), Some(json!("nothing to add")), "{f}");
     for route in ["port", "execute"] {
         let (st, r) = n.ui(
             &n.ann,
