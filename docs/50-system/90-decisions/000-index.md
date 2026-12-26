@@ -29,6 +29,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-133 | SEC-2950-1 fixed before the acceptance: the permission and visibility check of a port call comes before its lifecycle check, so an unauthorised caller learns nothing of an object's existence or state | Accepted |
 | DEC-134 | The UBTP texts of a missing and of an invisible object, which differ for reads and are fixed by BPA 1.0 vectors, are made one in a BPA 1.0.1 erratum in PH-4 | Accepted |
 | DEC-135 | Defects of the checklist rehearsal: D-1 (Reject in the Inbox), D-2 (Withdraw in the Inbox) and K-1 (pending changes left by the VER-SEC-2950 runner) fixed before the acceptance; D-3 … D-6 deferred to PH-4 | Accepted |
+| DEC-136 | Left after DEC-135, deferred to PH-4: a pending change ended over REST or UBTP does not reach the request (a kernel notice to the Buk, with BPA 1.0.1); a request at the last level of the ladder after its change expires; the recorded approver after Reassign | Accepted |
 
 ---
 
@@ -260,3 +261,13 @@ follow.
   4. The checklists and the acceptance record follow the fixed behaviour.
 - **Consequences:** the fix is validated in the container, including a rerun of the affected rehearsal steps, before 8b.
 - **Affects:** SCN-601, SCN-602, SCN-605, VER-SEC-2950, VER-SCN-3530, EXIT-3-22, UBS-PH-4, DEC-132
+
+### DEC-136 — What is left after DEC-135, deferred to PH-4
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** The fix of D-1 and D-2 (DEC-135) makes the Inbox run the request's own `decline` and `withdraw` ports, as the leave Buk 2.0 declares with `ui.approval`. Three items remain. None of them is reached by the acceptance steps. The owner confirmed the default suggestion.
+- **Decision:** deferred to PH-4:
+  1. When a pending change is rejected or withdrawn over REST or UBTP (not through the Web client), the request stays pending until its deadline. Under BPA 1.0 the kernel ends only the change (STD-TXN-060) and tells the Buk nothing. A notice to the Buk when a pending change ends goes with the erratum BPA 1.0.1 (DEC-134).
+  2. A request at the last level of the escalation ladder can stay pending, in no Inbox, once its pending change expires (30 days by default). This was found by reading the code and has not been reproduced.
+  3. After Reassign, the leave Buk records the original approver as the actor of its `LeaveAction`, while the kernel history records the real approver. The person the step was passed on to is not offered Reject.
+- **Consequences:** open items for PH-4 in `docs/HANDOFF.md`. The acceptance steps do not use the REST or UBTP routes of pending changes, an expired last level, or Reassign.
+- **Affects:** SCN-601, SCN-602, SCN-605, IF-NOD-073, UBS-PH-4, DEC-134, DEC-135
