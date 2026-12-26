@@ -149,12 +149,13 @@ export class Api {
     return this.ui("POST", "view", { class: cls, mode: "list", cursor });
   }
 
-  view(object: string, mode: "detail" | "form" = "detail", staged?: Values): Promise<ViewPayload> {
+  /** The view of an object in a mode of the standard (STD-CLS-023): shown, or edited. */
+  view(object: string, mode: "view" | "edit" = "view", staged?: Values): Promise<ViewPayload> {
     return this.ui("POST", "view", { object, mode, staged });
   }
 
   newForm(cls: string, staged?: Values): Promise<ViewPayload> {
-    return this.ui("POST", "view", { class: cls, mode: "form", staged });
+    return this.ui("POST", "view", { class: cls, mode: "create", staged });
   }
 
   save(target: { object: string } | { class: string }, staged: Values): Promise<{ object_id: string }> {

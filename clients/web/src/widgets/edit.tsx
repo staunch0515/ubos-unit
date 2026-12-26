@@ -84,6 +84,9 @@ const NONE = "\u0000none";
 
 export function EnumEdit(p: EditProps): ReactNode {
   const options = (p.field.constraints?.allowed_values ?? []).map(plain);
+  // a field that declares a default always has a value: the form starts from the default
+  // (FieldsForm) and the list offers no empty choice beside the values of the field
+  const preset = p.field.default !== undefined && p.field.default !== null;
   return (
     <Select
       className="field"
@@ -103,7 +106,7 @@ export function EnumEdit(p: EditProps): ReactNode {
       <Notes p={p} />
       <Popover className="popover">
         <ListBox>
-          {!p.field.required && <ListBoxItem id={NONE} textValue="None">—</ListBoxItem>}
+          {!p.field.required && !preset && <ListBoxItem id={NONE} textValue="None">—</ListBoxItem>}
           {options.map((o) => (
             <ListBoxItem key={o} id={o} textValue={words(o)}>{words(o)}</ListBoxItem>
           ))}

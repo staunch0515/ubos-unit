@@ -190,16 +190,28 @@ export class Person {
   }
 
   // -- a record
-  /** The fields of the record on the page: label → text. */
+  /** The fields of the record on the page: label → text. The page lists the fields in the
+   *  order of their declaration; of two fields with one label the first is given. */
   async fields(scope) {
     const root = scope ?? this.page.getByRole("main");
     const out = {};
     const items = root.locator("dl.fields > div");
     for (let i = 0; i < (await items.count()); i += 1) {
       const label = (await items.nth(i).locator("dt").innerText()).trim().toLowerCase();
-      out[label] = (await items.nth(i).locator("dd").innerText()).trim();
+      if (!(label in out)) out[label] = (await items.nth(i).locator("dd").innerText()).trim();
     }
     return out;
+  }
+
+  /** The labels of the fields of the record on the page, in the order the page shows
+   *  them, in lower case like the keys of `fields`. */
+  async labels() {
+    return (await this.page.getByRole("main").locator("dl.fields > div > dt").allInnerTexts()).map((t) => t.trim().toLowerCase());
+  }
+
+  /** The headers of the columns of the list on the page, in lower case. */
+  async columns() {
+    return (await this.page.locator("table.grid thead th").allInnerTexts()).map((t) => t.replace(/[▲▼]/g, "").trim().toLowerCase());
   }
 
   /** The status badge beside the title of the record. */

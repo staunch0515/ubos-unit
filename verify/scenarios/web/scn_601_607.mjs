@@ -24,6 +24,19 @@ const R = {};   // what the run remembers of a request: {id, slug}
 // ---- 2027-01-01 · SCN-607 step 1: the annual grant, posted by HR in the browser -----------
 await steps("SCN-607", async () => {
   await as("E10", async (hr) => {
+    // D-3 (DEC-135): before the grant Chen Wei has no entry in the ledger of sick leave
+    await employee(hr, "Chen Wei");
+    await hr.action("Balance");
+    await hr.fill("Leave type", "sick");
+    const none = await hr.send("Balance");
+    const empty = await hr.outcome();
+    scenario(UI);
+    check("a query that answers nothing says so: the balance of Chen Wei before the grant reads 0 and 0, or the page "
+      + "says \"No result.\" — never \"Done.\" without a figure",
+      none.status === 200 && ((empty.fields.balance === "0" && empty.fields.reserved === "0")
+        || (/^No result\./.test(empty.text) && !/Done\./.test(empty.text))), { none: said(none), empty });
+    await hr.shot("00-balance-no-entries");
+    scenario("SCN-607");
     await hr.openClass("Leave year");
     await hr.openRow("2027");
     await hr.action("Grant");
@@ -125,6 +138,18 @@ await steps("SCN-601", async () => {
     await chen.openClass("Employee");
     const own = await chen.rows();
     check("the list of employees shows Chen Wei his own record only", own.length === 1 && own[0].includes("Chen Wei"), own);
+    // D-5 (DEC-135): a reference the reader may not follow is never shown as its address
+    await chen.openClass("Department");
+    const departments = await chen.rows();
+    const cells = departments.flat();
+    check("the list of departments shows no address: a head or a manager Chen Wei may not read is shown as "
+      + "not visible with the end of the reference, and no two different people read alike",
+      departments.length === 3 && !cells.some((c) => c.includes("ubos://"))
+      && cells.some((c) => /^\(not visible\) \S+$/.test(c))
+      && new Set(cells.filter((c) => c.startsWith("(not visible)"))).size === cells.filter((c) => c.startsWith("(not visible)")).length,
+      departments);
+    await chen.shot("03a-department-list");
+    await chen.openClass("Employee");
     await chen.openRow();
     const actions = Object.keys(await chen.actions());
     check("actions follow permissions: his record offers Approvers, Balance and Request — no port of 1.x, no internal "
@@ -155,6 +180,29 @@ await steps("SCN-601", async () => {
       + "pending, 2 days, assigned to his manager Bruno Costa",
       r.status === 200 && r.state === "pending" && r.fields.days === "2"
       && r.fields["principal of the current approver"] === "Bruno Costa", r);
+    // the page of a record and the list of its class show the fields in the order of their declaration
+    scenario(UI);
+    const labels = await chen.labels();
+    const view = chen.answer("/view")?.body ?? {};
+    const declared = (view.fields ?? []).map((f) => f.label.toLowerCase());
+    const ladder = (r.fields["approver ladder"] ?? "").split(", ");
+    check("the view payload names its mode as the standard does (view) and lists the fields in the order of their "
+      + "declaration — Employee, Leave type, Balance, First day … — and the page shows them in that order",
+      view.mode === "view" && JSON.stringify(labels) === JSON.stringify(declared)
+      && JSON.stringify(labels.slice(0, 4)) === JSON.stringify(["employee", "leave type", "balance", "first day"]),
+      { mode: view.mode, labels });
+    check("identifiers the reader cannot resolve are told apart: the three approvers of the ladder read differently",
+      ladder.length === 3 && new Set(ladder).size === 3 && !ladder.some((x) => /^[0-9a-f]{8}$/.test(x)), ladder);
+    await chen.openClass("Leave request");
+    const columns = await chen.columns();
+    const list = chen.answer("/view")?.body ?? {};
+    const order = (list.fields ?? []).map((f) => f.label.toLowerCase());
+    const shown = columns.slice(1).filter((c) => c !== "status");
+    check("the list of a class takes its columns from the fields in the order of their declaration, at most seven",
+      shown.length > 0 && shown.length <= 7 && shown.every((c) => order.includes(c))
+      && shown.every((c, i) => i === 0 || order.indexOf(shown[i - 1]) < order.indexOf(c)), { columns, order });
+    await chen.openRow(r.slug);
+    scenario("SCN-601");
     const acts = await chen.actions();
     check("his request offers Withdraw; Decline is shown as not available to him; no internal port is offered",
       acts.Withdraw === true && acts.Decline === false && Object.keys(acts).length === 2, acts);

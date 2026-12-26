@@ -32,6 +32,7 @@ main:focus { outline: none; }
 }
 .hint { color: var(--c-muted); font-size: var(--s-small); }
 .empty { color: var(--c-faint); }
+.unseen { color: var(--c-muted); }
 .mono { font-family: var(--font-mono); font-size: var(--s-small); }
 .figure { font-variant-numeric: tabular-nums; text-align: right; }
 .error { color: var(--c-negative); font-size: var(--s-small); }

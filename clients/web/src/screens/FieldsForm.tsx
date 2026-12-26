@@ -46,13 +46,23 @@ export function FieldsForm(p: Props): ReactNode {
     setTouched((t) => new Set(t).add(name));
   };
 
+  // a field without a value starts from the default its declaration gives; what the form
+  // shows is what it sends
+  const preset: Values = {};
+  for (const f of p.fields) {
+    const stored = p.initial[f.name];
+    if (editable(f) && f.default !== undefined && f.default !== null && (stored === undefined || stored === null)) {
+      preset[f.name] = f.default;
+    }
+  }
+
   const send = (e: FormEvent) => {
     e.preventDefault();
     setSent(true);
     setBusy(true);
     setFailure(undefined);
     turn.current++;
-    p.submit(values).catch((err: unknown) => {
+    p.submit({ ...preset, ...values }).catch((err: unknown) => {
       setBusy(false);
       if (err instanceof ApiError && err.errors.length > 0) setErrors(err.errors);
       else setFailure(err instanceof Error ? err.message : "The request failed.");
@@ -72,7 +82,7 @@ export function FieldsForm(p: Props): ReactNode {
             key={f.name}
             field={f}
             names={p.names}
-            value={f.name in values ? values[f.name] : p.initial[f.name]}
+            value={f.name in values ? values[f.name] : f.name in preset ? preset[f.name] : p.initial[f.name]}
             onChange={(v) => set(f.name, v)}
             error={sent || touched.has(f.name) ? perField[f.name] : undefined}
           />

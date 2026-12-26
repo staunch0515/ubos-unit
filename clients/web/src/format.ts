@@ -27,11 +27,26 @@ export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 }
 
-/** A short form of an identifier nobody reads in full. */
+/** A short form of an identifier nobody reads in full: its end. Identifiers made one
+ *  after the other begin alike (a time, a common prefix) and differ at the end. */
 export function short(value: string): string {
-  if (isUuid(value)) return value.slice(0, 8);
-  if (value.startsWith("did:")) return `…${value.slice(-8)}`;
+  if (isUuid(value) || value.startsWith("did:")) return `…${value.slice(-8)}`;
   return value;
+}
+
+/** Whether a text is the address of an object. */
+export function isAddress(value: string): boolean {
+  return value.startsWith("ubos://");
+}
+
+/** The end of a reference: of an address its last part without the selectors, shortened
+ *  like an identifier. The address itself is never shown. */
+export function tail(value: string): string {
+  if (!isAddress(value)) return short(value);
+  const path = value.slice("ubos://".length).split(/[?#]/)[0] ?? "";
+  const last = path.split("/").filter((part) => part !== "").pop() ?? "";
+  if (isUuid(last)) return short(last);
+  return last.length > 12 ? `…${last.slice(-8)}` : last;
 }
 
 export function plain(value: Json | undefined): string {

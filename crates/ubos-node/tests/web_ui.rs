@@ -369,7 +369,7 @@ fn views_carry_fields_states_actions_and_only_readable_rows() {
     assert_eq!(st, 200, "{d}");
     assert_eq!(
         (d["mode"].as_str(), d["title"].as_str()),
-        (Some("detail"), Some("First"))
+        (Some("view"), Some("First"))
     );
     assert_eq!(d["data"]["due"], json!("2027-03-05"));
     assert!(
@@ -413,7 +413,7 @@ fn views_carry_fields_states_actions_and_only_readable_rows() {
         &n.ann,
         "POST",
         "view",
-        json!({"class": "Item", "mode": "form",
+        json!({"class": "Item", "mode": "create",
         "staged": {"status": "lost", "count": "many"}}),
     );
     assert_eq!(st, 200, "{f}");
@@ -449,7 +449,7 @@ fn views_carry_fields_states_actions_and_only_readable_rows() {
         &n.ann,
         "POST",
         "view",
-        json!({"class": "Item", "mode": "form",
+        json!({"class": "Item", "mode": "create",
         "staged": {"name": "Third", "status": "open", "count": 2}}),
     );
     assert_eq!((st, f["errors"].clone()), (200, json!([])), "{f}");

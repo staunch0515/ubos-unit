@@ -380,7 +380,7 @@ fn a_refusal_is_reported_at_the_fields_it_names() {
         &n.ann,
         "POST",
         "view",
-        json!({"class": "Case", "mode": "form", "staged": staged}),
+        json!({"class": "Case", "mode": "create", "staged": staged}),
     );
     assert_eq!(st, 200, "{f}");
     assert_eq!(

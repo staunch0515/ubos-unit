@@ -12,12 +12,12 @@ import { Failure, Loading, PageHead } from "./parts";
 export function FormScreen({ cls, object }: { cls?: string; object?: string }): ReactNode {
   const api = useApi();
   const form = useLoad<ViewPayload>(
-    () => (object ? api.view(object, "form") : api.newForm(cls ?? "")),
+    () => (object ? api.view(object, "edit") : api.newForm(cls ?? "")),
     object ?? cls ?? "",
   );
   const check = useCallback(
     async (values: Values) =>
-      (await (object ? api.view(object, "form", values) : api.newForm(cls ?? "", values))).errors ?? [],
+      (await (object ? api.view(object, "edit", values) : api.newForm(cls ?? "", values))).errors ?? [],
     [api, cls, object],
   );
   if (form.error) return <Failure error={form.error} />;

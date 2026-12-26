@@ -6,7 +6,7 @@
 //   NODE_PATH=/opt/node-tools/node_modules node scn_608.mjs INFO.json OUT.json [SHOTS]
 
 import { api, as, check, finish, info, steps, viewSources, unexpected } from "./lib.mjs";
-import { approve, attributed, fillRequest, openRequest, request } from "./leave.mjs";
+import { approve, attributed, employee, fillRequest, openRequest, request } from "./leave.mjs";
 
 const old = info.requests;          // request of the sample → {slug, object_id, version, …}
 const flight = info.in_flight;      // the request pending at the upgrade, read before it
@@ -55,8 +55,11 @@ await steps("SCN-608", async () => {
   await as("E08", async (hugo) => {
     await fillRequest(hugo, { type: "annual", from: "2027-10-04", to: "2027-10-04" });
     const offered = await hugo.choose("Reason", "Vacation");
+    // an optional choice has the empty entry "—", unless its declaration gives a default (D-5, DEC-135)
+    const declares = (hugo.answer("/port")?.body?.fields ?? []).some((f) => f.name === "reason_code" && f.default != null);
+    const values = ["None", "Vacation", "Family", "Medical", "Other"];
     check("the generated form offers the reason as a choice among the listed values only: none, vacation, family, medical, other",
-      JSON.stringify(offered) === JSON.stringify(["—", "None", "Vacation", "Family", "Medical", "Other"]), offered);
+      JSON.stringify(offered) === JSON.stringify(declares ? values : ["—", ...values]), offered);
     await hugo.shot("13-reason-choice");
     const r = await request(hugo, { type: "annual", from: "2027-10-04", to: "2027-10-04" });
     check("step 3: Hugo Martin submits a request with the reason vacation → stored with it",
@@ -68,6 +71,36 @@ await steps("SCN-608", async () => {
     }, await hugo.token());
     check("A2: a value outside the list as reason → the submission is refused (422) with the error at the field reason_code",
       bad.status === 422 && (bad.body?.errors ?? []).some((e) => e.field === "reason_code"), bad);
+    // D-5 (DEC-135): a choice whose declaration gives a default. The parameter of the Buk
+    // that declares none is given one on the way to the page, so the check does not
+    // depend on the version of the Buk.
+    const form = /\/api\/v1\/ui\/[^/]+\/port$/;
+    await hugo.page.route(form, async (route) => {
+      const answer = await route.fetch();
+      const body = await answer.json().catch(() => null);
+      for (const f of body?.fields ?? []) if (f.name === "reason_code" && f.default == null) f.default = "none";
+      await route.fulfill({ response: answer, json: body });
+    });
+    await employee(hugo);
+    await hugo.action("Request");
+    await fillRequest(hugo, { type: "annual", from: "2027-10-07", to: "2027-10-07" });
+    const preselected = (await hugo.field("Reason").getByRole("button").innerText()).replace("▾", "").trim();
+    const posted = hugo.page.waitForRequest((q) => q.method() === "POST" && /\/execute$/.test(new URL(q.url()).pathname));
+    // the list is read and left as it is: the form sends the value it started from
+    await hugo.field("Reason").getByRole("button").click();
+    const list = hugo.page.getByRole("listbox");
+    await list.waitFor();
+    const offeredWithDefault = (await list.getByRole("option").allInnerTexts()).map((x) => x.trim());
+    await hugo.page.keyboard.press("Escape");
+    await list.waitFor({ state: "detached" });
+    await hugo.shot("13a-reason-default");
+    const sent = await hugo.send("Request");
+    const params = (await posted).postDataJSON()?.params ?? {};
+    await hugo.page.unroute(form);
+    check("a choice that declares a default offers one entry for no reason, not two: the list has no \"—\", the form "
+      + "starts from the default (None) and sends it",
+      JSON.stringify(offeredWithDefault) === JSON.stringify(values) && preselected === "None"
+      && sent.status === 200 && params.reason_code === "none", { offeredWithDefault, preselected, params, sent: sent.status });
   });
   await as("E11", async (keiko) => {
     const r = await request(keiko, { type: "annual", from: "2027-10-06", to: "2027-10-06" });
