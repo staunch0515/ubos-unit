@@ -173,6 +173,12 @@ jobs:
             --report scenarios-rooms-demo-memory.json
           python3 buks/rooms/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --port-ends \
             --backend postgres --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-rooms-demo-postgres.json
+      - name: one principal holding roles of leave and rooms on one Server, in memory and on PostgreSQL (DEC-140, SCN-707, VER-SCN-4530)
+        run: |
+          python3 verify/scenarios/server/several_roles.py --binary target/debug/ubos-server --forge target/debug/forge \
+            --report scenarios-several-roles-memory.json
+          python3 verify/scenarios/server/several_roles.py --binary target/debug/ubos-server --forge target/debug/forge \
+            --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-several-roles-postgres.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
