@@ -6,15 +6,17 @@ leave-request system of the requirements FR-LEAVE-011 … FR-LEAVE-052
 SCN-608 (`docs/50-system/10-requirements/04-scenarios/07-leave.md`). It is a Forge project:
 declarations, host-tier logic, seed data and tests. The kernel holds no leave-specific
 code (MET-BIZ-005, EXIT-2-21); what the kernel could not do is recorded as the findings
-LV-1 … LV-23 at the end of this file. Version 2.0 (PH-3 step 4, DEC-120) is the same
+LV-1 … LV-25 in this file. Version 2.0 (PH-3 step 4, DEC-120) is the same
 system built on the kernel's approval rules and ledger reads; see "Version 2.0" below.
+Version 2.1 (PH-4 step 2, DEC-138) is 2.0 with the fixes left after PH-3; see "Version 2.1".
 
 | Path | Content |
 |---|---|
 | `v1.0/` | the Forge project of version 1.0.0 |
 | `v1.1/` | the Forge project of version 1.1.0: version 1.0 plus the reason of a request (`reason_code`, FR-LEAVE-051) |
 | `v2.0/` | the Forge project of version 2.0.0: the same requirements, with approvals by the approval rules of the kernel, balances read from the ledger, guards that name who may act, and the scenarios shipped with the Buk ("Version 2.0" below) |
-| `build.sh` | checks, tests, packs, signs and verifies every version, then verifies 1.1 as the upgrade of 1.0 and 2.0 as the upgrade of 1.1 |
+| `v2.1/` | the Forge project of version 2.1.0: version 2.0 with the fixes of PH-4 step 2 ("Version 2.1" below); in work until part 2e, released once |
+| `build.sh` | checks, tests, packs, signs and verifies every version, then verifies 1.1 as the upgrade of 1.0, 2.0 as the upgrade of 1.1 and 2.1 as the upgrade of 2.0 |
 | `keys/` | the demonstration keys `build.sh` signs with — published, **not secrets** (`keys/README.md`) |
 | `dist/` | the built archives, the publisher document and the verification records; written by `build.sh`, not committed |
 | `sample/` | the sample organisation Harbor Lane Studio and its expected results (DEC-110), independent of this implementation |
@@ -29,14 +31,15 @@ bash buks/leave/build.sh
 builds `crates/ubos-forge` (or uses `FORGE=<binary>`) and runs, for each version, `forge
 check`, `forge test`, `forge pack`, `forge sign` (publisher `did:web:leave.ubos.example`,
 key `keys/demo-publisher.key`) and `forge verify --key keys/demo-verifier.key --did
-did:web:verifier.leave.ubos.example`; then `forge verify --previous` for 1.1 against 1.0.
+did:web:verifier.leave.ubos.example`; then `forge verify --previous` for 1.1 against 1.0,
+for 2.0 against 1.1 and for 2.1 against 2.0.
 `forge verify` signs the record with the key and the DID it is given (step 22b; `--key`
 and `--did` go together): the records of `dist/` are those of a verifier with a DID of its
 own, which a VAE trusts with the role `verifier`. The result in `dist/`:
 
 | File | Content |
 |---|---|
-| `leave-1.0.0.buk`, `leave-1.1.0.buk`, `leave-2.0.0.buk` | the signed archives |
+| `leave-1.0.0.buk`, `leave-1.1.0.buk`, `leave-2.0.0.buk`, `leave-2.1.0.buk` | the signed archives |
 | `publisher.json` | the DID document of the publisher, to be trusted by a VAE before it installs the Buk |
 | `verifier.json` | the DID document of the verifier `did:web:verifier.leave.ubos.example`, to be trusted by a VAE with the role `verifier` before `main` admits its records |
 | `leave-1.0.0.verification.json`, `leave-1.1.0.verification.json` | the verification records of a fresh installation |
@@ -636,12 +639,61 @@ None names leave; each is a separate commit.
 | K-7 (4d) | The branch of a scenario with a clock has no expiry (`ubos-version` branch metadata `lifetime: permanent`, `packages.rs`) | LV-22 |
 | K-8 (4d) | `run.timers` of `POST clock` counts the work timers the node applied on the VAE since the clock changed, whoever ticked (`crates/ubos-node/src/server.rs`) | the count of fired timers differed between runs and backends |
 
+## Version 2.1
+
+Version 2.1 (PH-4 step 2, DEC-137, DEC-138) is version 2.0 with the fixes PH-3 left
+(DEC-135, DEC-136). Version 2.0 is not changed: the PH-3 acceptance build uses it. `v2.1/`
+is a copy of `v2.0/` with the changes below, each marked "2.1" in its file; `build.sh`
+refuses any other difference between the two directories. 2.1 is released once, after its
+second batch (part 2e); until then `v2.1/` is work in progress and its archive root changes.
+
+### First batch (part 2a)
+
+| Item | In 2.0 | In 2.1 | File |
+|---|---|---|---|
+| D-3: a balance with no figure | the port `Employee.balance` returns `null` for an account nothing was posted to, and a generated page shows no figure | the same four fields as for any account, with the balance 0 and 0 days reserved. An account without entries has no pending request — a submission against it is refused with `insufficient_balance` — so 0 is what the ledger and the requests give | `logic/leave.yaml` (`balance`) |
+| D-4: two fields labelled Reason | `LeaveRequest.reason_code` and `LeaveRequest.reason` both have the label `Reason` | `reason` has the label `Rejection reason`; `reason_code` keeps `Reason`. The class goes to schema version 4 (LV-9: every change of a declaration takes the next version), with a lens that changes nothing (LV-24) | `model/leave.yaml` |
+| The default of the reason (the Buk side of D-5) | the parameter `reason_code` of `Employee.request` is optional and the logic takes `none` for a missing one, but the declaration does not say so; a form offers an empty choice beside `none` | **not changed**: `default: none` on the parameter is a breaking change of the class under BPA 1.0 and is refused (LV-25). `model/organisation.yaml` is that of 2.0 | — |
+
+The other side of D-3 is generic work of the Web client (part 2b): what a page shows for an
+empty result of a query port.
+
+### The upgrade 2.0 → 2.1
+
+`forge verify --previous` accepts 2.1 as an upgrade of 2.0, and so does a Server: one class
+changes (`LeaveRequest` 3 → 4, classified `additive`), the logic asset changes, one lens is
+added, no object is rewritten and nothing is to be migrated. The first read of the shipped
+scenario `leave-request` — the balance of an employee before anything is posted — expects 0
+and 0 (2.0: `null`); the other steps and scenarios are those of 2.0.
+
+Checked once by hand on a Server in memory, at the end of the demonstration of 2.0 (the
+year 2027 of the sample, 39 stored requests, 26 ledger accounts): the plan names the one
+class change with its lens; after the merge the stored versions and the ledger entries are
+equal to those before, every request reads the same body in schema version 4 as it did in
+version 3, and the balances read as before.
+
+### The demonstration stays on 2.0
+
+`demo/run.py` ends with version 2.0 (97 checks) and does not install 2.1 in this part:
+2.1 is not released yet, the demonstration is the evidence of the PH-3 acceptance build,
+and the second batch changes what the demonstration must check (an expired last level, the
+recorded approver after a reassignment). The demonstration installs 2.1 once, in part 2e;
+until then 2.1 is verified by its shipped scenarios, by `tests/concurrency.yaml` and by the
+upgrade check of `build.sh`.
+
+### Findings of 2.1
+
+| No. | Severity | Finding | Workaround in the Buk | Recommended generic fix |
+|---|---|---|---|---|
+| LV-24 | Medium | An installation gives a class change the lens of the **last** migration item the archive holds for the class, whatever step that lens maps (`crates/ubos-dvm/src/packages.rs`: the migrations are collected by class name). A class that has lenses for earlier steps can therefore take no later step without a lens: the step 3 → 4 of `LeaveRequest`, an annotation, was handed the lens 2 → 3 and refused — "the lens maps this class from its current schema version", which `forge verify` shows as `MODEL.INVALID_VALUE` without the message (LV-9). A lens needs at least one operation, and one whose backward direction is not exact (`default`) makes the step `breaking`. | The lens `LeaveRequest` 3 → 4 maps every reason code to itself (`map_enum`): exact in both directions, nothing rewritten. | Choose the migration item whose `from` is the current schema version of the class, and none when the archive holds none for that step. With that fix the lens 3 → 4 goes before 2.1 is released (part 2e). |
+| LV-25 | Medium | A `default` declared on an existing parameter of a port is `port_changed`, `breaking` (`MODEL.MIGRATION_REQUIRED`; STD-CLS-050: of a port only `ui` and `description` are annotations; a changed `label` of a parameter is breaking as well). For a field the `label`, the `description` and the `default` are annotations. The Buk cannot tell a client that the optional `reason_code` of `Employee.request` stands for `none` without a new port. | None: the declaration of 2.0 stays, and the logic takes `none` for a missing reason as before. A fourth submission port only for a preselected choice is not worth its cost (LV-9, LV-16). | One of: (a) BPA 1.0.1 counts `label`, `description` and `default` of a parameter as annotations when the parameter stays optional — a change of the standard, for step 1; (b) a presentation hint in `ui` of the port, which is an annotation today (as `ui.approval`, DEC-135), read by the Web client in place of the parameter's `default`. |
+
 ## Findings
 
 Each finding names what the kernel or Forge could not do for this Buk, the workaround used
 here and the smallest generic change that would remove it. Nothing in `crates/` was changed
 for 1.x; the generic changes made for 2.0 are listed above. LV-16 … LV-23 are the findings
-of 2.0.
+of 2.0, LV-24 and LV-25 those of 2.1 ("Findings of 2.1" above).
 
 | No. | Severity | Finding | Workaround in the Buk | Recommended generic fix |
 |---|---|---|---|---|

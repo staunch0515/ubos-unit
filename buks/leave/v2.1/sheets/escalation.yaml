@@ -1,0 +1,37 @@
+# The escalation workflow of 1.x (FR-LEAVE-044), kept as it was: the instances started
+# under 1.x are pinned to it and end at their next step (the port escalate of the leave
+# policy does nothing since 2.0). The workflows of 2.0 are in approval.yaml.
+objects:
+  - object_id: 1eafe000-0000-4000-8000-000000000041
+    class: WorkflowDefinition
+    slug: leave-escalation
+    body:
+      name: leave.escalation
+      description: >-
+        Escalation of a leave request (FR-LEAVE-044): a step is due at the end of its due
+        day — the second business day after its assignment, which the request holds — and
+        at the start of the next day the request goes to the next approver of its
+        ladder. One instance per request, started after the submission with the request
+        and its due day; a timer on a day is due when the day has ended.
+      variables:
+        - {name: request, type: text}
+        - {name: due_on, type: date}
+      start: wait
+      steps:
+        wait:
+          type: timer
+          due: params.due_on
+          next: escalate
+        escalate:
+          type: action
+          target: 1eafe000-0000-4000-8000-000000000002
+          port: escalate
+          params: {request: params.request}
+          result: due_on
+          next: route
+        route:
+          type: decision
+          cases:
+            - {when: params.due_on is null, next: done}
+          default: wait
+        done: {type: end}

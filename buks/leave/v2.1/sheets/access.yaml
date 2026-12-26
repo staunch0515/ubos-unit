@@ -1,0 +1,143 @@
+# The access policies of the leave Buk (PH-3 step 3, DEC-119; findings DM-7, LV-12):
+# configuration objects of the class Policy, one Cedar policy each. They take effect with
+# the installation. Where a Server computes grants from the policy set, a principal may
+# do what these policies and those of the organisation permit, and nothing else.
+#
+# Roles (the role of a principal is given by the organisation's identity):
+#
+#   leave.employee   submit and cancel own requests, reject and — by the pending change
+#                    of an approval step — approve as an approver, read the own record
+#                    (approver ladder, balance) and the status of requests
+#   leave.hr         the same, and the administration of the Buk: opening balances, the
+#                    HR approver, binding principals, the grant and the close of a year,
+#                    the record of every employee, taking over the requests of 1.x
+#   leave.jobs       the service principal of the schedules: grant, close
+#
+# A port is permitted by its permission; who may use it on which request is a guard of
+# the port (2.0). What the logic of a port reads and writes is permitted because it runs
+# as a port of this Buk (the origin of an instruction, STD-LGS-020): no role may write a
+# ledger entry, a request, an approval step or an action directly. An approval is the
+# kernel's: the policy leave-approval-steps lets the employees decide the pending changes
+# of approval steps, and the approval rule (sheets/approval.yaml) admits the approver the
+# step names — never the requester.
+#
+# What people read (PH-3 part 5c, DEC-123): a generated user interface shows a person the
+# records the policies let that person read, so the Buk ships those policies too. An
+# employee reads the own employee record, the own requests, the requests of which the
+# employee is an approver of the ladder — from the submission on and after a decision, by
+# the list `readers` the submission writes — with their steps and their history, and the
+# leave types and departments. HR reads every record of the leave system and keeps the
+# leave types. A policy reads a list of texts as a set (`resource.readers.contains(…)`).
+# Nothing here lets anybody write a request, a step, an entry or an action.
+objects:
+  - object_id: 1eafe000-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: leave-ports
+    body:
+      name: leave-ports
+      description: Employees and HR submit, cancel and reject leave requests and complete approved steps (the guards of the ports name who may act on a request) and read the status of a request
+      source: >-
+        permit(principal, action in [UBOS::Action::"leave.request", UBOS::Action::"leave.decide", UBOS::Action::"leave.escalate"], resource)
+        when { principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: leave-own-record
+    body:
+      name: leave-own-record
+      description: An employee reads the own record only — the approver ladder and the balance of the employee the principal is bound to — and the status of requests
+      source: >-
+        permit(principal in UBOS::Role::"leave.employee", action == UBOS::Action::"leave.read", resource)
+        when { if resource is UBOS::Model::Employee then resource has principal && resource.principal == context.principal else true };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: leave-hr
+    body:
+      name: leave-hr
+      description: HR administers the Buk and reads the record of every employee
+      source: >-
+        permit(principal in UBOS::Role::"leave.hr", action in [UBOS::Action::"leave.read", UBOS::Action::"leave.administer", UBOS::Action::"leave.year.grant", UBOS::Action::"leave.year.close"], resource);
+  - object_id: 1eafe000-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: leave-jobs
+    body:
+      name: leave-jobs
+      description: The service principal of the schedules posts the annual grant, closes the year and escalates overdue requests
+      source: >-
+        permit(principal in UBOS::Role::"leave.jobs", action in [UBOS::Action::"leave.year.grant", UBOS::Action::"leave.year.close", UBOS::Action::"leave.escalate"], resource);
+  - object_id: 1eafe000-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: leave-logic
+    body:
+      name: leave-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "leave.logic" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: leave-escalation-start
+    body:
+      name: leave-escalation-start
+      description: The submission of a request starts its approval workflow and an applied approval the workflow that completes the step (run.workflow in the logic)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a7
+    class: Policy
+    slug: leave-approval-steps
+    body:
+      name: leave-approval-steps
+      description: Employees and HR decide the pending changes of approval steps; whether a principal is the approver of a step is decided by the approval rule of the kernel. What a principal reads of the steps is in leave-request-readers and leave-hr-reads
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::LeaveStep)
+        when { principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a8
+    class: Policy
+    slug: leave-own-record-read
+    body:
+      name: leave-own-record-read
+      description: People read their own employee record and its history
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource is UBOS::Model::Employee)
+        when { (principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr") && resource has principal && resource.principal == context.principal };
+  - object_id: 1eafe000-0000-4000-8000-0000000000a9
+    class: Policy
+    slug: leave-request-readers
+    body:
+      name: leave-request-readers
+      description: People read the leave requests they made and those of which they are an approver of the ladder, with their approval steps and their history — before and after a decision
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr")
+        && ((resource is UBOS::Model::LeaveRequest && ((resource has requester && resource.requester == context.principal) || (resource has readers && resource.readers.contains(context.principal))))
+        || (resource is UBOS::Model::LeaveStep && ((resource has requester && resource.requester == context.principal) || (resource has approver && resource.approver == context.principal) || (resource has readers && resource.readers.contains(context.principal))))) };
+  - object_id: 1eafe000-0000-4000-8000-0000000000aa
+    class: Policy
+    slug: leave-lists
+    body:
+      name: leave-lists
+      description: People open the lists of leave requests and approval steps (the rows are those they may read) and read the leave types and the departments
+      source: >-
+        permit(principal, action == UBOS::Action::"read", resource)
+        when { (principal in UBOS::Role::"leave.employee" || principal in UBOS::Role::"leave.hr")
+        && (resource == UBOS::Class::"LeaveRequest" || resource == UBOS::Class::"LeaveStep" || resource in UBOS::Class::"LeaveType" || resource in UBOS::Class::"Department") };
+  - object_id: 1eafe000-0000-4000-8000-0000000000ab
+    class: Policy
+    slug: leave-hr-reads
+    body:
+      name: leave-hr-reads
+      description: HR reads every record of the leave system with its history
+      source: >-
+        permit(principal in UBOS::Role::"leave.hr", action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { resource in UBOS::Class::"Employee" || resource in UBOS::Class::"LeaveRequest" || resource in UBOS::Class::"LeaveStep"
+        || resource in UBOS::Class::"LeaveYear" || resource in UBOS::Class::"LeavePolicy" || resource in UBOS::Class::"LeaveAction"
+        || resource in UBOS::Class::"LeaveType" || resource in UBOS::Class::"Department" };
+  - object_id: 1eafe000-0000-4000-8000-0000000000ac
+    class: Policy
+    slug: leave-hr-leave-types
+    body:
+      name: leave-hr-leave-types
+      description: HR keeps the leave types of the organisation — adds one and changes its entitlement and its carry-over limit (FR-LEAVE-012)
+      source: >-
+        permit(principal in UBOS::Role::"leave.hr", action in [UBOS::Action::"create", UBOS::Action::"update"], resource)
+        when { resource in UBOS::Class::"LeaveType" || resource is UBOS::Branch };

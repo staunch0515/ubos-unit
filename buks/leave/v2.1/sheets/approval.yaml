@@ -1,0 +1,81 @@
+# The approval of leave requests by the approval rules of the kernel (STD-LGS-041...043,
+# STD-TXN-060; FR-LEAVE-041...044): configuration objects of the Buk.
+#
+#   leave.approvals   the governance sheet: the port grant of an approval step needs one
+#                     approval, by the approver the step names (derived from the object,
+#                     BPA 1.0-rc12). The requester of a pending change never approves it.
+#   leave.approval    the workflow of an assignment: it asks for the approval of the
+#                     current step (a deferring request, so the kernel stores a pending
+#                     change), waits for the end of the due day and escalates
+#   leave.decided     the workflow an applied approval starts: it completes the step of
+#                     the request at the day of the approval
+objects:
+  - object_id: 1eafe000-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: leave-approvals
+    body:
+      name: leave.approvals
+      layer: vendor
+      description: One approval for the port grant of a leave approval step, by the approver the step names (FR-LEAVE-041, -042)
+      source: 'LeaveStep { approvals: {count: 1, approvers: "this.approver"}; }'
+  - object_id: 1eafe000-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: leave-approval
+    body:
+      name: leave.approval
+      description: >-
+        The approval of one assignment of a leave request (FR-LEAVE-042, -044): ask for
+        the approval of the current step, wait for the end of its due day — a timer on a
+        day is due when the day has ended — and give the request to the next approver of
+        its ladder, whose approval is asked for in turn. One instance per chain: started
+        by the submission and by every approval that leaves a further step. The steps run
+        as the principal who started the instance, the requester.
+      variables:
+        - {name: request, type: text}
+        - {name: chain, type: text}
+        - {name: due_on, type: date}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.request
+          port: ask
+          params: {chain: params.chain}
+          defer: true
+          next: wait
+        wait:
+          type: timer
+          due: params.due_on
+          next: overdue
+        overdue:
+          type: action
+          target_expr: params.request
+          port: overdue
+          params: {chain: params.chain}
+          result: due_on
+          next: route
+        route:
+          type: decision
+          cases:
+            - {when: params.due_on is null, next: done}
+          default: ask
+        done: {type: end}
+  - object_id: 1eafe000-0000-4000-8000-000000000043
+    class: WorkflowDefinition
+    slug: leave-decided
+    body:
+      name: leave.decided
+      description: >-
+        What follows an approval (FR-LEAVE-042, -043): started by the applied pending
+        change of an approval step, it completes the step of the request at the day of
+        the approval — the next step, or the deduction of the days.
+      variables:
+        - {name: request, type: text}
+      start: complete
+      steps:
+        complete:
+          type: action
+          target_expr: params.request
+          port: approve
+          next: done
+        done: {type: end}

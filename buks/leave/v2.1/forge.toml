@@ -1,0 +1,18 @@
+[project]
+name = "leave"
+version = "2.1.0"
+# The authority of the VAE the Buk is built for: the canonical URIs in the model, the
+# seeds and the logic name it (finding LV-2 of buks/leave/README.md).
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# The manifest of the Buk (DAT-PkgManifest of BPA 1.0): name and version are those of
+# [project].
+[buk]
+publisher = "did:web:leave.ubos.example"
+abi = "^1.0"
+namespaces = ["leave"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Commercial"
+description = "Leave requests: balances in days read from the leave ledger, approval by the approval rules of the kernel with the approvers of the organisation, escalation, annual grant and year-end close; version 2.0 replaces the approval steps and the balance objects of 1.x, version 2.1 shows a balance of 0 days where nothing was posted (FR-LEAVE-011...052)"

@@ -1,0 +1,54 @@
+# The two jobs of a leave year (FR-LEAVE-051, -052) as schedules of the standard
+# (STD-TXN-095; since PH-3 part 7b, DEC-126): objects of the genesis class Schedule that
+# the Buk ships, so an installation of 2.0 has them and the organisation writes none
+# (findings LV-13 and DM-2 of 1.x, where a schedule named one constant target and the
+# schedules of every leave year were created with the year).
+#
+#   leave-grant   00:05 on 1 January: the port grant of the leave year that begins
+#   leave-close   23:55 on 31 December: the port close of the leave year that ends
+#
+# The target of a firing is computed from its slot: the leave year of the slot's date in
+# the time zone of the schedule, addressed by its slug (the year). A year whose object
+# the organisation has not written gives a failed job, which the node retries and then
+# reports — the leave years are the organisation's data.
+#
+# A firing runs as the service principal of the leave jobs, which the organisation
+# registers under this DID with the role leave.jobs (the policy leave-jobs of access.yaml
+# permits that role the ports grant and close). The DID is one of the authority the Buk
+# is built for (forge.toml: vae), as the URIs of the Buk are. Until the principal is
+# registered no slot fires: the job of a slot ends dead for want of its principal.
+#
+#   did:ubos:acme:1eafe000-0000-4000-8000-0000000000f1
+#
+# Times are UTC, as the dates of the leave ledger are; a missed slot is fired once when
+# the node runs again (the default misfire policy), and both ports do nothing a second
+# time.
+objects:
+  - object_id: 1eafe000-0000-4000-8000-000000000061
+    class: Schedule
+    slug: leave-grant
+    body:
+      name: leave-grant
+      description: The annual grant (FR-LEAVE-051) - at 00:05 on 1 January the entitlement of the year that begins is posted on every account
+      rule: {cron: "5 0 1 1 *"}
+      time_zone: UTC
+      run_as: did:ubos:acme:1eafe000-0000-4000-8000-0000000000f1
+      target:
+        kind: port
+        target: {expr: 'concat("ubos://acme/LeaveYear/", text(params.year))'}
+        port: grant
+        params: {}
+  - object_id: 1eafe000-0000-4000-8000-000000000062
+    class: Schedule
+    slug: leave-close
+    body:
+      name: leave-close
+      description: The year-end close (FR-LEAVE-052) - at 23:55 on 31 December the days that are not carried over lapse and the leave year that ends is closed
+      rule: {cron: "55 23 31 12 *"}
+      time_zone: UTC
+      run_as: did:ubos:acme:1eafe000-0000-4000-8000-0000000000f1
+      target:
+        kind: port
+        target: {expr: 'concat("ubos://acme/LeaveYear/", text(params.year))'}
+        port: close
+        params: {}
