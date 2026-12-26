@@ -5,30 +5,31 @@
 
 - 地址：`https://<域名>/app/`。登录页填 **Username**、**Password**，点 **Sign in**。
 - 界面是英文的，本清单里**加粗的英文**就是屏幕上的字。
-- 待你审批的申请在 **Inbox** 的 **WAITING FOR YOUR APPROVAL (n)** 下面，每条有 **Approve**、**Reject**、**Reassign**、**History**。
+- 待你审批的申请在 **Inbox** 的 **WAITING FOR YOUR APPROVAL (n)** 下面。每个条目的标题是 “Grant: Leave approval step …”；**认条目看 REQUEST 一栏**（申请在系统里的名称，如 `a1-5`，见 `00-overview-zh.md` 第 4 节）和 **REQUESTER**。
+- 每个条目有 **Approve**、**Reject**、**Reassign**、**History**。**只用 Approve**（点一次，显示 “Approved.”，条目消失）；**不要点 Reject 和 Reassign**（见总览第 7 节）。
 - 每天请在北京时间 08:00 之后操作。
 
 ## 1. SCN-604 A2 不是当前审批人就不能审批（D1）
 
 - [ ] 1.1 员工刚提交 Q5（4 天）、经理**还没批准**时，点 **Inbox**：**没有** Q5。（这一步此刻归经理，不归你。）
-- [ ] 1.2 点 **Leave request**，能打开 Q5 时：**Decline** 显示为不可用。
+- [ ] 1.2 点 **Leave request**，打开 Q5（`a1-5`）：状态 **Pending**，**Principal of the current approver** 是经理；**Decline** 和 **Withdraw** 都是灰的，点不了。
 
 ## 2. SCN-603 两级审批的第二级（D1）
 
-- [ ] 2.1 经理批准 Q5 之后，点 **Inbox**：出现 Q5。
-- [ ] 2.2 点 **Approve**。打开 Q5：状态 **Approved**。点 **History**：经理的批准在前，你的批准在后，各带时间。
+- [ ] 2.1 经理批准 Q5 之后，点 **Inbox**：出现 Q5（**REQUEST** `a1-5`，**LEVEL** 1）。
+- [ ] 2.2 点 **Approve**。点 **Leave request** 打开 Q5：状态 **Approved**。点 **History**（最新的在最上面）：最上面是 “Approved by <你的姓名>”，它下面是 “Approved by <经理姓名>”，各带时间（UTC）——经理先批，你后批。
 
 ## 3. SCN-604 经理自己的申请由你审批（D1）
 
-- [ ] 3.1 经理提交 Q6（3 天）后，点 **Inbox**：出现 Q6，申请人是经理。
-- [ ] 3.2 点 **Approve**。打开 Q6：状态 **Approved**，**History** 里是 “Approved by <你的姓名>”。
+- [ ] 3.1 经理提交 Q6（3 天）后，点 **Inbox**：出现 Q6（**REQUEST** `a2-1`），**REQUESTER** 是经理（“Requested by <经理姓名>”）。
+- [ ] 3.2 点 **Approve**。点 **Leave request** 打开 Q6：状态 **Approved**，**Days** 为 3，**History** 里是 “Approved by <你的姓名>”。
 
 ## 4. SCN-605 超期升级后由你审批（D4，08:00 以后）
 
 - [ ] 4.1 **D1 – D3**：你的 **Inbox** 里**没有** Q7。
-- [ ] 4.2 **D4，08:00 以后**：点 **Inbox**。出现 Q7（员工 D1 提交的 1 天年假）。没有人手工转给你。
-- [ ] 4.3 点 **History**：有一条 D4 日期的记录，写着审批人从经理变为你（<经理姓名> → <你的姓名>）。
-- [ ] 4.4 点 **Approve**（只点一次）。打开 Q7：状态 **Approved**。
+- [ ] 4.2 **D4，08:00 以后**：点 **Inbox**。出现 Q7（**REQUEST** `a1-6`，员工 D1 提交的 1 天年假；**ASSIGNED ON** 是 D4 的日期，**LEVEL** 1）。没有人手工转给你。
+- [ ] 4.3 点条目里 **REQUEST** 一栏的链接 `a1-6` 打开申请，再点右上角的 **History**（不是 Inbox 条目上的 History——那里只有一条 “Created by <员工姓名>”）：最上面一条的日期是 D4（UTC），“Changed fields” 里 **Principal of the current approver** 一行是 <经理姓名> → <你的姓名>，**Level** 是 0 → 1。记录写 “Changed by <员工姓名>”，因为流程以申请人的名义自动运行。
+- [ ] 4.4 回到 **Inbox**，在 Q7 的条目上点 **Approve**（只点一次）。点 **Leave request** 打开 Q7：状态 **Approved**。
 
 ## 偏差记录
 

@@ -10,18 +10,18 @@
 ### 1.1 开账（D1，升级之前，在管理员的终端上）
 
 - [ ] 管理员运行 `hr-opening` 时你在场；这一步以**你的账号**执行（指定 HR 审批人、录入期初余额、发放当年额度）。
-- [ ] 屏幕最后一行：四个人都是 `annual 15`、`sick 10`。
+- [ ] 屏幕最后一行（`balances: {…}`）：A1 … A4 四个人都是 `annual` 15、`sick` 10。
 
 ### 1.2 升级到 2.0 之后在浏览器里查看（D1）
 
 - [ ] 用自己的账号登录。导航里除了 **Inbox**、**Department**、**Employee**、**Leave request**、**Leave approval step**、**Leave type** 之外，还有 **Leave action**、**Leave policy**、**Leave year**（HR 才有）。
 - [ ] 点 **Employee**：四个人都在。点开员工 A1，除了 **Approvers**、**Balance**、**Request** 之外还有 **Bind**、**Open balance**（HR 才有）。
-- [ ] 点 **Leave request**：能看到全部门的申请，包括升级前的 P1（**Approved**）和 P2。
-- [ ] 点 **Leave year**：有今年和明年两个年度。**不要在生产部署上点 Close。**
+- [ ] 点 **Leave request**：能看到全部门的申请，包括升级前的 P1（`a1-1`，**Approved**）和 P2（`a1-2`）。
+- [ ] 点 **Leave year**：有今年和明年两个年度，今年的 **GRANTED ON** 是开账那天。点开今年：有 **Close** 和 **Grant** 两个按钮。**不要在生产部署上点 Close（也不要点 Grant）。**
 
 ### 1.3 最终余额核对（D4，SCN-605 完成之后）
 
-对每个人：**Employee** → 点姓名 → **Balance** → `annual` / `sick`。
+对每个人：**Employee** → 点姓名 → **Balance** → 键入 `annual` 或 `sick` → 点表单下方的 **Balance** 按钮；看结果里的 **BALANCE** 和 **RESERVED**，再点 **Back to <姓名>**。
 
 | 人 | 年假 balance（应为） | 实际 | 病假 balance（应为） | 实际 | reserved（应为 0） |
 |---|---|---|---|---|---|
@@ -38,12 +38,12 @@
 
 - [ ] 2.1 管理员运行 `run_demo.py browser-start` 后，把 SSH 隧道命令和账号给你。在你的电脑上运行隧道命令（保持窗口不关），浏览器打开 `http://127.0.0.1:8607/app/`。
 - [ ] 2.2 用 HR 审批人 **Jonas Berg** 的账号登录（用户名 `e10`，密码见管理员给的信息）。
-- [ ] 2.3 发放前查余额：**Employee** → **Alice Zhang** → **Balance** → `annual`：balance **5**（上年结转）。**Chen Wei** → `annual`：**0**。
-- [ ] 2.4 **SCN-607 第 1 步 —— 发放：** 导航点 **Leave year** → 点 **2027** → 点 **Grant** → 提交。
+- [ ] 2.3 发放前查余额：**Employee** → **Alice Zhang** → **Balance** → 键入 `annual` → 点 **Balance** 按钮：BALANCE **5**（上年结转）。**Chen Wei** → `annual`：结果只有 **Done.**，没有数字——他还没有任何余额记录，即 **0**。
+- [ ] 2.4 **SCN-607 第 1 步 —— 发放：** 导航点 **Leave year** → 点 **2027** → 点 **Grant** → 下一页写 “Nothing needs to be filled in.”，再点一次 **Grant** 按钮 → 页面显示 **Done.** 和 “RESULT: 24”（12 名员工 × 2 种假别）。
 - [ ] 2.5 发放后查余额：Alice Zhang `annual` **20**、`sick` **10**；Chen Wei `annual` **15**、`sick` **10**。
-- [ ] 2.6 （SCN-607 A2）再点一次 **Grant**：没有任何余额变化（Alice Zhang 仍是 20）。
+- [ ] 2.6 （SCN-607 A2）回到 **Leave year** → **2027**（**GRANTED ON** 是 `Jan 1, 2027`），再做一次 **Grant**：结果是 “RESULT: 0”，没有任何余额变化（Alice Zhang 仍是 20）。
 - [ ] 2.7 告诉管理员：“请拨时钟到年底”。管理员运行 `run_demo.py clock 2027-12-31T23:55:00.000000Z`，告诉你“好了”。
-- [ ] 2.8 **SCN-607 第 3 步 —— 年终结转：** **Leave year** → **2027** → 点 **Close** → 提交。
+- [ ] 2.8 **SCN-607 第 3 步 —— 年终结转：** **Leave year** → **2027** → 点 **Close** → 下一页再点一次 **Close** 按钮 → 页面显示 **Done.** 和 “RESULT: 24”。
 - [ ] 2.9 结转后查余额（年假最多结转 5 天，其余作废；病假全部作废）：
 
   | 员工 | 年假（应为） | 实际 | 病假（应为） | 实际 |
@@ -53,7 +53,7 @@
   | Keiko Tanaka | 5 | ____ | 0 | ____ |
 
   （这一年在验收实例上没有人休假，所以每个人都剩得比 5 天多，都只结转 5 天。有休假的完整一年由管理员的“全年演示”覆盖：45 条申请、每月月底 24 个余额逐一与预期结果比对。）
-- [ ] 2.10 （A2）再打开 **Leave year** → **2027**：**closed on** 是 `Dec 31, 2027`。**Close** 已不可用；如果还能点，再点一次后余额不变。
+- [ ] 2.10 （A2）再打开 **Leave year** → **2027**：**CLOSED ON** 是 `Dec 31, 2027`，**STATE** 是 Closing。**Close** 按钮仍然能点：再做一次 **Close**，结果是 “RESULT: 0”，余额不变（Alice Zhang 年假仍是 5）。
 - [ ] 2.11 告诉管理员：“SCN-607 做完了”。管理员运行 `run_demo.py browser-stop`，结果是 `PASS`。之后验收实例被删除，关闭隧道窗口。
 
 ## 偏差记录

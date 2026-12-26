@@ -70,7 +70,7 @@ A="python3 verify/acceptance/ph3/admin_setup.py --url $U --key $K"
 - [ ] 2.5 HR 开账：`$A hr-opening`。最后一行的余额是每人 `annual 15`、`sick 10`。
   （这一步以 HR 的账号执行；请 HR 本人在场。HR 已改密码时加 `--ask-hr-password`，由 HR 自己输入。）
 
-说明：1.1 版没有给普通人员的读取策略（2.0 才有，DEC-123），所以 1.1 下员工和 HR 登录网页后导航是空的。这是预期现象，不是故障。因此 1.1 下的申请在管理员的终端上、由**本人输入自己的密码**通过接口提交。
+说明：1.1 版没有给普通人员的读取策略（2.0 才有，DEC-123），所以 1.1 下员工和 HR 登录网页后导航里只有 **Inbox**，页面写 “Nothing waits for you.”，没有请假系统的任何页面。这是预期现象，不是故障。因此 1.1 下的申请在管理员的终端上、由**本人输入自己的密码**通过接口提交。
 
 ## 3. 1.1 下的申请（SCN-608 的前提）
 
@@ -104,11 +104,12 @@ L="python3 verify/acceptance/ph3/leave_1x.py --url $U"
   - [ ] “the 4 probe principals are deprovisioned”（脚本临时注册的 4 个探测账号 `sec-2950-…` 已注销）
   - [ ] 最后 `PASS`；报告在 `verify/reports/ph3-8/security/sec-2950-<时间>.json` 和同名 `.md`。
   约 2 分钟，不停服务，不改业务数据。`.md` 末尾“Findings outside the pass criterion”如有内容，抄入验收记录第 4 节。
+  **已知现象（演练记录的缺陷 K-1）：** 这次运行会给 P2 多留下两条重复的审批请求，所以之后经理的 **Inbox** 里 P2 显示三条完全相同的条目（**WAITING FOR YOUR APPROVAL (3)**），`$A status` 的 `pending_changes` 是 3。经理批准其中任意一条，三条一起消失。请事先告诉经理。
 - [ ] 4.3 通知大家：现在可以在浏览器里登录了（`$U/app/`）。员工先做 `02-employee-zh.md` 的第 1 节（核对升级前的申请）。
 - [ ] 4.4 节点原地升级（库里有真人数据和 2.0 的业务包；约 1 分钟不可用，先通知大家）：
   `sudo python3 verify/acceptance/ph3/run_host.py --key $K upgrade [--binary <新版本的二进制>]` → `PASS`。
   没有更新的版本时不带 `--binary`，报告里会写明 `same_build`（同一版本重新走了一遍升级流程）。
-- [ ] 4.5 `$A status`：`buk` 一栏是 `"status": "installed", "version": "2.0.0"`，`people` 里四个人都在，`pending_changes` 为 0。
+- [ ] 4.5 `$A status`：`buk` 一栏是 `"status": "installed", "version": "2.0.0"`，`people` 里四个人都在。`pending_changes` 是此刻等待审批的条目数：经理批准 P2 之前是 1（做过 4.2a 则是 3），批准 P2 之后、还没有新申请时是 0。
 
 ## 5. 见证日常流程（D1、D2、D4）
 
@@ -129,6 +130,7 @@ D="python3 verify/acceptance/ph3/run_demo.py --key $K"
 
 - [ ] 6.1 全年演示：`$D demo` → “97 of 97 checks”，三张表与预期结果一致，`PASS`（约 5–15 分钟；结束时自动删库）。
 - [ ] 6.2 启动给人用的验收实例：`$D browser-start`。把打印出的 SSH 隧道命令和 HR 账号交给 HR（A4）。
+  （打印 “a source file of the Buk is newer than an archive” 时：`buks/leave/dist/` 的文件时间早于检出的源文件；归档确实是这个提交构建的，就运行 `touch buks/leave/dist/*` 后重试。）
 - [ ] 6.3 HR 按 `05-hr-zh.md` 第 2 节在浏览器里做“发放”（Grant）。
 - [ ] 6.4 HR 说“请拨时钟”时：`$D clock 2027-12-31T23:55:00.000000Z`。
 - [ ] 6.5 HR 在浏览器里做“结转”（Close）并核对余额之后：`$D browser-stop` → `PASS`（读取证据、写签名报告、停实例、删库）。
@@ -136,7 +138,7 @@ D="python3 verify/acceptance/ph3/run_demo.py --key $K"
 
 ## 7. 收尾
 
-- [ ] 7.1 `python3 verify/acceptance/ph3/kit.py check verify/reports/ph3-8/host/*.json verify/reports/ph3-8/people/*.json verify/reports/ph3-8/demo/*.json verify/reports/ph3-8/security/*.json`：每个报告 `signature valid`，没有 `dry run` 标记。
+- [ ] 7.1 `python3 verify/acceptance/ph3/kit.py check verify/reports/ph3-8/host/*.json verify/reports/ph3-8/people/*.json verify/reports/ph3-8/demo/*.json verify/reports/ph3-8/security/*.json`：每个报告 `signature valid`，没有 `dry run` 标记。报告引用的原始文件（`restore-drill-report-*`、`upgrade-report-*`、`leave-demo-*` 等）打印 “not a report of the kit (an evidence file named by one)”，这是正常的。
 - [ ] 7.2 把签过字的清单扫描成 PDF 放进 `verify/reports/ph3-8/people/`。
 - [ ] 7.3 填写并签署 `verify/reports/ph3-8/acceptance-record.md`。
 - [ ] 7.4 提交 `verify/reports/ph3-8/`。**运行密钥、`~/ubos-acceptance/` 和所有密码留在主机上，不进仓库。**

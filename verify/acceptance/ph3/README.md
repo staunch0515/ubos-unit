@@ -217,12 +217,21 @@ From then on people work in the browser at `$U/app/` with the checklists
 `02-employee-zh.md`, `03-manager-zh.md`, `04-head-zh.md` and `05-hr-zh.md`, and tick and
 sign them. The signed checklists are scanned into `verify/reports/ph3-8/people/`.
 
+What the checklists rely on in the Web UI, as the rehearsal found it (overview section 7):
+a request is named `<code of the employee>-<n>` (`a1-3`); an item of the Inbox is titled
+"Grant: Leave approval step …" and is recognised by its field REQUEST; an approval is the
+**Approve** of the Inbox item; a rejection is the **Decline** of the request and a
+cancellation the **Withdraw** of the request — not the Reject, Reassign and Withdraw of
+the Inbox item, which act on the pending change of the approval and leave the request
+pending (defects D-1 and D-2 of the rehearsal). After `run_host.py security --request
+a1-2` the manager's Inbox shows P2 three times until one of the items is approved (K-1).
+
 ### Requests under 1.1
 
 SCN-608 on production starts with requests written under `leave` 1.1. Under 1.1 the Buk
 has no read policies for people — they come with 2.0 (DEC-123) — so with access computed
-from the policy set a person's navigation is empty and the pages of the Buk are not
-visible to them. The requests under 1.1 are therefore made through the API **by the
+from the policy set a person's navigation holds the Inbox only ("Nothing waits for you.")
+and the pages of the Buk are not visible to them. The requests under 1.1 are therefore made through the API **by the
 person**, at the administrator's terminal: the person types their own password and the
 call is that principal's.
 
@@ -265,6 +274,18 @@ $D teardown                                # only when something was kept or lef
    of every criterion.
 3. Commit `verify/reports/ph3-8/` (reports, scanned checklists, the record). The runner
    key, `~/ubos-acceptance/` and every password stay on the host.
+
+## The rehearsal of the people's checklists
+
+Before the acceptance by people the checklists were followed step by step in a browser
+(Playwright, one browser context per role) against a local instance: the node in the
+`production` preset on the simulated host of the dry run, `leave` 1.1 installed and
+upgraded to 2.0 by the commands of the administrator's checklist, and — for the two
+business days of SCN-605 and for the January dates — an instance in the `dev` preset with
+the test clock, set up by the same commands. The result, the screenshots of every step,
+the wording that was corrected and the defects found are in
+[`verify/reports/ph3-8/rehearsal/README.md`](../../reports/ph3-8/rehearsal/README.md). It
+is a rehearsal, **not acceptance evidence**.
 
 ## The dry run (step 8a)
 
