@@ -81,6 +81,29 @@ The open decisions of the owner, with the behaviour the demonstration checks tod
 | RB-7 | `"accepted"` | `FR-ROOMS-022: at 2027-03-05T18:00Z a slot of Atlas that starts at that instant is accepted [RB-7: accepted]` — a check of the demonstration, not of the sample: no action of the week starts at its own instant | `"refused"`: the check expects `slot_in_past` |
 | RB-9 | `"one_role"` | `a principal and a session per person … [RB-9: one_role]`: Jonas Berg has the role `rooms.admin` only, which includes what `rooms.user` may do | a comment at the creation of the principals; nothing else depends on it |
 
+### After DEC-140
+
+The table above is the state before the owner's decision. With DEC-140 items 1 and 2 the
+Buk, the sample and the demonstration changed, and `OPEN` holds the decided values:
+
+| Finding | `OPEN` | Sample | Check |
+|---|---|---|---|
+| RB-5 | `"by_construction"` | A017 is no longer an action (its identifier is not reused); `expected.py` fails on an action that names a requester, and `not_requester` is no reason of the sample | a new check after the comparison: the form of `book` (`POST …/ui/acme/port`) has the parameters `title`, `start`, `end` and no requester, and the stored requester of each of the 21 bookings is the person who submitted it |
+| RB-7 | `"refused"` | the new action A086: at 12:00 on Monday a slot from 12:00 to 12:15 is refused with `slot_in_past` (FR-ROOMS-022 criterion 3); the rule of `expected.py` is "the start is later than the time of submission" | `A086 … refused slot_in_past`, and the check at the end of the week now expects the refusal |
+| RB-9 | `"one_role"` | — | unchanged; step 4 |
+
+The sample still has 85 actions, 21 bookings, 28 refusals and 16 listings with 71 rows.
+The demonstration has 108 checks (the 107 of section 1 and the inspection of RB-5):
+
+| Run | Result |
+|---|---|
+| memory, `--port-ends` | 108 of 108 checks; bookings 21 of 21, refusals 28 of 28, listings 71 of 71; 523 API calls, about 30 s |
+| PostgreSQL 16, `--port-ends` | 108 of 108 checks; bookings 21 of 21, refusals 28 of 28, listings 71 of 71; about 57 s |
+
+The archive of these runs: `rooms` 1.0.0, root `sha256:ef77af17…c887bb`. The row "A booking
+in another person's name (A017)" of section 2 describes the demonstration before this
+change. The run without `--port-ends` was not repeated; section 4 stands.
+
 ## 4. SCN-705 and `--port-ends`
 
 Actions A044 (a rejection) and A046 (a withdrawal) are marked `"via": "decision"`: the
@@ -115,7 +138,8 @@ run stay.
 
 ## 6. Open
 
-- RB-5, RB-7, RB-9: the owner's decisions (section 3).
+- RB-5, RB-7, RB-9: the owner's decisions (section 3). Decided with DEC-140: RB-5 and RB-7 are
+  built ("After DEC-140" in section 3), RB-9 is part of step 4.
 - SCN-705 steps 1 and 3 over the kernel routes, and the run without `--port-ends`: part
   3e, after step 1.
 - The step `withdrawn` of a history is known to the demonstration, not to the Buk. If the

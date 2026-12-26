@@ -103,6 +103,27 @@ Dispositions as in part 3a: **idiom** (a way of writing inside the Buk), **1.0.1
 | RB-11 | The calendar and `my_bookings` read at most 1000 bookings per call (one page of the query); a range of days with more is cut. Enough for PH-4; paging in the logic is not written | 1.1 or a later version of the Buk |
 | RB-12 | Approving a pending change that was invalidated answers `FLOW.TRANSITION_NOT_ALLOWED`; `TXN.HEAD_MOVED` is the `invalid_reason` of the pending change | information |
 
+### After DEC-140
+
+The rows RB-5, RB-7 and RB-9 above are the findings as they were reported. The owner
+decided them with DEC-140, and the Buk follows items 1 and 2 (1.0 is not released):
+
+- **RB-5.** `book` is `book {title, start, end}`: the parameter `requester` and the refusal
+  `not_requester` of a submission are gone. The requester is the caller; FR-ROOMS-021
+  criterion 3 is checked by inspection — `server_check.py` and the demonstration read the
+  form of the port, and the stored requester is the person who submitted.
+- **RB-7.** A slot starts later than its submission: `check_slot` refuses a start at or
+  before `now()` with `slot_in_past`, for `book` and `move`. The tests that booked a slot
+  at the instant of the clock (the freed slot of an expired booking) take a slot inside
+  it that starts a quarter of an hour later.
+- **RB-9** is part of step 4; nothing of it changed here.
+
+Runs after the change: `forge check` 0 findings; `forge test` 11 of 11 on memory; `rooms`
+1.0.0 with 21 items, root `sha256:ef77af17…c887bb`, verified 10 of 10; `server_check.py`
+62 of 62 on memory, `--with-leave` 75 of 75 on memory. One check of `server_check.py`
+changed its subject (the form of `book` instead of the refusal `not_requester`), one now
+also takes a slot that starts at the time of submission.
+
 ## 4. Open for part 3e and step 4
 
 - FR-ROOMS-033, SCN-705, the shipped scenario `rooms-decision-ends`, the decider and the

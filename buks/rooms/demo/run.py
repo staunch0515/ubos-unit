@@ -27,8 +27,11 @@ expected outcomes, which were computed independently of UBOS (`sample/tools/expe
      `expected-bookings.csv`, `expected-refusals.csv` and `expected-calendar.csv`;
   7. SCN-702 A2 for real: submissions of one free slot at the same moment, every one on a
      session and a thread of its own, repeated — exactly one is accepted each time;
-  8. a slot that starts at the instant of its submission (finding RB-7);
-  9. write a JSON report.
+  8. the requester by construction (DEC-140 item 1, FR-ROOMS-021 criterion 3): the form of
+     the submission port takes no requester, and the stored requester of every booking is
+     the person who submitted it;
+  9. a slot that starts at the instant of its submission is refused (DEC-140 item 2);
+ 10. write a JSON report.
 
 Everything goes over HTTP: the operator routes of the Server, UBTP over `POST /ubtp/v1`
 and the routes of the generated user interface (inbox, history).
@@ -36,8 +39,9 @@ and the routes of the generated user interface (inbox, history).
 The demonstration holds the names of the Buk in ONE place, `NAMES` below: classes, ports,
 parameters, fields, roles, the registered codes of the refusals. They are the names of
 version 1.0 (`buks/rooms/v1.0/`, `buks/rooms/README.md`); `--names FILE.json` overrides any
-of them without a change of this script. The three decisions the owner has not taken
-(findings RB-5, RB-7 and RB-9 of `verify/reports/ph4-3b/README.md`) are in `OPEN` below.
+of them without a change of this script. The three findings the owner decided with DEC-140
+(RB-5, RB-7 and RB-9 of `verify/reports/ph4-3b/README.md`) are in `OPEN` below: RB-5 and
+RB-7 are built, RB-9 is part of step 4.
 
 Usage:
   python3 buks/rooms/demo/run.py [--backend memory|postgres] [--database "host=… user=… dbname=…"]
@@ -83,7 +87,7 @@ NAMES = {
     "classes": {"room": "Room", "booking": "Booking", "policy": "RoomsPolicy"},
     # ports: the name, and the names of the parameters
     "ports": {
-        "book": {"on": "room", "name": "book", "title": "title", "start": "start", "end": "end", "requester": "requester"},
+        "book": {"on": "room", "name": "book", "title": "title", "start": "start", "end": "end"},
         "move": {"on": "booking", "name": "move", "start": "start", "end": "end"},
         "cancel": {"on": "booking", "name": "cancel", "reason": "reason"},
         "reject": {"on": "booking", "name": "reject", "reason": "reason"},
@@ -121,22 +125,21 @@ NAMES = {
     # the names of the rules of a valid slot (FR-ROOMS-022) in the details of invalid_slot
     "rules": {"start_before_end": "start_before_end", "same_day": "same_day", "quarter_hours": "quarter_hours"},
 }
-# The three decisions the owner has not taken (verify/reports/ph4-3b/README.md, RB-5, RB-7,
-# RB-9). The demonstration checks the behaviour of the Buk as it is; every check a decision
-# touches carries its mark in its name, and the value here is the one to change.
+# The three findings that needed the owner (verify/reports/ph4-3b/README.md, RB-5, RB-7,
+# RB-9), decided with DEC-140. Every check a decision touches carries its mark in its name.
 OPEN = {
-    # RB-5: `book` has the optional parameter `requester`, and naming another person is
-    # refused (action A017). "by_construction": the parameter is dropped — A017 is not sent
-    # and its refusal counts as met because nobody can name another requester.
-    "RB-5": "parameter",
-    # RB-7: a slot that starts at the instant of its submission is "accepted" (FR-ROOMS-022:
-    # "not before"); "refused" expects slot_in_past.
-    "RB-7": "accepted",
+    # RB-5 (DEC-140 item 1): `book` takes no requester — the requester is the caller.
+    # FR-ROOMS-021 criterion 3 is checked by inspection of the form of the port and by the
+    # stored requester of every booking; the sample has no submission in another's name.
+    "RB-5": "by_construction",
+    # RB-7 (DEC-140 item 2): a slot that starts at the instant of its submission is
+    # "refused" with slot_in_past (FR-ROOMS-022: "later than the time of submission").
+    "RB-7": "refused",
     # RB-9: a principal has one role, so rooms.admin includes what rooms.user may do; the
     # rooms administrator is created with the role of the administrators only.
     "RB-9": "one_role",
 }
-REASONS = ["manager_required", "manager_is_administrator", "room_retired", "not_requester", "invalid_slot",
+REASONS = ["manager_required", "manager_is_administrator", "room_retired", "invalid_slot",
            "slot_in_past", "room_occupied", "not_allowed", "not_cancellable", "not_approver"]
 PENDING = "/api/v1/pending/acme/changes"
 UI = "/api/v1/ui/acme/"
@@ -220,6 +223,7 @@ class Demo:
         self.policy = None
         self.oid, self.label = {}, {}          # booking label -> object identifier, and back
         self.first_state, self.first_slot, self.stored, self.withdrawn = {}, {}, 0, {}
+        self.submitter = {}       # label -> the person who submitted the booking
         self.refused, self.listed = [], []     # rows of the refusals and of the listings, as seen
         self.now, self.calls, self.timings, self.numbers = None, 0, {}, {}
         self.archive = self.record = None
@@ -402,13 +406,9 @@ class Demo:
         k, by = a["action"], a["by"]
         oid = self.oid.get(a.get("booking")) if k != "book" else None
         if k == "book":
-            # FR-ROOMS-021 (3), RB-5: the requester is named only where the sample names
-            # another person than the one who acts
-            other = self.did[a["requester"]] if a.get("requester", by) != by else None
-            if other and OPEN["RB-5"] != "parameter":
-                return None, {"code": "DEMO.BY_CONSTRUCTION", "details": {"message": "not_requester: the port names no requester"}}, "book"
+            # FR-ROOMS-021 (3), DEC-140 item 1: the port takes no requester
             return self.port(by, "book", self.rooms[a["room"]], title=a["title"], start=canonical(a["start"]),
-                             end=canonical(a["end"]), requester=other) + ("book",)
+                             end=canonical(a["end"])) + ("book",)
         if k == "move":
             return self.port(by, "move", oid, start=canonical(a["start"]), end=canonical(a["end"])) + ("move",)
         if k == "cancel":
@@ -479,6 +479,7 @@ class Demo:
                 oid = oid if oid in stored else (new[0] if len(new) == 1 else None)
                 if oid and label:
                     self.oid[label], self.label[oid] = oid, label
+                    self.submitter[label] = a["by"]
                     self.first_state[label] = stored[oid].get("state")
                     body = stored[oid].get("body", {})
                     self.first_slot[label] = [minute(body.get(NAMES["booking"][m])) for m in ("start", "end")]
@@ -507,9 +508,8 @@ class Demo:
             else:
                 ok, detail = what == "accepted" and a["action"] != "book", result
             ok = ok and len(stored) == len(self.label)      # a refusal stored nothing; nothing was deleted
-            mark = " [RB-5: %s]" % OPEN["RB-5"] if a.get("requester", a["by"]) != a["by"] else ""
-            check("%s %s %s %s %s: %s%s" % (a["id"], minute(self.now), a["by"], a["action"],
-                                            a.get("booking") or a.get("room") or "", what, mark), ok, detail)
+            check("%s %s %s %s %s: %s" % (a["id"], minute(self.now), a["by"], a["action"],
+                                          a.get("booking") or a.get("room") or "", what), ok, detail)
             last_group = a.get("same_time") or last_group
         self.advance(canonical(self.src["ends_at"]))
         self.numbers["same_time_groups_in_written_order"] = last_group
@@ -637,7 +637,24 @@ class Demo:
         check("the race stored %d bookings and no more" % len(RACE_DAYS),
               len(self.bookings()) == len(self.exp_book) + len(RACE_DAYS), len(self.bookings()))
 
-    # ---- the behaviour an open decision of the owner may change --------------------------------
+    # ---- 8, 9: the behaviour DEC-140 decided ---------------------------------------------------
+    def requester_by_construction(self):
+        """RB-5, FR-ROOMS-021 criterion 3: by inspection, the submission port takes no
+        requester; the stored requester of every booking is the person who submitted it."""
+        spec = NAMES["ports"]["book"]
+        room = next(r for r in self.org["rooms"] if not r["requires_approval"])
+        st, form = self.http("POST", UI + "port", {"object": self.rooms[room["id"]], "port": spec["name"]}, "chen")
+        fields = [f.get("name") for f in form.get("fields", [])] if st == 200 and isinstance(form, dict) else None
+        stored = self.bookings()
+        got = {label: self.person(stored.get(oid, {}).get("body", {}).get(NAMES["booking"]["requester"]))
+               for label, oid in self.oid.items()}
+        self.numbers["book_form"] = fields
+        check("FR-ROOMS-021 (3): the form of the port %s has the parameters %s and no requester; the stored requester "
+              "of each of the %d bookings is the person who submitted it [RB-5: %s]"
+              % (spec["name"], ", ".join(spec[k] for k in ("title", "start", "end")), len(self.oid), OPEN["RB-5"]),
+              fields is not None and sorted(fields) == sorted(spec[k] for k in ("title", "start", "end"))
+              and len(got) == len(self.exp_book) and got == self.submitter, (st, fields, got))
+
     def slot_starting_now(self):
         """RB-7: a slot that starts at the instant of its submission (FR-ROOMS-022)."""
         room = next(r for r in self.org["rooms"] if not r["requires_approval"])
@@ -645,15 +662,10 @@ class Demo:
         before_ = len(self.bookings())
         r, e = self.port("chen", "book", self.rooms[room["id"]], title="Starts now", start=self.now, end=end)
         after = len(self.bookings())
-        if OPEN["RB-7"] == "accepted":
-            ok = e is None and (r or {}).get("state") == "confirmed" and after == before_ + 1
-        else:
-            ok = e is not None and reason_of(e, "book")[0] == "slot_in_past" and after == before_
+        ok = e is not None and reason_of(e, "book")[0] == "slot_in_past" and after == before_
         self.numbers["slot_starting_now"] = "accepted" if e is None else reason_of(e, "book")[0]
-        check("FR-ROOMS-022: at %s a slot of %s that starts at that instant is %s [RB-7: %s]"
-              % (minute(self.now), room["name"], "accepted — it does not start before the submission"
-                 if OPEN["RB-7"] == "accepted" else "refused with slot_in_past", OPEN["RB-7"]), ok, (r, e))
-
+        check("FR-ROOMS-022: at %s a slot of %s that starts at that instant is refused with slot_in_past [RB-7: %s]"
+              % (minute(self.now), room["name"], OPEN["RB-7"]), ok, (r, e))
 
 def find(a):
     """The archive of the Buk in dist/; None when it is not there."""
@@ -725,6 +737,7 @@ def main():
             comparison = demo.compare()
             print("submissions at the same moment (%s)" % title, flush=True)
             demo.race()
+            demo.requester_by_construction()
             demo.slot_starting_now()
         except SystemExit as e:
             failure = "stopped: %s" % (e.code,)

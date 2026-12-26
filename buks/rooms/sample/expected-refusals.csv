@@ -8,7 +8,6 @@ A012,2027-03-01T08:25Z,grace,book,atlas,,2027-03-01T10:15Z,2027-03-01T10:45Z,roo
 A013,2027-03-01T08:26Z,grace,book,atlas,,2027-03-01T09:00Z,2027-03-01T12:00Z,room_occupied,,2027-03-01T10:00Z/2027-03-01T11:00Z 2027-03-01T11:00Z/2027-03-01T12:00Z,SCN-702
 A014,2027-03-01T08:27Z,grace,book,atlas,,2027-03-01T09:00Z,2027-03-01T10:15Z,room_occupied,,2027-03-01T10:00Z/2027-03-01T11:00Z,SCN-702
 A016,2027-03-01T08:30Z,grace,book,atlas,,2027-03-01T14:00Z,2027-03-01T15:00Z,room_occupied,,2027-03-01T14:00Z/2027-03-01T15:00Z,SCN-702
-A017,2027-03-01T08:35Z,dana,book,birch,,2027-03-01T13:00Z,2027-03-01T14:00Z,not_requester,,,SCN-701
 A019,2027-03-01T08:41Z,dana,book,boardroom,,2027-03-01T14:00Z,2027-03-01T16:00Z,room_occupied,,2027-03-01T13:00Z/2027-03-01T15:00Z,SCN-703
 A022,2027-03-01T08:47Z,grace,cancel,boardroom,B05,,,not_cancellable,,,SCN-704
 A025,2027-03-01T09:01Z,chen,cancel,atlas,B01,,,not_cancellable,,,SCN-704
@@ -19,6 +18,7 @@ A033,2027-03-01T09:25Z,grace,approve,boardroom,B08,,,not_approver,,,SCN-703
 A034,2027-03-01T09:26Z,chen,approve,boardroom,B08,,,not_approver,,,SCN-703
 A037,2027-03-01T09:41Z,ines,approve,boardroom,B09,,,not_approver,,,SCN-703
 A040,2027-03-01T12:00Z,chen,book,birch,,2027-03-01T11:00Z,2027-03-01T12:00Z,slot_in_past,,,SCN-701
+A086,2027-03-01T12:00Z,chen,book,birch,,2027-03-01T12:00Z,2027-03-01T12:15Z,slot_in_past,,,SCN-701
 A041,2027-03-01T12:00Z,grace,cancel,birch,B03,,,not_cancellable,,,SCN-704
 A055,2027-03-03T13:50Z,dana,book,boardroom,,2027-03-03T14:30Z,2027-03-03T15:30Z,room_occupied,,2027-03-03T14:00Z/2027-03-03T15:00Z,SCN-705
 A059,2027-03-03T14:15Z,chen,cancel,boardroom,B12,,,not_cancellable,,,SCN-705

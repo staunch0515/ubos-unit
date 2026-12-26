@@ -59,8 +59,8 @@ tests:
         port: my_bookings
         expect:
           - {booking: {"$step": "b/result/booking"}, room: Atlas, start: "2027-03-01T10:00:00.000000Z", state: confirmed}
-      # FR-ROOMS-021 (3): a booking in the name of another person (not_requester)
-      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: For Dana, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z", requester: "did:example:dana"}, error: FLOW.GUARD_FAILED}
+      # FR-ROOMS-021 (3): book takes no requester (DEC-140 item 1) — the stored requester is
+      # the caller, as the status and the rows above show
       # A1: invalid_slot — 10:05 to 11:00, 10:00 to 10:00, 10:00 to 09:30, 23:00 to 01:00
       # of the next day, and an instant that is not in the canonical form
       - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T10:05:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
@@ -77,10 +77,12 @@ tests:
       - {do: call, as: "did:example:jonas", target: {"$step": "birch/result/object_id"}, port: retire, expect: retired}
       - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}, error: FLOW.PORT_UNAVAILABLE}
       - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: [{title: Late call, state: confirmed}]}
-      # A2: at 12:00 a slot of the same day from 11:00 (slot_in_past); one from 12:00 is not
+      # A2: at 12:00 a slot of the same day from 11:00, and one from 12:00 (slot_in_past,
+      # DEC-140 item 2); one from 12:15 is accepted
       - {do: advance, to: "2027-03-01T12:00:00.000000Z"}
       - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, error: RULE.VALIDATION_FAILED}
-      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Lunch talk, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:45:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:15:00.000000Z"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Lunch talk, start: "2027-03-01T12:15:00.000000Z", end: "2027-03-01T12:45:00.000000Z"}, expect: {state: confirmed}}
 
   # SCN-702, FR-ROOMS-023: an overlapping booking is refused (room_occupied)
   - name: rooms-overlap
@@ -181,13 +183,14 @@ tests:
       - {do: call, as: "did:example:jonas", target: {"$step": "boardroom/result/object_id"}, port: set_approval, params: {requires_approval: false, manager: "did:example:ines"}}
       - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: pending, fields: {decider: "did:example:ines"}}}
       - {do: call, as: "did:example:dana", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Demo, start: "2027-03-03T11:00:00.000000Z", end: "2027-03-03T12:00:00.000000Z"}, expect: {state: confirmed}}
-      # a booking nobody decided is expired at the start of its slot, and the slot is free
+      # a booking nobody decided is expired at the start of its slot, and the slot is free:
+      # a slot inside it that starts later than now is taken
       - {do: advance, to: "2027-03-03T09:59:59.999999Z"}
       - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: pending}}
       - {do: call, as: "did:example:chen", target: {"$step": "c/result/booking"}, port: expire, error: FLOW.GUARD_FAILED}
       - {do: advance, to: "2027-03-03T10:00:00.000000Z"}
       - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: expired}}
-      - {do: call, as: "did:example:grace", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Standby, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:grace", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Standby, start: "2027-03-03T10:15:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: confirmed}}
 
   # SCN-704, FR-ROOMS-024, -025: a booking is cancelled or moved, and the slot is free again
   - name: rooms-cancel-move

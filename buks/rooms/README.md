@@ -32,7 +32,7 @@ FR-ROOMS-011 … FR-ROOMS-042 (UBS-REQ-05-21) and the scenarios SCN-701 … SCN-
 
 | Class | Port | Kind | Permission | Who |
 |---|---|---|---|---|
-| `Room` | `book {title, start, end, requester?}` | command, serializable, retryable | `rooms.book` | anyone who books; state `active` |
+| `Room` | `book {title, start, end}` | command, serializable, retryable | `rooms.book` | anyone who books; state `active`. The requester is the caller: the port takes no requester (DEC-140 item 1) |
 | | `calendar {from_day, to_day, include_final?}` | query | `rooms.read` | |
 | | `set_approval {requires_approval, manager?}` | command | `rooms.administer` | `rooms.admin` |
 | | `retire` | command | `rooms.administer` | `rooms.admin` |
@@ -48,6 +48,16 @@ FR-ROOMS-011 … FR-ROOMS-042 (UBS-REQ-05-21) and the scenarios SCN-701 … SCN-
 | | `expire` | command (hidden) | `rooms.flow` | the approval workflow; refused before the start of the slot |
 | | `confirm`, `reopen` | command (hidden) | `rooms.internal` | the logic only: no role holds the permission |
 | `BookingDecision` | `grant` | command (hidden), needs one approval by `this.decider` | `rooms.flow` | the approval workflow as the requester |
+
+### After DEC-140
+
+- **RB-5.** `book` has no parameter `requester` and no refusal `not_requester`: the stored
+  requester is the caller (FR-ROOMS-021 criterion 3, checked by inspection of the port and
+  of the stored bookings). `not_requester` remains the name of a move by somebody else.
+- **RB-7.** A slot starts later than its submission: a start at or before it is refused
+  with `slot_in_past` (FR-ROOMS-022), for `book` and for `move`.
+- RB-9 (several roles per principal) is part of step 4; `rooms.admin` still includes what
+  `rooms.user` may do.
 
 ### What waits for BPA 1.0.1 (part 3e)
 

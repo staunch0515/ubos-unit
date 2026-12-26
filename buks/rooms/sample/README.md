@@ -4,7 +4,7 @@ The sample organisation of the meeting-room booking system and the outcomes ever
 implementation must reproduce. The business rules are the requirements FR-ROOMS-011 …
 FR-ROOMS-042 (`docs/50-system/10-requirements/05-functional/21-rooms.md`); the scenarios are
 SCN-701 … SCN-706 (`docs/50-system/10-requirements/04-scenarios/08-rooms.md`), whose rooms,
-persons and slots are binding for this folder; the decisions are DEC-137 and DEC-138. The
+persons and slots are binding for this folder; the decisions are DEC-137, DEC-138 and DEC-140. The
 folder is implementation-neutral: it names no class, port or error code of any system.
 
 ## Source data (written by hand)
@@ -15,7 +15,11 @@ folder is implementation-neutral: it names no class, port or error code of any s
 | `actions-2027-w09.json` | the 85 actions of the week Monday 2027-03-01 … Friday 2027-03-05 in the order they happen: who acts, when, what (`book`, `move`, `cancel`, `approve`, `reject`, `withdraw`, `set_approval`, `set_administrator`, `retire`, and the listings `calendar` and `my_bookings`), the scenario each one belongs to and the outcome its author expects |
 
 An accepted submission carries a label (`B01` … `B21`) by which later actions name the
-booking; a refused submission stores nothing and carries none. Instants are written to the
+booking; a refused submission stores nothing and carries none. A submission names no
+requester: the requester is the person who acts (`by`), and the script fails on an action
+that names one. The identifiers of the actions are permanent: A017 — a booking in another
+person's name, which no interface offers since DEC-140 — is not reused, and A086 — a slot
+that starts at the time of its submission — follows A040 in time. Instants are written to the
 minute in UTC (`2027-03-01T10:00Z`); the end of a slot does not belong to it, and 24:00 is
 written as the first instant of the next day.
 
@@ -24,7 +28,7 @@ written as the first instant of the next day.
 | File | Content |
 |---|---|
 | `expected-bookings.csv` | per booking: the action that submitted it, room, requester, title, the slot it has at the end of the week, the time of submission, its first and its last state, who decided last and when, the reason of a rejection or a cancellation, who cancelled, when it reached a final state, the number of moves, and its history — every step as `time person step state [slot]`, steps `submitted`, `approved`, `rejected`, `moved`, `cancelled`, `withdrawn`, `expired` (an expiry has no person: `-`) |
-| `expected-refusals.csv` | per refused action: who, when, what, the room or the booking, the reason (`invalid_slot`, `slot_in_past`, `room_occupied`, `room_retired`, `not_requester`, `not_allowed`, `not_cancellable`, `not_approver`, `manager_required`, `manager_is_administrator`), for `invalid_slot` the rule (`start_before_end`, `same_day`, `quarter_hours`), for `room_occupied` every slot in the way in the order of start |
+| `expected-refusals.csv` | per refused action: who, when, what, the room or the booking, the reason (`invalid_slot`, `slot_in_past`, `room_occupied`, `room_retired`, `not_allowed`, `not_cancellable`, `not_approver`, `manager_required`, `manager_is_administrator`), for `invalid_slot` the rule (`start_before_end`, `same_day`, `quarter_hours`), for `room_occupied` every slot in the way in the order of start |
 | `expected-calendar.csv` | the rows of each of the 16 listings of the week, in their order: the calendar of one room or of all rooms for a range of days — with or without the final states — and a person's own bookings. An empty listing keeps one line with the row number 0. The last six listings are the calendar of each sample day and of the whole week at its end |
 
 `python3 buks/rooms/sample/tools/expected.py` writes them; `--check` fails when one is stale.
@@ -61,7 +65,8 @@ start, then by room name; rows equal in both are written in the order of submiss
 |---|---|
 | a room without approval: confirmed at once, the calendar before and after (SCN-701) | A001, A006 … A008 (B01) |
 | an invalid slot: not a quarter of an hour, empty, the end before the start, into the next day; 23:00 to 24:00 is valid | A002 … A005; A053 (B15) |
-| a slot in the past; a booking in another person's name; a retired room keeps its bookings and takes none | A040; A017; A072 … A074 |
+| a slot in the past, and one that starts at the time of submission; a retired room keeps its bookings and takes none | A040, A086; A072 … A074 |
+| the requester of every booking is the person who submitted it (FR-ROOMS-021 acceptance 3) | the column `requester` of `expected-bookings.csv`, B01 … B21 |
 | overlap refused with the slot in the way; inside, covering two, ending inside; touching slots and another room accepted (SCN-702) | A009, A012 … A014, A067; A010, A011, A068 |
 | two submissions at the same time; the slot of a cancelled booking is taken | A015, A016; A024, A026 and A069, A070 |
 | a pending booking holds its slot; approved; rejected with a reason, the slot is free (SCN-703) | A018, A019, A031, A032; A023, A035; A020, A021 |

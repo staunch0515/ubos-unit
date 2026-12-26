@@ -34,8 +34,7 @@
 #                  slot_in_past              RULE.VALIDATION_FAILED
 #                  room_occupied             RULE.INVARIANT_VIOLATED     details.slots: the slots in the way
 #                  no_decider                RULE.NO_MATCH               nobody can be asked
-#   book           not_requester             FLOW.GUARD_FAILED
-#                  room_retired              FLOW.PORT_UNAVAILABLE (kernel: the port is available in the state active)
+#   book           room_retired              FLOW.PORT_UNAVAILABLE (kernel: the port is available in the state active)
 #   move           not_requester             FLOW.GUARD_FAILED (guard)
 #   an approval    not_approver              IAM.DENIED (kernel: the approval rule, maker and checker)
 #   reject         not_approver              FLOW.GUARD_FAILED (guard)
@@ -105,8 +104,9 @@ assets:
             # the next day (24:00)
             - if: 'not (substr(s, 0, 10) == substr(e, 0, 10) or (substr(e, 10) == "T00:00:00.000000Z" and date(substr(e, 0, 10)) == add_days(date(substr(s, 0, 10)), 1)))'
               then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the slot lies within one day", details: {rule: '"same_day"', fields: '["start", "end"]'}}]
-            - if: 's < text(now())'
-              then: [{fail: RULE.VALIDATION_FAILED, message: "slot_in_past: the start is not before the time of submission", details: {fields: '["start"]', now: 'text(now())'}}]
+            # the start is later than the time of submission (DEC-140 item 2)
+            - if: 's <= text(now())'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "slot_in_past: the start is later than the time of submission", details: {fields: '["start"]', now: 'text(now())'}}]
             - {return: 'true'}
 
         # FR-ROOMS-023, -041: the bookings whose slot overlaps [lo, hi) — of the room
@@ -196,14 +196,13 @@ assets:
 
         # FR-ROOMS-021 … -023, -031: the checks, the booking, and — for a room that
         # requires approval — the decision. The result is a row as the calendar lists it.
+        # The requester is the caller: the port takes no requester (DEC-140 item 1).
         book:
-          params: [title, start, end, requester]
+          params: [title, start, end]
           serializable: true
           retryable: true
           body:
             - {do: read.get, args: {target: 'self_id'}, as: room}
-            - if: 'params.requester is not null and params.requester != ctx.principal'
-              then: [{fail: FLOW.GUARD_FAILED, message: "not_requester: a booking is submitted by its requester", details: {fields: '["requester"]'}}]
             - try:
                 - {let: span, value: 'params.end - params.start'}
                 - if: 'span is null'

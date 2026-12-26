@@ -36,9 +36,6 @@
      "same_time": "S1", "booking": "B04", "expect": "confirmed", "scenario": "SCN-702", "note": "A2: two submissions of one free slot at the same time; in the sample the one written first is answered first"},
     {"id": "A016", "at": "2027-03-01T08:30Z", "by": "grace", "action": "book", "room": "atlas", "title": "Team lunch", "start": "2027-03-01T14:00Z", "end": "2027-03-01T15:00Z",
      "same_time": "S1", "expect": "refused room_occupied", "scenario": "SCN-702", "note": "A2: exactly one of the two is accepted"},
-    {"id": "A017", "at": "2027-03-01T08:35Z", "by": "dana", "action": "book", "requester": "chen", "room": "birch", "title": "Planning", "start": "2027-03-01T13:00Z", "end": "2027-03-01T14:00Z",
-     "expect": "refused not_requester", "scenario": "SCN-701", "note": "FR-ROOMS-021 acceptance 3: a booking in the name of another person"},
-
     {"id": "A018", "at": "2027-03-01T08:40Z", "by": "grace", "action": "book", "room": "boardroom", "title": "Quarterly review", "start": "2027-03-01T13:00Z", "end": "2027-03-01T15:00Z",
      "booking": "B05", "expect": "pending ines", "scenario": "SCN-703", "note": "A1, on the sample day: pending, assigned to the room manager"},
     {"id": "A019", "at": "2027-03-01T08:41Z", "by": "dana", "action": "book", "room": "boardroom", "title": "Partner workshop", "start": "2027-03-01T14:00Z", "end": "2027-03-01T16:00Z",
@@ -88,6 +85,8 @@
 
     {"id": "A040", "at": "2027-03-01T12:00Z", "by": "chen", "action": "book", "room": "birch", "title": "Catch-up", "start": "2027-03-01T11:00Z", "end": "2027-03-01T12:00Z",
      "expect": "refused slot_in_past", "scenario": "SCN-701", "note": "A2: at 12:00 a slot of the same day from 11:00 to 12:00"},
+    {"id": "A086", "at": "2027-03-01T12:00Z", "by": "chen", "action": "book", "room": "birch", "title": "Catch-up", "start": "2027-03-01T12:00Z", "end": "2027-03-01T12:15Z",
+     "expect": "refused slot_in_past", "scenario": "SCN-701", "note": "FR-ROOMS-022 acceptance 3: a slot that starts at the time of submission"},
     {"id": "A041", "at": "2027-03-01T12:00Z", "by": "grace", "action": "cancel", "booking": "B03",
      "expect": "refused not_cancellable", "scenario": "SCN-704", "note": "A3: the slot ended an hour ago"},
 

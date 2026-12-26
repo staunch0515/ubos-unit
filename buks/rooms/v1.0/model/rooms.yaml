@@ -46,7 +46,6 @@ classes:
           - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
           - {name: start, label: Start, description: "Start of the slot (UTC), a multiple of 15 minutes", type: instant, required: true}
           - {name: end, label: End, description: "End of the slot (UTC), on the day of the start or its 24:00; the end does not belong to the slot", type: instant, required: true}
-          - {name: requester, label: Requester, description: "The principal (DID) who asks; left out, the signed-in person. A booking in the name of another person is refused (not_requester)", type: text}
       - name: calendar
         description: The bookings of the room that hold a slot in a range of days, ordered by start (FR-ROOMS-041); with include_final, the rejected, cancelled and expired ones as well
         kind: query

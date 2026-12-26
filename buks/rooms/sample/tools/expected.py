@@ -135,7 +135,8 @@ class Sample:
         if rule:
             reasons.append(Refused('invalid_slot', rule))
         else:
-            if start < self.now:
+            # the start is later than the time of submission
+            if start <= self.now:
                 reasons.append(Refused('slot_in_past'))
             hit = self.in_the_way(room, start, end, but)
             if hit:
@@ -169,9 +170,10 @@ class Sample:
     def book(self, a):
         room = self.rooms[a['room']]
         start, end = instant(a['start']), instant(a['end'])
+        # FR-ROOMS-021: the requester is the person who acts; no submission names one
+        if 'requester' in a:
+            raise DataError('%s names a requester: a booking is submitted by the person who acts' % a['id'])
         reasons = []
-        if a.get('requester', a['by']) != a['by']:
-            reasons.append(Refused('not_requester'))
         if room['state'] == 'retired':
             reasons.append(Refused('room_retired'))
         one(reasons + self.slot_reasons(a['room'], start, end), a['id'])
@@ -366,7 +368,7 @@ class Sample:
         states = {b['state'] for b in self.bookings.values()}
         if states != set(HOLDING + FINAL) - {'pending'}:
             raise DataError('at the end of the week the bookings are in the states %s' % sorted(states))
-        want = {'manager_required', 'manager_is_administrator', 'room_retired', 'not_requester', 'invalid_slot',
+        want = {'manager_required', 'manager_is_administrator', 'room_retired', 'invalid_slot',
                 'slot_in_past', 'room_occupied', 'not_allowed', 'not_cancellable', 'not_approver'}
         got = {e.reason for _, e in self.refusals}
         if got != want:

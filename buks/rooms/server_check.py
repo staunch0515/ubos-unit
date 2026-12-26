@@ -223,10 +223,12 @@ class Run:
               "instants); the route of the generated user interface answers a refusal with the error of the form",
               e is not None and e["code"] == "MODEL.CONSTRAINT_VIOLATED" and e["details"].get("rule") == "instants"
               and st != 200 and "invalid_slot" in json.dumps(v), (e, st, v))
-        r, e = self.port("chen", self.room["Atlas"], "book", {"title": "For Dana", "start": at(day, "12:00"), "end": at(day, "13:00"),
-                                                           "requester": self.did["dana"]})
-        check("FR-ROOMS-021: a booking in the name of another person is refused (not_requester)",
-              e is not None and e["code"] == "FLOW.GUARD_FAILED" and name_of(e) == "not_requester", (r, e))
+        # DEC-140 item 1: the requester is the caller by construction — by inspection of the
+        # form of the port (the stored requester of the booking above is Chen Wei)
+        st, form = self.http("POST", UI + "port", {"object": self.room["Atlas"], "port": "book"}, "chen")
+        fields = sorted(f.get("name") for f in form.get("fields", [])) if st == 200 else None
+        check("FR-ROOMS-021: the port book takes a title, a start and an end and no requester — nobody submits a "
+              "booking in the name of another person", fields == ["end", "start", "title"], (st, form))
         cal, _ = self.port("chen", POLICY, "calendar", {"from_day": day, "to_day": "2027-03-02"})
         check("SCN-701 A1: nothing of the refused submissions is stored", cal == [want], cal)
         r, e = self.port("jonas", POLICY, "add_room", {"name": "Cedar", "capacity": 6})
@@ -538,8 +540,7 @@ class Run:
         r = self.clock("2027-03-03T10:00:00.000000Z")
         s2 = self.status(self.pending_chen)
         left = [i for i in self.approvals("ines") if self.pending_chen in json.dumps(i)]
-        # (a slot that starts at the time of its submission is accepted and, in a room that
-        # requires approval, expires at once: the check takes a slot that overlaps it)
+        # (the freed slot is shown by a slot that overlaps it and starts later than now)
         b, e = self.book("grace", "Boardroom", "2027-03-03", "10:15", "11:00", "Standby")
         self.numbers["expiry_clock"] = r.get("run")
         check("the booking nobody decided is pending one microsecond before the start of its slot and expired at the "
@@ -547,10 +548,12 @@ class Run:
               s1.get("state") == "pending" and s2.get("state") == "expired" and left == [] and e is None and b["state"] == "pending",
               (s1, s2, left, b, e))
         _, e = self.book("chen", "Atlas", "2027-03-03", "09:00", "10:00", "X")
+        _, e3 = self.book("chen", "Atlas", "2027-03-03", "10:00", "10:15", "X")
         _, e2 = self.port("dana", self.b702, "cancel")
-        check("SCN-701 A2, SCN-704 A3: a slot that began before the time of submission is refused (slot_in_past); a "
-              "booking whose slot has ended is not cancelled (not_cancellable)",
+        check("SCN-701 A2, SCN-704 A3: a slot that began before the time of submission, or at it (DEC-140 item 2), is "
+              "refused (slot_in_past); a booking whose slot has ended is not cancelled (not_cancellable)",
               e is not None and e["code"] == "RULE.VALIDATION_FAILED" and name_of(e) == "slot_in_past"
+              and e3 is not None and e3["code"] == "RULE.VALIDATION_FAILED" and name_of(e3) == "slot_in_past"
               and e2 is not None and e2["code"] == "FLOW.PORT_UNAVAILABLE" and name_of(e2) == "not_cancellable", (e, e2))
         cal, _ = self.port("chen", POLICY, "calendar", {"from_day": "2027-03-01", "to_day": "2027-04-30"})
         cal = cal or []
