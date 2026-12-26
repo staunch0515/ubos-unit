@@ -215,7 +215,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was INSP and is now the method used in PH-2 — CONF: the tests compare the approval evidence of a change set with that of a pending change, one schema (VER-CONF-8416, STD-LGS-043). No separate inspection record is written; the comparison with agent change-set reviews follows with the agent work.
 
 ### FR-FLOW-047 — The end of a pending change reaches the package
-- **Statement:** When a pending change (FR-FLOW-042) ends, the package whose action asked for the approval MUST be told in the same step, however the change ends — applied, rejected, withdrawn by its initiator or expired — and through whichever interface it is ended. A package MUST be able to declare what follows each of these ends for the object the action was invoked on, and what it declares runs with the end or the end does not happen. No interface MAY end a pending change in a way the package does not learn of.
+- **Statement:** When a pending change (FR-FLOW-042) ends, the package whose action asked for the approval MUST be told in the same step, however the change ends — applied, rejected, withdrawn by its initiator or expired — and through whichever interface it is ended. A package MUST be able to declare what follows each of these ends for the object the action was invoked on, and what it declares runs with the end or the end does not happen. No interface MAY end a pending change in a way the package does not learn of. The notice MUST name the principal who actually decided, and a reassignment of the pending change MUST be told to the package in the same way.
 - **Rationale:** Under BPA 1.0 the kernel ends only the change (STD-TXN-060) and tells the package nothing: a request whose pending change was rejected or withdrawn outside the package's own pages stayed pending (DEC-135, DEC-136 item 1). The `rooms` Buk frees a slot on every such end (FR-ROOMS-033).
 - **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-IsvDeveloper, PER-Approver
@@ -224,9 +224,11 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
   2. Given the same package, when the pending change is withdrawn by its initiator or expires, then the declared outcome of that end is applied likewise.
   3. Given a declared outcome that fails, when the pending change is ended, then the end is refused with the explained error and the change stays pending.
   4. Given a package that declares nothing, when a pending change of its action ends, then the behaviour is that of BPA 1.0.
+  5. Given a pending change reassigned to another approver who then decides it, when it ends, then the notice names that approver, and the package was told of the reassignment.
 - **Verification:** CONF, SCN
 - **Origin:** NEW — DEC-136 item 1.
 - **Phase note:** Added by DEC-137 (PH-4 re-baselined as a small phase): the notice goes with the erratum BPA 1.0.1 (step 1 of UBS-PH-4 §11, DEC-134); the clause and its vectors are written there, after the owner has signed `bpa-v1.0.0`.
+- **Phase note:** The decider and the reassignment were added by DEC-138 (item 3).
 
 ## CAP-FLOW-05 — Tasks and work queues
 

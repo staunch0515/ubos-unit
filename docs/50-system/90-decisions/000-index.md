@@ -31,6 +31,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-135 | Defects of the checklist rehearsal: D-1 (Reject in the Inbox), D-2 (Withdraw in the Inbox) and K-1 (pending changes left by the VER-SEC-2950 runner) fixed before the acceptance; D-3 … D-6 deferred to PH-4 | Accepted |
 | DEC-136 | Left after DEC-135, deferred to PH-4: a pending change ended over REST or UBTP does not reach the request (a kernel notice to the Buk, with BPA 1.0.1); a request at the last level of the ladder after its change expires; the recorded approver after Reassign | Accepted |
 | DEC-137 | PH-4 re-baselined as a small phase: BPA 1.0.1 erratum, the PH-3 remainder, a second small Buk `rooms` (meeting-room booking) beside `leave` on one production Server, acceptance on the real host; everything else in PH-4 moves to PH-5; the PH-3 acceptance build is `75c814d` | Accepted |
+| DEC-138 | Detailed plans of PH-4 steps 2 and 3 (`docs/reports/ph4-step2-3-plan-zh.md`) confirmed with the eleven decisions: `leave` 2.1 released once, an expired last level declines the request, the notice names the decider and covers reassignment, a bounded push-down for `eq_denied`, standard view-mode names, `PlatformSchedule` removed by a genesis change set, the overlap rule by serializable ports, principals as people in `rooms`, slots as two instants, a public calendar, booking history from the kernel's object history | Accepted |
 
 ---
 
@@ -291,3 +292,24 @@ follow.
   6. **The PH-3 acceptance build is `75c814d`.** The acceptance kit checks it out on the host, and the acceptance record names it. PH-4 work continues on the same branch. A fix found in the acceptance is made on the acceptance build and merged back.
 - **Consequences:** step 0 rewrites UBS-PH-4, moves the items and regenerates the feature lists and the traceability. Done 2026-12-26: moved to PH-5 347 FR (247 Must, 92 Should, 8 Could), 71 NR, 42 CR, 310 DSN, 32 scenarios, 39 verification items and 91 capabilities, with the exit criteria, metrics and risks PH-4 held; kept FR-PKG-073, DSN-NOD-421, VER-INSP-9504 and EXIT-4-11; new FR-FLOW-047 (the notice when a pending change ends), FR-ROOMS-011 … -042, SCN-701 … -707, VER-INSP-9012, VER-CONF-8441, VER-SCN-4500 … -4540, EXIT-4-16 … -20; PH-4 now holds 13 FR (11 Must) and 7 scenarios. `verify/tools/trace_ph3.py` reads the phases of the acceptance build, so the PH-3 report does not change. The detailed plans of steps 2 and 3 go to the owner before work on them starts.
 - **Affects:** UBS-PH-4, UBS-PH-5, DEC-023, DEC-116, DEC-129, DEC-130, DEC-131, DEC-134, DEC-135, DEC-136, FR-PKG-073
+
+### DEC-138 — Detailed plans of PH-4 steps 2 and 3
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** DEC-137 asked for the detailed plans of steps 2 and 3 before work on them starts. They are in `docs/reports/ph4-step2-3-plan-zh.md`. The owner confirmed them and the eleven decisions with the default suggestion.
+- **Decision:**
+  1. **`leave` 2.1.** The fixes to the `leave` Buk are released as 2.1, once, in two parts: 2a now, and 2e after step 1. `leave` 2.0 and the PH-3 acceptance build `75c814d` are not changed.
+  2. **An expired last level.** A request whose pending change expires at the last level of the ladder is declined, with the reason `approval_expired`, and its reserved days are released (DEC-136 item 2).
+  3. **The notice of step 1** names the principal who actually decided, and a reassignment is also a notice. FR-FLOW-047 gets this sentence and acceptance criterion 5 (DEC-136 item 3).
+  4. **`eq_denied`.** The fix is a bounded push-down of the row policy into the query. Rows the push-down removes give one summary denial record per page. If it exceeds its size L, the rest moves to PH-5 by a decision.
+  5. **View modes** take the standard names, with no aliases.
+  6. **`PlatformSchedule`** (FR-PKG-073) is removed by a genesis upgrade change set that the node proposes and a tenant administrator approves. Remaining `PlatformSchedule` objects end in the same change set. If the kernel does not allow a class to be removed, the owner is told first.
+  7. **The overlap rule** of `rooms` uses serializable, retryable ports. It does not change the standard and never locks objects. Part 3a first tries it on the current kernel. A failure becomes a clause finding for BPA 1.0.1.
+  8. **People in `rooms`** are principals. A generic principal picker goes into part 3d.
+  9. **A slot** is stored as two instants, `start` and `end`. No new function is added to BPA 1.0.1 for it, however clumsy the L1 checks are; any need is a finding for BPA 1.1.
+  10. **The calendar** is open to every `rooms.user`, titles included. There is no grid view and no generic server-side filter.
+  11. **The history of a booking** is the kernel's object history. There is no history class.
+  12. **Parts.**
+      - Step 2: 2a, 2b, 2c and 2d start now, in parallel; 2e waits for step 1; 2f closes the step.
+      - Step 3: 3a (the trial) starts now and its findings RM-1 … go to the owner before 3b; 3c may run beside 3b; 3d follows 3b and 2b; 3e waits for step 1.
+- **Consequences:** FR-FLOW-047 is amended. Step 1 still waits for the signature of `bpa-v1.0.0`.
+- **Affects:** UBS-PH-4, FR-FLOW-047, FR-PKG-073, FR-ROOMS-023, FR-ROOMS-033, SCN-701 … SCN-706, RSK-055, RSK-056, DEC-129, DEC-130, DEC-135, DEC-136, DEC-137
