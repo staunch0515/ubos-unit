@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (139)
+## DEC (140)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -233,4 +233,5 @@ depends_on: [UBS-IDX-00]
 | DEC-137 | PH-4 re-baselined as a small phase | `90-decisions/000-index.md` |
 | DEC-138 | Detailed plans of PH-4 steps 2 and 3 | `90-decisions/000-index.md` |
 | DEC-139 | Findings of PH-4 parts 2a–2d and 3a | `90-decisions/000-index.md` |
+| DEC-140 | `rooms` findings RB-5, RB-7 and RB-9 | `90-decisions/000-index.md` |
 

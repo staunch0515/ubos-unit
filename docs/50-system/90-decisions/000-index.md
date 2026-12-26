@@ -33,6 +33,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-137 | PH-4 re-baselined as a small phase: BPA 1.0.1 erratum, the PH-3 remainder, a second small Buk `rooms` (meeting-room booking) beside `leave` on one production Server, acceptance on the real host; everything else in PH-4 moves to PH-5; the PH-3 acceptance build is `75c814d` | Accepted |
 | DEC-138 | Detailed plans of PH-4 steps 2 and 3 (`docs/reports/ph4-step2-3-plan-zh.md`) confirmed with the eleven decisions: `leave` 2.1 released once, an expired last level declines the request, the notice names the decider and covers reassignment, a bounded push-down for `eq_denied`, standard view-mode names, `PlatformSchedule` removed by a genesis change set, the overlap rule by serializable ports, principals as people in `rooms`, slots as two instants, a public calendar, booking history from the kernel's object history | Accepted |
 | DEC-139 | Findings of PH-4 parts 2a–2d and 3a: a `ui.defaults` hint now and the parameter-annotation clause in BPA 1.0.1; LV-24 fixed before 2e; port-scoped approval rules to BPA 1.1; parameter type checks and the same-run approval exception into BPA 1.0.1; the decider and time from the step-1 notice; 3b and 3c start; FR-PKG-073 and the general row-policy push-down to PH-5; the visible effects of 2d accepted; the lost denial records of a continued scan fixed in 2f | Accepted |
+| DEC-140 | `rooms` findings RB-5, RB-7, RB-9: the requester is the caller by construction (the `requester` parameter goes); a slot must start later than its submission; a principal may hold several roles, built in step 4 | Accepted |
 
 ---
 
@@ -332,3 +333,13 @@ follow.
   11. **Denial records of a continued sorted scan** are lost from every segment but the last. This is fixed in part 2f.
 - **Consequences:** the clause findings of items 1, 4 and 5 join step 1 with DEC-134 and FR-FLOW-047. VER-SCN-4500 counts FR-PKG-073 as dispositioned by this decision.
 - **Affects:** UBS-PH-4, UBS-PH-5, FR-PKG-073, DSN-NOD-421, DSN-DVM-820, FR-ROOMS-042, FR-FLOW-047, VER-SCN-4500, DEC-129, DEC-138
+
+### DEC-140 — `rooms` findings RB-5, RB-7 and RB-9
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** Part 3b built the `rooms` Buk 1.0 and recorded RB-1 … RB-12 (`verify/reports/ph4-3b/README.md`). Its demonstration passes 107 of 107 on both backends (`verify/reports/ph4-3c/README.md`). Three findings needed the owner, who confirmed the default suggestion.
+- **Decision:**
+  1. **RB-5.** The optional parameter `requester` of `book` existed only to make acceptance criterion 3 of FR-ROOMS-021 observable, so it counted as a workaround. It is removed. The requester is the caller by construction. FR-ROOMS-021 is restated: no interface lets a person submit a booking in another's name, and criterion 3 is checked by inspection.
+  2. **RB-7.** A slot must start later than its submission; a start at or before it is refused with `slot_in_past`. FR-ROOMS-022 is restated. Under the old wording, a slot starting at the time of submission in a room requiring approval expired before anyone could decide it.
+  3. **RB-9.** A principal on a Server holds one role today, so one person cannot use both `leave` and `rooms` (SCN-707 step 3). In step 4 the node lets a principal hold several roles, generically and with no package names. An organisation does not have to write its own policies to get there.
+- **Consequences:** the Buk, the sample, `expected.py` and the demonstration follow items 1 and 2 before step 3 closes. Item 3 is part of step 4.
+- **Affects:** FR-ROOMS-021, FR-ROOMS-022, SCN-707, VER-SCN-4510, VER-SCN-4530, DEC-138, DEC-139

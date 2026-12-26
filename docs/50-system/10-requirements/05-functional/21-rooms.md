@@ -53,30 +53,32 @@ requirement of this file.
 ## CAP-ROOMS-02 — Bookings
 
 ### FR-ROOMS-021 — Booking and its states
-- **Statement:** A booking MUST name one room, the person who asks for it (the requester), a title and one slot. Its states are `pending` (it waits for a decision), `confirmed`, `rejected`, `cancelled` and `expired`. A booking in the state `pending` or `confirmed` **holds** its slot. The states `rejected`, `cancelled` and `expired` are final: such a booking MUST NOT change its state again. A booking MUST NOT be deleted. The requester is the signed-in person; a booking submitted in the name of another person MUST be refused with `not_requester`.
+- **Statement:** A booking MUST name one room, the person who asks for it (the requester), a title and one slot. Its states are `pending` (it waits for a decision), `confirmed`, `rejected`, `cancelled` and `expired`. A booking in the state `pending` or `confirmed` **holds** its slot. The states `rejected`, `cancelled` and `expired` are final: such a booking MUST NOT change its state again. A booking MUST NOT be deleted. The requester is the signed-in person: no interface MAY let a person submit a booking in the name of another.
 - **Rationale:** One record per request for a room, kept for good, tells everyone what happened to it.
 - **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a booking in every state, when the bookings are counted before and after any allowed action, then no booking has disappeared.
   2. Given a rejected booking, when its requester cancels it, then it is refused with `not_cancellable` and stays `rejected`.
-  3. Given a signed-in person, when a booking is submitted with another person as requester, then it is refused with `not_requester`.
-- **Verification:** SCN
+  3. Given a signed-in person, when the submission port of the Buk is inspected and a booking is submitted, then the port takes no requester and the stored requester is the signed-in person.
+- **Verification:** SCN, INSP
 - **Origin:** NEW
 - **Relies on:** FR-MODEL-011, FR-FLOW-011, FR-IAM-041
+- **Phase note:** Statement and acceptance criterion 3 changed by DEC-140 (RB-5): the requester is the caller by construction, so a booking in another person's name cannot be submitted rather than being refused.
 
 ### FR-ROOMS-022 — Valid slot
-- **Statement:** The slot of a booking MUST satisfy all of these: the start is before the end; the start and the last instant of the slot are on the same calendar day; the start and the end are multiples of 15 minutes; the start is not before the time of submission. A slot that breaks one of the first three rules MUST be refused with `invalid_slot`, naming the rule; a start before the time of submission MUST be refused with `slot_in_past`.
+- **Statement:** The slot of a booking MUST satisfy all of these: the start is before the end; the start and the last instant of the slot are on the same calendar day; the start and the end are multiples of 15 minutes; the start is later than the time of submission. A slot that breaks one of the first three rules MUST be refused with `invalid_slot`, naming the rule; a start at or before the time of submission MUST be refused with `slot_in_past`.
 - **Rationale:** Rooms are booked in quarters of an hour within a day; a booking for a time already gone has no use.
 - **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a submission from 10:00 to 10:00, from 10:00 to 09:30 or from 10:05 to 11:00, when it is made, then it is refused with `invalid_slot` and nothing is stored.
   2. Given a submission from 23:00 to 01:00 of the next day, when it is made, then it is refused with `invalid_slot`; a slot from 23:00 to 24:00 (the first instant of the next day as its end) is accepted.
-  3. Given the time 2027-03-01 12:00, when a slot of the same day from 11:00 to 12:00 is submitted, then it is refused with `slot_in_past`.
+  3. Given the time 2027-03-01 12:00, when a slot of the same day from 11:00 to 12:00 or from 12:00 to 12:15 is submitted, then it is refused with `slot_in_past`.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Relies on:** FR-RULE-011
+- **Phase note:** "Not before" changed to "later than" by DEC-140 (RB-7): a slot that starts at the time of submission would expire in a room requiring approval before anyone could decide it.
 
 ### FR-ROOMS-023 — No overlapping bookings
 - **Statement:** Two bookings of the same room that hold their slots MUST NOT overlap. Two slots overlap when each starts before the other ends; a slot that starts at the instant another ends does not overlap it. A submission whose slot overlaps a booking that holds its slot MUST be refused with `room_occupied`; the refusal states the start and the end of every slot in the way. Bookings that are `rejected`, `cancelled` or `expired` and bookings of other rooms are never in the way. The rule MUST hold whatever the order and the timing of the submissions: of two submissions for overlapping slots of one room made at the same time, exactly one is accepted.

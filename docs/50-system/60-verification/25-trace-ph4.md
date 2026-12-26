@@ -18,7 +18,7 @@ naming the requirement directly.
 |---|---|---|---|---|---|---|
 | The end of a pending change reaches the package | FR-FLOW-047 | Must | CONF, SCN | — | — | VER-CONF-8441, VER-INSP-9012, VER-SCN-4510 |
 | Rooms as resources | FR-ROOMS-011 | Must | SCN | — | — | VER-SCN-4510 |
-| Booking and its states | FR-ROOMS-021 | Must | SCN | — | — | VER-SCN-4510 |
+| Booking and its states | FR-ROOMS-021 | Must | SCN, INSP | — | — | VER-SCN-4510 |
 | Valid slot | FR-ROOMS-022 | Must | SCN | — | — | VER-SCN-4510 |
 | No overlapping bookings | FR-ROOMS-023 | Must | SCN | — | — | VER-SCN-4510 |
 | Cancellation | FR-ROOMS-024 | Must | SCN | — | — | VER-SCN-4510 |
