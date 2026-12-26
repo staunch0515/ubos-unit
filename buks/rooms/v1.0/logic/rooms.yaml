@@ -1,0 +1,483 @@
+# The logic of the rooms Buk 1.0: host programs (STD-CTX-022) whose expressions are L1.
+#
+# What the Buk leaves to the kernel:
+#
+#   * the overlap rule (FR-ROOMS-023) holds under submissions at the same moment because
+#     the ports book and move are serializable and retryable: what a submission read —
+#     the query of `held` and the bookings it found — is compared again at its commit,
+#     and a submission another one overtook runs again and is refused (finding RM-1 of
+#     verify/reports/ph4-3a/README.md). No lock object, no counter on the room;
+#   * an approval is an approval of the kernel: the governance sheet rooms.approvals
+#     requires one approval for the port grant of a booking decision, by the decider it
+#     names. The workflow rooms.approval asks for it as a deferring request, so the
+#     kernel stores a pending change; the decider approves the pending change, the kernel
+#     checks that the approver is the one named and is not the requester, and applies the
+#     change, which confirms the booking in that commit (RM-2, RM-4);
+#   * the history of a booking is the object history of the kernel (FR-ROOMS-042).
+#
+# What the Buk does itself until BPA 1.0.1 (DEC-139):
+#
+#   * the parameters of a port reach the logic as they were sent, so each port function
+#     that takes a slot checks first that both are instants in the canonical form
+#     (item 4, RM-3). The check stands in the port function: the arguments of a `call`
+#     are untyped;
+#   * no governed port is called by run.port on an object created in the same run (item
+#     5, RM-4): grant is called by a workflow step only;
+#   * an approval writes neither decided_by nor decided_at (item 6, RM-9).
+#
+# A refusal is a failed guard (FLOW.GUARD_FAILED), a refusal of the kernel, or `fail` with
+# a registered error code whose message starts with the business name of the reason
+# (FR-ROOMS, reading rule 4):
+#
+#   book, move     invalid_slot              MODEL.CONSTRAINT_VIOLATED   details.rule: instants,
+#                                                                        start_before_end, quarter_hours, same_day
+#                  slot_in_past              RULE.VALIDATION_FAILED
+#                  room_occupied             RULE.INVARIANT_VIOLATED     details.slots: the slots in the way
+#                  no_decider                RULE.NO_MATCH               nobody can be asked
+#   book           not_requester             FLOW.GUARD_FAILED
+#                  room_retired              FLOW.PORT_UNAVAILABLE (kernel: the port is available in the state active)
+#   move           not_requester             FLOW.GUARD_FAILED (guard)
+#   an approval    not_approver              IAM.DENIED (kernel: the approval rule, maker and checker)
+#   reject         not_approver              FLOW.GUARD_FAILED (guard)
+#                  reason_required           RULE.VALIDATION_FAILED
+#   cancel         not_allowed               FLOW.GUARD_FAILED
+#                  not_cancellable           FLOW.PORT_UNAVAILABLE (kernel for a final state; `fail` for a slot that has ended)
+#                  reason_required           RULE.VALIDATION_FAILED
+#   add_room, set_approval
+#                  manager_required          RULE.VALIDATION_FAILED
+#                  manager_is_administrator  RULE.VALIDATION_FAILED
+#   set_administrator
+#                  manager_is_administrator  RULE.VALIDATION_FAILED
+#   calendar       invalid_range             MODEL.CONSTRAINT_VIOLATED
+#   confirm        not_granted               FLOW.GUARD_FAILED
+#   expire         not_due                   FLOW.GUARD_FAILED
+#
+# Fixed objects: the rooms policy b00c0000-0000-4000-8000-000000000002 and the workflow
+# rooms.approval …042.
+#
+# The functions check_slot, held, days, decider_of, ask_decision and close_decision are
+# not exported: the others call them (`call`).
+assets:
+  - name: rooms.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports:
+      - book
+      - room_calendar
+      - set_approval
+      - retire
+      - add_room
+      - set_administrator
+      - calendar
+      - my_bookings
+      - status
+      - confirm
+      - reject
+      - cancel
+      - move
+      - reopen
+      - open
+      - expire
+      - grant
+    source:
+      functions:
+
+        # ---- shared ------------------------------------------------------------------
+
+        # FR-ROOMS-022. L1 compares instants and subtracts them; it has no minute and no
+        # day of an instant and no division of a duration (finding RM-3, DEC-138 item 9).
+        # The canonical text of an instant has a fixed width —
+        # 2027-03-01T10:00:00.000000Z — so the rules are written on that text. The caller
+        # has checked that both values are instants in the canonical form.
+        check_slot:
+          params: [start, end]
+          body:
+            - {let: s, value: 'text(params.start)'}
+            - {let: e, value: 'text(params.end)'}
+            - if: 'not (s < e)'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start is before the end", details: {rule: '"start_before_end"', fields: '["start", "end"]'}}]
+            - if: 'not (substr(s, 14, 2) in ["00", "15", "30", "45"] and substr(s, 16) == ":00.000000Z" and substr(e, 14, 2) in ["00", "15", "30", "45"] and substr(e, 16) == ":00.000000Z")'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are multiples of 15 minutes", details: {rule: '"quarter_hours"', fields: '["start", "end"]'}}]
+            # one day: the end is on the day of the start, or it is the first instant of
+            # the next day (24:00)
+            - if: 'not (substr(s, 0, 10) == substr(e, 0, 10) or (substr(e, 10) == "T00:00:00.000000Z" and date(substr(e, 0, 10)) == add_days(date(substr(s, 0, 10)), 1)))'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the slot lies within one day", details: {rule: '"same_day"', fields: '["start", "end"]'}}]
+            - if: 's < text(now())'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "slot_in_past: the start is not before the time of submission", details: {fields: '["start"]', now: 'text(now())'}}]
+            - {return: 'true'}
+
+        # FR-ROOMS-023, -041: the bookings whose slot overlaps [lo, hi) — of the room
+        # `room`, or of all rooms when it is "" — without the booking `except`; those
+        # that hold their slot (pending, confirmed), or with `final` every one. Ordered
+        # by start, then by room name. The overlap rule and the calendar both read this,
+        # so a slot the calendar shows as free is one the rule accepts.
+        held:
+          params: [room, lo, hi, except, final]
+          body:
+            - do: search.query
+              args:
+                query:
+                  from: '"Booking"'
+                  where: >-
+                    concat(params.room == "" ? "" : concat("this.room_id == \"", params.room, "\" and "), "this.start < t'", text(params.hi), "' and this.end > t'", text(params.lo), "'")
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - if: 'id != params.except'
+                  then:
+                    - {do: read.get, args: {target: 'id'}, as: b}
+                    - if: 'params.final or b.state == "pending" or b.state == "confirmed"'
+                      then:
+                        - {let: rows, value: 'concat(rows, [{"booking": id, "room": b.fields.room_name, "start": b.fields.start, "end": b.fields.end, "title": b.fields.title, "requester": b.fields.requester, "state": b.state}])'}
+            - {return: 'sort_by(rows, x -> concat(text(x.start), " ", x.room))'}
+
+        # A range of days as the half-open range of instants [lo, hi): from the first
+        # instant of from_day to the first instant after to_day.
+        days:
+          params: [from_day, to_day]
+          body:
+            - try:
+                - {let: lo, value: 'concat(text(date(text(params.from_day))), "T00:00:00.000000Z")'}
+                - {let: hi, value: 'concat(text(add_days(date(text(params.to_day)), 1)), "T00:00:00.000000Z")'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_range: the first and the last day are dates", details: {fields: '["from_day", "to_day"]'}}
+            - {return: '[lo, hi]'}
+
+        # FR-ROOMS-031: a booking is assigned to the room manager of the room, and to the
+        # rooms administrator when the requester is the room manager.
+        decider_of:
+          params: [manager, requester]
+          body:
+            - {let: who, value: 'params.manager'}
+            - if: 'who is not null and who == params.requester'
+              then:
+                - {do: read.get, args: {target: '"b00c0000-0000-4000-8000-000000000002"'}, as: policy}
+                - {let: who, value: 'policy.fields.administrator'}
+            - if: 'who is null'
+              then: [{fail: RULE.NO_MATCH, message: "no_decider: the room names no room manager, or the organisation no rooms administrator for the booking of a room manager"}]
+            - {return: 'who'}
+
+        # A new decision object for a booking, assigned to the decider, and the workflow
+        # that asks for its approval and expires the booking at the start of the slot.
+        ask_decision:
+          params: [booking, requester, decider, start]
+          body:
+            - do: commit.create
+              args:
+                class: '"BookingDecision"'
+                fields: {booking: 'params.booking', requester: 'params.requester', decider: 'params.decider', asked_by: 'ctx.principal', outcome: '"open"'}
+              as: d
+            - {do: commit.update, args: {target: 'params.booking', set: {decider: 'params.decider', decision: 'd.object_id'}}}
+            - do: run.workflow
+              args:
+                definition: '"b00c0000-0000-4000-8000-000000000042"'
+                variables: {booking: 'params.booking', decision: 'd.object_id', start: 'params.start'}
+            - {return: 'd.object_id'}
+
+        # The open decision of the booking is ended, which invalidates the pending change
+        # of its approval: nobody can approve a booking that was rejected, cancelled,
+        # moved or expired.
+        close_decision:
+          params: []
+          body:
+            - if: 'this.decision is not null'
+              then:
+                - {do: read.get, args: {target: 'this.decision'}, as: d}
+                - {do: commit.update, args: {target: 'this.decision', set: {outcome: '"ended"'}}}
+            - {return: 'true'}
+
+        # ---- Room --------------------------------------------------------------------
+
+        # FR-ROOMS-021 … -023, -031: the checks, the booking, and — for a room that
+        # requires approval — the decision. The result is a row as the calendar lists it.
+        book:
+          params: [title, start, end, requester]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - if: 'params.requester is not null and params.requester != ctx.principal'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_requester: a booking is submitted by its requester", details: {fields: '["requester"]'}}]
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+                - if: 'span is null'
+                  then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot"}]
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: check_slot, args: ['params.start', 'params.end']}
+            - {call: held, args: ['self_id', 'params.start', 'params.end', '""', 'false'], as: taken}
+            - if: 'count(taken, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "room_occupied: a booking that holds its slot is in the way", details: {slots: 'map(taken, x -> {"start": x.start, "end": x.end})', fields: '["start", "end"]'}}]
+            - {let: decider, value: 'null'}
+            - if: 'this.requires_approval'
+              then:
+                - {call: decider_of, args: ['this.manager', 'ctx.principal'], as: decider}
+            - do: commit.create
+              args:
+                class: '"Booking"'
+                fields:
+                  room: 'room.uri'
+                  room_id: 'self_id'
+                  room_name: 'this.name'
+                  requester: 'ctx.principal'
+                  title: 'params.title'
+                  start: 'params.start'
+                  end: 'params.end'
+                  submitted_at: 'now()'
+              as: b
+            - if: 'this.requires_approval'
+              then:
+                - {call: ask_decision, args: ['b.object_id', 'ctx.principal', 'decider', 'params.start']}
+              else:
+                # confirm is not a governed port: the approval rule is on the decision
+                - {do: run.port, args: {target: 'b.object_id', port: '"confirm"', params: {}}}
+            - {return: '{"booking": b.object_id, "room": this.name, "start": params.start, "end": params.end, "title": params.title, "requester": ctx.principal, "state": this.requires_approval ? "pending" : "confirmed", "decider": decider}'}
+
+        # FR-ROOMS-041: the calendar of the room.
+        room_calendar:
+          params: [from_day, to_day, include_final]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {call: days, args: ['params.from_day', 'params.to_day'], as: range}
+            - {call: held, args: ['self_id', 'range[0]', 'range[1]', '""', 'params.include_final is not null and params.include_final == true'], as: rows}
+            - {return: 'rows'}
+
+        # FR-ROOMS-011: manager_required, manager_is_administrator.
+        set_approval:
+          params: [requires_approval, manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {let: m, value: '(params.manager is null or params.manager == "") ? null : params.manager'}
+            - {let: asks, value: 'params.requires_approval is not null and params.requires_approval == true'}
+            - if: 'asks and m is null'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "manager_required: a room that requires approval names its room manager", details: {fields: '["manager"]'}}]
+            - if: 'm is not null'
+              then:
+                - {do: read.get, args: {target: '"b00c0000-0000-4000-8000-000000000002"'}, as: policy}
+                - if: 'policy.fields.administrator == m'
+                  then: [{fail: RULE.VALIDATION_FAILED, message: "manager_is_administrator: the rooms administrator is the room manager of no room", details: {fields: '["manager"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {requires_approval: 'asks', manager: 'm'}}}
+            - {return: '{"room": this.name, "requires_approval": asks, "manager": m}'}
+
+        retire:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"retire"'}}
+            - {return: '"retired"'}
+
+        # ---- RoomsPolicy -------------------------------------------------------------
+
+        add_room:
+          params: [name, capacity, requires_approval, manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: policy}
+            - {let: m, value: '(params.manager is null or params.manager == "") ? null : params.manager'}
+            - {let: asks, value: 'params.requires_approval is not null and params.requires_approval == true'}
+            - if: 'asks and m is null'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "manager_required: a room that requires approval names its room manager", details: {fields: '["manager"]'}}]
+            - if: 'm is not null and this.administrator == m'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "manager_is_administrator: the rooms administrator is the room manager of no room", details: {fields: '["manager"]'}}]
+            - do: commit.create
+              args:
+                class: '"Room"'
+                fields: {name: 'params.name', capacity: 'params.capacity', requires_approval: 'asks', manager: 'm'}
+              as: r
+            - {return: '{"object_id": r.object_id, "uri": r.uri, "name": params.name}'}
+
+        set_administrator:
+          params: [principal]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: policy}
+            - {do: search.query, args: {query: {from: '"Room"', limit: 1000}}, as: rooms}
+            - each: id
+              in: 'rooms.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - if: 'r.fields.manager == params.principal'
+                  then: [{fail: RULE.VALIDATION_FAILED, message: "manager_is_administrator: the rooms administrator is the room manager of no room", details: {fields: '["principal"]', room: 'r.fields.name'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {administrator: 'params.principal'}}}
+            - {return: 'params.principal'}
+
+        # FR-ROOMS-041: the calendar of all rooms.
+        calendar:
+          params: [from_day, to_day, include_final]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: policy}
+            - {call: days, args: ['params.from_day', 'params.to_day'], as: range}
+            - {call: held, args: ['""', 'range[0]', 'range[1]', '""', 'params.include_final is not null and params.include_final == true'], as: rows}
+            - {return: 'rows'}
+
+        # FR-ROOMS-041: the own bookings in every state.
+        my_bookings:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: policy}
+            - do: search.query
+              args:
+                query:
+                  from: '"Booking"'
+                  where: 'concat("this.requester == \"", ctx.principal, "\"")'
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: b}
+                - {let: rows, value: 'concat(rows, [{"booking": id, "room": b.fields.room_name, "start": b.fields.start, "end": b.fields.end, "title": b.fields.title, "requester": b.fields.requester, "state": b.state}])'}
+            - {return: 'sort_by(rows, x -> concat(text(x.start), " ", x.room))'}
+
+        # ---- Booking -----------------------------------------------------------------
+
+        status:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {return: 'b'}
+
+        # A booking that waits for a decision is confirmed by the granted decision only:
+        # the port grant, whose changes the decider approved, calls this.
+        confirm:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - if: 'this.decision is not null'
+              then:
+                - {do: read.get, args: {target: 'this.decision'}, as: d}
+                - if: 'd.fields.outcome != "granted"'
+                  then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: a booking that waits for a decision is confirmed by the approval of that decision"}]
+                - {do: commit.update, args: {target: 'self_id', set: {decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"confirm"'}}
+            - {return: '"confirmed"'}
+
+        # FR-ROOMS-032: rejected by the person the booking is assigned to (the guard).
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - if: 'params.reason is null or params.reason == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "reason_required: a rejection states its reason", details: {fields: '["reason"]'}}]
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {decided_by: 'ctx.principal', decided_at: 'now()', reason: 'params.reason', decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+
+        # FR-ROOMS-024: the requester, or with a reason the room manager of the room or
+        # the rooms administrator; not after the end of the slot.
+        cancel:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - if: 'ctx.principal != this.requester'
+              then:
+                - {do: read.get, args: {target: 'this.room_id'}, as: room}
+                - {do: read.get, args: {target: '"b00c0000-0000-4000-8000-000000000002"'}, as: policy}
+                - if: 'not ((room.fields.manager is not null and ctx.principal == room.fields.manager) or (policy.fields.administrator is not null and ctx.principal == policy.fields.administrator))'
+                  then: [{fail: FLOW.GUARD_FAILED, message: "not_allowed: a booking is cancelled by its requester, the room manager of its room or the rooms administrator"}]
+                - if: 'params.reason is null or params.reason == ""'
+                  then: [{fail: RULE.VALIDATION_FAILED, message: "reason_required: the room manager and the rooms administrator state why they cancel a booking", details: {fields: '["reason"]'}}]
+            - if: 'text(this.end) <= text(now())'
+              then: [{fail: FLOW.PORT_UNAVAILABLE, message: "not_cancellable: the slot has ended"}]
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {cancelled_by: 'ctx.principal', reason: 'params.reason', decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"cancel"'}}
+            - {return: '"cancelled"'}
+
+        # FR-ROOMS-025: the rules of a submission on the new slot, without the booking
+        # itself. In a room that requires approval the moved booking is decided again
+        # (finding RM-11): a confirmed one returns to pending; the decision asked for
+        # before is ended — the change of the booking invalidates its pending change
+        # anyway — and a new one is asked for by a new instance of the workflow. A
+        # refused move changes nothing.
+        move:
+          params: [start, end]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+                - if: 'span is null'
+                  then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot"}]
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: check_slot, args: ['params.start', 'params.end']}
+            - {call: held, args: ['this.room_id', 'params.start', 'params.end', 'self_id', 'false'], as: taken}
+            - if: 'count(taken, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "room_occupied: a booking that holds its slot is in the way", details: {slots: 'map(taken, x -> {"start": x.start, "end": x.end})', fields: '["start", "end"]'}}]
+            - {do: read.get, args: {target: 'this.room_id'}, as: room}
+            - {let: decider, value: 'null'}
+            - if: 'room.fields.requires_approval'
+              then:
+                - {call: decider_of, args: ['room.fields.manager', 'this.requester'], as: decider}
+            - {do: commit.update, args: {target: 'self_id', set: {start: 'params.start', end: 'params.end'}}}
+            - {let: state, value: 'b.state'}
+            - if: 'room.fields.requires_approval'
+              then:
+                - if: 'b.state == "confirmed"'
+                  then:
+                    - {do: run.port, args: {target: 'self_id', port: '"reopen"', params: {}}}
+                  else:
+                    - {call: close_decision, args: []}
+                - {call: ask_decision, args: ['self_id', 'this.requester', 'decider', 'params.start']}
+                - {let: state, value: '"pending"'}
+              else:
+                # the room requires no approval any more: a booking that waited for a
+                # decision is confirmed with its new slot
+                - if: 'b.state == "pending"'
+                  then:
+                    - {call: close_decision, args: []}
+                    - {do: commit.update, args: {target: 'self_id', set: {decision: 'null', decider: 'null'}}}
+                    - {do: run.port, args: {target: 'self_id', port: '"confirm"', params: {}}}
+                    - {let: state, value: '"confirmed"'}
+            - {return: '{"booking": self_id, "room": this.room_name, "start": params.start, "end": params.end, "title": this.title, "requester": this.requester, "state": state, "decider": decider}'}
+
+        reopen:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reopen"'}}
+            - {return: '"pending"'}
+
+        # The workflow that asked for a decision expires the booking only while it still
+        # waits for that decision: a booking that was moved waits for another one.
+        open:
+          params: [decision]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {return: 'b.state == "pending" and this.decision is not null and this.decision == params.decision'}
+
+        # Still pending at the start of the slot: the booking is expired, its decision
+        # ended, and the slot is free in the same step. The check of the time stands here:
+        # a guard of a port has no clock.
+        expire:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - if: 'text(now()) < text(this.start)'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_due: a booking expires at the start of its slot"}]
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"expire"'}}
+            - {return: '"expired"'}
+
+        # ---- BookingDecision ---------------------------------------------------------
+
+        # The decision is granted: these changes are a pending change until the decider
+        # approved; they confirm the booking in the commit that applies them. Neither
+        # decided_by nor decided_at is written: the changes are computed when the approval
+        # is asked for, and would name the requester and that time (DEC-139 item 6).
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - {do: run.port, args: {target: 'this.booking', port: '"confirm"', params: {}}}
+            - {return: '"granted"'}

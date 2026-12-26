@@ -1,0 +1,88 @@
+# The access policies of the rooms Buk: configuration objects of the class Policy, one
+# Cedar policy each. They take effect with the installation. Where a Server computes
+# grants from the policy set, a principal may do what these policies and those of the
+# organisation permit, and nothing else. The policies name the classes and the actions of
+# this Buk only.
+#
+# Roles (the role of a principal is given by the organisation's identity):
+#
+#   rooms.user    read every room and every booking — the calendar is open to everyone
+#                 who books, titles included (DEC-138 item 10) — book, move and cancel,
+#                 reject as the person a booking is assigned to and, by the pending change
+#                 of a booking decision, approve it
+#   rooms.admin   the same, and the maintenance of the rooms: add a room, set the mark
+#                 "requires approval" and the room manager, retire a room, name the rooms
+#                 administrator
+#
+# The room manager of a room and the rooms administrator are not roles but data
+# (Room.manager, RoomsPolicy.administrator): who may act on which booking is a guard of
+# the port or a check of its logic. A port is permitted by its permission:
+#
+#   rooms.read         the query ports (calendar, my_bookings, status, open)
+#   rooms.book         book, move, cancel, reject
+#   rooms.flow         the ports the approval workflow calls as the requester (grant, expire)
+#   rooms.administer   add_room, set_approval, retire, set_administrator
+#   rooms.internal     ports only the logic of the Buk calls (confirm, reopen): no role
+#                      holds it
+#
+# What the logic of a port reads and writes is permitted because it runs as a port of this
+# Buk (the origin of an instruction, STD-LGS-020): no role may write a room, a booking or
+# a booking decision directly. An approval is the kernel's: the policy rooms-decisions
+# lets people decide the pending changes of booking decisions, and the approval rule
+# (sheets/approval.yaml) admits the decider the decision names — never the requester.
+objects:
+  - object_id: b00c0000-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: rooms-ports
+    body:
+      name: rooms-ports
+      description: People who book read the calendar and book, move, cancel and reject (the guards and the logic of the ports name who may act on a booking); the approval workflow acts as the requester
+      source: >-
+        permit(principal, action in [UBOS::Action::"rooms.read", UBOS::Action::"rooms.book", UBOS::Action::"rooms.flow"], resource)
+        when { principal in UBOS::Role::"rooms.user" || principal in UBOS::Role::"rooms.admin" };
+  - object_id: b00c0000-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: rooms-admin
+    body:
+      name: rooms-admin
+      description: The administration of the rooms — add a room, set its approval mark and its room manager, retire it, name the rooms administrator (FR-ROOMS-011)
+      source: >-
+        permit(principal in UBOS::Role::"rooms.admin", action == UBOS::Action::"rooms.administer", resource);
+  - object_id: b00c0000-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: rooms-logic
+    body:
+      name: rooms-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "rooms.logic" };
+  - object_id: b00c0000-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: rooms-approval-start
+    body:
+      name: rooms-approval-start
+      description: The submission of a booking of a room that requires approval, and a move of it, start the approval workflow (run.workflow in the logic)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"rooms.user" || principal in UBOS::Role::"rooms.admin" };
+  - object_id: b00c0000-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: rooms-decisions
+    body:
+      name: rooms-decisions
+      description: People decide the pending changes of booking decisions; whether a principal is the decider of one is decided by the approval rule of the kernel
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::BookingDecision)
+        when { principal in UBOS::Role::"rooms.user" || principal in UBOS::Role::"rooms.admin" };
+  - object_id: b00c0000-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: rooms-reads
+    body:
+      name: rooms-reads
+      description: Everyone who books reads the rooms, the bookings with their history, the booking decisions and the rooms policy (the calendar is open, DEC-138 item 10)
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"rooms.user" || principal in UBOS::Role::"rooms.admin")
+        && (resource in UBOS::Class::"Room" || resource in UBOS::Class::"Booking"
+        || resource in UBOS::Class::"BookingDecision" || resource in UBOS::Class::"RoomsPolicy") };

@@ -1,0 +1,18 @@
+[project]
+name = "rooms"
+version = "1.0.0"
+# The authority of the VAE the Buk is built for: the canonical URIs in the model, the
+# seeds and the logic name it (as the leave Buk does, finding LV-2 of buks/leave/README.md).
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# The manifest of the Buk (DAT-PkgManifest of BPA 1.0): name and version are those of
+# [project].
+[buk]
+publisher = "did:web:rooms.ubos.example"
+abi = "^1.0"
+namespaces = ["rooms"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Commercial"
+description = "Meeting-room booking: rooms as resources, bookings of slots that never overlap, approval by the room manager only where a room requires it, cancellation, moves, the calendar list (FR-ROOMS-011...042)"

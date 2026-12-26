@@ -1,0 +1,41 @@
+# The lifecycles of the rooms Buk, shipped as `object` items.
+objects:
+  # FR-ROOMS-011: a room is active or retired; a retired room takes no booking.
+  - object_id: b00c0000-0000-4000-8000-000000000032
+    class: Lifecycle
+    slug: rooms-room
+    body:
+      name: rooms.room
+      description: The states of a room (FR-ROOMS-011)
+      states: [active, retired]
+      initial: active
+      final: [retired]
+      transitions:
+        - {name: retire, from: [active], to: retired}
+      field_rules:
+        retired: {read_only: [name, capacity, requires_approval, manager]}
+  # FR-ROOMS-021: pending and confirmed hold the slot; rejected, cancelled and expired are
+  # final. `reopen` is the return of a confirmed booking to pending when it is moved in a
+  # room that requires approval (FR-ROOMS-025). The room, the requester and the time of
+  # submission never change; the slot does not change in a final state.
+  - object_id: b00c0000-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: rooms-booking
+    body:
+      name: rooms.booking
+      description: The states of a booking (FR-ROOMS-021)
+      states: [pending, confirmed, rejected, cancelled, expired]
+      initial: pending
+      final: [rejected, cancelled, expired]
+      transitions:
+        - {name: confirm, from: [pending], to: confirmed}
+        - {name: reject, from: [pending], to: rejected}
+        - {name: cancel, from: [pending, confirmed], to: cancelled}
+        - {name: expire, from: [pending], to: expired}
+        - {name: reopen, from: [confirmed], to: pending}
+      field_rules:
+        pending: {read_only: [room, room_id, room_name, requester, submitted_at]}
+        confirmed: {read_only: [room, room_id, room_name, requester, submitted_at]}
+        rejected: {read_only: [room, room_id, room_name, requester, submitted_at, title, start, end]}
+        cancelled: {read_only: [room, room_id, room_name, requester, submitted_at, title, start, end]}
+        expired: {read_only: [room, room_id, room_name, requester, submitted_at, title, start, end]}

@@ -1,0 +1,325 @@
+# The scenarios of the Buk (STD-PKG-003): `forge pack` ships them, and `forge verify` and
+# every installation and upgrade run them. Each has a clock, so it runs in an isolated
+# sandbox with the Buk installed — its lifecycles, its approval rule, its workflow — at
+# its own time and with its own rooms, whatever the VAE holds. A step runs as the
+# principal it names (`as`) and uses the results of earlier steps (`$step`).
+#
+# SCN-701 … SCN-704 and SCN-706 of UBS-REQ-04-08, with the rooms and the people of the
+# scenarios: Atlas (4 seats), Birch (8) and the Boardroom (16, requires approval, room
+# manager Ines Moreau); Jonas Berg is the rooms administrator; Chen Wei, Dana Okafor and
+# Grace Kim book. SCN-705 (every end of a decision, FR-ROOMS-033) is shipped with the
+# notice of BPA 1.0.1 (PH-4 part 3e).
+#
+# An approval: the workflow of the Buk asks for it, but a step of a scenario cannot name
+# the pending change a workflow stored (finding RM-12 of verify/reports/ph4-3a/README.md).
+# So the scenario asks again itself — a deferring call of the port grant as the requester —
+# and decides the pending change of its own call. The submissions at the same moment of
+# SCN-702 A2 are in tests/concurrency.yaml, and the refusals with their details, the
+# pending changes the workflow stores and the history of a booking in tests/rooms.yaml.
+tests:
+  # SCN-701, FR-ROOMS-011, -021, -022, -031, -041: a room without approval
+  - name: rooms-booking
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - &administrator {do: call, as: "did:example:jonas", target: &policy b00c0000-0000-4000-8000-000000000002, port: set_administrator, params: {principal: "did:example:jonas"}, expect: "did:example:jonas"}
+      - &atlas {do: call, as: "did:example:jonas", label: atlas, target: *policy, port: add_room, params: {name: Atlas, capacity: 4}, expect: {name: Atlas}}
+      - &birch {do: call, as: "did:example:jonas", label: birch, target: *policy, port: add_room, params: {name: Birch, capacity: 8, requires_approval: false}, expect: {name: Birch}}
+      - &boardroom {do: call, as: "did:example:jonas", label: boardroom, target: *policy, port: add_room, params: {name: Boardroom, capacity: 16, requires_approval: true, manager: "did:example:ines"}, expect: {name: Boardroom}}
+      # FR-ROOMS-011: a unique name, at least one seat, manager_required, manager_is_administrator
+      - {do: call, as: "did:example:jonas", target: *policy, port: add_room, params: {name: Atlas, capacity: 6}, error: MODEL.KEY_CONFLICT}
+      - {do: call, as: "did:example:jonas", target: *policy, port: add_room, params: {name: Closet, capacity: 0}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:jonas", target: *policy, port: add_room, params: {name: Cedar, capacity: 6, requires_approval: true}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:jonas", target: {"$step": "atlas/result/object_id"}, port: set_approval, params: {requires_approval: true}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:jonas", target: {"$step": "atlas/result/object_id"}, port: set_approval, params: {requires_approval: true, manager: "did:example:jonas"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:jonas", target: *policy, port: set_administrator, params: {principal: "did:example:ines"}, error: RULE.VALIDATION_FAILED}
+      - {do: read, object: {"$step": "boardroom/result/object_id"}, expect: {name: Boardroom, capacity: 16, requires_approval: true, manager: "did:example:ines"}}
+      # main flow: the calendar is empty; Chen books Atlas; the booking is confirmed at once
+      - {do: call, as: "did:example:chen", target: *policy, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: []}
+      - do: call
+        as: "did:example:chen"
+        label: b
+        target: {"$step": "atlas/result/object_id"}
+        port: book
+        params: {title: Design review, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}
+        expect: {room: Atlas, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z", title: Design review, requester: "did:example:chen", state: confirmed, decider: null}
+      - {do: call, target: {"$step": "b/result/booking"}, port: status, expect: {state: confirmed, fields: {room_name: Atlas, requester: "did:example:chen", submitted_at: "2027-03-01T08:00:00.000000Z"}}}
+      - &day1
+        do: call
+        as: "did:example:chen"
+        target: *policy
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01"}
+        expect:
+          - {room: Atlas, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z", title: Design review, requester: "did:example:chen", state: confirmed}
+      # postcondition 2: the calendar and the list of Chen's own bookings agree
+      - do: call
+        as: "did:example:chen"
+        target: *policy
+        port: my_bookings
+        expect:
+          - {booking: {"$step": "b/result/booking"}, room: Atlas, start: "2027-03-01T10:00:00.000000Z", state: confirmed}
+      # FR-ROOMS-021 (3): a booking in the name of another person (not_requester)
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: For Dana, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z", requester: "did:example:dana"}, error: FLOW.GUARD_FAILED}
+      # A1: invalid_slot — 10:05 to 11:00, 10:00 to 10:00, 10:00 to 09:30, 23:00 to 01:00
+      # of the next day, and an instant that is not in the canonical form
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T10:05:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T23:00:00.000000Z", end: "2027-03-02T01:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T12:00:00Z", end: "2027-03-01T13:00:00Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      # nothing is stored
+      - *day1
+      # FR-ROOMS-022 (2): 23:00 to 24:00 is one day
+      - {do: call, as: "did:example:dana", target: {"$step": "birch/result/object_id"}, port: book, params: {title: Late call, start: "2027-03-01T23:00:00.000000Z", end: "2027-03-02T00:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: calendar, params: {from_day: "2027-03-02", to_day: "2027-03-02"}, expect: []}
+      # A3: the rooms administrator retires Birch (room_retired); its booking is still read
+      - {do: call, as: "did:example:jonas", target: {"$step": "birch/result/object_id"}, port: retire, expect: retired}
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: [{title: Late call, state: confirmed}]}
+      # A2: at 12:00 a slot of the same day from 11:00 (slot_in_past); one from 12:00 is not
+      - {do: advance, to: "2027-03-01T12:00:00.000000Z"}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Lunch talk, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:45:00.000000Z"}, expect: {state: confirmed}}
+
+  # SCN-702, FR-ROOMS-023: an overlapping booking is refused (room_occupied)
+  - name: rooms-overlap
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *administrator
+      - *atlas
+      - *birch
+      - *boardroom
+      - {do: call, as: "did:example:chen", label: b, target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Design review, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, expect: {state: confirmed}}
+      # main flow 1: 10:30 to 11:30 overlaps
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Planning, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # FR-ROOMS-023 (1): 09:00 to 10:15 as well
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Planning, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:15:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # 2: a slot that starts when the other ends, and one that ends when it starts
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Planning, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Coffee, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}, expect: {state: confirmed}}
+      # 3: another room is never in the way
+      - {do: call, as: "did:example:grace", label: g, target: {"$step": "birch/result/object_id"}, port: book, params: {title: Interviews, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, expect: {state: confirmed}}
+      # A1: a slot inside the held one, and one that covers it
+      - {do: call, as: "did:example:grace", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T10:15:00.000000Z", end: "2027-03-01T10:45:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:grace", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # A3: a cancelled booking is not in the way — the submission refused before is accepted
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: book, params: {title: Retro, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:grace", target: {"$step": "g/result/booking"}, port: cancel, expect: cancelled}
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: book, params: {title: Retro, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, expect: {state: confirmed}}
+      # FR-ROOMS-023 (3): a pending booking holds its slot; rejected, it does not
+      - {do: call, as: "did:example:grace", label: p, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}, expect: {state: pending}}
+      - {do: call, as: "did:example:dana", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:ines", target: {"$step": "p/result/booking"}, port: reject, params: {reason: Board meeting}, expect: rejected}
+      - {do: call, as: "did:example:dana", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}, expect: {state: pending}}
+      # postconditions: the bookings that hold a slot, none overlapping; a refused
+      # submission left no booking behind
+      - do: call
+        as: "did:example:chen"
+        target: *policy
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01"}
+        expect:
+          - {room: Atlas, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z", title: Coffee}
+          - {room: Atlas, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z", title: Design review}
+          - {room: Birch, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z", title: Retro}
+          - {room: Atlas, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z", title: Planning}
+          - {room: Boardroom, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z", title: Workshop, state: pending}
+
+  # SCN-703, FR-ROOMS-031, -032: a room that requires approval is decided by its room manager
+  - name: rooms-approval
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *administrator
+      - *atlas
+      - *birch
+      - *boardroom
+      # main flow 1: pending, assigned to the room manager; the slot is held
+      - {do: call, as: "did:example:grace", label: b, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-02T13:00:00.000000Z", end: "2027-03-02T15:00:00.000000Z"}, expect: {state: pending, decider: "did:example:ines"}}
+      - {do: call, label: s, target: {"$step": "b/result/booking"}, port: status, expect: {state: pending, fields: {decider: "did:example:ines", requester: "did:example:grace"}}}
+      # 2
+      - {do: call, as: "did:example:dana", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-02T14:00:00.000000Z", end: "2027-03-02T16:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # the decision is granted by its approval only: nobody confirms the booking, and
+      # nobody but the requester asks
+      - {do: call, as: "did:example:grace", target: {"$step": "b/result/booking"}, port: confirm, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:grace", target: {"$step": "s/result/fields/decision"}, port: grant, error: RULE.DECISION_REQUIRES}
+      - {do: call, as: "did:example:chen", defer: true, target: {"$step": "s/result/fields/decision"}, port: grant, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:grace", label: g, defer: true, target: {"$step": "s/result/fields/decision"}, port: grant}
+      # A2: the requester and a third person do not decide (not_approver)
+      - {do: approve, as: "did:example:grace", pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:chen", pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/booking"}, port: reject, params: {reason: "No"}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:grace", target: {"$step": "b/result/booking"}, port: reject, params: {reason: "No"}, error: FLOW.GUARD_FAILED}
+      - {do: call, target: {"$step": "b/result/booking"}, port: status, expect: {state: pending}}
+      # 3: the room manager approves
+      - {do: advance, to: "2027-03-01T08:30:00.000000Z"}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}
+      - {do: call, target: {"$step": "b/result/booking"}, port: status, expect: {state: confirmed, fields: {decider: "did:example:ines"}}}
+      # A1: the room manager rejects with a reason; the slot is free in the same step
+      - {do: call, as: "did:example:dana", label: r, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: pending}}
+      - {do: call, as: "did:example:chen", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:ines", target: {"$step": "r/result/booking"}, port: reject, params: {}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ines", target: {"$step": "r/result/booking"}, port: reject, params: {reason: Board meeting}, expect: rejected}
+      - {do: call, target: {"$step": "r/result/booking"}, port: status, expect: {state: rejected, fields: {reason: Board meeting, decided_by: "did:example:ines", decided_at: "2027-03-01T08:30:00.000000Z"}}}
+      - {do: call, as: "did:example:chen", label: c, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: pending}}
+      # a rejected booking is final (FR-ROOMS-021 (2): not_cancellable)
+      - {do: call, as: "did:example:dana", target: {"$step": "r/result/booking"}, port: cancel, error: FLOW.PORT_UNAVAILABLE}
+      # A3: the room manager books the Boardroom herself — the rooms administrator decides
+      - {do: call, as: "did:example:ines", label: m, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-04T09:00:00.000000Z", end: "2027-03-04T12:00:00.000000Z"}, expect: {state: pending, decider: "did:example:jonas"}}
+      - {do: call, label: ms, target: {"$step": "m/result/booking"}, port: status, expect: {state: pending}}
+      - {do: call, as: "did:example:ines", target: {"$step": "m/result/booking"}, port: reject, params: {reason: "No"}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:ines", label: mg, defer: true, target: {"$step": "ms/result/fields/decision"}, port: grant}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "mg/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:jonas", pending_change: {"$step": "mg/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, target: {"$step": "m/result/booking"}, port: status, expect: {state: confirmed}}
+      # postcondition 1: a booking of Atlas is assigned to nobody
+      - {do: call, as: "did:example:chen", label: a, target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Standup, start: "2027-03-02T09:00:00.000000Z", end: "2027-03-02T09:15:00.000000Z"}, expect: {state: confirmed, decider: null}}
+      # FR-ROOMS-031: changing the mark of a room changes nothing for the bookings
+      # already submitted — Chen's of the Boardroom still waits for Ines
+      - {do: call, as: "did:example:jonas", target: {"$step": "boardroom/result/object_id"}, port: set_approval, params: {requires_approval: false, manager: "did:example:ines"}}
+      - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: pending, fields: {decider: "did:example:ines"}}}
+      - {do: call, as: "did:example:dana", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Demo, start: "2027-03-03T11:00:00.000000Z", end: "2027-03-03T12:00:00.000000Z"}, expect: {state: confirmed}}
+      # a booking nobody decided is expired at the start of its slot, and the slot is free
+      - {do: advance, to: "2027-03-03T09:59:59.999999Z"}
+      - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: pending}}
+      - {do: call, as: "did:example:chen", target: {"$step": "c/result/booking"}, port: expire, error: FLOW.GUARD_FAILED}
+      - {do: advance, to: "2027-03-03T10:00:00.000000Z"}
+      - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: expired}}
+      - {do: call, as: "did:example:grace", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Standby, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: confirmed}}
+
+  # SCN-704, FR-ROOMS-024, -025: a booking is cancelled or moved, and the slot is free again
+  - name: rooms-cancel-move
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *administrator
+      - *atlas
+      - *birch
+      - *boardroom
+      # preconditions
+      - {do: call, as: "did:example:chen", label: c, target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Design review, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:dana", label: d, target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Planning, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:grace", label: g, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-02T13:00:00.000000Z", end: "2027-03-02T15:00:00.000000Z"}, expect: {state: pending}}
+      - {do: call, label: gs, target: {"$step": "g/result/booking"}, port: status}
+      - {do: call, as: "did:example:grace", label: gg, defer: true, target: {"$step": "gs/result/fields/decision"}, port: grant}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "gg/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, target: {"$step": "g/result/booking"}, port: status, expect: {state: confirmed}}
+      # main flow 1: the requester cancels; the calendar no longer shows the booking
+      - {do: call, as: "did:example:chen", target: {"$step": "c/result/booking"}, port: cancel, expect: cancelled}
+      - {do: call, target: {"$step": "c/result/booking"}, port: status, expect: {state: cancelled, fields: {cancelled_by: "did:example:chen"}}}
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: [{title: Planning, start: "2027-03-01T11:00:00.000000Z"}]}
+      # 2: the slot is free in the same step
+      - {do: call, as: "did:example:grace", label: a, target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Interviews, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, expect: {state: confirmed}}
+      # A1: a person who is neither the requester, the room manager nor the rooms
+      # administrator (not_allowed); the room manager of another room is such a person
+      - {do: call, as: "did:example:dana", target: {"$step": "a/result/booking"}, port: cancel, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:ines", target: {"$step": "a/result/booking"}, port: cancel, params: {reason: Mine}, error: FLOW.GUARD_FAILED}
+      # A2: a cancelled booking is final (not_cancellable)
+      - {do: call, as: "did:example:chen", target: {"$step": "c/result/booking"}, port: cancel, error: FLOW.PORT_UNAVAILABLE}
+      # 3: the room manager cancels a booking of the room, stating a reason
+      - {do: call, as: "did:example:ines", target: {"$step": "g/result/booking"}, port: cancel, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ines", target: {"$step": "g/result/booking"}, port: cancel, params: {reason: Room closed for repair}, expect: cancelled}
+      - {do: call, target: {"$step": "g/result/booking"}, port: status, expect: {state: cancelled, fields: {reason: Room closed for repair, cancelled_by: "did:example:ines"}}}
+      # the rooms administrator cancels any booking, stating a reason
+      - {do: call, as: "did:example:jonas", target: {"$step": "a/result/booking"}, port: cancel, params: {reason: Fire drill}, expect: cancelled}
+      - {do: call, target: {"$step": "a/result/booking"}, port: status, expect: {state: cancelled, fields: {reason: Fire drill, cancelled_by: "did:example:jonas"}}}
+      - {do: call, as: "did:example:grace", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Interviews, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, expect: {state: confirmed}}
+      # A4: a move into a held slot is refused and changes nothing; a move to a free one
+      # frees the old slot. Only the requester moves (not_requester)
+      - {do: call, as: "did:example:dana", target: {"$step": "d/result/booking"}, port: move, params: {start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, target: {"$step": "d/result/booking"}, port: status, expect: {state: confirmed, fields: {start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}}
+      - {do: call, as: "did:example:chen", target: {"$step": "d/result/booking"}, port: move, params: {start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}, error: FLOW.GUARD_FAILED}
+      # FR-ROOMS-025 (1): a booking is not in its own way
+      - {do: call, as: "did:example:dana", target: {"$step": "d/result/booking"}, port: move, params: {start: "2027-03-01T11:30:00.000000Z", end: "2027-03-01T12:30:00.000000Z"}, expect: {state: confirmed, start: "2027-03-01T11:30:00.000000Z"}}
+      - {do: call, as: "did:example:dana", target: {"$step": "d/result/booking"}, port: move, params: {start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}, expect: {state: confirmed, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Sync, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, expect: {state: confirmed}}
+      # A5: a confirmed booking of the Boardroom that is moved is pending again and
+      # decided again
+      - {do: call, as: "did:example:grace", label: h, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-03T09:00:00.000000Z", end: "2027-03-03T10:00:00.000000Z"}, expect: {state: pending}}
+      - {do: call, label: hs, target: {"$step": "h/result/booking"}, port: status}
+      - {do: call, as: "did:example:grace", label: hg, defer: true, target: {"$step": "hs/result/fields/decision"}, port: grant}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "hg/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:grace", target: {"$step": "h/result/booking"}, port: move, params: {start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}, expect: {state: pending, decider: "did:example:ines"}}
+      - {do: call, label: hs2, target: {"$step": "h/result/booking"}, port: status, expect: {state: pending, fields: {start: "2027-03-03T10:00:00.000000Z"}}}
+      - {do: call, as: "did:example:grace", label: hg2, defer: true, target: {"$step": "hs2/result/fields/decision"}, port: grant}
+      - {do: approve, as: "did:example:ines", pending_change: {"$step": "hg2/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, target: {"$step": "h/result/booking"}, port: status, expect: {state: confirmed, fields: {start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}}}
+      # A3: a booking whose slot has ended (not_cancellable)
+      - {do: advance, to: "2027-03-01T14:00:00.000000Z"}
+      - {do: call, as: "did:example:dana", target: {"$step": "d/result/booking"}, port: cancel, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, target: {"$step": "d/result/booking"}, port: status, expect: {state: confirmed}}
+
+  # SCN-706, FR-ROOMS-041: the calendar of a day, of a room and a person's own bookings
+  - name: rooms-calendar
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *administrator
+      - *atlas
+      - *birch
+      - *boardroom
+      # precondition: 2027-03-01 holds five bookings that hold a slot in three rooms,
+      # one cancelled and one rejected booking
+      - {do: call, as: "did:example:chen", target: {"$step": "birch/result/object_id"}, port: book, params: {title: Budget, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}
+      - {do: call, as: "did:example:grace", target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Planning, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}
+      - {do: call, as: "did:example:grace", target: {"$step": "birch/result/object_id"}, port: book, params: {title: Interviews, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Design review, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+      - {do: call, as: "did:example:dana", label: x, target: {"$step": "birch/result/object_id"}, port: book, params: {title: Coffee, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}}
+      - {do: call, as: "did:example:dana", target: {"$step": "x/result/booking"}, port: cancel, expect: cancelled}
+      - {do: call, as: "did:example:chen", label: y, target: {"$step": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}}
+      - {do: call, as: "did:example:ines", target: {"$step": "y/result/booking"}, port: reject, params: {reason: Board meeting}, expect: rejected}
+      - {do: call, as: "did:example:chen", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Demo, start: "2027-03-03T10:00:00.000000Z", end: "2027-03-03T11:00:00.000000Z"}}
+      # main flow 1: five rows in the order of start, then room name
+      - do: call
+        as: "did:example:dana"
+        target: *policy
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01"}
+        expect:
+          - {room: Atlas, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z", title: Design review, requester: "did:example:chen", state: confirmed}
+          - {room: Birch, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z", title: Interviews, requester: "did:example:grace", state: confirmed}
+          - {room: Atlas, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z", title: Planning, requester: "did:example:dana", state: confirmed}
+          - {room: Boardroom, start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z", title: Offsite, requester: "did:example:grace", state: pending}
+          - {room: Birch, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z", title: Budget, requester: "did:example:chen", state: confirmed}
+      # 2: the calendar of Atlas for the week
+      - do: call
+        as: "did:example:dana"
+        target: {"$step": "atlas/result/object_id"}
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-05"}
+        expect:
+          - {room: Atlas, start: "2027-03-01T10:00:00.000000Z", title: Design review}
+          - {room: Atlas, start: "2027-03-01T11:00:00.000000Z", title: Planning}
+          - {room: Atlas, start: "2027-03-03T10:00:00.000000Z", title: Demo}
+      # 3: a slot the list shows as free is accepted; an occupied one is refused
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: Lunch talk, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}, expect: {state: confirmed}}
+      - {do: call, as: "did:example:dana", target: {"$step": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # 4: her own bookings in every state
+      - do: call
+        as: "did:example:dana"
+        target: *policy
+        port: my_bookings
+        expect:
+          - {room: Birch, start: "2027-03-01T09:00:00.000000Z", title: Coffee, state: cancelled}
+          - {room: Atlas, start: "2027-03-01T11:00:00.000000Z", title: Planning, state: confirmed}
+          - {room: Atlas, start: "2027-03-01T12:00:00.000000Z", title: Lunch talk, state: confirmed}
+      # A1: with the final states, the cancelled and the rejected booking appear
+      - do: call
+        as: "did:example:dana"
+        target: *policy
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01", include_final: true}
+        expect:
+          - {room: Birch, start: "2027-03-01T09:00:00.000000Z", title: Coffee, state: cancelled}
+          - {room: Boardroom, start: "2027-03-01T09:00:00.000000Z", title: Review, state: rejected}
+          - {room: Atlas, start: "2027-03-01T10:00:00.000000Z", title: Design review, state: confirmed}
+          - {room: Birch, start: "2027-03-01T10:00:00.000000Z", title: Interviews, state: confirmed}
+          - {room: Atlas, start: "2027-03-01T11:00:00.000000Z", title: Planning, state: confirmed}
+          - {room: Atlas, start: "2027-03-01T12:00:00.000000Z", title: Lunch talk, state: confirmed}
+          - {room: Boardroom, start: "2027-03-01T13:00:00.000000Z", title: Offsite, state: pending}
+          - {room: Birch, start: "2027-03-01T14:00:00.000000Z", title: Budget, state: confirmed}
+      # a range that is no range of days
+      - {do: call, as: "did:example:dana", target: *policy, port: calendar, params: {from_day: "yesterday", to_day: "2027-03-01"}, error: MODEL.CONSTRAINT_VIOLATED}

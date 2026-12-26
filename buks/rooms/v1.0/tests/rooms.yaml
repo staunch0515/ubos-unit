@@ -1,0 +1,211 @@
+# Tests of the rooms Buk that the shipped scenarios cannot make (tests/shipped.yaml): the
+# details of a refusal — the rule of an invalid slot, the slots in the way, the business
+# name of the reason — the pending change the approval workflow stores and who may decide
+# it, a move that is decided again, the expiry and the transitions of a booking. They are
+# tests of `kind: scenario` on the installed fixture, on a feature branch, and are not
+# shipped with the Buk.
+#
+# People: Chen, Dana and Grace book; Ines is the room manager of the Boardroom; Jonas is
+# the rooms administrator.
+tests:
+  # ---- FR-ROOMS-022, -023: the refusals of a submission and their details -------------
+  - name: rooms-refusals
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - &branch {op: create_branch, input: {name: feature/t, from: main}}
+      - &administrator {op: execute, input: {ctx: &jonas {principal: "did:example:jonas", role: rooms.admin}, branch: feature/t, target: &policy b00c0000-0000-4000-8000-000000000002, port: set_administrator, params: {principal: "did:example:jonas"}}}
+      - &atlas {op: execute, label: atlas, input: {ctx: *jonas, branch: feature/t, target: *policy, port: add_room, params: {name: Atlas, capacity: 4}}}
+      - &birch {op: execute, label: birch, input: {ctx: *jonas, branch: feature/t, target: *policy, port: add_room, params: {name: Birch, capacity: 8}}}
+      - &boardroom {op: execute, label: boardroom, input: {ctx: *jonas, branch: feature/t, target: *policy, port: add_room, params: {name: Boardroom, capacity: 16, requires_approval: true, manager: "did:example:ines"}}}
+      # invalid_slot names the rule that is broken
+      - {op: execute, input: {ctx: &chen {principal: "did:example:chen", role: rooms.user}, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T10:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: start_before_end, message: "invalid_slot: the start is before the end"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T09:30:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: start_before_end}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:05:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:30.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000001Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T23:00:00.000000Z", end: "2027-03-03T01:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: same_day}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T00:00:00.000000Z", end: "2027-03-04T00:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: same_day}}}
+      # DEC-139 item 4: a parameter that is no instant in the canonical form — without
+      # microseconds, with an offset, a word, a number, none
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00Z", end: "2027-03-02T11:00:00Z"}}, expect: &instants {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: instants}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000+01:00", end: "2027-03-02T11:00:00.000000Z"}}, expect: *instants}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "tomorrow", end: "2027-03-02T11:00:00.000000Z"}}, expect: *instants}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: 5, end: "2027-03-02T11:00:00.000000Z"}}, expect: *instants}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z"}}, expect: *instants}
+      # a slot that ends at 24:00; the last day of a month and of a leap February
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Late, start: "2027-03-02T23:00:00.000000Z", end: "2027-03-03T00:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: confirmed, end: "2027-03-03T00:00:00.000000Z"}}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Month end, start: "2027-03-31T23:45:00.000000Z", end: "2027-04-01T00:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Leap day, start: "2028-02-29T23:00:00.000000Z", end: "2028-03-01T00:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: calendar, params: {from_day: "2027-03-03", to_day: "2027-03-03"}}, expect: {match: subset, result: {result: []}}}
+      # a booking without a title is refused by the kernel
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED}}
+      # not_requester
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z", requester: "did:example:dana"}}, expect: {error_code: FLOW.GUARD_FAILED, details: {message: "not_requester: a booking is submitted by its requester"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Mine, start: "2027-03-02T08:00:00.000000Z", end: "2027-03-02T08:15:00.000000Z", requester: "did:example:chen"}}, expect: {match: subset, result: {result: {requester: "did:example:chen"}}}}
+      # room_occupied states every slot in the way, in the order of start
+      - {op: execute, label: a, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Design review, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: &dana {principal: "did:example:dana", role: rooms.user}, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: B, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}, expect: &occupied {error_code: RULE.INVARIANT_VIOLATED, details: {message: "room_occupied: a booking that holds its slot is in the way", slots: [{start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}]}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: B, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:15:00.000000Z"}}, expect: *occupied}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: B, start: "2027-03-01T10:15:00.000000Z", end: "2027-03-01T10:45:00.000000Z"}}, expect: *occupied}
+      - {op: execute, label: after, input: {ctx: *dana, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: After, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Before, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}}}
+      - op: execute
+        input: {ctx: &grace {principal: "did:example:grace", role: rooms.user}, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Long, start: "2027-03-01T09:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}
+        expect:
+          error_code: RULE.INVARIANT_VIOLATED
+          details:
+            slots:
+              - {start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}
+              - {start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}
+              - {start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}
+      # a refused move states the slot in the way and leaves the booking as it was
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/booking"}, port: move, params: {start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}, expect: *occupied}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/booking"}, port: move, params: {start: "2027-03-01T12:05:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/booking"}, port: move, params: {start: "noon", end: "2027-03-01T13:00:00.000000Z"}}, expect: *instants}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}}}}
+      # the reasons of a refused cancellation
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "a/result/booking"}, port: cancel, params: {reason: Mine}}, expect: {error_code: FLOW.GUARD_FAILED, details: {message: "not_allowed: a booking is cancelled by its requester, the room manager of its room or the rooms administrator"}}}
+      - {op: execute, input: {ctx: *jonas, branch: feature/t, target: {"$ref": "a/result/booking"}, port: cancel, params: {}}, expect: {error_code: RULE.VALIDATION_FAILED, details: {fields: [reason]}}}
+      # slot_in_past, and not_cancellable after the end of the slot
+      - {advance: 240m}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: X, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}}, expect: {error_code: RULE.VALIDATION_FAILED, details: {now: "2027-03-01T12:00:00.000000Z", fields: [start]}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/booking"}, port: cancel, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE, details: {message: "not_cancellable: the slot has ended"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Now, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:15:00.000000Z"}}}
+
+  # ---- FR-ROOMS-031, -032: the pending change of the workflow and who decides it -------
+  - name: rooms-decision
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *branch
+      - *administrator
+      - *atlas
+      - *boardroom
+      # a booking of Atlas asks nobody
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: book, params: {title: Standup, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T09:15:00.000000Z"}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      - {op: pending_changes, input: {}, expect: {result: {items: []}}}
+      # a booking of the Boardroom: exactly one pending change, for the room manager
+      - {op: execute, label: b, input: {ctx: *grace, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Offsite, start: "2027-03-02T13:00:00.000000Z", end: "2027-03-02T15:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, decider: "did:example:ines"}}}}
+      - {op: pending_changes, label: pc, input: {}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:grace", requirements: [{step: approval, port: grant, count: 1, principals: ["did:example:ines"], approvers: this.decider}]}]}}}
+      # the ports confirm and reopen are the logic's: no role holds their permission
+      # (sheets/access.yaml), and without the policies confirm refuses a booking whose
+      # decision is not granted (not_granted, tests/shipped.yaml)
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "b/result/booking"}, port: confirm, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: &ines {principal: "did:example:ines", role: rooms.user}, branch: feature/t, target: {"$ref": "b/result/booking"}, port: confirm, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *jonas, branch: feature/t, target: {"$ref": "b/result/booking"}, port: confirm, params: {}}, expect: {error_code: IAM.DENIED}}
+      # a person who books does not maintain the rooms
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: *policy, port: add_room, params: {name: Cedar, capacity: 2}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: set_approval, params: {requires_approval: false}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: retire, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {advance: 30m}
+      # FR-ROOMS-032: neither a third person nor the requester approves
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:grace"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:jonas"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {decider: "did:example:ines"}}}}}
+      # the timer of the workflow comes due at the start of the slot and changes nothing
+      - {advance: 1800m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      # the room manager books the own room: the rooms administrator decides
+      - {op: execute, label: m, input: {ctx: *ines, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-04T09:00:00.000000Z", end: "2027-03-04T12:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, decider: "did:example:jonas"}}}}
+      - {op: pending_changes, label: pm, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:ines", requirements: [{port: grant, principals: ["did:example:jonas"]}]}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:jonas"}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *ines, branch: feature/t, target: {"$ref": "m/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      # rejected by the port of the booking: who, when and why are on the booking, the
+      # slot is free, and the pending change is invalidated — nobody approves it later
+      - {op: execute, label: r, input: {ctx: *dana, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-05T10:00:00.000000Z", end: "2027-03-05T11:00:00.000000Z"}}}
+      - {op: pending_changes, label: pr, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:dana"}]}}}
+      - {op: execute, input: {ctx: *ines, branch: feature/t, target: {"$ref": "r/result/booking"}, port: reject, params: {reason: Board meeting}}, expect: {match: subset, result: {result: rejected}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "r/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: rejected, fields: {reason: Board meeting, decided_by: "did:example:ines", decided_at: "2027-03-02T14:30:00.000000Z"}}}}}
+      - {op: pending_change, input: {pending_change_id: {"$ref": "pr/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated, invalid_reason: TXN.HEAD_MOVED}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pr/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-05T10:00:00.000000Z", end: "2027-03-05T11:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
+
+  # nobody can be asked: the room manager books the own room and the organisation names
+  # no rooms administrator (no_decider)
+  - name: rooms-no-decider
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *branch
+      - *boardroom
+      - {op: execute, input: {ctx: *ines, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-04T09:00:00.000000Z", end: "2027-03-04T12:00:00.000000Z"}}, expect: {error_code: RULE.NO_MATCH}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-04T09:00:00.000000Z", end: "2027-03-04T12:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, decider: "did:example:ines"}}}}
+
+  # ---- FR-ROOMS-025: a move in a room that requires approval is decided again ----------
+  - name: rooms-move-decided-again
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *branch
+      - *administrator
+      - *boardroom
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      - {op: pending_changes, label: p1, input: {state: pending}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      # the confirmed booking returns to pending and is asked for again
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: move, params: {start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, start: "2027-03-01T13:00:00.000000Z", decider: "did:example:ines"}}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: pending_changes, label: p2, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, requirements: [{port: grant, principals: ["did:example:ines"]}]}]}}}
+      # moved again while it waits: the decision asked for before is ended, a new one asked for
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: move, params: {start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: pending_change, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated, invalid_reason: TXN.HEAD_MOVED}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: pending_changes, label: p3, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending}]}}}
+      # the workflows of the earlier decisions come due at 10:00 and 13:00 and leave the booking alone
+      - {advance: 301m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {start: "2027-03-01T15:00:00.000000Z"}}}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      - {advance: 120m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      # FR-ROOMS-042: the kernel kept every change of the state, in order (the moves that
+      # changed the slot only are in the history of the object; the persons and the
+      # times are checked on a Server, where every call has its own principal)
+      - op: transitions
+        input: {branch: feature/t, object_id: {"$ref": "b/result/booking"}}
+        expect: {match: subset, result: {items: [{from: null, to: pending}, {from: pending, to: confirmed}, {from: confirmed, to: pending}, {from: pending, to: confirmed, tx_time: "2027-03-01T13:01:00.000008Z"}]}}
+      # the room requires no approval any more: a waiting booking that is moved is
+      # confirmed with its new slot, and its pending change can no longer be approved
+      - {op: execute, label: w, input: {ctx: *dana, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Workshop, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: pending_changes, label: p4, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending}]}}}
+      - {op: execute, input: {ctx: *jonas, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: set_approval, params: {requires_approval: false}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "w/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "w/result/booking"}, port: move, params: {start: "2027-03-02T11:00:00.000000Z", end: "2027-03-02T12:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: confirmed, decider: null}}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "w/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {start: "2027-03-02T11:00:00.000000Z"}}}}}
+      - {op: pending_change, input: {pending_change_id: {"$ref": "p4/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p4/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+
+  # ---- the expiry at the start of the slot ---------------------------------------------
+  - name: rooms-expiry
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *branch
+      - *administrator
+      - *boardroom
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}}
+      - {advance: 359m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      # nobody expires a booking before the start of its slot (not_due)
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "b/result/booking"}, port: expire, params: {}}, expect: {error_code: FLOW.GUARD_FAILED, details: {message: "not_due: a booking expires at the start of its slot"}}}
+      - {advance: 1m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: expired}}}}
+      # the decision was ended, which invalidates the pending change: nobody is asked any more
+      - {op: pending_changes, input: {state: pending}, expect: {result: {items: []}}}
+      # an expired booking is final, and the slot is free in the same step
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: cancel, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Other, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
