@@ -9,6 +9,8 @@ FR-ROOMS-011 … FR-ROOMS-042 (UBS-REQ-05-21) and the scenarios SCN-701 … SCN-
 | `v1.0/` | the Forge project of version 1.0 (PH-4 part 3b); released once, after part 3e |
 | `build.sh` | `forge check`, `test`, `pack`, `sign` and `verify`; with `DATABASE=…` the tests also on PostgreSQL |
 | `server_check.py` | the Buk on a Server over HTTP: SCN-701 … -704 and -706, submissions at the same moment, and with `--with-leave` beside `leave` 2.0 |
+| `sample/` | the sample organisation, the 85 actions of the week 2027-03-01 … 2027-03-05 and the expected outcomes, computed without UBOS (`sample/README.md`) |
+| `demo/run.py` | the demonstration (part 3c): one command installs the Buk on a Server, replays the sample week through the API and compares every outcome with `sample/expected-*.csv`; `--port-ends` until BPA 1.0.1 (`verify/reports/ph4-3c/README.md`) |
 | `keys/` | demonstration keys of `build.sh` — not secrets |
 | `trial/` | the trial of part 3a (`verify/reports/ph4-3a/README.md`); kept as it was, not the Buk |
 

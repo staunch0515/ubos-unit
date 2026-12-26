@@ -167,6 +167,12 @@ jobs:
             --report scenarios-rooms-memory.json
           python3 buks/rooms/server_check.py --binary target/debug/ubos-server --forge target/debug/forge --with-leave \
             --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-rooms-postgres.json
+      - name: the demonstration of the rooms Buk, the sample week 2027-03-01 … -05 against the expected outcomes, in memory and on PostgreSQL (VER-SCN-4510); --port-ends until BPA 1.0.1 (SCN-705 over the kernel routes)
+        run: |
+          python3 buks/rooms/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --port-ends \
+            --report scenarios-rooms-demo-memory.json
+          python3 buks/rooms/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge --port-ends \
+            --backend postgres --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-rooms-demo-postgres.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
