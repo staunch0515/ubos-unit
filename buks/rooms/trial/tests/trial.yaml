@@ -1,0 +1,129 @@
+# The tests of the trial of PH-4 part 3a (verify/reports/ph4-3a/README.md): each asserts
+# what the kernel does today, also where that is a gap. They run on the installed archive
+# (`fixture: installed`), on a feature branch — the logic of a project is not a verified
+# asset, and `main` runs verified assets only.
+#
+# People: Chen and Dana book; Ines is the room manager of the Boardroom.
+tests:
+  # ---- RM-1, RM-6: the overlap rule, one submission after the other ----------------
+  - name: rm1-overlap-rule
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: a, input: {ctx: &chen {principal: "did:example:chen", role: roomstrial.user}, branch: feature/t, target: &atlas 700b5000-0000-4000-8000-000000000101, port: book, params: {title: Standup, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      # a room without approval: confirmed at once, and nothing waits for anybody
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "a/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {room: "ubos://acme/Room/atlas", requester: "did:example:chen"}}}}}
+      - {op: pending_changes, input: {}, expect: {result: {items: []}}}
+      # FR-ROOMS-023 (1): each overlapping slot is refused, and the refusal states the slot in the way
+      - {op: execute, input: {ctx: &dana {principal: "did:example:dana", role: roomstrial.user}, branch: feature/t, target: *atlas, port: book, params: {title: B, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}, expect: &occupied {error_code: RULE.INVARIANT_VIOLATED, details: {slots: [{start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}]}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: B, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:15:00.000000Z"}}, expect: *occupied}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: B, start: "2027-03-01T10:15:00.000000Z", end: "2027-03-01T10:45:00.000000Z"}}, expect: *occupied}
+      # (2): the slots that touch it, and the same slot of another room, are accepted
+      - {op: execute, label: before, input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: Before, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}}}
+      - {op: execute, label: after, input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: After, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: &birch 700b5000-0000-4000-8000-000000000102, port: book, params: {title: Elsewhere, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      # RM-6: three slots in the way, listed in the order of their start
+      - op: execute
+        input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: Long, start: "2027-03-01T09:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}
+        expect:
+          error_code: RULE.INVARIANT_VIOLATED
+          details:
+            message: "room_occupied: a booking that holds its slot is in the way"
+            slots:
+              - {start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}
+              - {start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}
+              - {start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}
+      # FR-ROOMS-024: a cancelled booking is not in the way
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "a/result/object_id"}, port: cancel, params: {}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "a/result/object_id"}, port: cancel, params: {}}, expect: {match: subset, result: {result: cancelled}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "a/result/object_id"}, port: cancel, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *atlas, port: book, params: {title: Taken over, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      # FR-ROOMS-025: a booking is not in its own way; a refused move leaves it as it was
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/object_id"}, port: move, params: {start: "2027-03-01T11:30:00.000000Z", end: "2027-03-01T12:30:00.000000Z"}}, expect: {match: subset, result: {result: {fields: {start: "2027-03-01T11:30:00.000000Z", end: "2027-03-01T12:30:00.000000Z"}}}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/object_id"}, port: move, params: {start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}, expect: *occupied}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "after/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {start: "2027-03-01T11:30:00.000000Z"}}}}}
+      # FR-ROOMS-041: the calendar reads what the rule reads, in the order of start
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}
+        expect:
+          match: subset
+          result:
+            result:
+              - {title: Before, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z", state: confirmed, room: Atlas, requester: "did:example:dana"}
+              - {title: Taken over, start: "2027-03-01T10:00:00.000000Z"}
+              - {title: After, start: "2027-03-01T11:30:00.000000Z"}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: overlapping, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: {holding: 3, overlapping: 0}}}}
+
+  # ---- RM-1: submissions at the same moment -----------------------------------------
+  # On PostgreSQL the submissions of a `concurrent` step run at once, every writer on a
+  # connection of its own; in memory they run one after the other.
+  - name: rm1-concurrent-same-slot
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - concurrent: 12
+        op: execute
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: Race, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}
+        expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 11}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: overlapping, params: {from_day: "2027-03-02", to_day: "2027-03-02"}}, expect: {match: subset, result: {result: {holding: 1, overlapping: 0}}}}
+  # different slots that overlap each other (10:00-11:00, 10:30-11:30, 10:15-10:45,
+  # 10:45-11:15, chosen at random by each submission): whatever is accepted, no two
+  # accepted bookings overlap, and every other submission is refused with room_occupied
+  - name: rm1-concurrent-overlapping-slots
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - concurrent: 16
+        op: execute
+        label: race
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: book_spread, params: {title: Race, day: "2027-03-02"}}
+      - {op: execute, label: seen, input: {ctx: *chen, branch: feature/t, target: *atlas, port: overlapping, params: {from_day: "2027-03-02", to_day: "2027-03-02"}}, expect: {match: subset, result: {result: {overlapping: 0}}}}
+      # the bookings that hold a slot are the submissions that were accepted
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: overlapping, params: {from_day: "2027-03-02", to_day: "2027-03-02"}}, expect: {match: subset, result: {result: {holding: {"$ref": "race/ok"}}}}}
+
+  # ---- RM-3: the rules of a slot on instants ----------------------------------------
+  - name: rm3-slot-rules
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T12:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # what L1 gives on the instants of a port: order, a duration, the text; no minute
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: slot_rules, params: {start: "2027-03-01T10:15:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+        expect: {match: subset, result: {result: {less: true, duration: PT45M, text: "2027-03-01T10:15:00.000000Z", to_zone: "2027-03-01T10:15:00.000000+00:00", before_now: true, quarter: true}}}
+      # a parameter is not checked against its declared type: an instant in another
+      # form, and a value that is no instant, reach the logic as text
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: slot_rules, params: {start: "2027-03-01T10:15:00Z", end: "2027-03-01T11:00:00+01:00"}}
+        expect: {match: subset, result: {result: {less: true, duration: error, text: "2027-03-01T10:15:00Z", to_zone: error, before_now: error}}}
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: *atlas, port: slot_rules, params: {start: "tomorrow", end: 5}}
+        expect: {match: subset, result: {result: {less: error, duration: error, text: "tomorrow"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:00:00Z", end: "2027-03-02T11:00:00Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: instants}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "tomorrow", end: "2027-03-02T11:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: instants}}}
+      # FR-ROOMS-022 (1): 10:00-10:00, 10:00-09:30, 10:05-11:00
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T10:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: start_before_end}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T09:30:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: start_before_end}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:05:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:30.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000001Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: quarter_hours}}}
+      # (2): 23:00-01:00 is refused, 23:00-24:00 accepted; so is a slot over two days
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T23:00:00.000000Z", end: "2027-03-03T01:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: same_day}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-02T00:00:00.000000Z", end: "2027-03-04T00:00:00.000000Z"}}, expect: {error_code: MODEL.CONSTRAINT_VIOLATED, details: {rule: same_day}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: Late, start: "2027-03-02T23:00:00.000000Z", end: "2027-03-03T00:00:00.000000Z"}}, expect: {match: subset, result: {result: {fields: {end: "2027-03-03T00:00:00.000000Z"}}}}}
+      # the last day of a month and of a leap February
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: Month end, start: "2027-03-31T23:45:00.000000Z", end: "2027-04-01T00:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: Leap day, start: "2028-02-29T23:00:00.000000Z", end: "2028-03-01T00:00:00.000000Z"}}}
+      # the booking that ends at 24:00 is on the calendar of its day only
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: calendar, params: {from_day: "2027-03-02", to_day: "2027-03-02"}}, expect: {match: subset, result: {result: [{title: Late}]}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: calendar, params: {from_day: "2027-03-03", to_day: "2027-03-03"}}, expect: {match: subset, result: {result: []}}}
+      # (3): at 12:00 a slot of the same day from 11:00 is in the past; one from 12:00 is not
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: X, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}}, expect: {error_code: RULE.VALIDATION_FAILED, details: {now: "2027-03-01T12:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *atlas, port: book, params: {title: Now, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:15:00.000000Z"}}}

@@ -1,0 +1,170 @@
+# The tests of the trial of PH-4 part 3a on approvals, deferring calls and timers
+# (findings RM-2, RM-4, RM-5, RM-9, RM-10 of verify/reports/ph4-3a/README.md). As
+# tests/trial.yaml, they assert what the kernel does today, also where that is a gap.
+tests:
+  # ---- RM-2: can an approval rule apply to one port of a class? ---------------------
+  - name: rm2-approval-rule-variants
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # A — the rule on the class: the port `other` needs the approval as well
+      - {op: execute, input: {ctx: &chen {principal: "did:example:chen", role: roomstrial.user}, branch: feature/t, target: &pa 700b5000-0000-4000-8000-000000000201, port: confirm, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pa, port: other, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: *pa, port: confirm, params: {}, defer: true}
+        expect: {match: subset, result: {pending: {state: pending, requirements: [{step: approval, port: confirm, count: 1, principals: ["did:example:ines"]}]}}}
+      # B — the context key origin_port in the selector: the sheet is accepted, and the
+      # rule does not apply to a call of the port
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: &pb 700b5000-0000-4000-8000-000000000202, port: other, params: {}}, expect: {match: subset, result: {result: other}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pb, port: confirm, params: {}}, expect: {match: subset, result: {result: confirmed}}}
+      # C — a decision on a parameter only `confirm` has: it selects the call, but the
+      # requirement names nobody, so anybody but the requester approves
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: &pc 700b5000-0000-4000-8000-000000000203, port: other, params: {}}, expect: {match: subset, result: {result: other}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {}}, expect: {match: subset, result: {result: confirmed}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {ask: true}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      - {op: execute, label: c, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {ask: true}, defer: true}, expect: {match: subset, result: {pending: {state: pending, requirements: [{step: approval, port: confirm, count: 1, order: any}]}}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:dana"}, expect: {match: subset, result: {state: applied}}}
+      # D — an attribute qualifier: the rule applies to the objects it selects, and
+      # there again to every command port
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: 700b5000-0000-4000-8000-000000000205, port: confirm, params: {}}, expect: {match: subset, result: {result: confirmed}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: &pd 700b5000-0000-4000-8000-000000000204, port: confirm, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pd, port: other, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+
+  # ---- RM-4: asking for the approval from inside the logic --------------------------
+  - name: rm4-deferring-from-logic
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # run.port has no `defer`
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: &board 700b5000-0000-4000-8000-000000000103, port: book_inline, params: {mode: port_defer, title: X, start: "2027-03-02T09:00:00.000000Z", end: "2027-03-02T10:00:00.000000Z"}}, expect: {error_code: MODEL.INVALID_VALUE}}
+      # run.port on the decision object the same process created: the approval rule is
+      # not asked at all — the booking is confirmed at once, with no pending change
+      - {op: execute, label: i, input: {ctx: *chen, branch: feature/t, target: *board, port: book_inline, params: {mode: port, title: Inline, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "i/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {decided_by: "did:example:chen"}}}}}
+      - {op: pending_changes, input: {}, expect: {result: {items: []}}}
+      # the same when the whole submission is a deferring request
+      - {op: execute, label: o, input: {ctx: *chen, branch: feature/t, defer: true, target: *board, port: book_inline, params: {mode: port, title: Outer, start: "2027-03-02T11:00:00.000000Z", end: "2027-03-02T12:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "o/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      - {op: pending_changes, input: {}, expect: {result: {items: []}}}
+      # run.async queues a job for the host; nothing is asked in this process
+      - {op: execute, label: y, input: {ctx: *chen, branch: feature/t, target: *board, port: book_inline, params: {mode: async, title: Async, start: "2027-03-02T12:00:00.000000Z", end: "2027-03-02T13:00:00.000000Z"}}}
+      - {op: execute, label: ys, input: {ctx: *chen, branch: feature/t, target: {"$ref": "y/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: pending_changes, input: {}, expect: {result: {items: []}}}
+      # in a process of its own the rule holds: the call is refused without `defer`
+      # and stored as a pending change for the room manager with it
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "ys/result/fields/decision"}, port: grant, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      - op: execute
+        input: {ctx: *chen, branch: feature/t, target: {"$ref": "ys/result/fields/decision"}, port: grant, params: {}, defer: true}
+        expect: {match: subset, result: {pending: {state: pending, initiator: "did:example:chen", requirements: [{step: approval, port: grant, count: 1, principals: ["did:example:ines"]}]}}}
+
+  # ---- RM-2 (fallback), RM-4, RM-9: the approval through the workflow ---------------
+  - name: rm4-approval-by-workflow
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {decider: "did:example:ines"}}}}}
+      # the pending booking holds its slot
+      - {op: execute, input: {ctx: &dana {principal: "did:example:dana", role: roomstrial.user}, branch: feature/t, target: *board, port: book, params: {title: Other, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # the workflow asked: one pending change, for the room manager
+      - {op: pending_changes, label: pc, input: {}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:chen", requirements: [{step: approval, port: grant, principals: ["did:example:ines"], approvers: this.decider}]}]}}}
+      - {advance: 30m}
+      # FR-ROOMS-032: neither a third person nor the requester approves
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
+      # the booking is confirmed in the commit that applies the change — but the changes
+      # were computed when the approval was asked for (RM-9): the booking names the
+      # requester and the time of the submission, not the decider and the time of the decision
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {decided_by: "did:example:chen", decided_at: "2027-03-01T08:00:00.000000Z"}}}}}
+      # the timer of the workflow comes due at the start of the slot and changes nothing
+      - {advance: 90m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+
+  # ---- RM-5: the timer on an instant ------------------------------------------------
+  - name: rm5-expiry-at-the-start-of-the-slot
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Board, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}}
+      - {advance: 359m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {advance: 1m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: expired}}}}
+      # the decision object was ended, which invalidates the pending change: nobody is asked any more
+      - {op: pending_changes, input: {}, expect: {match: subset, result: {items: [{state: invalidated}]}}}
+      # the slot is free in the same step
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *board, port: book, params: {title: Other, start: "2027-03-01T14:00:00.000000Z", end: "2027-03-01T15:00:00.000000Z"}}}
+
+  # ---- RM-10: the ends of the decision ----------------------------------------------
+  - name: rm10-ends-of-the-decision
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # rejected by the port of the booking: who and when are right, the slot is free,
+      # and the pending change is invalidated
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: One, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      - {advance: 30m}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: reject, params: {reason: no}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - {op: execute, input: {ctx: &ines {principal: "did:example:ines", role: roomstrial.user}, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: reject, params: {reason: The board meets}}, expect: {match: subset, result: {result: rejected}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: rejected, fields: {reason: The board meets, decided_by: "did:example:ines", decided_at: "2027-03-01T08:30:00.000000Z"}}}}}
+      - {op: pending_changes, input: {}, expect: {match: subset, result: {items: [{state: invalidated, invalid_reason: TXN.HEAD_MOVED}]}}}
+      - {op: execute, label: d, input: {ctx: *dana, branch: feature/t, target: *board, port: book, params: {title: Two, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      # the pending change itself rejected (as over REST or UBTP): the booking is not
+      # told — it stays pending and holds its slot, in nobody's inbox (DEC-136 item 1,
+      # FR-FLOW-047) ...
+      - {op: pending_changes, label: pc, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:dana"}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", decision: reject}, expect: {match: subset, result: {state: rejected}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "d/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Three, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # ... until the timer of the workflow expires it at the start of its slot
+      - {advance: 90m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "d/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: expired}}}}
+      # the same when the requester withdraws the pending change itself
+      - {op: execute, label: w, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Four, start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}}}
+      - {op: pending_changes, label: pw, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:chen"}]}}}
+      - {op: withdraw_pending_change, input: {pending_change_id: {"$ref": "pw/items/0/pending_change_id"}, principal: "did:example:chen"}, expect: {match: subset, result: {state: withdrawn}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "w/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+
+  # ---- RM-11: a move in a room that requires approval --------------------------------
+  - name: rm11-move-is-decided-again
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
+      - {op: pending_changes, label: p1, input: {state: pending}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      # FR-ROOMS-025: the confirmed booking returns to pending and is asked for again
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: move, params: {start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z"}}, expect: {match: subset, result: {result: {fields: {start: "2027-03-01T13:00:00.000000Z", decider: "did:example:ines"}}}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
+      - {op: pending_changes, label: p2, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, requirements: [{port: grant, principals: ["did:example:ines"]}]}]}}}
+      # moved again while it waits: the decision asked for before is ended, a new one asked for
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: move, params: {start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}}}
+      - {op: pending_change, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated}}}
+      - {op: pending_changes, label: p3, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending}]}}}
+      # the workflows of the earlier decisions come due at 10:00 and 13:00 and leave the booking alone
+      - {advance: 301m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {start: "2027-03-01T15:00:00.000000Z"}}}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
+      - {advance: 120m}
+      - {op: timers_run, input: {}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}

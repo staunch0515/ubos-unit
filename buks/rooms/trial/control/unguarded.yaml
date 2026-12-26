@@ -1,0 +1,29 @@
+# The control of finding RM-1, run by run.sh on PostgreSQL only and not part of the
+# tests of the project: the same submissions through the port book_unguarded, whose
+# logic is the same but is not declared serializable. The test states what the overlap
+# rule demands — one booking holds the slot — so a FAIL here shows the anomaly the
+# serializable mode prevents; in memory, where the submissions run one after the other,
+# it passes.
+tests:
+  - name: control-unguarded-same-slot
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - concurrent: 12
+        op: execute
+        input: {ctx: {principal: "did:example:chen", role: roomstrial.user}, branch: feature/t, target: 700b5000-0000-4000-8000-000000000101, port: book_unguarded, params: {title: Race, start: "2027-03-02T10:00:00.000000Z", end: "2027-03-02T11:00:00.000000Z"}}
+      - {op: execute, input: {ctx: {principal: "did:example:chen", role: roomstrial.user}, branch: feature/t, target: 700b5000-0000-4000-8000-000000000101, port: overlapping, params: {from_day: "2027-03-02", to_day: "2027-03-02"}}, expect: {match: subset, result: {result: {holding: 1, overlapping: 0}}}}
+  # the numbers of the guarded port, for the report: the test fails on purpose at its
+  # last step, which prints what the race gave
+  - name: control-guarded-numbers
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - concurrent: 16
+        op: execute
+        input: {ctx: {principal: "did:example:chen", role: roomstrial.user}, branch: feature/t, target: 700b5000-0000-4000-8000-000000000101, port: book_spread, params: {title: Race, day: "2027-03-02"}}
+        expect: {match: subset, result: {report: true}}

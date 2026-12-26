@@ -1,0 +1,11 @@
+# Variant B of finding RM-2, in a file of its own: the context key origin_port in the
+# selector of an approval rule.
+objects:
+  - object_id: 700b5000-0000-4000-8000-000000000053
+    class: GovernanceSheet
+    slug: roomstrial-probe-origin
+    body:
+      name: roomstrial.probe.origin
+      layer: vendor
+      description: "Variant B of finding RM-2: the approval rule selects the calls whose origin is the port confirm"
+      source: 'ProbeOrigin:ctx(origin_port = "ProbeOrigin.confirm") { approvals: {count: 1, approvers: "this.decider"}; }'

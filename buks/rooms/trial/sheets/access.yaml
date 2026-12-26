@@ -1,0 +1,20 @@
+# The access policies of the trial, for the runs on a Server (race.py): people with the
+# role roomstrial.user use every port and read everything; the logic writes by its origin.
+objects:
+  - object_id: 700b5000-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: roomstrial-ports
+    body:
+      name: roomstrial-ports
+      description: Users of the trial call its ports and read its records
+      source: >-
+        permit(principal in UBOS::Role::"roomstrial.user", action in [UBOS::Action::"roomstrial.book", UBOS::Action::"roomstrial.read", UBOS::Action::"read", UBOS::Action::"read_history", UBOS::Action::"workflow.start", UBOS::Action::"approve"], resource);
+  - object_id: 700b5000-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: roomstrial-logic
+    body:
+      name: roomstrial-logic
+      description: What the logic of a port of the trial reads, writes and calls is permitted to whoever was permitted the port
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "roomstrial.logic" };

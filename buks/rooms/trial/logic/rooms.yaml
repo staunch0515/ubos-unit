@@ -1,0 +1,418 @@
+# The logic of the trial (PH-4 part 3a): host programs whose expressions are L1.
+#
+# A refusal is `fail` with a registered error code whose message starts with the business
+# name of the reason (as in the leave Buk):
+#
+#   invalid_slot     MODEL.CONSTRAINT_VIOLATED   details.rule names the rule
+#   slot_in_past     RULE.VALIDATION_FAILED
+#   room_occupied    RULE.INVARIANT_VIOLATED     details.slots lists the slots in the way
+assets:
+  - name: roomstrial.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports:
+      - book
+      - book_unguarded
+      - book_inline
+      - calendar
+      - book_spread
+      - overlapping
+      - slot_rules
+      - status
+      - confirm
+      - reject
+      - cancel
+      - move
+      - reopen
+      - open
+      - expire
+      - grant
+      - probe_confirm
+      - probe_other
+    source:
+      functions:
+
+        # ---- shared ------------------------------------------------------------------
+
+        # FR-ROOMS-022 (finding RM-3). L1 compares instants and subtracts them, and that
+        # is all: it has no minute of an instant, no day of an instant and no division of
+        # a duration. The canonical text of an instant has a fixed width —
+        # 2027-03-01T10:00:00.000000Z — so the rules are written on that text.
+        check_slot:
+          params: [start, end]
+          body:
+            - {let: s, value: 'text(params.start)'}
+            - {let: e, value: 'text(params.end)'}
+            - if: 'not (s < e)'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start is before the end", details: {rule: '"start_before_end"', fields: '["start", "end"]'}}]
+            - if: 'not (substr(s, 14, 2) in ["00", "15", "30", "45"] and substr(s, 16) == ":00.000000Z" and substr(e, 14, 2) in ["00", "15", "30", "45"] and substr(e, 16) == ":00.000000Z")'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are multiples of 15 minutes", details: {rule: '"quarter_hours"', fields: '["start", "end"]'}}]
+            # the same day: the end is on the day of the start, or it is the first
+            # instant of the next day (24:00)
+            - if: 'not (substr(s, 0, 10) == substr(e, 0, 10) or (substr(e, 10) == "T00:00:00.000000Z" and date(substr(e, 0, 10)) == add_days(date(substr(s, 0, 10)), 1)))'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the slot lies within one day", details: {rule: '"same_day"', fields: '["start", "end"]'}}]
+            - if: 's < text(now())'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "slot_in_past: the start is not before the time of submission", details: {fields: '["start"]', now: 'text(now())'}}]
+            - {return: 'true'}
+
+        # FR-ROOMS-023, -041: the bookings of a room that hold a slot which overlaps
+        # [lo, hi), without the booking `except`, ordered by start. The overlap rule and
+        # the calendar both read this.
+        held:
+          params: [room, lo, hi, except]
+          body:
+            - do: search.query
+              args:
+                query:
+                  from: '"Booking"'
+                  where: >-
+                    concat("this.room_id == \"", params.room, "\" and this.start < t'", text(params.hi), "' and this.end > t'", text(params.lo), "'")
+                  limit: 1000
+              as: found
+            - {let: slots, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - if: 'id != params.except'
+                  then:
+                    - {do: read.get, args: {target: 'id'}, as: b}
+                    - if: 'b.state == "pending" or b.state == "confirmed"'
+                      then:
+                        - {let: slots, value: 'concat(slots, [{"booking": id, "room": b.fields.room_name, "start": b.fields.start, "end": b.fields.end, "title": b.fields.title, "requester": b.fields.requester, "state": b.state}])'}
+            - {return: 'sort_by(slots, x -> text(x.start))'}
+
+        # The submission: the checks, the booking, and — for a room that requires
+        # approval — the decision object. The result is the object identifier of the
+        # booking.
+        submit:
+          params: [title, start, end]
+          body:
+            - {call: check_slot, args: ['params.start', 'params.end']}
+            - {call: held, args: ['self_id', 'params.start', 'params.end', '""'], as: taken}
+            - if: 'count(taken, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "room_occupied: a booking that holds its slot is in the way", details: {slots: 'map(taken, x -> {"start": x.start, "end": x.end})', fields: '["start", "end"]'}}]
+            - do: commit.create
+              args:
+                class: '"Booking"'
+                fields:
+                  room: 'concat("ubos://acme/Room/", lower(this.name))'
+                  room_id: 'self_id'
+                  room_name: 'this.name'
+                  requester: 'ctx.principal'
+                  title: 'params.title'
+                  start: 'params.start'
+                  end: 'params.end'
+                  submitted_at: 'now()'
+              as: b
+            - if: 'not this.requires_approval'
+              then:
+                - {do: run.port, args: {target: 'b.object_id', port: '"confirm"', params: {}}}
+              else:
+                - {call: ask_decision, args: ['b.object_id', 'this.manager'], as: d}
+            - {return: 'b.object_id'}
+
+        # A new decision object for a booking, assigned to the decider.
+        ask_decision:
+          params: [booking, decider]
+          body:
+            - do: commit.create
+              args:
+                class: '"BookingDecision"'
+                fields: {booking: 'params.booking', requester: 'ctx.principal', decider: 'params.decider', asked_by: 'ctx.principal', outcome: '"open"'}
+              as: d
+            - {do: commit.update, args: {target: 'params.booking', set: {decider: 'params.decider', decision: 'd.object_id'}}}
+            - {return: 'd.object_id'}
+
+        # ---- Room --------------------------------------------------------------------
+
+        # FR-ROOMS-023 (finding RM-1): what the submission read — the query of `held` and
+        # the bookings it found — is compared again at its commit (serializable), and a
+        # submission another one overtook runs again (retryable) and is refused.
+        book:
+          params: [title, start, end]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            # the parameters of a port reach the logic as they were sent (finding RM-3): a
+            # value that is not an instant in the canonical form fails the subtraction.
+            # The check stands here and not in check_slot: the arguments of a `call` are
+            # untyped, and the subtraction fails there for every value
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: submit, args: ['params.title', 'params.start', 'params.end'], as: id}
+            - {do: read.get, args: {target: 'id'}, as: booking}
+            - if: 'this.requires_approval'
+              then:
+                - do: run.workflow
+                  args:
+                    definition: '"700b5000-0000-4000-8000-000000000042"'
+                    variables: {booking: 'id', decision: 'booking.fields.decision', start: 'booking.fields.start'}
+            - {return: 'booking'}
+
+        # The control of finding RM-1: the same submission without the serializable mode.
+        book_unguarded:
+          params: [title, start, end]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            # the parameters of a port reach the logic as they were sent (finding RM-3): a
+            # value that is not an instant in the canonical form fails the subtraction.
+            # The check stands here and not in check_slot: the arguments of a `call` are
+            # untyped, and the subtraction fails there for every value
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: submit, args: ['params.title', 'params.start', 'params.end'], as: id}
+            - {do: read.get, args: {target: 'id'}, as: booking}
+            - {return: 'booking'}
+
+        # Finding RM-4: the approval asked for from inside the logic, without a workflow.
+        book_inline:
+          params: [title, start, end, mode]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            # the parameters of a port reach the logic as they were sent (finding RM-3): a
+            # value that is not an instant in the canonical form fails the subtraction.
+            # The check stands here and not in check_slot: the arguments of a `call` are
+            # untyped, and the subtraction fails there for every value
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: submit, args: ['params.title', 'params.start', 'params.end'], as: id}
+            - {do: read.get, args: {target: 'id'}, as: booking}
+            - if: 'params.mode == "port"'
+              then:
+                - {do: run.port, args: {target: 'booking.fields.decision', port: '"grant"', params: {}}}
+            - if: 'params.mode == "port_defer"'
+              then:
+                - {do: run.port, args: {target: 'booking.fields.decision', port: '"grant"', params: {}, defer: 'true'}}
+            - if: 'params.mode == "async"'
+              then:
+                - {do: run.async, args: {target: 'booking.fields.decision', port: '"grant"', params: {}}}
+            - {do: read.get, args: {target: 'id'}, as: after}
+            - {return: 'after'}
+
+        # Finding RM-1: submissions of different slots that overlap each other. The slot is
+        # one of 10:00-11:00, 10:30-11:30, 10:15-10:45 and 10:45-11:15 of the day, by the
+        # first digit of a random identifier; at most two of them fit together.
+        book_spread:
+          params: [title, day]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {do: sys.uuid, as: u}
+            - {let: k, value: 'substr(u, 0, 1)'}
+            - {let: slot, value: 'k in ["0", "1", "2", "3"] ? ["10:00", "11:00"] : (k in ["4", "5", "6", "7"] ? ["10:30", "11:30"] : (k in ["8", "9", "a", "b"] ? ["10:15", "10:45"] : ["10:45", "11:15"]))'}
+            - {call: submit, args: ['params.title', 'concat(text(params.day), "T", slot[0], ":00.000000Z")', 'concat(text(params.day), "T", slot[1], ":00.000000Z")'], as: id}
+            - {return: 'id'}
+
+        overlapping:
+          params: [from_day, to_day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {let: lo, value: 'concat(text(params.from_day), "T00:00:00.000000Z")'}
+            - {let: hi, value: 'concat(text(add_days(date(text(params.to_day)), 1)), "T00:00:00.000000Z")'}
+            - {call: held, args: ['self_id', 'lo', 'hi', '""'], as: slots}
+            - {let: n, value: '0'}
+            - each: x
+              in: 'slots'
+              body:
+                - each: y
+                  in: 'slots'
+                  body:
+                    - if: 'x.booking != y.booking and text(x.start) < text(y.end) and text(y.start) < text(x.end)'
+                      then: [{let: n, value: 'n + 1'}]
+            - {return: '{"holding": count(slots, s -> true), "overlapping": n}'}
+
+        # FR-ROOMS-041: the bookings of the room that hold a slot from the first instant
+        # of from_day to the first instant after to_day.
+        calendar:
+          params: [from_day, to_day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {let: lo, value: 'concat(text(params.from_day), "T00:00:00.000000Z")'}
+            - {let: hi, value: 'concat(text(add_days(date(text(params.to_day)), 1)), "T00:00:00.000000Z")'}
+            - {call: held, args: ['self_id', 'lo', 'hi', '""'], as: slots}
+            - {return: 'slots'}
+
+        # Finding RM-3: what L1 gives on instants, one expression per member. A member
+        # whose expression fails holds the error code.
+        slot_rules:
+          params: [start, end]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: room}
+            - {let: out, value: '{"text": text(params.start)}'}
+            - try:
+                - {let: v, value: 'params.start < params.end'}
+              catch:
+                - {let: v, value: '"error"'}
+            - {let: out, value: '{"text": out.text, "less": v}'}
+            - try:
+                - {let: d, value: 'text(params.end - params.start)'}
+              catch:
+                - {let: d, value: '"error"'}
+            - try:
+                - {let: z, value: 'to_zone(params.start, "UTC")'}
+              catch:
+                - {let: z, value: '"error"'}
+            - try:
+                - {let: n, value: 'params.start < now()'}
+              catch:
+                - {let: n, value: '"error"'}
+            - try:
+                - {let: q, value: 'substr(text(params.start), 14, 2) in ["00", "15", "30", "45"]'}
+              catch:
+                - {let: q, value: '"error"'}
+            - {return: '{"text": out.text, "less": out.less, "duration": d, "to_zone": z, "before_now": n, "quarter": q}'}
+
+        # ---- Booking -----------------------------------------------------------------
+
+        status:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {return: 'b'}
+
+        confirm:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.update, args: {target: 'self_id', set: {decided_by: 'ctx.principal', decided_at: 'now()', decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"confirm"'}}
+            - {return: '"confirmed"'}
+
+        # The decision object is ended, which invalidates the pending change of its
+        # approval.
+        close_decision:
+          params: []
+          body:
+            - if: 'this.decision is not null'
+              then:
+                - {do: read.get, args: {target: 'this.decision'}, as: d}
+                - {do: commit.update, args: {target: 'this.decision', set: {outcome: '"ended"'}}}
+            - {return: 'true'}
+
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {decided_by: 'ctx.principal', decided_at: 'now()', reason: 'params.reason', decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+
+        cancel:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - if: 'text(this.end) <= text(now())'
+              then: [{fail: FLOW.TRANSITION_NOT_ALLOWED, message: "not_cancellable: the slot has ended"}]
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {cancelled_by: 'ctx.principal', reason: 'params.reason', decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"cancel"'}}
+            - {return: '"cancelled"'}
+
+        # FR-ROOMS-025: the rules of a submission on the new slot, without the booking
+        # itself.
+        move:
+          params: [start, end]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            # the parameters of a port reach the logic as they were sent (finding RM-3): a
+            # value that is not an instant in the canonical form fails the subtraction.
+            # The check stands here and not in check_slot: the arguments of a `call` are
+            # untyped, and the subtraction fails there for every value
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {rule: '"instants"', fields: '["start", "end"]'}}
+            - {call: check_slot, args: ['params.start', 'params.end']}
+            - {call: held, args: ['this.room_id', 'params.start', 'params.end', 'self_id'], as: taken}
+            - if: 'count(taken, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "room_occupied: a booking that holds its slot is in the way", details: {slots: 'map(taken, x -> {"start": x.start, "end": x.end})', fields: '["start", "end"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {start: 'params.start', end: 'params.end'}}}
+            # in a room that requires approval the moved booking is decided again: a
+            # confirmed one returns to pending, the decision asked for before is ended
+            # (the change of the booking invalidates its pending change anyway), and a
+            # new decision is asked for by a new instance of the workflow
+            - {do: read.get, args: {target: 'this.room_id'}, as: room}
+            - if: 'room.fields.requires_approval'
+              then:
+                - if: 'b.state == "confirmed"'
+                  then:
+                    - {do: run.port, args: {target: 'self_id', port: '"reopen"', params: {}}}
+                  else:
+                    - {call: close_decision, args: []}
+                - {call: ask_decision, args: ['self_id', 'room.fields.manager'], as: d}
+                - do: run.workflow
+                  args:
+                    definition: '"700b5000-0000-4000-8000-000000000042"'
+                    variables: {booking: 'self_id', decision: 'd', start: 'params.start'}
+            - {do: read.get, args: {target: 'self_id'}, as: after}
+            - {return: 'after'}
+
+        reopen:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.update, args: {target: 'self_id', set: {decided_by: 'null', decided_at: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reopen"'}}
+            - {return: '"pending"'}
+
+        # FR-ROOMS-033: still pending at the start of the slot.
+        # The workflow that asked for a decision expires the booking only while it still
+        # waits for that decision: a booking that was moved waits for another one.
+        open:
+          params: [decision]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {return: 'b.state == "pending" and this.decision == params.decision'}
+
+        expire:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {call: close_decision, args: []}
+            - {do: commit.update, args: {target: 'self_id', set: {decision: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"expire"'}}
+            - {return: '"expired"'}
+
+        # ---- BookingDecision ---------------------------------------------------------
+
+        # The decision is granted: these changes are a pending change until the decider
+        # approved; they confirm the booking in the commit that applies them.
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - {do: run.port, args: {target: 'this.booking', port: '"confirm"', params: {}}}
+            - {return: '"granted"'}
+
+        # ---- probes ------------------------------------------------------------------
+
+        probe_confirm:
+          params: [ask]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: p}
+            - {do: commit.update, args: {target: 'self_id', set: {note: '"confirmed"'}}}
+            - {return: '"confirmed"'}
+
+        probe_other:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: p}
+            - {do: commit.update, args: {target: 'self_id', set: {note: '"other"'}}}
+            - {return: '"other"'}

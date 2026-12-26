@@ -1,0 +1,23 @@
+# The lifecycle of a booking (trial): the states of FR-ROOMS-021.
+objects:
+  - object_id: 700b5000-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: roomstrial-booking
+    body:
+      name: roomstrial.booking
+      description: The states of a booking (trial)
+      states: [pending, confirmed, rejected, cancelled, expired]
+      initial: pending
+      final: [rejected, cancelled, expired]
+      transitions:
+        - {name: confirm, from: [pending], to: confirmed}
+        - {name: reject, from: [pending], to: rejected}
+        - {name: cancel, from: [pending, confirmed], to: cancelled}
+        - {name: expire, from: [pending], to: expired}
+        - {name: reopen, from: [confirmed], to: pending}
+      field_rules:
+        pending: {read_only: [room_id, requester, submitted_at]}
+        confirmed: {read_only: [room_id, requester, submitted_at]}
+        rejected: {read_only: [room_id, requester, submitted_at, start, end]}
+        cancelled: {read_only: [room_id, requester, submitted_at, start, end]}
+        expired: {read_only: [room_id, requester, submitted_at, start, end]}

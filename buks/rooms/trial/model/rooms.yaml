@@ -1,0 +1,352 @@
+# The minimal model of the trial (PH-4 part 3a). Room and Booking are what the plan of
+# step 3 names (docs/reports/ph4-step2-3-plan-zh.md, section 2.1), cut down to what the
+# trial needs; BookingDecision is the fallback shape of finding RM-2 (the "step object" of
+# the leave Buk); the Probe classes try one variant of an approval rule each.
+classes:
+  - name: Room
+    label: Room
+    description: A meeting room (trial)
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the room, type: text, required: true}
+      - {name: capacity, label: Capacity, description: Seats, type: integer, required: true, constraints: {min: 1}}
+      - {name: requires_approval, label: Requires approval, description: A booking waits for the decision of the room manager, type: boolean, required: true}
+      - {name: manager, label: Room manager, description: The principal (DID) who decides the bookings of the room, type: text}
+    ports:
+      - name: book
+        description: Book the room for a slot; refused with room_occupied when a booking that holds its slot is in the way
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#book
+        params:
+          - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+          - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+          - {name: end, label: End, description: End of the slot, type: instant, required: true}
+      - name: book_unguarded
+        description: As book, without the serializable mode — the control of finding RM-1
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#book_unguarded
+        params:
+          - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+          - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+          - {name: end, label: End, description: End of the slot, type: instant, required: true}
+      - name: book_inline
+        description: As book for a room that requires approval, asking for the approval by a port call inside the logic instead of a workflow step (finding RM-4)
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#book_inline
+        params:
+          - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+          - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+          - {name: end, label: End, description: End of the slot, type: instant, required: true}
+          - {name: mode, label: Mode, description: "How the logic asks: port (run.port), port_defer (run.port with defer) or async (run.async)", type: text, required: true}
+      - name: book_spread
+        description: Book one of four slots of a day that overlap each other, chosen at random — for submissions of different overlapping slots at the same moment (finding RM-1)
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#book_spread
+        params:
+          - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+          - {name: day, label: Day, description: The day, type: date, required: true}
+      - name: overlapping
+        description: The number of bookings of the room that hold a slot in a range of days and overlap another one; the overlap rule holds when it is 0
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#overlapping
+        params:
+          - {name: from_day, label: From, description: First day, type: date, required: true}
+          - {name: to_day, label: To, description: Last day (included), type: date, required: true}
+      - name: calendar
+        description: The bookings of the room that hold a slot in a range of days, ordered by start
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#calendar
+        params:
+          - {name: from_day, label: From, description: First day, type: date, required: true}
+          - {name: to_day, label: To, description: Last day (included), type: date, required: true}
+      - name: slot_rules
+        description: The rules of a valid slot evaluated on typed instants; the result names what each expression gave (finding RM-3)
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#slot_rules
+        params:
+          - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+          - {name: end, label: End, description: End of the slot, type: instant, required: true}
+
+  - name: Booking
+    label: Booking
+    description: A booking of a room for a slot (trial)
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/roomstrial-booking"
+    fields:
+      - {name: room, label: Room, description: The room, type: reference, constraints: {target_class: Room}}
+      - {name: room_id, label: Room (identifier), description: Object identifier of the room, type: text, required: true}
+      - {name: room_name, label: Room name, description: Name of the room, type: text, required: true}
+      - {name: requester, label: Requester, description: The principal (DID) who asked, type: text, required: true}
+      - {name: title, label: Title, description: Title of the meeting, type: text, required: true}
+      - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+      - {name: end, label: End, description: End of the slot (the instant after its last one), type: instant, required: true}
+      - {name: submitted_at, label: Submitted at, description: The instant of the submission, type: instant, required: true}
+      - {name: decider, label: Decider, description: The principal (DID) the decision is assigned to, type: text}
+      - {name: decision, label: Decision, description: Object identifier of the open BookingDecision, type: text}
+      - {name: decided_by, label: Decided by, description: Who decided, type: text}
+      - {name: decided_at, label: Decided at, description: When it was decided, type: instant}
+      - {name: reason, label: Reason, description: Reason of a rejection or a cancellation, type: text}
+      - {name: cancelled_by, label: Cancelled by, description: Who cancelled, type: text}
+    validations:
+      # finding RM-3: the rules of a slot as a class validation over typed instants
+      - name: slot_order
+        rule: "this.start < this.end"
+        severity: error
+        message: "invalid_slot: start_before_end"
+    ports:
+      - name: status
+        description: The booking as it is — its state and its fields
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        ui: {hidden: true}
+        params: []
+      - name: confirm
+        description: Confirm the booking
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#confirm
+        ui: {hidden: true}
+        states: [pending]
+        transition: confirm
+        params: []
+      - name: reject
+        description: Reject the booking as the person it is assigned to
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#reject
+        states: [pending]
+        transition: reject
+        guards: ["ctx.principal == this.decider"]
+        params:
+          - {name: reason, label: Reason, description: Why, type: text, required: true}
+      - name: cancel
+        description: Cancel the booking as its requester
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#cancel
+        states: [pending, confirmed]
+        transition: cancel
+        guards: ["ctx.principal == this.requester"]
+        params:
+          - {name: reason, label: Reason, description: Why, type: text}
+      - name: move
+        description: Move the booking to another slot of its room
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#move
+        states: [pending, confirmed]
+        guards: ["ctx.principal == this.requester"]
+        params:
+          - {name: start, label: Start, description: Start of the slot, type: instant, required: true}
+          - {name: end, label: End, description: End of the slot, type: instant, required: true}
+      - name: reopen
+        description: Return a confirmed booking to pending when it is moved in a room that requires approval; called by the port move
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#reopen
+        ui: {hidden: true}
+        states: [confirmed]
+        transition: reopen
+        params: []
+      - name: open
+        description: Whether the booking still waits for the decision the workflow asked for; asked by the approval workflow at the start of the slot
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#open
+        ui: {hidden: true}
+        params:
+          - {name: decision, label: Decision, description: Object identifier of the decision the workflow asked for, type: text, required: true}
+      - name: expire
+        description: End a booking that is still pending at the start of its slot; called by the approval workflow
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#expire
+        ui: {hidden: true}
+        states: [pending]
+        transition: expire
+        params: []
+
+  # The fallback shape of finding RM-2: the approval is asked for on a class of its own,
+  # because an approval rule selects a class and not a port (finding LV-17 of the leave Buk).
+  - name: BookingDecision
+    label: Booking decision
+    description: One request for the decision of a booking (trial; the step object of finding RM-2)
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: booking, label: Booking, description: Object identifier of the booking, type: text, required: true}
+      - {name: requester, label: Requester, description: The principal (DID) of the requester, type: text, required: true}
+      - {name: decider, label: Decider, description: The principal (DID) who decides, type: text, required: true}
+      - {name: asked_by, label: Asked by, description: The principal (DID) who asked, type: text, required: true}
+      - {name: outcome, label: Outcome, description: "open, granted or ended", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the decision; the approval rule stores the call as a pending change for the decider
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#grant
+        ui: {hidden: true, approval: {object: booking, reject: reject, withdraw: cancel}}
+        guards: ['this.outcome == "open"']
+        params: []
+      - name: status
+        description: The decision as it is
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        params: []
+
+  # ---- probes of finding RM-2: one variant of an approval rule per class -------------
+  # Each has the port `confirm` that should need the approval and the port `other` that
+  # should not. The rules are in sheets/approval.yaml.
+  - name: ProbeClass
+    label: Probe (class selector)
+    description: "Approval rule on the class: every command port needs the approval"
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: decider, label: Decider, description: The principal (DID) who decides, type: text, required: true}
+      - {name: note, label: Note, description: What the last port wrote, type: text}
+    ports:
+      - name: confirm
+        description: The port that needs the approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_confirm
+        # finding RM-7: without `object`, the ports that reject and take back are those of
+        # the target itself
+        ui: {approval: {reject: other, withdraw: other}}
+        params:
+          - {name: ask, label: Ask, description: A parameter only this port has, type: boolean}
+      - name: other
+        description: A port that needs no approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_other
+        params: []
+      - name: status
+        description: The object as it is
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        params: []
+
+  - name: ProbeOrigin
+    label: Probe (origin_port)
+    description: "Approval rule with the context qualifier origin_port"
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: decider, label: Decider, description: The principal (DID) who decides, type: text, required: true}
+      - {name: note, label: Note, description: What the last port wrote, type: text}
+    ports:
+      - name: confirm
+        description: The port that needs the approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_confirm
+        # finding RM-7: without `object`, the ports that reject and take back are those of
+        # the target itself
+        ui: {approval: {reject: other, withdraw: other}}
+        params:
+          - {name: ask, label: Ask, description: A parameter only this port has, type: boolean}
+      - name: other
+        description: A port that needs no approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_other
+        params: []
+      - name: status
+        description: The object as it is
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        params: []
+
+  - name: ProbeDecision
+    label: Probe (decision on a parameter)
+    description: "A decision whose condition names a parameter only the port confirm has"
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: decider, label: Decider, description: The principal (DID) who decides, type: text, required: true}
+      - {name: note, label: Note, description: What the last port wrote, type: text}
+    ports:
+      - name: confirm
+        description: The port that needs the approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_confirm
+        # finding RM-7: without `object`, the ports that reject and take back are those of
+        # the target itself
+        ui: {approval: {reject: other, withdraw: other}}
+        params:
+          - {name: ask, label: Ask, description: A parameter only this port has, type: boolean}
+      - name: other
+        description: A port that needs no approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_other
+        params: []
+      - name: status
+        description: The object as it is
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        params: []
+
+  - name: ProbeState
+    label: Probe (attribute qualifier)
+    description: "Approval rule with an attribute qualifier over the object"
+    namespace: roomstrial
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: decider, label: Decider, description: The principal (DID) who decides, type: text, required: true}
+      - {name: note, label: Note, description: What the last port wrote, type: text}
+    ports:
+      - name: confirm
+        description: The port that needs the approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_confirm
+        # finding RM-7: without `object`, the ports that reject and take back are those of
+        # the target itself
+        ui: {approval: {reject: other, withdraw: other}}
+        params:
+          - {name: ask, label: Ask, description: A parameter only this port has, type: boolean}
+      - name: other
+        description: A port that needs no approval
+        kind: command
+        permission: roomstrial.book
+        impl: roomstrial.logic#probe_other
+        params: []
+      - name: status
+        description: The object as it is
+        kind: query
+        permission: roomstrial.read
+        impl: roomstrial.logic#status
+        params: []
