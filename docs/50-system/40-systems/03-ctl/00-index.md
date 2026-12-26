@@ -37,6 +37,8 @@ billing integration).
 
 PH-4 and PH-5 are specified but not scheduled for execution (DEC-023).
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): the Control Plane has no PH-4 work. What the PH-4 row below places in PH-4 is built in PH-5, which stays unscheduled (DEC-023). The **Phase** fields of the items are authoritative.
+
 | Phase | CTL scope |
 |---|---|
 | PH-1 … PH-3 | none as a product; Server and managed Server are operated with node CLI and infrastructure tooling; the single demonstration Server needs no inventory (DEC-023) |

@@ -23,7 +23,9 @@ States of an item (`results.json`):
   as the item states it or the evidence the item names does not exist;
 - `open` — not run.
 
-An item of a later phase is shown as `later (PH-n)` and is not counted.
+An item of a later phase is shown as `later (PH-n)` and is not counted. The phase of an item is
+the one it had on the PH-3 acceptance build `75c814d` (DEC-137 item 6): a later move to another
+phase, stated by a phase note "Moved from PH-a to PH-b by DEC-nnn", is not followed.
 
 A Must requirement is
 
@@ -54,6 +56,8 @@ DIR = os.path.join(REPO, 'verify', 'reports', 'ph3-8a')
 OUT = os.path.join(DIR, 'traceability.md')
 RESULTS = os.path.join(DIR, 'results.json')
 PHASE = 'PH-3'
+MOVED = re.compile(r'\*\*Phase note:\*\* Moved from (PH-\d) to PH-\d by DEC-(\d{3})')
+BUILT_BEFORE = 137  # the first decision after the PH-3 acceptance build `75c814d` (DEC-137 item 6)
 STATES = {'passed': 'passed', 'host': 'passed on the development machine; the real host is step 8b',
           'partial': 'partial', 'open': 'not run'}
 CLASSES = ('evidenced', 'waiting for step 8', 'gap')
@@ -69,8 +73,15 @@ def items():
             body = m.group(3)
             suite = re.search(r'\*\*Suite:\*\* (SUITE-[A-Z0-9-]+)', body)
             phase = re.search(r'\*\*Phase:\*\* (PH-\d)', body)
+            phase = phase.group(1) if phase else ''
+            # The acceptance of PH-3 runs on the build `75c814d` (DEC-137 item 6): an item counts
+            # in the phase it had on that build. A later decision that moves it leaves a phase
+            # note "Moved from PH-a to PH-b by DEC-nnn"; the earliest such decision gives the phase.
+            later = [(int(d), ph) for ph, d in MOVED.findall(body) if int(d) >= BUILT_BEFORE]
+            if later:
+                phase = min(later)[1]
             out[m.group(1)] = (m.group(2).strip(), suite.group(1) if suite else '',
-                               phase.group(1) if phase else '', gt.field(body, 'Environment'),
+                               phase, gt.field(body, 'Environment'),
                                gt.field(body, 'Supports'), gt.expand(gt.field(body, 'Verifies')))
     return out
 

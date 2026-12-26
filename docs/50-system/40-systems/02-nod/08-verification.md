@@ -52,6 +52,8 @@ depends_on: [UBS-SYS-NOD-02, UBS-SYS-DVM-08]
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved from PH-2 and the PH-3 row moved to PH-4, except the single-node production deployment: policy security (VER-SEC-2950), installation, restore drill and in-place upgrade (VER-SCN-3520, VER-FAULT-2110) and monitoring (VER-INSP-2600).
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 evidence is the genesis upgrade and the node items of the PH-3 remainder (VER-SCN-4500) and two Buks on one production Server (VER-SCN-4530).
+
 ## 4. Environments
 
 | Use | Environment |

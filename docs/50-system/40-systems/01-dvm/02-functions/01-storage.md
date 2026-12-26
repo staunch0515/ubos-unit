@@ -143,28 +143,30 @@ depends_on: [UBS-SYS-DVM-02, UBS-ARC-04, UBS-STD-08]
 ### DSN-DVM-011 — SQLite specifics
 - **Statement:** The SQLite adapter MUST use WAL mode, a single writer connection (the sequencer), `synchronous=FULL`, and page-level encryption of the database file with the device key (SQLCipher-compatible) on Box, mobile and browser.
 - **Rationale:** Durable, encrypted local storage.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-PersonalUser
 - **Acceptance:**
   1. Given power loss during commit on Box, when restarted, then the last acknowledged commit is present.
 - **Verification:** FAULT, SEC
 - **Origin:** NR-DUR-001, FR-SYNC-043
 - **Phase note:** moved to PH-4 by DEC-024 (SQLite, Box, devices and sync).
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): SQLite, Box, the desktop and mobile apps and device sync are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-DVM-012 — Cold-tier reads
 - **Statement:** When a chunk is marked tiered, reads MUST fetch it from the cold tier through the host blob service, verify its hash, and optionally rehydrate it into the hot tier per policy.
 - **Rationale:** Tiering stays transparent (FR-VER-092).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, NOD
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a tiered version, when read, then it is returned within NR-PERF-021, and the proofs verify.
 - **Verification:** BENCH
 - **Origin:** FR-VER-091, FR-VER-092, NR-PERF-021
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): SQLite, Box, the desktop and mobile apps and device sync are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-DVM-013 — Garbage handling of unreferenced chunks
 - **Statement:** Chunks written to the object store for processes that later abort MUST be collected by a mark-and-sweep job that removes chunks unreferenced by any version or journal and older than 24 hours. The job MUST never remove referenced or WORM-locked content.
 - **Rationale:** Storage hygiene without risk.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, NOD
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given 1,000 aborted uploads, when the sweep runs after 24 hours, then they are removed, and no referenced chunk is touched.
@@ -172,6 +174,7 @@ depends_on: [UBS-SYS-DVM-02, UBS-ARC-04, UBS-STD-08]
 - **Origin:** NEW — hygiene of pre-transaction uploads (DSN-DVM-003)
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## Verification of indexes
 

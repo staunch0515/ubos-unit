@@ -72,7 +72,7 @@ depends_on: [UBS-SYS-BPA-01]
 ### DSN-BPA-007 — Extension and algorithm registries
 - **Statement:** The steward MUST operate the extension registry (STD-CONF-010, FR-STD-071) and the algorithm registry (STD-CONF-011), each entry with schema, vectors and owner; extensions MAY be promoted into the standard through the change process (FR-STD-072).
 - **Rationale:** FR-STD-043, FR-STD-071, FR-STD-072.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward
 - **Acceptance:**
   1. Given an extension without vectors, when registration is requested, then it is refused.
@@ -80,26 +80,29 @@ depends_on: [UBS-SYS-BPA-01]
 - **Origin:** FR-STD-043, FR-STD-071, FR-STD-072, STD-CONF-010, STD-CONF-011
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-BPA-008 — Certification programme
 - **Statement:** Certification MUST follow STD-CONF-020: signed report submission, reproduction by the steward on a certification environment from the same source, certificate issue for passing profiles, public registry, validity of at most 24 months, recertification on major releases (FR-STD-051, FR-STD-053), and certificate verification by anyone (FR-STD-052).
 - **Rationale:** FR-STD-051, FR-STD-052, FR-STD-053.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given a submitted report whose reproduction fails one vector, when reviewed, then no certificate is issued for that profile.
 - **Verification:** INSP, CONF
 - **Origin:** FR-STD-051, FR-STD-052, FR-STD-053, STD-CONF-020
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-BPA-009 — Reference implementation licensing
 - **Statement:** The reference DVM MUST be embeddable by third parties (FR-STD-061) under the licence set of DEC-019 (open edition AGPL-3.0 plus commercial licence; SDKs and verifier Apache-2.0; specifications CC BY 4.0), and licence terms metadata MUST be machine-readable in releases (FR-STD-062).
 - **Rationale:** FR-STD-061, FR-STD-062, DEC-019.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA, DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA, DVM
 - **Personas:** PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given a release, when its licence metadata is read, then each artefact names its licence.
 - **Verification:** INSP
 - **Origin:** FR-STD-061, FR-STD-062, DEC-019
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-BPA-010 — Standard before code
 - **Statement:** Kernel changes that alter observable semantics MUST merge only after the corresponding standard change is accepted and its vectors exist; the kernel CI MUST run the latest accepted vectors (AR-033).

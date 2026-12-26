@@ -72,6 +72,8 @@ webhooks), PER-PersonalUser and PER-FieldWorker (Box).
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 builds the single-node production deployment (the `production` preset, sessions and sign-in for the Web UI, backup with a restore drill, the in-place upgrade, the metrics catalogue with dashboard and alert rules); the HA Server and DR, the REST facade as a product surface, webhooks, single sign-on, SCIM, notifications, files, text search and the bank file formats moved to PH-4. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): PH-4 builds the genesis upgrade as an upgrade change set (DSN-NOD-421) with the removal of the genesis class `PlatformSchedule`, fixes the node items of the PH-3 remainder and runs two Buks on one single-node production Server. What the PH-4 row and the notes above place in PH-4 is built in PH-5. The **Phase** fields of the items are authoritative.
+
 ## 6. Crate and module map
 
 | Module in `ubos-node` | Content |

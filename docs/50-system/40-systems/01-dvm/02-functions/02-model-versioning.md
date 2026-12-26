@@ -20,8 +20,8 @@ AI implementer:
 7. diff (230–233);
 8. merge (240–249);
 9. revert (250–252);
-10. inheritance between branches (260–264);
-11. tags and releases (270–272).
+10. inheritance between branches (260–264) and tags and releases (270–272) are in
+    `02b-inheritance-releases.md` (UBS-SYS-DVM-02-08).
 
 ## Model registry and effective definitions
 
@@ -185,7 +185,7 @@ AI implementer:
 ### DSN-DVM-114 — Custom value types
 - **Statement:** Custom value types (STD-FND-026) MUST be compiled into the validation plan as a base type, a constraint list and an optional canonical-form normaliser written in the expression language. Normalisers MUST be total and deterministic (STD-EXPR-004).
 - **Rationale:** Domain types (ISIN, LEI, IBAN) without kernel code.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given an ISIN type with a check-digit constraint, when an invalid ISIN is staged, then it is rejected with the type name in the error detail.
@@ -193,6 +193,7 @@ AI implementer:
 - **Origin:** FR-MODEL-046, STD-FND-026, STD-EXPR-004
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## Lenses and schema evolution
 
@@ -263,7 +264,7 @@ AI implementer:
 ### DSN-DVM-125 — Extension scope resolution
 - **Statement:** Extensions (STD-CLS-030) MUST be applied only within their declared scope (tenant, VAE or branch). The registry MUST build effective definitions per scope and include the extension set in the cache key. Overlay policies (STD-CLS-031) MUST be checked when an extension is committed.
 - **Rationale:** Customer extensions do not leak across scopes.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an extension scoped to VAE A, when a class is read in VAE B, then the extension member is absent.
@@ -271,6 +272,7 @@ AI implementer:
 - **Origin:** FR-MODEL-071, FR-MODEL-073, FR-MODEL-074, STD-CLS-030, STD-CLS-031
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by two packages on one single-node production Server.
 
 ### DSN-DVM-126 — Namespace ownership
 - **Statement:** The model checker MUST reject a model object whose namespace is not owned by the Buk or tenant committing it (`PKG.NAMESPACE_VIOLATION`). Namespace ownership MUST be read from installed Buk manifests in the snapshot.
@@ -307,7 +309,7 @@ AI implementer:
 ### DSN-DVM-132 — OpenAPI and model graph export
 - **Statement:** The DVM MUST export an OpenAPI 3.1 description of the ports and standard operations of a model scope, and a model graph (classes, inheritance, relationships) in a documented JSON graph format.
 - **Rationale:** External tools and documentation.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a fixture model, when exported, then the OpenAPI document passes a standard linter with no errors.
@@ -315,6 +317,7 @@ AI implementer:
 - **Origin:** FR-MODEL-103, FR-MODEL-104
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): this part of the Buk lifecycle, trimmed from step 7 of UBS-PH-2 §11 (DEC-108), is not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-DVM-133 — Genesis bootstrap
 - **Statement:** A new VAE MUST be created by a genesis commit that contains the kernel root and base classes (STD-CLS-010), the kernel property registry (STD-LGS-011) and the system-kind objects (STD-KIND-040). The genesis content MUST be a fixed, versioned kernel artefact, so that all conformant kernels of the same ABI produce the same genesis root.
@@ -455,7 +458,7 @@ AI implementer:
 ### DSN-DVM-222 — Review summary
 - **Statement:** The DVM MUST compute a review summary for a change set: counts by class and change type, the ledger effects, the decisions and sheets that changed, risk flags (breaking model change, retroactive valid time, locked-property override attempts), and the approvers required by the applicable approval rule.
 - **Rationale:** NR-USE-003 review efficiency.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, STU
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, STU
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a change set with a retroactive change, when summarised, then the retroactive flag and affected period are present.
@@ -463,6 +466,7 @@ AI implementer:
 - **Origin:** FR-VER-033, NR-USE-003
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-223 — Target drift
 - **Statement:** When the target head moves, the DVM MUST recompute the preview lazily (on the next read of the change set or before merge), MUST mark the change set "drifted" if new conflicts appear, and MUST NOT rebase the source automatically.
@@ -477,7 +481,7 @@ AI implementer:
 ### DSN-DVM-224 — Partial acceptance
 - **Statement:** Partial acceptance (STD-VER-022) MUST create a derived change set containing only the selected items and their closure (items they depend on by reference or derivation). Selections that are not closed MUST be rejected with `VER.SELECTION_NOT_CLOSED` listing the missing items.
 - **Rationale:** Safe cherry-picking.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given an item that references a new object in another item, when only the first is selected, then `VER.SELECTION_NOT_CLOSED` names the second.
@@ -485,11 +489,12 @@ AI implementer:
 - **Origin:** FR-VER-035, STD-VER-022
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-225 — Item comments
 - **Statement:** Comments on change-set items MUST be stored as System-kind objects that anchor to `(object id, field path, source version)`. When the item changes, anchors MUST be kept and marked "outdated".
 - **Rationale:** FR-VER-036.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, STU
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, STU
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a comment on a field that later changes, when viewed, then it is shown as outdated with the old value.
@@ -497,6 +502,7 @@ AI implementer:
 - **Origin:** FR-VER-036
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-226 — Merge of a change set
 - **Statement:** Merging a change set MUST run as one process: verify approvals against the current preview hash; run the merge engine (DSN-DVM-240); validate the result (DSN-DVM-246); flush one merge commit; and set the change set to merged in the same flush.
@@ -544,7 +550,7 @@ AI implementer:
 ### DSN-DVM-233 — Diff at valid time
 - **Statement:** The DVM MUST support a diff of two valid-time points on the same commit (what changed in effect between two dates), computed from `temporal_index`.
 - **Rationale:** Business users ask "what changed between these dates".
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a fee schedule with three future segments, when diffed across two dates, then only the segment changes in between are reported.
@@ -552,6 +558,7 @@ AI implementer:
 - **Origin:** FR-TIME-033, FR-VER-041
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## Merge
 
@@ -642,7 +649,7 @@ AI implementer:
 ### DSN-DVM-247 — Recorded resolutions
 - **Statement:** Resolutions MUST be stored as `Resolution` objects keyed by `(object id, field path, base value hash, source value hash, target value hash)`. They MUST be re-applied automatically when the same conflict recurs (STD-VER-058). A re-applied resolution MUST be reported in the preview.
 - **Rationale:** FR-VER-058.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
   1. Given a resolved conflict and a re-merge after unrelated changes, when previewed, then the resolution is re-applied and shown.
@@ -650,6 +657,7 @@ AI implementer:
 - **Origin:** FR-VER-058, STD-VER-058
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-248 — Merge preview
 - **Statement:** A merge preview MUST run the full pipeline without flushing and return a `MergePreview` with the result root, conflicts, validation outcomes, ledger mapping and preview hash. Previews MUST be cached by `(source head, target head, resolution set hash)`.
@@ -698,7 +706,7 @@ AI implementer:
 ### DSN-DVM-252 — Dependent process report
 - **Statement:** Before reverting, the DVM MUST list later processes that read or derived from the changes being reverted, using `derivation_edge` and read-set records (DSN-DVM-512).
 - **Rationale:** FR-VER-075.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a NAV computed from a price that is later reverted, when the revert is previewed, then the NAV process is listed.
@@ -706,91 +714,4 @@ AI implementer:
 - **Origin:** FR-VER-075, FR-TXN-043
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
-
-## Inheritance between branches
-
-### DSN-DVM-260 — Inheritance chain record
-- **Statement:** Each branch MUST record its read-through parent and fork point. The DVM MUST reject cycles (`VER.INHERITANCE_CYCLE`) and chains deeper than the configured limit (default 8, FR-VER-084).
-- **Rationale:** Bounded read amplification.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-KernelEngineer
-- **Acceptance:**
-  1. Given a chain at the limit, when another level is added, then the operation is rejected.
-- **Verification:** CONF
-- **Origin:** FR-VER-084, STD-VER-080
-
-### DSN-DVM-261 — Read-through resolution
-- **Statement:** A read on a branch MUST look up the local head index first, then each ancestor at its fork point (or tracked upstream point), and return the first hit. Hidden objects (tombstone overrides, FR-VER-083) MUST stop the search. Each result MUST carry its provenance: the branch and commit where the effective version was found (STD-VER-081).
-- **Rationale:** FR-VER-081, FR-VER-082, FR-VER-085.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-ImplementationConsultant
-- **Acceptance:**
-  1. Given a template VAE and a tenant override of 3 objects, when reading all objects, then 3 come from the tenant and the rest from the template, with correct provenance.
-- **Verification:** CONF, PROP
-- **Origin:** FR-VER-081, FR-VER-082, FR-VER-083, FR-VER-085, STD-VER-080, STD-VER-081
-
-### DSN-DVM-262 — Queries over inherited state
-- **Statement:** Queries on a branch with inheritance MUST merge index scans from each level with local overrides taking precedence, using a k-way merge on the index key. Pagination cursors MUST record a position per level.
-- **Rationale:** Correct, paginated queries over layered state.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-KernelEngineer
-- **Acceptance:**
-  1. Given a 3-level chain and a query sorted by name, when paged by 50, then the concatenated pages equal the unpaged result.
-- **Verification:** PROP
-- **Origin:** FR-VER-081, AR-019
-
-### DSN-DVM-263 — Upstream tracking and change detection
-- **Statement:** A tracking branch MUST store the upstream commit it currently reads. Advancing the upstream pointer MUST be an explicit process that produces a report of overridden objects whose upstream versions changed (STD-VER-082).
-- **Rationale:** Tenants adopt template updates deliberately (FR-VER-086).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
-- **Personas:** PER-ImplementationConsultant
-- **Acceptance:**
-  1. Given a tenant override and an upstream change to the same object, when the tenant advances, then the report lists it, and the override stays in effect.
-- **Verification:** CONF
-- **Origin:** FR-VER-086, STD-VER-082
-- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
-- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
-
-### DSN-DVM-264 — Inheritance and proofs
-- **Statement:** The state root of a branch with inheritance MUST be computed over the effective state (local overrides plus inherited objects), so proofs verify without knowledge of the chain. The tree MUST share unchanged subtrees with the parent's tree by hash.
-- **Rationale:** Proofs are independent of the storage layout (NR-DET-003).
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-InternalAuditor
-- **Acceptance:**
-  1. Given a tenant branch that inherits a template, when an inclusion proof is produced for an inherited object, then it verifies against the tenant commit's root.
-- **Verification:** CONF, PROP
-- **Origin:** STD-PROOF-001, STD-PROOF-020, NR-DET-003
-
-## Tags and releases
-
-### DSN-DVM-270 — Immutable and signed tags
-- **Statement:** Tags MUST point to a commit, MUST be immutable (`VER.TAG_IMMUTABLE`), and MAY be signed by an additional key (STD-VER-060).
-- **Rationale:** FR-VER-061, FR-VER-064.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-InternalAuditor
-- **Acceptance:**
-  1. Given a tag, when an update is attempted, then `VER.TAG_IMMUTABLE` is returned.
-- **Verification:** CONF
-- **Origin:** FR-VER-061, FR-VER-064, STD-VER-060
-
-### DSN-DVM-271 — Releases
-- **Statement:** A release MUST be a System-kind object that names a tag, a model hash, a compatibility statement and release notes (STD-VER-061). Consumers MAY pin a VAE or branch to a release (FR-VER-063); pinned branches MUST resolve inherited content at the release commit.
-- **Rationale:** Stable templates and Buk content.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
-- **Personas:** PER-IsvDeveloper
-- **Acceptance:**
-  1. Given a branch pinned to release 1.2, when upstream publishes 1.3, then reads still resolve to 1.2.
-- **Verification:** CONF
-- **Origin:** FR-VER-062, FR-VER-063, STD-VER-061
-- **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
-- **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
-
-### DSN-DVM-272 — Snapshot selection
-- **Statement:** Selectors (commit, tag, release, `time=`, `asof=`) MUST be resolved to `(branch, cseq, valid time)` by one resolver implementing STD-VER-090 and STD-ADDR-002. Conflicting selectors MUST fail with `ADDR.CONFLICTING_SELECTORS`.
-- **Rationale:** One resolver avoids divergent semantics.
-- **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
-- **Personas:** PER-KernelEngineer
-- **Acceptance:**
-  1. Given the selector vectors, when resolved, then the results equal the vectors.
-- **Verification:** CONF
-- **Origin:** FR-VER-101, FR-VER-104, STD-VER-090, STD-ADDR-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.

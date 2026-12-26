@@ -35,6 +35,7 @@ encodes the capability: `FR-<DOM>-<NN><k>` belongs to `CAP-<DOM>-<NN>`.
 | `18-common-services.md` | NTF, FILE, SIGN, LOC |
 | `19-standard.md` | STD |
 | `20-leave.md` | LEAVE — the leave-request system, an application domain (DEC-110) |
+| `21-rooms.md` | ROOMS — the meeting-room booking system, an application domain (DEC-137) |
 
 ## Conventions used in the statements
 

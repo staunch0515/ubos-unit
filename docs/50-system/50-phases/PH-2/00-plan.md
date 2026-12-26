@@ -223,22 +223,28 @@ names: grants from policies and the protected-line check (from step 8), the sing
 operations (from step 11), the minimal Web UI and the inbox (from step 15) and BPA 1.0 final
 (from step 19).
 
+**Phase note (DEC-137, 2026-12-26):** PH-4 is re-baselined as a small phase. The exit criteria
+that DEC-116 deferred to PH-4 — EXIT-2-05 … EXIT-2-11 and EXIT-2-14 — are deferred to PH-5
+with their IDs, with the metrics, risks and steps that follow them. Where the reasons in the
+table, §5, §8, §10 and §11 say that work moved to PH-4 or is built in PH-4, it is built in
+PH-5; PH-4 builds only what UBS-PH-4 §11 names.
+
 | Exit | Criterion | Evidence |
 |---|---|---|
 | EXIT-2-01 | **Deferred to PH-3** (DEC-108), with BPA 1.0 final; stays in PH-3 after DEC-116 and is covered by EXIT-3-17 (step 7 of UBS-PH-3 §11): BPA 1.0 is released; 100% of its vectors pass on PostgreSQL (DEC-024). The candidate part is met in PH-2 by the release candidates rc8…rc11 and EXIT-2-20 | release manifest, runner reports |
 | EXIT-2-02 | New formal models (approvals, sagas) checked with 0 violations (met in step 2, DEC-097) | model reports |
 | EXIT-2-03 | **Withdrawn** (DEC-022): fund and contract Buks deferred; replaced by EXIT-2-16 | — |
 | EXIT-2-04 | **Withdrawn** (DEC-108): finance-specific — 0 lines of finance-specific kernel code (MET-BIZ-001); replaced in PH-2 by EXIT-2-21 | — |
-| EXIT-2-05 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the benchmarks need the HA reference environment and the finance workloads, which PH-3 does not build: NR-PERF-003, -013, -014, -015, -016, -017 met | benchmark report |
-| EXIT-2-06 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — scale targets are not needed to put a small package into use on one node: NR-SCAL-001 (PH-2), -003, -004, -005 met | scale report |
-| EXIT-2-07 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — PH-3 is single-node; HA and DR moved to PH-4 (backup, restore drill and in-place upgrade of one node are EXIT-3-21): HA fault matrix, split-brain test and rolling upgrade pass; DR drill meets RPO and RTO | fault and DR reports |
-| EXIT-2-08 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the external penetration test and the supply-chain evidence belong to the external verification, which moved to PH-4 (policy security is tested in PH-3 by EXIT-3-18): Penetration test with 0 open critical or high findings; SBOM and signed artifacts with SLSA L2 provenance | pen-test report, supply-chain report |
-| EXIT-2-09 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — masking, encrypted fields and crypto-shredding moved to PH-4 with SCN-016: Privacy scenario SCN-016 passes with NR-PRIV-001, -002 and -005 met | scenario and privacy report |
-| EXIT-2-10 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the study needs the finance Workspace, which moved to PH-4: Usability study with accountants meets MET-USE-001…004 | study report |
-| EXIT-2-11 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the external audit is done on the full Workspace, which moved to PH-4 (the minimal Web UI of PH-3 follows NR-ACC practice without an audit): WCAG 2.2 AA audit passed; Accessibility Conformance Report published | audit report, ACR |
+| EXIT-2-05 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — the benchmarks need the HA reference environment and the finance workloads, which PH-3 does not build: NR-PERF-003, -013, -014, -015, -016, -017 met | benchmark report |
+| EXIT-2-06 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — scale targets are not needed to put a small package into use on one node: NR-SCAL-001 (PH-2), -003, -004, -005 met | scale report |
+| EXIT-2-07 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — PH-3 is single-node; HA and DR moved to PH-4 (backup, restore drill and in-place upgrade of one node are EXIT-3-21): HA fault matrix, split-brain test and rolling upgrade pass; DR drill meets RPO and RTO | fault and DR reports |
+| EXIT-2-08 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — the external penetration test and the supply-chain evidence belong to the external verification, which moved to PH-4 (policy security is tested in PH-3 by EXIT-3-18): Penetration test with 0 open critical or high findings; SBOM and signed artifacts with SLSA L2 provenance | pen-test report, supply-chain report |
+| EXIT-2-09 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — masking, encrypted fields and crypto-shredding moved to PH-4 with SCN-016: Privacy scenario SCN-016 passes with NR-PRIV-001, -002 and -005 met | scenario and privacy report |
+| EXIT-2-10 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — the study needs the finance Workspace, which moved to PH-4: Usability study with accountants meets MET-USE-001…004 | study report |
+| EXIT-2-11 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — the external audit is done on the full Workspace, which moved to PH-4 (the minimal Web UI of PH-3 follows NR-ACC practice without an audit): WCAG 2.2 AA audit passed; Accessibility Conformance Report published | audit report, ACR |
 | EXIT-2-12 | **Withdrawn** (DEC-022): E-SIGN/UETA ceremony moves to PH-5 (EXIT-5-09) | — |
 | EXIT-2-13 | **Withdrawn** (DEC-023): no design partner; replaced by EXIT-2-17 | — |
-| EXIT-2-14 | **Deferred to PH-4** (DEC-116; to PH-3 by DEC-108) — the rolling upgrade is an HA function; the installation within NR-OPER-001, the in-place upgrade of one node and the runbook links are covered in PH-3 by EXIT-3-21, so only the NR-OPER-002 part remains: Installation (≤ 30 min) and rolling upgrade (≤ 60 min operator time) meet NR-OPER-001 and NR-OPER-002; all alerts link to runbooks | operations report |
+| EXIT-2-14 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108) — the rolling upgrade is an HA function; the installation within NR-OPER-001, the in-place upgrade of one node and the runbook links are covered in PH-3 by EXIT-3-21, so only the NR-OPER-002 part remains: Installation (≤ 30 min) and rolling upgrade (≤ 60 min operator time) meet NR-OPER-001 and NR-OPER-002; all alerts link to runbooks | operations report |
 | EXIT-2-15 | Traceability report shows every PH-2 Must requirement covered by passing verification items, and all PH-1 suites still pass | traceability and regression reports |
 | EXIT-2-16 | **Withdrawn** (DEC-108): the `finance` Buk is not built in PH-2 — it was to be verified by Forge, pass SCN-501…510 on the HA Server and match the expected results signed by the accounting reviewer (MET-BIZ-003) | — |
 | EXIT-2-17 | **Withdrawn** (DEC-108): the `finance` Buk is not built in PH-2 — migration of the sample company with 0 unexplained reconciliation differences (MET-BIZ-002) | — |

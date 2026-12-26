@@ -18,7 +18,7 @@ system chapters (`20-`, `30-`, `40-`) do that and trace back to these IDs.
 |---|---|---|
 | UBS-REQ-01 | `01-vision-and-scope.md` | problem, vision, principles, value propositions, product layers, editions, goals, scope, competitive frame |
 | UBS-REQ-02 | `02-personas.md` | 33 personas across business, assurance, builder, platform, AI and ecosystem layers |
-| UBS-REQ-03 | `03-capability-map.md` | 225 capabilities in 31 domains (30 platform domains and the application domain LEAVE), with phases and FR numbering ranges |
+| UBS-REQ-03 | `03-capability-map.md` | 229 capabilities in 32 domains (30 platform domains and the application domains LEAVE and ROOMS), with phases and FR numbering ranges |
 | UBS-REQ-04 | `04-scenarios/` | end-to-end reference scenarios (SCN-*) |
 | UBS-REQ-05 | `05-functional/` | functional requirements (FR-*) by domain |
 | UBS-REQ-06 | `06-nonfunctional/` | non-functional requirements (NR-*) with measurable targets |
@@ -43,9 +43,9 @@ The FR number encodes the capability: `FR-VER-051` refines `CAP-VER-05`.
 | Item kind | Count |
 |---|---|
 | Personas (PER) | 33 |
-| Capabilities (CAP) | 225 in 31 domains (5 in the application domain LEAVE, DEC-110) |
-| Scenarios (SCN) | 75 (56 active, 19 deferred by DEC-022; 8 leave scenarios added by DEC-110) |
-| Functional requirements (FR) | 816 (16 FR-LEAVE items added by DEC-110) |
+| Capabilities (CAP) | 229 in 32 domains (5 in the application domain LEAVE, DEC-110; 4 in the application domain ROOMS, DEC-137) |
+| Scenarios (SCN) | 82 (63 active, 19 deferred by DEC-022; 8 leave scenarios added by DEC-110, 7 room-booking scenarios by DEC-137) |
+| Functional requirements (FR) | 830 (16 FR-LEAVE items added by DEC-110; FR-OPS-014 and FR-OPS-034 by DEC-116; FR-FLOW-047 and 11 FR-ROOMS items by DEC-137) |
 | Non-functional requirements (NR) | 106 |
 | Compliance requirements (CR) | 54 |
 | Constraints (CST) and assumptions (ASM) | 18 and 14 |

@@ -167,7 +167,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 ### DSN-DVM-724 — DMN interchange
 - **Statement:** Decision tables MUST be importable from and exportable to DMN 1.4 decision tables for the supported subset; unsupported constructs MUST be reported, not dropped.
 - **Rationale:** FR-RULE-044.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, BRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, BRG
 - **Personas:** PER-BusinessAnalyst
 - **Acceptance:**
   1. Given a DMN table in the subset, when imported and exported, then it is semantically equivalent.
@@ -175,6 +175,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-RULE-044
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-103 (PH-2 step 5): its requirement FR-RULE-044 is PH-3 (Could).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-725 — Declaration requirements
 - **Statement:** Required declarations (for example "every fund must have a valuation policy") MUST be checked at commit time and raise `RULE.DECLARATION_UNSATISFIED`.
@@ -241,7 +242,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 ### DSN-DVM-734 — Lifecycle evolution
 - **Statement:** A lifecycle change that removes a state MUST declare a mapping for objects in that state; it MUST be applied by a migration process.
 - **Rationale:** FR-FLOW-014.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given a removed state with 50 objects in it and no mapping, when committed, then it fails.
@@ -249,11 +250,12 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-014
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### DSN-DVM-735 — Actions that ask for input
 - **Statement:** A port MAY return a "needs input" result with a typed form request (FR-FLOW-071); the caller resubmits with the answers. For agents, the same request MUST be exposed as a structured dialogue (FR-FLOW-072).
 - **Rationale:** Interactive actions without UI-specific logic.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Acceptance:**
   1. Given a port requiring a reason, when invoked without it, then a typed request for the reason is returned, and nothing is staged.
@@ -263,6 +265,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 adds the instruction `ask.input` (STD-ISA-101, finding WF-2 of step 6, DEC-106): a call that asks returns `needs_input` with a typed request and a dialogue identifier, nothing is staged, and the caller calls again with the dialogue and the answers; a dialogue expires (`FLOW.DIALOGUE_EXPIRED`). The binding of `needs_input` to the protocol (FR-FLOW-072) is not yet defined.
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): this part of the Buk lifecycle, trimmed from step 7 of UBS-PH-2 §11 (DEC-108), is not needed by the steps of UBS-PH-4 §11.
 
 ## Approvals, tasks and delegation
 

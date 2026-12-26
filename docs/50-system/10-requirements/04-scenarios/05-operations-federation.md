@@ -12,7 +12,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** An inspector works offline for a week and syncs without losing or silently overwriting anything.
 - **Personas:** PER-FieldWorker
 - **Systems:** NOD (Box on tablet), WSP, DVM
-- **Phase:** PH-4 (moved with the Box edition, DEC-024)
+- **Phase:** PH-5 (moved with the Box edition, DEC-024)
 - **Preconditions:** 1. The tablet Box has replicated the scope "site inspections, region West". 2. Server-side, a colleague edits 2 of the same inspection records during the week.
 - **Main flow:**
   1. Offline, the worker updates 40 inspections and records 120 findings (ledger kind) with photos.
@@ -25,12 +25,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. Zero lost edits. 2. Every conflict resolution is attributed to the worker.
 - **Business rules exercised:** FR-SYNC-011, FR-SYNC-021, FR-SYNC-031, FR-UX-081, FR-FILE-011
 - **Verification:** SCN, SIM, FAULT
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): SQLite, Box, the desktop and mobile apps and device sync are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-402 — Personal user joins an organisation
 - **Goal:** A freelancer's Box data becomes part of an organisation's Server without conversion.
 - **Personas:** PER-PersonalUser, PER-TenantAdministrator
 - **Systems:** NOD, DVM
-- **Phase:** PH-4 (moved with the Box edition, DEC-024)
+- **Phase:** PH-5 (moved with the Box edition, DEC-024)
 - **Preconditions:** 1. The freelancer has 2 years of client and invoice records on a Box.
 - **Main flow:**
   1. The administrator invites the freelancer and grants a VAE scope.
@@ -41,12 +42,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The signatures of pushed commits verify on the Server.
 - **Business rules exercised:** FR-SYNC-021, FR-SYNC-041, FR-PROOF-021
 - **Verification:** SCN
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): SQLite, Box, the desktop and mobile apps and device sync are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-403 — Publish a Buk and license it to a customer
 - **Goal:** An ISV publishes a verified Buk, and a customer installs it under a paid licence.
 - **Personas:** PER-IsvDeveloper, PER-ExchangeOperator, PER-TenantAdministrator
 - **Systems:** FRG, EXC, CTL, NOD
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. The ISV has a verified publisher identity.
 - **Main flow:**
   1. The ISV runs `forge publish` → the Exchange runs verification (static checks, scenarios, conformance of declared extensions) and assigns the badge "Verified".
@@ -58,12 +60,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The invoice lines trace to meter records.
 - **Business rules exercised:** FR-PKG-061, FR-PKG-081, FR-BILL-031, FR-BILL-041, FR-BILL-011
 - **Verification:** SCN, AUDIT
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the Buk Exchange with licences, invoicing and payouts is not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-404 — Move a tenant between cells online
 - **Goal:** An operator rebalances a large tenant to another cell without user-visible downtime.
 - **Personas:** PER-PlatformOperator
 - **Systems:** CTL, NOD
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. Tenant T (400 GB of history) lives in cell `us-east-2a`.
 - **Main flow:**
   1. The operator schedules a migration to cell `us-east-2c` → objects are copied by Merkle difference while T keeps working.
@@ -74,12 +77,13 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The head roots are identical before and after. 2. The source copy is retained for the rollback window and then destroyed with a certificate.
 - **Business rules exercised:** FR-TEN-071, FR-OPS-081, FR-PROOF-031
 - **Verification:** SCN, FAULT, BENCH
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): multi-tenant Cells, the Control Plane, usage metering and history tiering are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-405 — Rolling kernel upgrade
 - **Goal:** A Server cluster is upgraded to a new kernel minor version without downtime or data conversion stops.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD, DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. A 3-node Server cluster runs kernel 1.4.
 - **Main flow:**
   1. The operator runs the upgrade plan → the compatibility check confirms the storage format and ABI compatibility.
@@ -92,12 +96,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, FAULT
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): high availability, disaster recovery and rolling upgrades are not needed by two packages on one single-node production Server.
 
 ### SCN-406 — Disaster recovery failover
 - **Goal:** A regional failure is survived within the RPO and RTO targets.
 - **Personas:** PER-PlatformOperator
 - **Systems:** NOD
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. A primary site and a standby site with streaming replication.
 - **Main flow:**
   1. The primary site is lost (simulated) → the operator initiates failover, or the automatic policy triggers it.
@@ -110,12 +115,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, FAULT
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the HA Server, disaster recovery and tenant lifecycle (step 11 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): high availability, disaster recovery and rolling upgrades are not needed by the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): high availability, disaster recovery and rolling upgrades are not needed by two packages on one single-node production Server.
 
 ### SCN-407 — Certify a third-party BPA implementation
 - **Goal:** An independent implementation or embedding earns "BPU Compliant" certification.
 - **Personas:** PER-ThirdPartyImplementer, PER-StandardsSteward
 - **Systems:** BPA, FRG
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. The vendor implements BPA 1.x profile "Core" in another language.
 - **Main flow:**
   1. The vendor runs the conformance runner → 100% of the Core vectors pass, and the report is signed by the runner.
@@ -126,6 +132,7 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. The certificate is listed publicly and verifiable.
 - **Business rules exercised:** FR-STD-021, FR-STD-051, FR-STD-071
 - **Verification:** SCN, CONF, AUDIT
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-408 — Headquarters and subsidiary VAEs on different nodes
 - **Goal:** A subsidiary runs its own node, inherits logic from headquarters and keeps its data local.
@@ -163,7 +170,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** A heavy monthly batch runs on the organisation's own idle machines, safely.
 - **Personas:** PER-PlatformOperator, PER-SecurityOfficer
 - **Systems:** NOD (Worker role), DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. 20 office workstations are registered as workers with the classification limit "internal".
 - **Main flow:**
   1. The month-end risk simulation (verified WASM) is split into 2,000 jobs.
@@ -174,6 +181,7 @@ depends_on: [UBS-REQ-04]
 - **Postconditions (observable):** 1. No job with "confidential" data ever runs on a workstation worker.
 - **Business rules exercised:** FR-EVT-061, FR-LOGIC-051, FR-LOGIC-061
 - **Verification:** SCN, SEC
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-411 — Local-first web user
 - **Goal:** A user works in the browser with instant responses and offline capability, backed by the full kernel.
@@ -195,7 +203,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** A leaver loses all access immediately, and quarterly reviews prove least privilege.
 - **Personas:** PER-TenantAdministrator, PER-SecurityOfficer, PER-InternalAuditor
 - **Systems:** CTL, DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. SCIM provisioning from the corporate identity provider.
 - **Main flow:**
   1. HR terminates employee E → SCIM deactivates E. Sessions are revoked, pending tasks are reassigned and E's delegations end.
@@ -207,3 +215,4 @@ depends_on: [UBS-REQ-04]
 - **Business rules exercised:** FR-IAM-071, FR-IAM-081, FR-IAM-101, FR-FLOW-091
 - **Verification:** SCN, AUDIT
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the integration and identity edge beyond local sign-in is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the integration and identity edge beyond local sign-in is not needed by the steps of UBS-PH-4 §11.

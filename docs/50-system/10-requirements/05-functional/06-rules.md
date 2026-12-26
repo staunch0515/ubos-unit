@@ -214,13 +214,14 @@ of IMP-05.
 ### FR-RULE-044 — DMN interchange
 - **Statement:** The platform SHOULD import and export decision tables in DMN 1.4 format for the supported subset, and report unsupported constructs.
 - **Rationale:** Interoperability with existing rule assets.
-- **Priority:** Could · **Phase:** PH-4 · **Systems:** BRG, STU
+- **Priority:** Could · **Phase:** PH-5 · **Systems:** BRG, STU
 - **Personas:** PER-BusinessAnalyst
 - **Acceptance:**
   1. Given a DMN table in the supported subset, when imported and exported, then the evaluation results are unchanged.
 - **Verification:** CONF
 - **Origin:** IMP-12
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## CAP-RULE-05 — Policy decisions with veto
 

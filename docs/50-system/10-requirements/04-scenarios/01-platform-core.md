@@ -198,7 +198,7 @@ depends_on: [UBS-REQ-04]
 - **Goal:** An invoice above a threshold needs two approvals by different people, and the maker cannot approve.
 - **Personas:** PER-BusinessUser, PER-Approver, PER-ComplianceOfficer
 - **Systems:** DVM, WSP
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. The `Invoice` lifecycle is `draft → submitted → approved → paid`. 2. The sheet `Invoice[amount > 50000] { approvals: 2; maker_checker: true; }` is active.
 - **Main flow:**
   1. A user creates and submits an invoice of 80,000 → the transition to `approved` is deferred, and two approval tasks are created.
@@ -213,12 +213,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, USE
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): the Web Workspace (steps 14 and 15 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) stay deferred.
 
 ### SCN-013 — Tenant overlay survives a vendor upgrade
 - **Goal:** A customer's customisations survive an ISV upgrade, and real conflicts are reported.
 - **Personas:** PER-ImplementationConsultant, PER-IsvDeveloper, PER-TenantAdministrator
 - **Systems:** DVM, STU, FRG
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. Buk `contracts@1.2.0` is installed. 2. The tenant overlay adds field `cost_center` to `Contract` and overrides the view `Contract.form`.
 - **Main flow:**
   1. The administrator installs `contracts@1.3.0` into a loader branch → the diff against 1.2.0 is shown.
@@ -232,12 +233,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, PROP
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): tenant customisation lines on overlays (step 11 of UBS-PH-2 §11) and Studio (step 16) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by two packages on one single-node production Server.
 
 ### SCN-014 — Schema evolution with a migration lens
 - **Goal:** A field split does not break old versions, reports or merges.
 - **Personas:** PER-BusinessArchitect, PER-DataAnalyst
 - **Systems:** DVM, FRG
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. `Person.name` (text) holds 10,000 versions across two years.
 - **Main flow:**
   1. The architect changes `Person` to `given_name` and `family_name` and attaches a lens (split forward, join backward).
@@ -251,12 +253,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, PROP, CONF
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): its flow is covered in PH-2 by the conformance vectors of the lens clauses and by the upgrade of the `leave` Buk; the scenario itself runs with the Forge 1.0 work.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### SCN-015 — Spreadsheet import becomes a model and records
 - **Goal:** A team moves a tracking spreadsheet into UBOS in minutes.
 - **Personas:** PER-PersonalUser, PER-ImplementationConsultant
 - **Systems:** BRG, DVM, WSP
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. An XLSX file holds 3 sheets, 2,400 rows, merged header cells and one lookup column.
 - **Main flow:**
   1. The user uploads the file → the importer proposes classes, field types, a relationship for the lookup column and a primary key.
@@ -270,12 +273,13 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, USE
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-016 — Privacy erasure by crypto-shredding
 - **Goal:** A data subject's personal data is erased without breaking history integrity.
 - **Personas:** PER-ComplianceOfficer
 - **Systems:** DVM, NOD
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. `Person` fields `email`, `phone` and `date_of_birth` are classified `personal` and encrypted with a per-subject key. 2. No legal hold applies.
 - **Main flow:**
   1. The officer executes the erasure request for subject S → the subject key is destroyed, and an erasure record is committed.
@@ -288,6 +292,7 @@ depends_on: [UBS-REQ-04]
 - **Verification:** SCN, INSP, AUDIT
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): protection (step 8 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): protection (relationship authorization, masking, encrypted fields and crypto-shredding, access logging) and the privacy scenarios are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-017 — Backup and point-in-time restore
 - **Goal:** An operator restores a node to a chosen point and proves that the restored state is exact.

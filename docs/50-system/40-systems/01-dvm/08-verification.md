@@ -85,6 +85,8 @@ without mapped tests blocks the phase exit for its phase.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Basic Finance scenario suite, ReBAC, masking, L3 and the benchmarks moved to PH-4; PH-3 adds the claimed vectors of 1.0-rc12 and of BPA 1.0 (VER-CONF-8440, VER-CONF-8405) and the suite SUITE-PH3-LEAVE.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 adds the vectors of BPA 1.0.1 on both backends (VER-CONF-8441) and the kernel items of the PH-3 remainder (VER-SCN-4500).
+
 ## 6. Environments
 
 | Use | Environment |

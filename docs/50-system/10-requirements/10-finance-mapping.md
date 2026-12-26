@@ -25,6 +25,11 @@ Buk, its scenarios and the comparison move on to PH-4. PH-4 writes the exit crit
 `finance` Buk when it is re-baselined; EXIT-3-15 is deferred to PH-4. Where this annex says
 PH-3, read PH-4. The mapping itself is unchanged.
 
+**Phase note (DEC-137):** PH-4 is re-baselined as a small phase; the `finance` Buk, its
+scenarios and the comparison move on to PH-5, and EXIT-3-15 is deferred to PH-5. PH-5 writes
+the exit criteria of the `finance` Buk when it is re-baselined. Where this annex or the note
+above says PH-3 or PH-4, read PH-5. The mapping itself is unchanged.
+
 ## 1. Area mapping
 
 | Finance area (FIN) | Platform capabilities | Platform requirements and design items | Built in the `finance` Buk | Platform scenarios |

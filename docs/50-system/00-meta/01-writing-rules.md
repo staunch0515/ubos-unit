@@ -110,7 +110,7 @@ range and MUST name the exit criteria they support in **Supports**.
 | AUD | Business audit trail, lineage, explanations | NTF | Notifications and messaging |
 | FILE | Files, attachments, blobs | SIGN | Electronic signatures |
 | LOC | Localization, calendars, currencies, time zones | STD | Standard governance and conformance |
-| LEAVE | Leave-request system: an application domain delivered by the `leave` Buk, not a platform domain (DEC-110) | | |
+| LEAVE | Leave-request system: an application domain delivered by the `leave` Buk, not a platform domain (DEC-110) | ROOMS | Meeting-room booking: an application domain delivered by the `rooms` Buk, not a platform domain (DEC-137) |
 
 ### 4.2 System codes (`<SYS>`)
 

@@ -218,7 +218,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-EVT-053 — Poison detection
 - **Statement:** The platform MUST detect items that repeatedly crash executors and isolate them without blocking other items.
 - **Rationale:** One bad message must not stop a queue.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a payload that crashes the handler process, when it has crashed 3 times, then it is isolated, and other items continue.
@@ -226,58 +226,64 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the fault test of crashing handlers on the node needs the fault environment (DEC-108); the poison policy of workflows is verified in PH-2 (STD-TXN-093).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## CAP-EVT-06 — Worker pool (enterprise-internal, DEC-002)
 
 ### FR-EVT-061 — Worker registration
 - **Statement:** Organisation-owned machines MUST be registrable as workers with a principal identity, attested runtime version, capacity, availability windows and a data-classification clearance.
 - **Rationale:** DEC-002.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, CTL
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD, CTL
 - **Personas:** PER-PlatformOperator, PER-SecurityOfficer
 - **Acceptance:**
   1. Given a workstation, when registered, then it appears with clearance `internal` and its windows.
 - **Verification:** CONF, SEC
 - **Origin:** DEC-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-EVT-062 — Placement by classification and capability
 - **Statement:** A job MUST be placed only on workers whose clearance covers the highest classification of its input data and whose capabilities match its requirements.
 - **Rationale:** Data protection (SCN-410).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a `confidential` job and only `internal` workers, when scheduled, then it runs on the Server, never on a worker.
 - **Verification:** CONF, SEC
 - **Origin:** DEC-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-EVT-063 — Result verification
 - **Statement:** Worker results MUST carry a hash of inputs and outputs. The platform MUST re-execute a configurable sample (default 5%) on a second executor, and results MUST match.
 - **Rationale:** Trust in results from less controlled machines.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a tampered result, when the sample includes it, then the mismatch is detected, and the worker is quarantined.
 - **Verification:** CONF, SEC
 - **Origin:** DEC-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-EVT-064 — Quarantine
 - **Statement:** A worker with a mismatch, an attestation failure or repeated crashes MUST be quarantined automatically, and its recent results MUST be re-verified.
 - **Rationale:** Containment.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-PlatformOperator
 - **Acceptance:**
   1. Given a quarantined worker, when jobs are scheduled, then none are placed on it.
 - **Verification:** CONF
 - **Origin:** DEC-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-EVT-065 — Only verified components on workers
 - **Statement:** Workers MUST execute only verified, signed WASM components (FR-LOGIC-054) in the sandbox. Workers MUST NOT hold authoritative state.
 - **Rationale:** Minimal trust surface on workers.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given an unverified component, when submitted as a worker job, then it is rejected.
 - **Verification:** SEC
 - **Origin:** DEC-002
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): worker pools are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-EVT-07 — Replay and backfill
 
@@ -374,7 +380,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-QRY-021 — Text indexing and ranking
 - **Statement:** Classes MUST be able to declare text-indexed fields and documents. Search MUST return ranked results with highlights and support language-specific analysis for at least English.
 - **Rationale:** Users find records by words.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, NOD
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given contracts containing "limitation of liability", when searched, then the matching contracts are ranked with highlighted passages.
@@ -382,11 +388,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ### FR-QRY-022 — Permission-filtered search
 - **Statement:** Search results, counts, snippets and suggestions MUST respect the caller's permissions and masking.
 - **Rationale:** Search is a classic leakage path.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-SecurityOfficer
 - **Acceptance:**
   1. Given a hidden record matching the term, when searched, then it contributes neither a result nor a snippet nor a count.
@@ -394,11 +401,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ### FR-QRY-023 — Index freshness
 - **Statement:** Search responses MUST include the index watermark, and the index MUST catch up within the NR-PERF bound after a commit.
 - **Rationale:** Users know whether a just-created record is searchable yet.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a commit, when searching after the bound, then the record is found.
@@ -406,48 +414,52 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ## CAP-QRY-03 — Semantic search
 
 ### FR-QRY-031 — Vector indexes
 - **Statement:** Classes and knowledge objects MUST be able to declare vector-indexed content. Embeddings are produced through the model gateway and stored as a rebuildable projection with the model version.
 - **Rationale:** Retrieval for agents and copilot (IMP-10).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, AGT
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, AGT
 - **Personas:** PER-AiAgent
 - **Acceptance:**
   1. Given a model change, when the projection is rebuilt, then all vectors carry the new model version.
 - **Verification:** CONF
 - **Origin:** IMP-10
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-QRY-032 — Hybrid search
 - **Statement:** Search MUST support combining vector similarity with text and criteria filters in one request.
 - **Rationale:** Precise retrieval.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-AiAgent, PER-BusinessUser
 - **Acceptance:**
   1. Given "clauses similar to X in active agreements", when searched, then only active agreements' clauses are ranked by similarity.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-QRY-033 — Classification-aware embedding
 - **Statement:** Content classified `sensitive_personal` MUST NOT be embedded, and `personal` content MUST be embedded only when the VAE policy allows it and the model gateway route keeps the data in approved regions.
 - **Rationale:** Privacy (DEC-003).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, AGT
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, AGT
 - **Personas:** PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a sensitive field declared for vector indexing, when committed, then it fails with `QRY.CLASSIFICATION_NOT_EMBEDDABLE`.
 - **Verification:** CONF, SEC
 - **Origin:** NEW
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-QRY-04 — Aggregation
 
 ### FR-QRY-041 — Aggregate queries
 - **Statement:** Queries MUST support grouping and the aggregate functions `count`, `sum`, `avg`, `min`, `max` and `percentile`, with temporal parameters.
 - **Rationale:** Lists with totals, dashboards and reports.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given invoices, when grouped by customer with sum, then the totals match a full scan.
@@ -455,6 +467,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** L40:SPEC-21
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ### FR-QRY-042 — Currency-safe aggregation
 - **Statement:** Aggregating `money` MUST group by currency unless an explicit conversion with FX-rate references is requested.
@@ -493,7 +506,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 ### FR-QRY-061 — Saved queries
 - **Statement:** Users MUST be able to save parameterised queries as objects with an owner and sharing (private, role, VAE). Saved queries are versioned.
 - **Rationale:** Reusable lists.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, WSP
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, WSP
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given a shared saved query, when a colleague opens it, then it runs with the colleague's permissions.
@@ -501,11 +514,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ### FR-QRY-062 — Reuse across surfaces
 - **Statement:** Saved queries MUST be usable by list views, reports, dashboards, agents (as tools) and exports.
 - **Rationale:** One definition, many uses.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-DataAnalyst
 - **Acceptance:**
   1. Given a saved query, when used in a report and as an agent tool, then both return the same rows for the same principal.
@@ -513,6 +527,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-04]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): notifications, files, search and reports (step 13 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): notifications, files and search (with saved queries, aggregation and reports) are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): notifications, files and search (with saved queries, aggregation and reports) are not needed by the `rooms` Buk or the other steps of UBS-PH-4 §11.
 
 ## CAP-QRY-07 — Consistent pagination
 

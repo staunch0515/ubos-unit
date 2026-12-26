@@ -18,3 +18,5 @@ depends_on: [UBS-SYS-EXC-02]
 | Phase | EXC evidence |
 |---|---|
 | PH-4 | public Exchange with at least the first-party Basic Finance Buk and one third-party Buk listed, licensed, invoiced and paid out in a pilot |
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows that name PH-4 are evidence of PH-5; PH-4 has no evidence of the Exchange.

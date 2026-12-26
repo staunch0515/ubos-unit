@@ -30,6 +30,7 @@ depends_on: [UBS-IDX-00]
 | UBS-REQ-04-05 | Scenarios — Offline, Ecosystem, Operations and Federation | complete | PH-2 | `10-requirements/04-scenarios/05-operations-federation.md` |
 | UBS-REQ-04-06 | Scenarios — Basic Finance (First Business Package) | draft | PH-2 | `10-requirements/04-scenarios/06-finance.md` |
 | UBS-REQ-04-07 | Scenarios — Leave Requests (First Small Business Package) | draft | PH-2 | `10-requirements/04-scenarios/07-leave.md` |
+| UBS-REQ-04-08 | Scenarios — Meeting-Room Booking (Second Small Business Package) | draft | PH-4 | `10-requirements/04-scenarios/08-rooms.md` |
 | UBS-REQ-05 | Functional Requirements — Index | complete | ALL | `10-requirements/05-functional/00-index.md` |
 | UBS-REQ-05-01 | Functional Requirements — MODEL (Classes, Inheritance, Polymorphism) | complete | PH-1 | `10-requirements/05-functional/01-model.md` |
 | UBS-REQ-05-02 | Functional Requirements — VER (Versioning, Branches, Merge, Release) | complete | PH-1 | `10-requirements/05-functional/02-versioning.md` |
@@ -51,6 +52,7 @@ depends_on: [UBS-IDX-00]
 | UBS-REQ-05-18 | Functional Requirements — NTF (Notifications), FILE (Files), SIGN (Signatures), LOC (Localisation) | complete | PH-1 | `10-requirements/05-functional/18-common-services.md` |
 | UBS-REQ-05-19 | Functional Requirements — STD (Governance of the BPA Standard) | complete | PH-0 | `10-requirements/05-functional/19-standard.md` |
 | UBS-REQ-05-20 | Functional Requirements — LEAVE (Leave-Request System) | draft | PH-2 | `10-requirements/05-functional/20-leave.md` |
+| UBS-REQ-05-21 | Functional Requirements — ROOMS (Meeting-Room Booking) | draft | PH-4 | `10-requirements/05-functional/21-rooms.md` |
 | UBS-REQ-06 | Non-Functional Requirements — Index, Reference Environments and Workloads | complete | ALL | `10-requirements/06-nonfunctional/00-index.md` |
 | UBS-REQ-06-01 | Non-Functional Requirements — PERF, SCAL, COST | complete | PH-1 | `10-requirements/06-nonfunctional/01-performance-scale-cost.md` |
 | UBS-REQ-06-02 | Non-Functional Requirements — AVAIL, DUR, DET, SEC, PRIV | complete | PH-1 | `10-requirements/06-nonfunctional/02-reliability-security-privacy.md` |
@@ -99,6 +101,7 @@ depends_on: [UBS-IDX-00]
 | UBS-SYS-DVM-02 | DVM — Design Requirements Index | draft | PH-1 | `40-systems/01-dvm/02-functions/00-index.md` |
 | UBS-SYS-DVM-02-01 | DVM — Storage Engine Design | draft | PH-1 | `40-systems/01-dvm/02-functions/01-storage.md` |
 | UBS-SYS-DVM-02-02 | DVM — Model and Versioning Design | draft | PH-1 | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
+| UBS-SYS-DVM-02-08 | DVM — Inheritance between Branches, Tags and Releases | draft | PH-1 | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
 | UBS-SYS-DVM-02-03 | DVM — Time and Ledger Design | draft | PH-1 | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | UBS-SYS-DVM-02-07 | DVM — Transaction Design | draft | PH-1 | `40-systems/01-dvm/02-functions/03b-transactions.md` |
 | UBS-SYS-DVM-02-04 | DVM — Logic Runtime Design | draft | PH-1 | `40-systems/01-dvm/02-functions/04-runtime.md` |
@@ -117,6 +120,7 @@ depends_on: [UBS-IDX-00]
 | UBS-SYS-NOD-02-01 | UBOS Node — Edge, Protocols, Sessions and Identity | draft | PH-1 | `40-systems/02-nod/02-functions/01-edge-sessions.md` |
 | UBS-SYS-NOD-02-02 | UBOS Node — Events, Jobs and Platform Services | draft | PH-1 | `40-systems/02-nod/02-functions/02-events-jobs-services.md` |
 | UBS-SYS-NOD-02-03 | UBOS Node — Tenancy, Sync and Operations | draft | PH-1 | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
+| UBS-SYS-NOD-02-04 | UBOS Node — Cluster Coordination and Admin Endpoint | draft | PH-1 | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
 | UBS-SYS-NOD-03 | UBOS Node — Interfaces | draft | PH-1 | `40-systems/02-nod/03-interfaces.md` |
 | UBS-SYS-NOD-04 | UBOS Node — Data and Stores | draft | PH-1 | `40-systems/02-nod/04-data.md` |
 | UBS-SYS-NOD-05 | UBOS Node — State Machines | draft | PH-1 | `40-systems/02-nod/05-state-machines.md` |
@@ -235,7 +239,7 @@ depends_on: [UBS-IDX-00]
 | UBS-PHF-2 | PH-2 — Feature List (generated) | draft | PH-2 | `50-phases/PH-2/01-features.md` |
 | UBS-PH-3 | PH-3 — Usable Small Packages: Policy Security, Kernel Expressiveness, a Generated Web UI and Single-Node Production | draft | PH-3 | `50-phases/PH-3/00-plan.md` |
 | UBS-PHF-3 | PH-3 — Feature List (generated) | draft | PH-3 | `50-phases/PH-3/01-features.md` |
-| UBS-PH-4 | PH-4 — Devices, Platform Scale and Ecosystem | draft | PH-4 | `50-phases/PH-4/00-plan.md` |
+| UBS-PH-4 | PH-4 — A Second Small Package and the PH-3 Remainder | draft | PH-4 | `50-phases/PH-4/00-plan.md` |
 | UBS-PHF-4 | PH-4 — Feature List (generated) | draft | PH-4 | `50-phases/PH-4/01-features.md` |
 | UBS-PH-5 | PH-5 — Federation and the Open Network | draft | PH-5 | `50-phases/PH-5/00-plan.md` |
 | UBS-PHF-5 | PH-5 — Feature List (generated) | draft | PH-5 | `50-phases/PH-5/01-features.md` |

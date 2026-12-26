@@ -55,6 +55,8 @@ indirectly through the systems built on it.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 builds the kernel changes of BPA 1.0-rc12 (approvers from object data, ledger reads from logic, workflow and schedule expressiveness, lenses on every read), grants from the policy set and view resolution for the generated Web UI; ReBAC, masking, crypto-shredding, reports, files, search, L3 WASM and the agent hooks moved to PH-4. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): PH-4 implements BPA 1.0.1 in the kernel (one UBTP text for a missing and an invisible object, the notice when a pending change ends) and fixes the kernel items of the PH-3 remainder; it builds nothing specific to a package. What the PH-4 row and the notes above place in PH-4 is built in PH-5. The **Phase** fields of the items are authoritative.
+
 ## 5. Crate map (UBS-ARC-07)
 
 | Sub-area | Crates |

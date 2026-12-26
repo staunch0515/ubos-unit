@@ -102,7 +102,7 @@ depends_on: [UBS-SYS-FRG-01]
 ### DSN-FRG-104 — Coverage gates
 - **Statement:** Verification MUST enforce configurable coverage thresholds for scripts (branch coverage) and rules (rule and table-row coverage, FR-RULE-083), defaulting to 80% and 100% of decision-table rows for protected-branch activation.
 - **Rationale:** FR-RULE-083, FR-LOGIC-083.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given coverage at 70% with an 80% gate, when verifying, then no record is produced, and uncovered lines are listed.
@@ -110,6 +110,7 @@ depends_on: [UBS-SYS-FRG-01]
 - **Origin:** FR-RULE-083, FR-LOGIC-083
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-FRG-105 — Lens verification
 - **Statement:** Forge MUST verify lenses by totality analysis and by property tests that apply the lens to generated instances of the source schema and validate results against the target schema (FR-MODEL-086).
@@ -182,7 +183,7 @@ depends_on: [UBS-SYS-FRG-01]
 ### DSN-FRG-206 — Execution traces and replay debugging
 - **Statement:** Forge MUST display instruction traces (DSN-DVM-634) and support step-through replay with breakpoints on instructions and script lines (FR-DEV-091, FR-DEV-092).
 - **Rationale:** FR-DEV-091, FR-DEV-092.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a failed production process journal, when replayed in the debugger, then the developer can step to the failing line.
@@ -190,6 +191,7 @@ depends_on: [UBS-SYS-FRG-01]
 - **Origin:** FR-DEV-091, FR-DEV-092
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ## Buk packaging, dependencies, signing and verification
 
@@ -275,13 +277,14 @@ depends_on: [UBS-SYS-FRG-01]
 ### DSN-FRG-308 — Publish
 - **Statement:** `forge publish` MUST upload the archive to EXC (CTR-015), request verification, and publish the version on success; deprecations MUST be publishable with notices (FR-PKG-052).
 - **Rationale:** CTR-015, FR-PKG-052.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG, EXC
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG, EXC
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a failing verification on EXC, when publishing, then the findings are shown locally.
 - **Verification:** SCN
 - **Origin:** CTR-015, FR-PKG-052
 - **Phase note:** PH-2 step 7a (DEC-107): BPA 1.0-rc11 defines the deprecation notice and its effect on an installation (STD-PKG-041, `DAT-PkgNotice`): a notice signed by the publisher, shown as a warning in the plan and on the installed Buk; a withdrawn version is not installed. The upload to EXC is PH-4.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the Buk Exchange with licences, invoicing and payouts is not needed by the steps of UBS-PH-4 §11.
 
 ## Conformance runner
 
@@ -342,7 +345,7 @@ depends_on: [UBS-SYS-FRG-01]
 ### DSN-FRG-502 — Language server
 - **Statement:** `forge lsp` MUST implement the Language Server Protocol for model YAML, sheets, scripts and tests: diagnostics from the check pipeline, completion from the model, hover with effective definitions and cascade explanations, go-to-definition across files (FR-DEV-071).
 - **Rationale:** FR-DEV-071.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a typo in a field name in a script, when edited, then a diagnostic appears within 500 ms.
@@ -350,11 +353,12 @@ depends_on: [UBS-SYS-FRG-01]
 - **Origin:** FR-DEV-071
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-FRG-503 — Editor extension
 - **Statement:** A VS Code extension MUST bundle the language server, test explorer integration, debugger adapter (DAP) for replay debugging, and commands for check, test, simulate and install (FR-DEV-072).
 - **Rationale:** FR-DEV-072.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the extension, when a test fails, then the developer can start a replay debug session from the test explorer.
@@ -362,11 +366,12 @@ depends_on: [UBS-SYS-FRG-01]
 - **Origin:** FR-DEV-072
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-FRG-504 — Documentation and change logs
 - **Statement:** `forge docs` MUST generate a Buk reference (classes, fields, ports, events, sheets, decision tables, examples) (FR-DEV-081) and a change log between versions from semantic diffs (FR-DEV-082).
 - **Rationale:** FR-DEV-081, FR-DEV-082.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given two versions, when the change log is generated, then every breaking change is listed first.
@@ -374,25 +379,28 @@ depends_on: [UBS-SYS-FRG-01]
 - **Origin:** FR-DEV-081, FR-DEV-082
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-FRG-505 — WASM component toolchain
 - **Statement:** Forge MUST build L3 components from Rust (`cargo component`), TypeScript (componentize-js) and Go (TinyGo) against the UBOS WIT world, check the deterministic subset (FR-LOGIC-055) by inspecting imports, and produce verification records.
 - **Rationale:** FR-LOGIC-051, FR-LOGIC-052, FR-LOGIC-055.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a component importing a WASI clock, when built, then verification fails naming the import.
 - **Verification:** SEC, CONF
 - **Origin:** FR-LOGIC-051, FR-LOGIC-052, FR-LOGIC-055
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): L3 WASM components are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): L3 WASM components are not needed by the steps of UBS-PH-4 §11.
 
 ### DSN-FRG-506 — Machine interface for AI iteration
 - **Statement:** Forge findings MUST be available as structured data with stable rule IDs, locations and suggested fixes, so that AGT can iterate on drafts (FR-AI-072).
 - **Rationale:** FR-AI-072.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG, AGT
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** FRG, AGT
 - **Personas:** PER-AiAgent
 - **Acceptance:**
   1. Given a generated draft with errors, when checked through the Forge service, then each finding has a rule ID and location.
 - **Verification:** CONF
 - **Origin:** FR-AI-072, FR-DEV-012
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.

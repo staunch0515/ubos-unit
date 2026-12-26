@@ -111,6 +111,13 @@ CPA audit drill) and G4 (governed AI) are met in PH-4, where the `finance` Buk, 
 packs and the agents are built; the **Phase** column of the table shows the phases before
 DEC-108 and DEC-116. PH-4 is re-baselined by a decision before it starts.
 
+**Phase note (DEC-137):** PH-4 is re-baselined as a small phase. It adds a second piece of
+evidence to G2 for small packages: a second Buk, `rooms`, goes into use beside `leave` on the
+same production Server with zero kernel, node and user-interface code specific to it
+(EXIT-4-18 … EXIT-4-20). The finance measure of G2 and the goals G3, G4 and G5 are met in
+PH-5, where the `finance` Buk, the evidence packs, the agents and the platform are built.
+PH-5 is re-baselined by a decision before it starts.
+
 ## 8. Scope summary
 
 ### 8.1 In scope (by domain)

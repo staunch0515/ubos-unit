@@ -31,3 +31,5 @@ depends_on: [UBS-SYS-FRG-02]
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: pack, sign, verify and the simulator stay in PH-2, shown on the `leave` Buk; the debugger, the LSP, the VS Code extension and the Basic Finance Buk moved to PH-3.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the debugger, the LSP, the VS Code extension, WASM components and the Basic Finance Buk moved to PH-4; PH-3 shows the Buk commands of 1.0-rc12 on the `leave` Buk 2.0 (VER-SCN-3500).
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 shows the Buk commands on a second package, the `rooms` Buk (VER-SCN-4510).

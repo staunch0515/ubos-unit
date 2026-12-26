@@ -257,7 +257,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 ### FR-TXN-064 — Saga monitoring
 - **Statement:** Operators and owners MUST be able to list running, stuck and failed sagas, and retry, skip (with reason and permission) or cancel a step.
 - **Rationale:** Operational control of long-running work.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, WSP, CTL
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, WSP, CTL
 - **Personas:** PER-PlatformOperator, PER-FundOperationsManager
 - **Acceptance:**
   1. Given a stuck step, when an authorised user retries it, then the retry is a new attempt linked to the saga.
@@ -265,3 +265,4 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-02]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the monitoring scenario needs the Web Workspace, which is built in PH-3 (DEC-108); the state of a saga and its steps is read in the tests of PH-2 (VER-CONF-8418).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the Web Workspace beyond the minimal generated Web UI is not needed by the steps of UBS-PH-4 §11.

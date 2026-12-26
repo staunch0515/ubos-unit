@@ -24,18 +24,18 @@ feature list is `UBS-PHF-N`.
 | PH-1 | Kernel and single-node server | Build the reference kernel and a single-node server that pass the standard's core profiles; gates PH-1a (engine core) and PH-1b (governance and services). | G1 prove the mechanism | 9 months (1a: 5, 1b: 4) |
 | PH-2 | Governance kernel and a first small business package (leave requests) | Complete the governance kernel on PostgreSQL under BPA 1.0 release candidates and validate it end to end with a very small leave-request Buk built without kernel changes (re-planned by DEC-108; it was the Basic Finance Buk and the production server). | G2 prove an application (first evidence) | 9 months before DEC-108 |
 | PH-3 | Usable small packages: policy security, kernel expressiveness, a generated Web UI and single-node production | Make small business packages such as the `leave` Buk usable by people: grants from policies, approvals and ledger reads in the kernel, a minimal generated Web UI and a single-node production deployment; release BPA 1.0 (re-baselined by DEC-116; it was the CPA audit drill, evidence and governed AI, with the scope received from PH-2 by DEC-108). | G2 for small packages | eight steps (UBS-PH-3 §11) |
-| PH-4 | Devices, platform scale and ecosystem (not scheduled) | Receives by DEC-116 the Basic Finance Buk, migration, HA and DR, the edge, the full Workspace and Studio, the CPA audit drill, governed agents and L3; add SQLite, Box, desktop and mobile apps with sync; open the platform: multi-tenant Cells, Control Plane, Exchange, certification, workers. | G2 (finance), G3, G4, G5 prove the platform | 9 months before DEC-116 |
-| PH-5 | Federation and the open network (not scheduled) | Connect organisations: federation registry, cross-node VAE trees, shared BPUs, browser kernel; add the contract-only capabilities. | G6 prove federation | 9–12 months |
+| PH-4 | A second small package and the PH-3 remainder | Show that UBOS is not made for one package: release the erratum BPA 1.0.1, close what PH-3 left, and put a second small Buk, `rooms` (meeting-room booking), into use beside `leave` on one production Server, with no code for it in the kernel, the node or the Web client (re-baselined by DEC-137; it was devices, platform scale and ecosystem, with the scope received from PH-3 by DEC-116). | G2 for small packages (second evidence) | six steps (UBS-PH-4 §11) |
+| PH-5 | Federation and the open network (not scheduled) | Receives by DEC-137 everything PH-4 no longer builds — the Basic Finance Buk, migration, HA and DR, the edge, the full Workspace and Studio, the CPA audit drill, governed agents and L3; SQLite, Box, desktop and mobile apps with sync; multi-tenant Cells, Control Plane, Exchange, certification, workers. Connect organisations: federation registry, cross-node VAE trees, shared BPUs, browser kernel; add the contract-only capabilities. | G2 (finance), G3, G4, G5 prove the platform; G6 prove federation | 9–12 months before DEC-137 |
 
 Durations are reference values for a core team of 8–12 engineers in PH-0 to PH-2, growing
 per the team assumption stated in each plan. They are non-normative; exit criteria are
 normative.
 
 The product is built for demonstration and for comparison with the owner's Java system, not
-for sale (DEC-023). PH-0…PH-3 are scheduled; PH-4 and PH-5 are specified but not scheduled
-until the owner decides after PH-3. The first business package was planned to be Basic Finance (DEC-022); it is the `leave` Buk (DEC-108), and Basic Finance follows in PH-4 (DEC-116);
+for sale (DEC-023). PH-0…PH-4 are scheduled (PH-4 by DEC-137); PH-5 is specified but not
+scheduled until the owner decides. The first business package was planned to be Basic Finance (DEC-022); it is the `leave` Buk (DEC-108), the second is the `rooms` Buk (DEC-137), and Basic Finance follows in PH-5 (DEC-116, DEC-137);
 fund operations and contract management are deferred with their IDs kept. PostgreSQL is the
-only storage backend until PH-4 (DEC-024), and PH-2 is Web-only (DEC-025).
+only storage backend until SQLite is built (PH-5; DEC-024, DEC-137), and PH-2 is Web-only (DEC-025).
 
 **Phase note (DEC-108, 2026-12-22):** PH-2 no longer builds the Basic Finance Buk, the HA
 Server, the production edge or the clients. It validates the kernel with a small
@@ -52,24 +52,35 @@ PH-4 stays unscheduled and is re-baselined by a decision before it starts. The c
 with the Java system starts with the finance Buk in PH-4. The PH-3 and PH-4 columns of the
 table below show the systems after this decision.
 
+**Phase note (DEC-137, 2026-12-26):** PH-4 is re-baselined as a small phase, as PH-3 was: the
+erratum BPA 1.0.1, the PH-3 remainder, a second small Buk `rooms` (meeting-room booking)
+beside `leave` on one production Server, and an acceptance on the real host. PH-4 keeps
+FR-PKG-073 and gains FR-FLOW-047, 11 FR-ROOMS items and the scenarios SCN-701 … SCN-707; 347
+FR, 71 NR, 42 CR, 310 DSN, 32 scenarios and 39 verification items moved from PH-4 to PH-5 —
+what PH-4 had received by DEC-116 and what it held before. PH-5 stays unscheduled and is
+re-baselined by a decision before it starts; the comparison with the Java system starts with
+the finance Buk there. Where a phase note of DEC-108 or DEC-116 above says PH-4, the item is
+now in PH-5. The PH-4 and PH-5 columns of the table below show the systems after this
+decision.
+
 ## 2. Systems by phase
 
 Depth: **P** prototype, **N** new, **E** extended, **H** hardened, **—** not in scope.
 
 | System | PH-0 | PH-1a | PH-1b | PH-2 | PH-3 | PH-4 | PH-5 |
 |---|---|---|---|---|---|---|---|
-| BPA standard | N | E | E | E (1.0 release candidates) | H (1.0-rc12, 1.0) | E (Sync, certification) | E |
-| DVM kernel | P | N (PostgreSQL) | E | E | E (expressiveness, grants from policies) | H (SQLite; protection, L3) | E (browser) |
-| NOD node | P | N (in-process host, host services) | N (Server single) | E (kernel routes, Buk lifecycle) | H (single-node production, sessions) | E (HA, REST, SSO, bank files, evidence, retention; Box, sync, Cell, worker) | E (QUIC, federation hooks) |
-| FRG forge | P (runner) | N | E | E (Buks, simulator) | E (1.0-rc12 Buk commands) | E (LSP, WASM, publish) | — |
-| SDK | — | — | N (Rust, TS) | — | — | E (Python), H | — |
-| WSP workspace | — | — | P (engineering UI) | — | N (minimal generated Web UI) | E (Workspace, Smart Grid, Copilot, dashboards, apps, Books) | E (local kernel, portal, contract office) |
-| STU studio | — | — | — | — | — | N (lean, AI panel) | — |
-| AGT agent hub | — | — | — | — | — | N | E |
-| NTY notary | — | P (verifier library) | — | — | — | N | — |
-| BRG bridge | — | — | — | — | — | N | — |
-| CTL control plane | — | — | — | — | — | N | E |
-| EXC exchange | — | — | — | — | — | N | E (mirrors) |
+| BPA standard | N | E | E | E (1.0 release candidates) | H (1.0-rc12, 1.0) | H (erratum 1.0.1) | E (Sync, certification, federation) |
+| DVM kernel | P | N (PostgreSQL) | E | E | E (expressiveness, grants from policies) | H (1.0.1, the PH-3 remainder) | E (SQLite; protection, L3; browser) |
+| NOD node | P | N (in-process host, host services) | N (Server single) | E (kernel routes, Buk lifecycle) | H (single-node production, sessions) | H (genesis upgrade, two Buks on one Server) | E (HA, REST, SSO, bank files, evidence, retention; Box, sync, Cell, worker; QUIC, federation hooks) |
+| FRG forge | P (runner) | N | E | E (Buks, simulator) | E (1.0-rc12 Buk commands) | used (a second Buk) | E (LSP, WASM, publish) |
+| SDK | — | — | N (Rust, TS) | — | — | — | E (Python), H |
+| WSP workspace | — | — | P (engineering UI) | — | N (minimal generated Web UI) | H (a second Buk without code of its own) | E (Workspace, Smart Grid, Copilot, dashboards, apps, Books; local kernel, portal, contract office) |
+| STU studio | — | — | — | — | — | — | N (lean, AI panel) |
+| AGT agent hub | — | — | — | — | — | — | N, E |
+| NTY notary | — | P (verifier library) | — | — | — | — | N |
+| BRG bridge | — | — | — | — | — | — | N |
+| CTL control plane | — | — | — | — | — | — | N, E |
+| EXC exchange | — | — | — | — | — | — | N, E (mirrors) |
 | FED federation | — | — | — | — | — | — | N |
 
 ## 3. Common rules for every phase
@@ -93,7 +104,7 @@ Every phase uses the same layers; later phases add, never remove:
 4. **Scenarios** — end-to-end reference scenarios (SCN) on real deployments.
 5. **Non-functional** — benchmarks on reference environments (BENCH), security (SEC),
    usability (USE), inspections (INSP).
-6. **Acceptance** — acceptance drills (PILOT), such as the CPA audit drill (PH-4 by DEC-116), where the phase goal requires it.
+6. **Acceptance** — acceptance drills (PILOT), such as the CPA audit drill (PH-5 by DEC-137; it was PH-4 by DEC-116), where the phase goal requires it.
 
 ### 3.4 Pass thresholds that apply to every phase
 - 100% of conformance vectors of the claimed profiles pass on every supported backend.
@@ -101,12 +112,12 @@ Every phase uses the same layers; later phases add, never remove:
 - 100% of Must requirements of the phase are covered by at least one passing verification
   item (traceability report from 60-verification).
 - NR targets of the phase are met on the reference environment named in the NR.
-- 0 open critical or high security findings (NR-SEC-001, from PH-4 by DEC-116; it was PH-3 by DEC-108).
+- 0 open critical or high security findings (NR-SEC-001, from PH-5 by DEC-137; it was PH-4 by DEC-116 and PH-3 by DEC-108).
 - All scenarios of the phase pass on the phase's reference deployment.
 
 ### 3.5 Acceptance and records
 Exit is decided by the **Phase Acceptance Board**: product owner (chair), engineering lead,
-quality lead, security lead and, from PH-4 (DEC-116; it was PH-3 by DEC-108 and PH-2 before), the accounting reviewer (DEC-023 replaces the
+quality lead, security lead and, from PH-5 (DEC-137; it was PH-4 by DEC-116, PH-3 by DEC-108 and PH-2 before), the accounting reviewer (DEC-023 replaces the
 design-partner representative). Each exit
 criterion is accepted with a link to its evidence (report, signed runner report, benchmark
 report, study report or pilot acceptance). The board's decision is recorded as a DEC entry

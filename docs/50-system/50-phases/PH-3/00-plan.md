@@ -233,15 +233,15 @@ before release.
 | MET-SEC-021 | requests that succeed beyond the grants of the policy set in the security test | 0 |
 | MET-OPS-022 | VAE head roots after the restore drill and after the in-place upgrade equal to the recorded ones | 100% |
 | MET-OPS-023 | installation of the single-node production deployment by the guide (NR-OPER-001) | ≤ 30 min |
-| MET-BIZ-010 | CPA audit-drill findings on evidence sufficiency or verifiability — deferred to PH-4 (DEC-116) | 0 open |
-| MET-BIZ-011 | auditor request to verified pack — deferred to PH-4 (DEC-116) | ≤ 1 business day |
-| MET-BIZ-012 | comparison-protocol records captured for the finance work items (DEC-026) — deferred to PH-4 (DEC-116) | 100% |
-| MET-AI-001 | agent change sets accepted after review — deferred to PH-4 (DEC-116) | ≥ 80% |
-| MET-AI-002 | merged agent change sets revertible as a unit — deferred to PH-4 (DEC-116) | 100% |
-| MET-AI-003 | kill switch latency p99 (NR-PERF-019) — deferred to PH-4 (DEC-116) | ≤ 2 s |
-| MET-AI-004 | successful injections with side effects — deferred to PH-4 (DEC-116) | 0 |
-| MET-SEC-030 | L3 escape cases blocked — deferred to PH-4 (DEC-116) | 100% |
-| MET-USE-010 | median review time for ≤ 50-item change sets (NR-USE-003) — deferred to PH-4 (DEC-116) | ≤ 3 min |
+| MET-BIZ-010 | CPA audit-drill findings on evidence sufficiency or verifiability — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | 0 open |
+| MET-BIZ-011 | auditor request to verified pack — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | ≤ 1 business day |
+| MET-BIZ-012 | comparison-protocol records captured for the finance work items (DEC-026) — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | 100% |
+| MET-AI-001 | agent change sets accepted after review — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | ≥ 80% |
+| MET-AI-002 | merged agent change sets revertible as a unit — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | 100% |
+| MET-AI-003 | kill switch latency p99 (NR-PERF-019) — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | ≤ 2 s |
+| MET-AI-004 | successful injections with side effects — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | 0 |
+| MET-SEC-030 | L3 escape cases blocked — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | 100% |
+| MET-USE-010 | median review time for ≤ 50-item change sets (NR-USE-003) — deferred to PH-5 (DEC-137; to PH-4 by DEC-116) | ≤ 3 min |
 
 PH-3 also uses metrics defined in UBS-PH-2 §8 with their targets: MET-BIZ-005 (leave-specific
 kernel code, 0 lines), MET-BIZ-006 (leave balances differing from the expected results, 0),
@@ -256,6 +256,14 @@ EXIT-3-17 takes over EXIT-2-01, which DEC-108 deferred to PH-3; the other exit c
 PH-2 that DEC-108 deferred to PH-3 (EXIT-2-05 … EXIT-2-11, EXIT-2-14) are deferred to PH-4,
 each with its reason in UBS-PH-2 §9.
 
+**Phase note:** DEC-137 (2026-12-26) — PH-4 is re-baselined as a small phase. The exit criteria,
+metrics and risks of this plan that DEC-116 deferred to PH-4 are deferred to PH-5 with their
+IDs, and so is the scope this plan describes as moved to PH-4 (§2, §4, §5, §7.2, §11): PH-4
+builds only what UBS-PH-4 §11 names — the erratum BPA 1.0.1, the remainder of this phase
+(DEC-129, DEC-134, DEC-135, DEC-136, FR-PKG-073), the `rooms` Buk beside `leave` and its
+acceptance. The exit criteria of this phase are unchanged. The acceptance of step 8 runs on
+the build `75c814d` (DEC-137 item 6).
+
 **Phase note:** DEC-131 (2026-12-24) — the `production` preset has no test clock, so the full-year
 demonstration of EXIT-3-22 and SCN-607 (annual grant and year-end carry-over) run on an acceptance
 instance on the same production host: the same Server binary and the same PostgreSQL server, a
@@ -266,20 +274,20 @@ production instance from `leave` 1.1 to 2.0 during the acceptance).
 | Exit | Criterion | Evidence |
 |---|---|---|
 | EXIT-3-01 | **Withdrawn** (DEC-023): no design-partner pilot; replaced by EXIT-3-14 | — |
-| EXIT-3-02 | **Deferred to PH-4** (DEC-116): MET-AI-001 and MET-AI-002 met in the demonstration operation with `recon-bot` and `ap-coder` (SCN-301, SCN-512) | AI governance report |
-| EXIT-3-03 | **Deferred to PH-4** (DEC-116): AGT security suites pass: 0 leaks, 0 successful injections, kill switch within bound | security report |
-| EXIT-3-04 | **Deferred to PH-4** (DEC-116): Anchoring active on the demonstration Server with receipts verifiable by the open verifier; tamper corpus 100% detected | NTY reports |
-| EXIT-3-05 | **Deferred to PH-4** (DEC-116): Auditor requests of the drill answered within 1 business day with verified packs (MET-BIZ-011) | drill report |
+| EXIT-3-02 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): MET-AI-001 and MET-AI-002 met in the demonstration operation with `recon-bot` and `ap-coder` (SCN-301, SCN-512) | AI governance report |
+| EXIT-3-03 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): AGT security suites pass: 0 leaks, 0 successful injections, kill switch within bound | security report |
+| EXIT-3-04 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): Anchoring active on the demonstration Server with receipts verifiable by the open verifier; tamper corpus 100% detected | NTY reports |
+| EXIT-3-05 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): Auditor requests of the drill answered within 1 business day with verified packs (MET-BIZ-011) | drill report |
 | EXIT-3-06 | **Withdrawn** (DEC-024): device sync moves to PH-4 (EXIT-4-12) | — |
-| EXIT-3-07 | **Deferred to PH-4** (DEC-116): L3 escape suite 100% blocked; cross-architecture determinism 100% | security and replay reports |
+| EXIT-3-07 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): L3 escape suite 100% blocked; cross-architecture determinism 100% | security and replay reports |
 | EXIT-3-08 | **Withdrawn** (DEC-024): desktop and mobile apps move to PH-4 (EXIT-4-13) | — |
 | EXIT-3-09 | **Withdrawn** (DEC-024): BPA 1.1 Sync profile moves to PH-4 (EXIT-4-14) | — |
-| EXIT-3-10 | **Deferred to PH-4** (DEC-116): Crypto-shredding with proofs, legal holds, retention and WORM pass their scenarios (SCN-016 re-run, SCN-511 A2) | scenario report |
-| EXIT-3-11 | **Deferred to PH-4** (DEC-116): NR-USE-003, NR-USE-005 and NR-ACC-004 met | study and audit reports |
-| EXIT-3-12 | **Deferred to PH-4** (DEC-116): Open verifier released and independently reviewed by an external party | release, review report |
+| EXIT-3-10 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): Crypto-shredding with proofs, legal holds, retention and WORM pass their scenarios (SCN-016 re-run, SCN-511 A2) | scenario report |
+| EXIT-3-11 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): NR-USE-003, NR-USE-005 and NR-ACC-004 met | study and audit reports |
+| EXIT-3-12 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): Open verifier released and independently reviewed by an external party | release, review report |
 | EXIT-3-13 | Traceability shows every PH-3 Must requirement covered by passing verification items; all earlier suites pass (the PH-1 and PH-2 regression) | traceability and regression reports |
-| EXIT-3-14 | **Deferred to PH-4** (DEC-116): The external CPA signs the audit-drill report with all criteria of the drill met (MET-BIZ-010) | signed drill report, evidence bundle |
-| EXIT-3-15 | **Deferred to PH-4** (DEC-116): The comparison data set is complete under the DEC-026 protocol (MET-BIZ-012), and a comparison report is published to the owner | comparison data set and report |
+| EXIT-3-14 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): The external CPA signs the audit-drill report with all criteria of the drill met (MET-BIZ-010) | signed drill report, evidence bundle |
+| EXIT-3-15 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116): The comparison data set is complete under the DEC-026 protocol (MET-BIZ-012), and a comparison report is published to the owner | comparison data set and report |
 | EXIT-3-16 | BPA 1.0-rc12 is released with every clause finding that DEC-109 and DEC-112 targeted to the next release candidate, DM-1 and the decision on CL-1 in its clauses or dispositioned by a decision; every vector the kernel claims of it passes in memory and on PostgreSQL with identical outcomes (MET-QUAL-022) | release manifest and coverage, disposition table, signed runner reports of both backends |
 | EXIT-3-17 | BPA 1.0 is released; 100% of the vectors in its scope pass on PostgreSQL (DEC-024, MET-QUAL-020). It takes over EXIT-2-01 | release manifest, signed runner reports. Part 7d (DEC-129 item 5): `standard/release/1.0/` (1.0-rc13 released: 255 clauses, 2,626 vectors, MUST coverage 217 of 217), runner reports of both backends in `verify/reports/ph3-7d/runs/` (2,626 of the 2,626 vectors in scope pass, 0 fail, identical per vector; the 7 of STD-CLS-023 run since DEC-130). **Met** for the vectors; the owner's signed tag `bpa-v1.0.0` completes the release |
 | EXIT-3-18 | Security by policy: the Server computes the grants of every principal and of the package operations from the policy set (FR-PKG-032); in the `production` preset a principal without grants is allowed nothing and no test clock exists (FR-OPS-014); a protected line refuses an unverified Buk and an upgrade whose verification record does not name the installed version and the dependencies (FR-PKG-062, STD-PKG-051, DM-1); 0 requests succeed beyond the policy set (MET-SEC-021) | security report |
@@ -292,12 +300,12 @@ production instance from `leave` 1.1 to 2.0 during the acceptance).
 
 | Risk | Description | L | I | Mitigation | Early warning | Owner |
 |---|---|---|---|---|---|---|
-| RSK-030 | **Deferred to PH-4** (DEC-116), with the audit drill: The CPA finds evidence gaps that need design changes late in the phase | M | M | walk-through of the request list and a trial pack at month 3; request list agreed at engagement | open drill comments at the trial pack | audit-drill lead |
-| RSK-031 | **Deferred to PH-4** (DEC-116), with the agents: Model provider terms or availability change (ASM-004) | M | M | provider-neutral gateway; self-hosted fallback route evaluated | provider notice | AGT lead |
-| RSK-032 | **Deferred to PH-4** (DEC-116), with the agents: Prompt injection through bills, statements or e-mails triggers side effects | M | H | data marking, scope limits, human confirmation for high-risk actions, injection corpus in CI | any corpus failure | security lead |
+| RSK-030 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116), with the audit drill: The CPA finds evidence gaps that need design changes late in the phase | M | M | walk-through of the request list and a trial pack at month 3; request list agreed at engagement | open drill comments at the trial pack | audit-drill lead |
+| RSK-031 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116), with the agents: Model provider terms or availability change (ASM-004) | M | M | provider-neutral gateway; self-hosted fallback route evaluated | provider notice | AGT lead |
+| RSK-032 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116), with the agents: Prompt injection through bills, statements or e-mails triggers side effects | M | H | data marking, scope limits, human confirmation for high-risk actions, injection corpus in CI | any corpus failure | security lead |
 | RSK-033 | **Withdrawn** (DEC-024): mobile embedding moves to PH-4 | — | — | — | — | — |
 | RSK-034 | **Withdrawn** (DEC-024): offline conflicts move to PH-4 | — | — | — | — | — |
-| RSK-035 | **Deferred to PH-4** (DEC-116), with anchoring: TSA acceptance by auditors uncertain (ASM-005) | L | M | two TSAs; consultation with the CPA during the drill | CPA feedback | compliance lead |
+| RSK-035 | **Deferred to PH-5** (DEC-137; to PH-4 by DEC-116), with anchoring: TSA acceptance by auditors uncertain (ASM-005) | L | M | two TSAs; consultation with the CPA during the drill | CPA feedback | compliance lead |
 | RSK-036 | The clause changes of 1.0-rc12 (approvers from data, ledger reads, workflow and schedule expressiveness, lenses on every read) are larger than one release candidate and delay everything after step 1 | M | H | the plan of step 1 splits rc12 by clause area as rc8 was split; a finding the `leave` Buk 2.0 does not need may be dispositioned to a later release by decision | a clause area without vectors two parts after its start | product owner |
 | RSK-037 | **Closed (DEC-117):** BPA 1.0-rc12 makes the clauses whose requirements are all in PH-4 optional parts outside BPA 1.0 (STD-CONF-006; 19 clauses in 12 parts). Was: The scope of BPA 1.0 final is unclear: 1.0-rc11 holds clauses whose only requirements are now in PH-4 (masking, relationship authorization, crypto-shredding, dialogues, replayed deliveries, STD-PKG-024, -032, -041) | H | M | the plan of step 1 proposes the scope rule of 1.0: such clauses leave the 1.0 scope for a later minor release, or stay as profiles the kernel does not claim; decided before rc12 is released | no scope decision when rc12 opens | product owner |
 | RSK-038 | The generated Web UI grows into the full Workspace (theming, Smart Grid, review screens) | M | M | the feature list is closed (§3); a need of the leave scenarios that the generated UI cannot meet is raised as a finding, not built ad hoc | UI work items that no leave scenario needs | product owner |

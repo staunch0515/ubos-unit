@@ -30,6 +30,7 @@ Scenarios are **end-to-end, observable business stories**. They serve three purp
 | `05-operations-federation.md` | SCN-401 … SCN-412 | offline, ecosystem, operations, federation |
 | `06-finance.md` | SCN-501 … SCN-512 | US basic finance (DEC-022), built in PH-3 (DEC-108) |
 | `07-leave.md` | SCN-601 … SCN-608 | the leave-request system, the first small business package (DEC-108, DEC-110) |
+| `08-rooms.md` | SCN-701 … SCN-707 | the meeting-room booking system, the second small business package (DEC-137) |
 
 ## Scenario-to-phase summary
 
@@ -45,6 +46,13 @@ Scenarios are **end-to-end, observable business stories**. They serve three purp
 of the PH-3 row moved to PH-4, which now holds them besides its own row (the `finance` Buk
 and SCN-501 … SCN-512 are built in PH-4). PH-3 has no scenario of its own: SCN-601 … SCN-608
 MUST pass at its exit through a browser on the production deployment (EXIT-3-20, EXIT-3-22).
+
+**Phase note (DEC-137):** PH-4 is re-baselined as a small phase. The scenarios PH-4 held —
+its own row and the scenarios received from PH-3 by DEC-116 — moved to PH-5, which now holds
+them besides its own row. PH-4 has the room-booking scenarios SCN-701 … SCN-707: they MUST
+pass at its exit, SCN-701 … SCN-706 as scenarios shipped with the `rooms` Buk and through a
+browser, SCN-707 on the production deployment (EXIT-4-18 … EXIT-4-20); SCN-601 … SCN-608 MUST
+still pass there beside them.
 
 Deferred scenarios (SCN-101…110, SCN-201…208, SCN-303) are not assigned to any phase (DEC-022).
 

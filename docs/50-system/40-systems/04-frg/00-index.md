@@ -51,6 +51,8 @@ PER-AiAgent (FRG as a tool through AGT).
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 extends the Buk commands for 1.0-rc12 (verification record with previous version and dependencies, shipped scenarios on a sandbox); debugger traces, the language server, the VS Code extension, documentation generation, the Forge server mode and WASM components moved to PH-4. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): PH-4 uses the Buk commands as they are for a second package, with the declarations of BPA 1.0.1. What the PH-4 row and the notes above place in PH-4 is built in PH-5. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

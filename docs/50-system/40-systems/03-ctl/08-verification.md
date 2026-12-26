@@ -27,3 +27,5 @@ depends_on: [UBS-SYS-CTL-02]
 | Phase | CTL evidence |
 |---|---|
 | PH-4 | all suites green; one real Cell-to-Cell migration of a WL-FIN-M-sized tenant within NR-AVAIL-004; one full wave from canary to general without manual intervention |
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows that name PH-4 are evidence of PH-5; PH-4 has no evidence of the Control Plane.

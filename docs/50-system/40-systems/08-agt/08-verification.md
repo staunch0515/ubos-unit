@@ -23,3 +23,5 @@ depends_on: [UBS-SYS-AGT-02]
 | PH-4 | cost controls with CTL budgets verified; self-hosted inference route tested |
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the PH-3 row moved to PH-4 as a whole.
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 has no Agent Hub evidence.

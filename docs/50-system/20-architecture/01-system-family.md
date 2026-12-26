@@ -138,3 +138,10 @@ Web UI generated from the model; the `leave` Buk 2.0. Everything else of the PH-
 the full WSP with Smart Grid, STU, BRG, the Basic Finance Buk, NOD HA and DR, AGT, NTY and L3
 WASM — moved to PH-4, and the editions "Server (HA)", "Managed Server" and the optional AGT
 and NTY of §5 come from PH-4.
+
+**Phase note (DEC-137):** PH-4 is re-baselined as a small phase. Its row now reads: the
+erratum BPA 1.0.1; the DVM, NOD and WSP fixes of the PH-3 remainder; the `rooms` Buk beside
+the `leave` Buk on one single-node production Server. Everything else of the PH-4 row above
+and of the note of DEC-116 — the full WSP with Smart Grid, STU, BRG, the Basic Finance Buk,
+NOD HA and DR, AGT, NTY, L3 WASM, CTL, EXC, the Cells, Box and the device apps — moved to
+PH-5, and the editions other than the single-node Server come from PH-5.

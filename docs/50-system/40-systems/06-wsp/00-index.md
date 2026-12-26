@@ -48,6 +48,8 @@ PER-InternalAuditor, PER-RegulatorExaminer, PER-PersonalUser, PER-FieldWorker.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 builds a minimal Web UI generated from the model (sign-in, navigation, forms, lists, details, the inbox, the timeline of an object: DSN-WSP-001, -002, -101, -104, -106, -107, -108, -112); everything else of the PH-2 and PH-3 rows moved to PH-4. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): PH-4 brings the view payload of the generated Web UI to the mode names and the field order of the standard, fixes the defects D-3 … D-5 generically and shows a second package without code specific to it. What the PH-4 row and the notes above place in PH-4 is built in PH-5. The **Phase** fields of the items are authoritative.
+
 ## 5. Technology
 
 TypeScript, React 19, React Aria as the headless component library with the UBOS design system

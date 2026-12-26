@@ -162,3 +162,8 @@ row "Server single node" into a production deployment (one Server and PostgreSQL
 `production` preset, TLS, backup and restore, in-place upgrade, monitoring; EXIT-3-21). The
 rows "Server HA + DR" and "Managed Server" start in PH-4, not in PH-3, and the **Phases**
 lines of §4 and §5 read PH-4.
+
+**Phase note (DEC-137):** PH-4 is re-baselined as a small phase. It keeps the row "Server
+single node" and runs two business packages on it (EXIT-4-19). The rows "Server HA + DR",
+"Managed Server", the Cells and the Box editions start in PH-5, not in PH-4, and the
+**Phases** lines that read PH-4 read PH-5.

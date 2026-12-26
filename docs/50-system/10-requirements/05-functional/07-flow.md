@@ -46,7 +46,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-014 — Lifecycle evolution
 - **Statement:** When a lifecycle changes, existing objects MUST keep their current state. Removing or renaming a state that is in use MUST require a state mapping in the lens (FR-MODEL-082).
 - **Rationale:** Process changes must not orphan objects.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessArchitect
 - **Acceptance:**
   1. Given 40 objects in `review` and a lifecycle that removes `review`, when committed without a mapping, then it fails with `MODEL.LENS_REQUIRED`.
@@ -54,6 +54,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Origin:** IMP-04
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### FR-FLOW-015 — Lifecycle inheritance
 - **Statement:** A subclass MAY add states, transitions, guards and effects to an inherited lifecycle. It MUST NOT remove inherited states or transitions.
@@ -97,7 +98,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-023 — Batch invocation
 - **Statement:** A command port MUST be invocable on a set of objects. The caller chooses `atomic` (all or nothing) or `independent` mode, and the platform returns a per-item result.
 - **Rationale:** Bulk approvals and updates.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-BusinessUser, PER-Approver
 - **Acceptance:**
   1. Given 20 objects of which 2 fail guards, when invoked `independent`, then 18 succeed and 2 report errors. When invoked `atomic`, none succeed.
@@ -105,6 +106,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ### FR-FLOW-024 — Available actions with reasons
 - **Statement:** For an object and a principal, the platform MUST list the ports that are available now, and for unavailable ports the reason (state, guard, permission, decision).
@@ -212,6 +214,20 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Phase note:** PH-2 step 5d (DEC-102 item 6, DEC-103, finding C-8): change-set approvals use the mechanism and the evidence model of action approvals where the target branch declares approval requirements for the class `ChangeSet` (DSN-DVM-740). Where nothing is declared, the approval of a change set stays as BPA 1.0-rc9 fixes it for STD-VER-021 — one approval, by any principal — until the owner decides the default (finding G-1 of `verify/reports/ph2-5/`). Agent change-set reviews follow with the agent work.
 - **Phase note:** PH-2 closing round 23d (DEC-114): the verification method was INSP and is now the method used in PH-2 — CONF: the tests compare the approval evidence of a change set with that of a pending change, one schema (VER-CONF-8416, STD-LGS-043). No separate inspection record is written; the comparison with agent change-set reviews follows with the agent work.
 
+### FR-FLOW-047 — The end of a pending change reaches the package
+- **Statement:** When a pending change (FR-FLOW-042) ends, the package whose action asked for the approval MUST be told in the same step, however the change ends — applied, rejected, withdrawn by its initiator or expired — and through whichever interface it is ended. A package MUST be able to declare what follows each of these ends for the object the action was invoked on, and what it declares runs with the end or the end does not happen. No interface MAY end a pending change in a way the package does not learn of.
+- **Rationale:** Under BPA 1.0 the kernel ends only the change (STD-TXN-060) and tells the package nothing: a request whose pending change was rejected or withdrawn outside the package's own pages stayed pending (DEC-135, DEC-136 item 1). The `rooms` Buk frees a slot on every such end (FR-ROOMS-033).
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
+- **Personas:** PER-IsvDeveloper, PER-Approver
+- **Acceptance:**
+  1. Given a package that declares what follows a rejection, when a pending change of its action is rejected over the protocol or the REST facade, not through a page, then the object shows the declared outcome in the same commit as the end of the change.
+  2. Given the same package, when the pending change is withdrawn by its initiator or expires, then the declared outcome of that end is applied likewise.
+  3. Given a declared outcome that fails, when the pending change is ended, then the end is refused with the explained error and the change stays pending.
+  4. Given a package that declares nothing, when a pending change of its action ends, then the behaviour is that of BPA 1.0.
+- **Verification:** CONF, SCN
+- **Origin:** NEW — DEC-136 item 1.
+- **Phase note:** Added by DEC-137 (PH-4 re-baselined as a small phase): the notice goes with the erratum BPA 1.0.1 (step 1 of UBS-PH-4 §11, DEC-134); the clause and its vectors are written there, after the owner has signed `bpa-v1.0.0`.
+
 ## CAP-FLOW-05 — Tasks and work queues
 
 ### FR-FLOW-051 — Task objects
@@ -302,7 +318,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-071 — Actions that ask for input
 - **Statement:** An action MAY return `needs_input` with a typed request (a schema and a message) instead of completing. The caller supplies the input to continue the same action instance within a timeout. No state MUST be committed before completion.
 - **Rationale:** Interactive decisions such as "choose the account to credit" without splitting the action.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, WSP, SDK
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, WSP, SDK
 - **Personas:** PER-BusinessUser
 - **Acceptance:**
   1. Given an action that needs an account, when the user supplies it, then the action completes in one commit. On timeout nothing is committed.
@@ -310,17 +326,19 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Origin:** L40:SPEC-19
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): trimmed from step 7 of UBS-PH-2 §11.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): trimmed from step 7 of UBS-PH-2 §11 (DEC-108) and not needed by the new scope.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): this part of the Buk lifecycle, trimmed from step 7 of UBS-PH-2 §11 (DEC-108), is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-FLOW-072 — Dialogues for agents
 - **Statement:** Dialogue requests MUST be machine-readable so that agents can answer them or escalate them to humans.
 - **Rationale:** Agents use the same interaction model.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, AGT
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, AGT
 - **Personas:** PER-AiAgent
 - **Acceptance:**
   1. Given an agent that receives `needs_input`, when it answers with a valid value, then the action completes.
 - **Verification:** CONF
 - **Origin:** IMP-10
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-FLOW-08 — SLAs and escalation
 
@@ -347,7 +365,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 ### FR-FLOW-083 — SLA reporting
 - **Statement:** The platform MUST report SLA attainment per task type, queue and period.
 - **Rationale:** Operations management.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** WSP
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given a month of tasks, when reported, then on-time percentages per queue are shown.
@@ -355,6 +373,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): the SLA report is content of the Web Workspace, which is built in PH-3 (DEC-108); due and overdue data of tasks are verified in PH-2 (VER-CONF-8411).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the Web Workspace beyond the minimal generated Web UI is not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-FLOW-09 — Delegation
 

@@ -43,6 +43,8 @@ PER-InternalAuditor, PER-RegulatorExaminer, PER-ComplianceOfficer, PER-ExternalP
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the Notary (anchoring, evidence packs, examiner views, the open verifier) moved to PH-4 as a whole. The **Phase** fields of the items are authoritative.
 
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase (the erratum BPA 1.0.1, the PH-3 remainder, the `rooms` Buk beside `leave` on one production Server): the Notary has no PH-4 work. What the PH-4 row and the notes above place in PH-4 is built in PH-5. The **Phase** fields of the items are authoritative.
+
 ## 5. Files
 
 | File | Content |

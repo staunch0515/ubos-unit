@@ -138,7 +138,7 @@ architecture of business logic" positioning (EXT-BPU, UBS-META-06 §4).
 ### FR-STD-042 — Storage format compatibility
 - **Statement:** Export formats (FR-TEN-061) MUST remain importable by all later minor versions of the same major version.
 - **Rationale:** Portability over time.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-TenantAdministrator
 - **Acceptance:**
   1. Given an export from 1.0, when imported into 1.5, then the head roots match.
@@ -146,6 +146,7 @@ architecture of business logic" positioning (EXT-BPU, UBS-META-06 §4).
 - **Origin:** NEW
 - **Phase note:** DEC-087: moved from PH-1; importing a 1.0 export into a later minor version is verified when the first minor version after BPA 1.0 final exists. 1.0 archives round-trip since PH-1 (VER-CONF-8403).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by the single-node production deployment of one organisation.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): tenant lifecycle and portability, overlays and the VAE hierarchy are not needed by two packages on one single-node production Server.
 
 ### FR-STD-043 — Extension rules
 - **Statement:** The standard MUST define how vendors extend instructions, value types, declaration properties and widgets without conflicting with future standard versions (for example vendor-prefixed names).
@@ -162,73 +163,80 @@ architecture of business logic" positioning (EXT-BPU, UBS-META-06 §4).
 ### FR-STD-051 — "BPU Compliant" certification
 - **Statement:** A certification programme MUST certify implementations per profile, based on reproducible conformance runs, with public listing, version scope and expiry (SCN-407).
 - **Rationale:** An ecosystem needs a trust mark (EXT-BPU).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward, PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given SCN-407, when executed, then a certificate is issued for the passing profiles.
 - **Verification:** SCN, AUDIT
 - **Origin:** EXT-BPU
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-STD-052 — Certificate verification
 - **Statement:** Certificates MUST be signed and publicly verifiable, and MUST be revocable for cause.
 - **Rationale:** Trustworthy marks.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given a revoked certificate, when verified, then revocation is reported.
 - **Verification:** CONF
 - **Origin:** NEW
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-STD-053 — Recertification
 - **Statement:** Certification MUST be renewed for each major standard version and at most every 24 months.
 - **Rationale:** Currency of claims.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward
 - **Acceptance:**
   1. Given an expired certificate, when listed, then it is shown as expired.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-STD-06 — Reference licensing
 
 ### FR-STD-061 — Embeddable reference DVM
 - **Statement:** The reference DVM MUST be packaged as an embeddable library with a stable host API, so that OEMs can embed it in their products.
 - **Rationale:** An ARM-style IP licensing model (EXT-BPU).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, BPA
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** DVM, BPA
 - **Personas:** PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given the embedding sample, when built by a third party, then it passes the Core profile.
 - **Verification:** CONF, SCN
 - **Origin:** EXT-BPU
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-STD-062 — Licence terms metadata
 - **Statement:** The reference implementation's licence options (open-source edition terms and commercial embedding licences) MUST be documented with machine-readable metadata.
 - **Rationale:** Clarity for adopters.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-ThirdPartyImplementer
 - **Acceptance:**
   1. Given the repository, when inspected, then the licence metadata is present and consistent.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-STD-07 — Extension registry
 
 ### FR-STD-071 — Registered extensions
 - **Statement:** A public registry MUST record vendor extensions (instructions, value types, declaration properties, widgets) with owner, schema, status and conformance vectors.
 - **Rationale:** Discoverability and non-collision.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward
 - **Acceptance:**
   1. Given a registered extension, when looked up, then its schema and vectors are available.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-STD-072 — Promotion into the standard
 - **Statement:** Widely adopted extensions SHOULD be promotable into the standard through the change process, with a compatibility mapping.
 - **Rationale:** Evolution path.
-- **Priority:** Could · **Phase:** PH-4 · **Systems:** BPA
+- **Priority:** Could · **Phase:** PH-5 · **Systems:** BPA
 - **Personas:** PER-StandardsSteward
 - **Acceptance:**
   1. Given a promoted extension, when the new standard is released, then the mapping from vendor name to standard name is documented.
 - **Verification:** INSP
 - **Origin:** NEW
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the certification programme, third-party implementations and the extension registry are not needed by the steps of UBS-PH-4 §11.

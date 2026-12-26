@@ -25,3 +25,5 @@ depends_on: [UBS-SYS-BPA-02]
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: PH-2 releases the 1.0 release candidates rc8…rc11; 1.0 final and the errata process moved to PH-3.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: PH-3 releases 1.0-rc12 and 1.0 final (VER-INSP-9010, VER-INSP-9011); the errata process after 1.0 moved to PH-4.
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 releases the erratum BPA 1.0.1 (VER-INSP-9012).

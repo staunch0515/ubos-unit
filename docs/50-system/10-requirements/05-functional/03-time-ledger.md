@@ -193,7 +193,7 @@ Terminology used in this file:
 ### FR-TIME-045 — Compensation proposals for ledger impacts
 - **Statement:** When restated results affect ledger entries, the platform MUST propose compensating or adjustment entries by rule, referencing the original entries, for approval with the restatement.
 - **Rationale:** Investors are made whole by new entries, never by rewriting.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given a material restatement, when proposals are generated, then each affected order receives one compensation proposal with an amount computed by rule.
@@ -201,6 +201,7 @@ Terminology used in this file:
 - **Origin:** IMP-01, IMP-02
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): no scenario of PH-2 restates ledger entries; the compensation proposals follow the restatement scenarios of the finance package.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): not needed by the `leave` Buk 2.0, the minimal generated Web UI or the single-node production deployment.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the BPA 1.0.1 erratum, the PH-3 remainder, the `rooms` Buk and two packages on one production Server do not need it.
 
 ## CAP-TIME-05 — Future-dated change
 
@@ -227,7 +228,7 @@ Terminology used in this file:
 ### FR-TIME-053 — Upcoming changes
 - **Statement:** The platform MUST list future-effective versions across a VAE or class, ordered by effective time.
 - **Rationale:** Operations teams review what changes next week.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, WSP
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, WSP
 - **Personas:** PER-FundOperationsManager
 - **Acceptance:**
   1. Given 3 future-dated changes, when "upcoming" is requested, then they are listed with their effective dates and change sets.
@@ -235,6 +236,7 @@ Terminology used in this file:
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): not built in steps 0–6 and not needed by the trimmed step 7 or by the leave-request system (steps 21–23).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the Web Workspace beyond the minimal generated Web UI (sign-in, generated forms, lists and details, the inbox, the history of an object) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the Web Workspace beyond the minimal generated Web UI is not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-TIME-06 — Rule-version binding
 
@@ -501,7 +503,7 @@ Terminology used in this file:
 ### FR-LEDG-063 — Governed reopen
 - **Statement:** Reopening a closed period MUST require an approved change set with a reason. The reopen and re-close MUST be recorded as distinct events.
 - **Rationale:** Reopen is exceptional and auditable.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM
 - **Personas:** PER-FundAccountant, PER-ComplianceOfficer
 - **Acceptance:**
   1. Given a reopen without approval, when attempted, then it fails with `VER.CHANGE_SET_REQUIRED`.
@@ -509,6 +511,7 @@ Terminology used in this file:
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-114 (PH-2 closing round 23d): no clause or test names the requirement, and its scenario is one of the finance scenarios (VER-SCN-2000); the claimed vectors that reopen a period pass in PH-2 (STD-KIND-025).
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): the `finance` Buk, its scenarios and the comparison with the owner's Java system (DEC-026) stay deferred.
 
 ## CAP-LEDG-07 — Reconciliation
 

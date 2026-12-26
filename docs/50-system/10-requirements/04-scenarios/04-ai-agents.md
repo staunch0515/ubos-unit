@@ -18,7 +18,7 @@ requirements.
 - **Goal:** An agent clears routine reconciliation breaks, and a human approves its change set in minutes.
 - **Personas:** PER-AiAgent, PER-AgentSupervisor, PER-Accountant
 - **Systems:** AGT, DVM, WSP
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. Agent `recon-bot` has role `recon-proposer`, scope "company books, classes BankStatementLine, GlLine (read), ReconMatch (write)", a budget of 200k tokens per day and 500 commits per day. 2. SCN-505 left 40 open breaks.
 - **Main flow:**
   1. At 19:00 the agent is scheduled → Agent Hub opens branch `agent/recon-bot/2026-10-09`.
@@ -31,12 +31,13 @@ requirements.
 - **Business rules exercised:** FR-AI-021, FR-AI-031, FR-AI-041, FR-VER-031, FR-UX-061, FR-LEDG-071
 - **Verification:** SCN, PILOT, USE
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-302 — Agent is stopped by scope, budget and kill switch
 - **Goal:** An agent can never act outside its grant, and it can be stopped instantly.
 - **Personas:** PER-AgentSupervisor, PER-SecurityOfficer
 - **Systems:** AGT, DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. Agent `recon-bot` as in SCN-301.
 - **Main flow:**
   1. The agent attempts to write `InvestorAccount` (out of scope) → denied with `IAM.DENIED`, and the attempt is logged as a scope violation.
@@ -48,6 +49,7 @@ requirements.
 - **Business rules exercised:** FR-AI-021, FR-IAM-041, FR-AI-011, FR-BILL-051
 - **Verification:** SCN, SEC
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-303 — Copilot drafts a contract amendment
 - **Status:** Deferred (DEC-022)
@@ -70,7 +72,7 @@ requirements.
 - **Goal:** A business architect goes from written requirements to a reviewed, installable Buk draft.
 - **Personas:** PER-BusinessArchitect, PER-LogicDeveloper
 - **Systems:** AGT, STU, FRG
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. A requirements note describes an "Asset Loan" process: classes, lifecycle, approval rules and two views.
 - **Main flow:**
   1. The architect submits the note to the builder → the builder produces a draft Buk: classes extending base ontology classes, the lifecycle, L1 rules, views, knowledge text and 6 scenarios.
@@ -82,12 +84,13 @@ requirements.
 - **Business rules exercised:** FR-AI-071, FR-PKG-061, FR-DEV-011, FR-MODEL-091
 - **Verification:** SCN, USE
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-305 — External AI client uses MCP tools with delegated rights
 - **Goal:** A user's own AI assistant operates UBOS through MCP with the user's delegated permissions, never more.
 - **Personas:** PER-BusinessUser, PER-AiAgent
 - **Systems:** AGT, DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. The user authorises an external MCP client with a scoped, expiring delegation (read contracts, create drafts).
 - **Main flow:**
   1. The client lists tools → it receives typed tools for the permitted class ports and queries only.
@@ -99,12 +102,13 @@ requirements.
 - **Business rules exercised:** FR-AI-041, FR-IAM-041, FR-AI-031
 - **Verification:** SCN, SEC
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-306 — BPU proposes its own evolution
 - **Goal:** Recurring validation failures lead to a proposed rule improvement that goes through governance.
 - **Personas:** PER-BusinessArchitect, PER-BusinessAnalyst
 - **Systems:** AGT, DVM, STU
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. Over 30 days, 120 `DealingOrder` submissions failed validation with manually corrected account numbers in the same pattern.
 - **Main flow:**
   1. The evolution analyser (an agent attached to the class knowledge) detects the pattern and opens an evolution branch that proposes a normalisation rule and a test case.
@@ -116,12 +120,13 @@ requirements.
 - **Business rules exercised:** FR-AI-101, FR-RULE-071, FR-RULE-081
 - **Verification:** SCN, INSP
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.
 
 ### SCN-307 — Rejected change set with actionable feedback
 - **Goal:** When a change set fails validation or review, the agent receives structured feedback and can retry within budget.
 - **Personas:** PER-AiAgent, PER-AgentSupervisor
 - **Systems:** AGT, DVM
-- **Phase:** PH-4
+- **Phase:** PH-5
 - **Preconditions:** 1. An agent submits a change set that violates an invariant on 3 of 50 items.
 - **Main flow:**
   1. The submission is rejected with a machine-readable error list (item, rule, explanation, suggested fields).
@@ -132,3 +137,4 @@ requirements.
 - **Business rules exercised:** FR-AI-031, FR-AUD-031, FR-AI-081
 - **Verification:** SCN
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): governed AI agents are deferred.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): governed AI agents are not needed by the steps of UBS-PH-4 §11.

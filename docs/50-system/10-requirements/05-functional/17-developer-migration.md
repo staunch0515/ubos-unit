@@ -39,7 +39,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-DEV-013 — Fast loop
 - **Statement:** The edit–check–test loop for a typical Buk (100 classes, 200 rules) MUST complete within the NR-PERF developer-loop bound (target: 10 seconds).
 - **Rationale:** PER-LogicDeveloper success signal.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the reference Buk, when benchmarked, then the loop meets the target.
@@ -47,19 +47,21 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-DEV-02 — Local environment
 
 ### FR-DEV-021 — Headless Box for development
 - **Statement:** Developers MUST be able to run a headless Box locally with one command, seeded with genesis and optional sample data.
 - **Rationale:** A local, offline development environment.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** NOD, FRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** NOD, FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given `forge dev up`, when run, then a local VAE is available within 30 seconds.
 - **Verification:** SCN
 - **Origin:** NEW
 - **Phase note:** moved to PH-4 by DEC-024 and DEC-025 (SQLite, Box, devices and sync).
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): SQLite, Box, the desktop and mobile apps and device sync are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-DEV-022 — Reproducible test VAEs
 - **Statement:** Test VAEs MUST be creatable from fixtures deterministically, and disposable.
@@ -166,13 +168,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-DEV-062 — Additional language SDKs
 - **Statement:** SDKs for Python and Java SHOULD be provided, generated from the protocol schemas.
 - **Rationale:** Integration with data-science and enterprise stacks.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** SDK
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** SDK
 - **Personas:** PER-DataAnalyst, PER-LogicDeveloper
 - **Acceptance:**
   1. Given the Python SDK, when the query scenarios run, then they pass.
 - **Verification:** CONF
 - **Origin:** NEW
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-DEV-063 — Semantic versioning of SDKs
 - **Statement:** SDKs MUST follow semantic versioning aligned with protocol versions and MUST document compatibility.
@@ -189,7 +192,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-DEV-071 — Language server
 - **Statement:** Forge MUST provide a Language Server Protocol server for LGS, L1 expressions, Rhai logic and view definitions, with diagnostics, completion from the model, hover documentation and go-to-definition.
 - **Rationale:** Productivity.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper, PER-BusinessAnalyst
 - **Acceptance:**
   1. Given a misspelled field, when typed, then the IDE shows the diagnostic.
@@ -197,11 +200,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-DEV-072 — Editor extension
 - **Statement:** A VS Code-compatible extension SHOULD package the language server, tests and VAE explorer.
 - **Rationale:** Adoption.
-- **Priority:** Could · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Could · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given the extension, when installed, then the tests run from the editor.
@@ -209,13 +213,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-DEV-08 — Documentation generation
 
 ### FR-DEV-081 — Generated Buk reference
 - **Statement:** Forge MUST generate reference documentation for a Buk: classes, fields, ports, lifecycles, rules, events and examples, from the model and knowledge.
 - **Rationale:** Documentation stays in sync with the model.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given a Buk, when documentation is generated, then every class is documented with its descriptions.
@@ -223,11 +228,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-DEV-082 — Change logs
 - **Statement:** Forge MUST generate change logs between Buk versions from the diffs and the change-set descriptions.
 - **Rationale:** Upgrade communication.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-IsvDeveloper
 - **Acceptance:**
   1. Given two versions, when a change log is generated, then all class changes are listed.
@@ -235,13 +241,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-DEV-09 — Debugging and tracing
 
 ### FR-DEV-091 — Execution traces
 - **Statement:** Developers with permission MUST be able to capture step traces of logic executions (instructions, values after masking, timing) and of rule cascades on non-production branches, and on production only with an audit-logged justification.
 - **Rationale:** Diagnose behaviour.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** DVM, FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** DVM, FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a trace request on a draft, when the action runs, then the trace lists each instruction.
@@ -249,11 +256,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ### FR-DEV-092 — Replay-based debugging
 - **Statement:** Developers MUST be able to replay a production process (FR-LOGIC-073) in a local environment with the recorded inputs, subject to masking.
 - **Rationale:** Reproduce production issues exactly.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** FRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** FRG
 - **Personas:** PER-LogicDeveloper
 - **Acceptance:**
   1. Given a failed production process, when replayed locally, then the same failure occurs.
@@ -261,13 +269,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Studio and Forge 1.0 (step 16 of UBS-PH-2 §11) are deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-MIG-01 — Spreadsheet import
 
 ### FR-MIG-011 — Model inference from spreadsheets
 - **Statement:** The importer MUST infer classes, field types, keys and relationships (lookup columns) from XLSX and CSV files, including merged headers and multiple sheets, and MUST propose them for confirmation (SCN-015).
 - **Rationale:** Fast onboarding from spreadsheets.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, STU
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG, STU
 - **Personas:** PER-ImplementationConsultant, PER-PersonalUser
 - **Acceptance:**
   1. Given the SCN-015 workbook, when analysed, then the proposal matches the expected classes.
@@ -275,11 +284,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-012 — Row-level import results
 - **Statement:** Imports MUST report per row whether it was imported, updated, unchanged or rejected, with reasons.
 - **Rationale:** Trustworthy migration.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given SCN-015, when imported, then 2,391 imported and 9 rejected rows are reported with reasons.
@@ -287,11 +297,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-013 — Idempotent re-import
 - **Statement:** Re-importing the same source MUST match rows by key and MUST create no versions for unchanged rows.
 - **Rationale:** SCN-015 A1.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-PersonalUser
 - **Acceptance:**
   1. Given an unchanged file, when re-imported, then zero new versions are created.
@@ -299,6 +310,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-MIG-02 — Document import
 
@@ -329,7 +341,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 ### FR-MIG-031 — Load with history and valid time
 - **Statement:** Bulk loads MUST be able to import historical versions with their original valid times and source timestamps, recorded as provenance. The transaction time is the load time.
 - **Rationale:** Migrating legacy history for bitemporal queries.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given 5 years of price history, when loaded, then `asof` queries for past dates return the migrated values.
@@ -337,11 +349,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-032 — Bulk process semantics
 - **Statement:** Large loads MUST use bulk processes (FR-TXN-015) with an all-or-nothing staging option.
 - **Rationale:** Consistent migrations.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG, DVM
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an interrupted load, when resumed, then it completes without duplicates.
@@ -349,11 +362,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-033 — Opening balances for ledgers
 - **Statement:** Ledger migrations MUST support opening-balance entries with references to legacy sources, as well as full-history import.
 - **Rationale:** Practical accounting cut-over.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG, DVM
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG, DVM
 - **Personas:** PER-FundAccountant
 - **Acceptance:**
   1. Given opening balances, when loaded, then the balance projections equal the legacy trial balance.
@@ -361,13 +375,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-MIG-04 — Mapping definitions
 
 ### FR-MIG-041 — Versioned mappings
 - **Statement:** Import mappings (source fields to class fields, transformations, lookups, defaults) MUST be versioned objects reusable across imports.
 - **Rationale:** Repeatable migrations (SCN-015).
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a saved mapping, when the next file is imported, then it applies without manual steps.
@@ -375,11 +390,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-042 — Mapping tests
 - **Statement:** Mappings MUST have sample-based tests that run before an import executes.
 - **Rationale:** Early error detection.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given a failing mapping test, when the import starts, then it is blocked.
@@ -387,13 +403,14 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ## CAP-MIG-05 — Migration reconciliation
 
 ### FR-MIG-051 — Control totals
 - **Statement:** Every import MUST produce control totals (counts, sums of amount fields, hash totals) for source and target, and MUST flag mismatches.
 - **Rationale:** Audit-grade migration.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant, PER-InternalAuditor
 - **Acceptance:**
   1. Given an import, when finished, then source and target totals are shown side by side.
@@ -401,11 +418,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-052 — Record-level reconciliation
 - **Statement:** The platform MUST support record-level comparison between the legacy extract and the migrated objects, with mismatch reports.
 - **Rationale:** Cut-over sign-off.
-- **Priority:** Must · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Must · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-ImplementationConsultant
 - **Acceptance:**
   1. Given an intentionally altered record, when reconciled, then it is reported.
@@ -413,11 +431,12 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.
 
 ### FR-MIG-053 — Signed migration report
 - **Statement:** A migration run MUST produce a signed report with its mapping version, source hashes, totals and results, retained as evidence.
 - **Rationale:** Regulators ask how legacy data was moved.
-- **Priority:** Should · **Phase:** PH-4 · **Systems:** BRG
+- **Priority:** Should · **Phase:** PH-5 · **Systems:** BRG
 - **Personas:** PER-InternalAuditor
 - **Acceptance:**
   1. Given a migration, when completed, then the report verifies with the verifier.
@@ -425,3 +444,4 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Origin:** NEW
 - **Phase note:** Moved from PH-2 to PH-3 by DEC-108 (PH-2 re-planned around the leave-request system): Bridge (step 17 of UBS-PH-2 §11) is deferred.
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Bridge (imports, migration, analytics export) is not needed by small packages.
+- **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Bridge (imports, migration, analytics export) is not needed by the steps of UBS-PH-4 §11.

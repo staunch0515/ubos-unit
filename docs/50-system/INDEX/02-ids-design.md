@@ -167,14 +167,14 @@ depends_on: [UBS-IDX-00]
 | DSN-DVM-250 | Revert of a commit | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
 | DSN-DVM-251 | Revert of a process or change set | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
 | DSN-DVM-252 | Dependent process report | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-260 | Inheritance chain record | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-261 | Read-through resolution | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-262 | Queries over inherited state | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-263 | Upstream tracking and change detection | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-264 | Inheritance and proofs | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-270 | Immutable and signed tags | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-271 | Releases | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
-| DSN-DVM-272 | Snapshot selection | `40-systems/01-dvm/02-functions/02-model-versioning.md` |
+| DSN-DVM-260 | Inheritance chain record | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-261 | Read-through resolution | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-262 | Queries over inherited state | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-263 | Upstream tracking and change detection | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-264 | Inheritance and proofs | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-270 | Immutable and signed tags | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-271 | Releases | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
+| DSN-DVM-272 | Snapshot selection | `40-systems/01-dvm/02-functions/02b-inheritance-releases.md` |
 | DSN-DVM-301 | Transaction time assignment | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-302 | Timeline representation | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
 | DSN-DVM-303 | Timeline edit algebra | `40-systems/01-dvm/02-functions/03a-time-ledger.md` |
@@ -616,12 +616,12 @@ depends_on: [UBS-IDX-00]
 | DSN-NOD-633 | Upgrade effort | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
 | DSN-NOD-634 | Box updates | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
 | DSN-NOD-635 | A failed in-place upgrade | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-640 | Cache invalidation | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-641 | Admin endpoint | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-642 | Heartbeat and version report | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-643 | Customer-operated nodes | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-644 | Capacity reporting and tiering execution | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
-| DSN-NOD-645 | Quotas | `40-systems/02-nod/02-functions/03-tenancy-sync-ops.md` |
+| DSN-NOD-640 | Cache invalidation | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
+| DSN-NOD-641 | Admin endpoint | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
+| DSN-NOD-642 | Heartbeat and version report | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
+| DSN-NOD-643 | Customer-operated nodes | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
+| DSN-NOD-644 | Capacity reporting and tiering execution | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
+| DSN-NOD-645 | Quotas | `40-systems/02-nod/02-functions/04-cluster-admin.md` |
 | DSN-NTY-001 | Periodic anchoring | `40-systems/11-nty/02-functions.md` |
 | DSN-NTY-002 | Anchoring monitoring | `40-systems/11-nty/02-functions.md` |
 | DSN-NTY-003 | Public transparency anchoring (optional) | `40-systems/11-nty/02-functions.md` |

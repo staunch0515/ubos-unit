@@ -16,13 +16,14 @@ phase plans.
 | Suite | Content | Methods | Phase | Trigger | Owner |
 |---|---|---|---|---|---|
 | SUITE-PH1-SCN | the 13 PH-1 scenarios: gate-1a scenarios through the in-process binding, then all 13 over UBTP on a single-node Server | SCN | PH-1 | nightly from gate-1a start; release candidates | quality lead |
-| SUITE-PH2-FINANCE | **Moved to PH-4 (DEC-116; to PH-3 by DEC-108); the suite keeps its name.** Basic Finance scenarios SCN-501…510 on the HA Server with the Northwind sample company and WL-FIN-M; statements, agings and 1099 summary compared with the signed expected results to the cent | SCN, BENCH, INSP | PH-4 | nightly; release candidates | finance Buk lead |
+| SUITE-PH2-FINANCE | **Moved to PH-5 (DEC-137; to PH-4 by DEC-116, to PH-3 by DEC-108); the suite keeps its name.** Basic Finance scenarios SCN-501…510 on the HA Server with the Northwind sample company and WL-FIN-M; statements, agings and 1099 summary compared with the signed expected results to the cent | SCN, BENCH, INSP | PH-5 | nightly; release candidates | finance Buk lead |
 | SUITE-PH2-LEAVE | the leave-request scenario family SCN-601 … SCN-608 (DEC-108, DEC-110) in memory and on PostgreSQL with the leave sample organisation; leave balances compared with the expected results; purity scan of the kernel for leave-specific code | SCN, INSP | PH-2 | release candidates | Buk lead |
 | SUITE-PH2-FUND | **Deferred (DEC-022).** fund-operations scenarios SCN-101…110 with WL-FUND-M and vertical fixtures | SCN, BENCH | deferred | when a decision schedules the package | — |
 | SUITE-PH2-CONTRACTS | **Deferred (DEC-022).** contract scenarios SCN-201…208 with WL-CONTRACT-M, including independent seal verification | SCN, INSP | deferred | when a decision schedules the package | — |
-| SUITE-PH3-PILOT | **Moved to PH-4 (DEC-116); the suite keeps its name.** CPA audit drill and demonstration operation: monthly and year-end close, restatement, auditor requests with verified packs, re-performance of statements, agent acceptance and revert rates | PILOT, SCN | PH-4 | daily during the demonstration year; at each auditor request | audit-drill lead |
+| SUITE-PH3-PILOT | **Moved to PH-5 (DEC-137; to PH-4 by DEC-116); the suite keeps its name.** CPA audit drill and demonstration operation: monthly and year-end close, restatement, auditor requests with verified packs, re-performance of statements, agent acceptance and revert rates | PILOT, SCN | PH-5 | daily during the demonstration year; at each auditor request | audit-drill lead |
 | SUITE-PH3-LEAVE | the `leave` Buk 2.0 in use (DEC-116): the Buk on the kernel's approvals and ledger reads without workarounds, the leave scenarios SCN-601 … SCN-608 and the demonstration of the sample year compared with the expected results in memory and on PostgreSQL; the acceptance by people in the browser on the single-node production deployment | SCN, INSP | PH-3 | release candidates; the acceptance of PH-3 | Buk lead |
-| SUITE-PH4-PLATFORM | platform scenarios SCN-403, SCN-404, SCN-407, SCN-410 on Cells with CTL and EXC | SCN, FAULT | PH-4 | nightly; release candidates | platform lead |
+| SUITE-PH4-PLATFORM | **Moved to PH-5 (DEC-137); the suite keeps its name.** platform scenarios SCN-403, SCN-404, SCN-407, SCN-410 on Cells with CTL and EXC | SCN, FAULT | PH-5 | nightly; release candidates | platform lead |
+| SUITE-PH4-PACKAGES | two small packages in use (DEC-137): the PH-3 remainder; the `rooms` Buk with its shipped scenarios SCN-701 … SCN-706 in memory and on PostgreSQL; `leave` and `rooms` on one production Server (SCN-707); the acceptance by people in the browser through the scenarios of both Buks | SCN, INSP | PH-4 | release candidates; the acceptance of PH-4 | Buk lead |
 | SUITE-PH5-FED | federation scenarios SCN-408, SCN-409, SCN-411 across two organisations' nodes | SCN, SIM | PH-5 | nightly; release candidates | federation lead |
 | SUITE-REGRESSION | union of all suites of completed phases, run on every release candidate (UBS-PH-00 §3.6) | all | PH-1…PH-5 | release candidates | quality lead |
 
@@ -31,7 +32,7 @@ phase plans.
 | System | Suite | Content | Methods |
 |---|---|---|---|
 | DVM | SUITE-DVM-CONF | standard conformance vectors (VER-CONF-*), all profiles the phase claims | CONF |
-| DVM | SUITE-DVM-STORE | storage adapter suite, identical on PostgreSQL and (from PH-4, DEC-024) SQLite | CONF |
+| DVM | SUITE-DVM-STORE | storage adapter suite, identical on PostgreSQL and (from PH-5; DEC-024, DEC-137) SQLite | CONF |
 | DVM | SUITE-DVM-PROP | property tests: timelines, merge, diff, tree history independence, balances, cursors, row filters | PROP |
 | DVM | SUITE-DVM-SIM | deterministic simulation of concurrency, crashes and clock faults | SIM |
 | DVM | SUITE-DVM-FAULT | fault injection on real PostgreSQL, SQLite and object store: kill -9, disk full, network partitions, corrupt chunks | FAULT |
@@ -47,7 +48,7 @@ phase plans.
 | NOD | SUITE-NOD-JOBS | jobs, leases with fencing, schedules exactly-once, timers, dead letters, poison detection | SIM, FAULT |
 | NOD | SUITE-NOD-EVENTS | outbox release ordering, webhooks, brokers, replay, masking per recipient | SIM, FAULT, SEC |
 | NOD | SUITE-NOD-FILES | resumable uploads, scanning, previews, WORM, download links | CONF, SEC |
-| NOD | SUITE-NOD-SYNC | device sync conformance, resumability, scope reduction and wipe, efficiency (from PH-4, DEC-024) | CONF, SIM, BENCH |
+| NOD | SUITE-NOD-SYNC | device sync conformance, resumability, scope reduction and wipe, efficiency (from PH-5; DEC-024, DEC-137) | CONF, SIM, BENCH |
 | NOD | SUITE-NOD-OPS | install, bootstrap, backup and PITR, failover, split-brain, rolling upgrade, rollback, DR drill | FAULT, SCN |
 | NOD | SUITE-NOD-BENCH | end-to-end NR-PERF through the edge; fairness; subscription latency | BENCH |
 | NOD | SUITE-NOD-PEN | external penetration test and egress SSRF tests | SEC |
@@ -99,7 +100,7 @@ phase plans.
 | BPA | SUITE-BPA-COVERAGE | every MUST clause covered by vectors per profile | INSP |
 | BPA | SUITE-BPA-MODELS | formal models checked; model traces pass on the reference DVM | FORM, CONF |
 | BPA | SUITE-BPA-COMPAT | vectors of previous minor releases pass on each new release | CONF |
-| BPA | SUITE-BPA-CERT | dry-run certification of the reference DVM and one independent implementation (PH-4) | INSP, CONF |
+| BPA | SUITE-BPA-CERT | dry-run certification of the reference DVM and one independent implementation (PH-5, DEC-137) | INSP, CONF |
 
 ## 3. Triggers
 

@@ -38,7 +38,7 @@ PHASE_TITLES = {
     'PH-1': 'Kernel and single-node server',
     'PH-2': 'Governance kernel and a first small business package (leave requests)',
     'PH-3': 'Usable small packages: policy security, kernel expressiveness, a generated Web UI and single-node production',
-    'PH-4': 'Devices, platform scale and ecosystem',
+    'PH-4': 'A second small package and the PH-3 remainder',
     'PH-5': 'Federation and the open network',
 }
 

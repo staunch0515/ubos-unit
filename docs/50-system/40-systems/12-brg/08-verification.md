@@ -22,3 +22,5 @@ depends_on: [UBS-SYS-BRG-02]
 **Phase note:** DEC-108 re-planned PH-2 around the leave-request system: the PH-2 row moved to PH-3 as a whole.
 
 **Phase note:** DEC-116 re-baselined PH-3 around usable small packages: the rows moved to PH-4 as a whole.
+
+**Phase note:** DEC-137 re-baselined PH-4 as a small phase: the rows and notes that name PH-4 are evidence of PH-5; PH-4 has no Bridge evidence.
