@@ -30,6 +30,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-134 | The UBTP texts of a missing and of an invisible object, which differ for reads and are fixed by BPA 1.0 vectors, are made one in a BPA 1.0.1 erratum in PH-4 | Accepted |
 | DEC-135 | Defects of the checklist rehearsal: D-1 (Reject in the Inbox), D-2 (Withdraw in the Inbox) and K-1 (pending changes left by the VER-SEC-2950 runner) fixed before the acceptance; D-3 … D-6 deferred to PH-4 | Accepted |
 | DEC-136 | Left after DEC-135, deferred to PH-4: a pending change ended over REST or UBTP does not reach the request (a kernel notice to the Buk, with BPA 1.0.1); a request at the last level of the ladder after its change expires; the recorded approver after Reassign | Accepted |
+| DEC-137 | PH-4 re-baselined as a small phase: BPA 1.0.1 erratum, the PH-3 remainder, a second small Buk `rooms` (meeting-room booking) beside `leave` on one production Server, acceptance on the real host; everything else in PH-4 moves to PH-5; the PH-3 acceptance build is `75c814d` | Accepted |
 
 ---
 
@@ -271,3 +272,22 @@ follow.
   3. After Reassign, the leave Buk records the original approver as the actor of its `LeaveAction`, while the kernel history records the real approver. The person the step was passed on to is not offered Reject.
 - **Consequences:** open items for PH-4 in `docs/HANDOFF.md`. The acceptance steps do not use the REST or UBTP routes of pending changes, an expired last level, or Reassign.
 - **Affects:** SCN-601, SCN-602, SCN-605, IF-NOD-073, UBS-PH-4, DEC-134, DEC-135
+
+### DEC-137 — PH-4 re-baselined as a small phase
+- **Date:** 2026-12-26 · **Status:** Accepted
+- **Context:** PH-3 has steps 0 … 8. Everything its container can do is done (DEC-131 … DEC-136), and 8b … 8e wait for the real host and the people. PH-4 is not scheduled (DEC-023). Since DEC-116 it holds everything PH-3 no longer builds: 279 FR, 58 NR, 32 CR, 234 DSN and 26 scenarios beside its own content. The owner wants small, usable systems that show the functions work (DEC-116). The proposal `docs/reports/ph4-proposal-zh.md` was confirmed with the default suggestion.
+- **Decision:**
+  1. **Goal.** PH-4 shows that UBOS is not made for one package. A second small Buk runs beside `leave` on one production Server, with no code for it in the kernel, the node or the Web client. PH-4 also closes what PH-3 left.
+  2. **Steps** (UBS-PH-4 is rewritten with them):
+     - 0: this re-baseline;
+     - 1: BPA 1.0.1 erratum: one UBTP text for a missing and an invisible object (DEC-134); a notice to the Buk when a pending change ends (DEC-136 item 1). Step 1 starts only after the owner has signed `bpa-v1.0.0`;
+     - 2: the PH-3 remainder: DEC-136 items 2 and 3; D-3 … D-6 (DEC-135); a page wholly refused by a row policy (`eq_denied`, DEC-129); the Web UI view-mode names and field order (DEC-130 report); the genesis removal of `PlatformSchedule` (FR-PKG-073);
+     - 3: the Buk `rooms`, meeting-room booking: rooms as resources; bookings with a check for overlapping time slots; approval only for rooms that require it; cancellation; a calendar list. Its scenarios ship with the package. It uses the notice of step 1;
+     - 4: `leave` and `rooms` installed together on one production Server, each with its own policies, neither disturbing the other; no package-specific code in the Web client;
+     - 5: the PH-4 acceptance on the real host of PH-3 step 8: people run the scenarios of both Buks in a browser; the PH-1 … PH-3 regression.
+  3. **Moved from PH-4 to PH-5**, each item with a phase note naming this decision: every requirement, design item, scenario, verification item, metric, risk and exit criterion that PH-4 holds now and that the steps above do not need. That includes finance, Bridge, HA and disaster recovery, the integration and identity edge, protection, notifications, files and search beyond what `rooms` needs, the full Workspace, Smart Grid, Studio, the language server and debugger, the audit drill, governed AI agents, L3 WASM, Cells, the Exchange, certification, SQLite, Box, desktop and mobile apps, sync and BPA 1.1. PH-5 is not scheduled (DEC-023) and is re-baselined by a decision before it starts.
+  4. **New items** for `rooms` and the new exit criteria get new IDs. No ID is renumbered or reused.
+  5. **The standard is not changed by this decision.** The released files of BPA 1.0 and its candidates stay byte-identical, so the tag `bpa-v1.0.0` can be signed on any later commit.
+  6. **The PH-3 acceptance build is `75c814d`.** The acceptance kit checks it out on the host, and the acceptance record names it. PH-4 work continues on the same branch. A fix found in the acceptance is made on the acceptance build and merged back.
+- **Consequences:** step 0 rewrites UBS-PH-4, moves the items and regenerates the feature lists and the traceability. The detailed plans of steps 2 and 3 go to the owner before work on them starts.
+- **Affects:** UBS-PH-4, UBS-PH-5, DEC-023, DEC-116, DEC-129, DEC-130, DEC-131, DEC-134, DEC-135, DEC-136, FR-PKG-073
