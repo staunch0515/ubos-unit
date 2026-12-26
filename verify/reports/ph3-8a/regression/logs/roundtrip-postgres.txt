@@ -1,6 +1,6 @@
 
-$ target/debug/ubos-roundtrip --database host=127.0.0.1 user=r8a dbname=r8a_reg --vaes 2 --objects 60 --entries 60 --months 2 --verifier target/debug/ubos-verify --report verify/reports/ph3-8a/regression/runs/roundtrip-postgres.json
-vae 1: 11 commits, 75 versions, 60 entries, 310 KB; import 417 ms; roots identical; second export identical
-vae 2: 11 commits, 74 versions, 60 entries, 310 KB; import 370 ms; roots identical; second export identical
-roundtrip: pass (2 VAEs, 13.6 s)
-[exit 0, 13.7 s]
+$ target/debug/ubos-roundtrip --database host=127.0.0.1 user=rg2 dbname=rg2_reg --vaes 2 --objects 60 --entries 60 --months 2 --verifier target/debug/ubos-verify --report verify/reports/ph3-8a/regression/runs/roundtrip-postgres.json
+vae 1: 11 commits, 75 versions, 60 entries, 310 KB; import 343 ms; roots identical; second export identical
+vae 2: 11 commits, 74 versions, 60 entries, 310 KB; import 302 ms; roots identical; second export identical
+roundtrip: pass (2 VAEs, 10.7 s)
+[exit 0, 10.7 s]

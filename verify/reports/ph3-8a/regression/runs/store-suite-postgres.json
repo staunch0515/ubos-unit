@@ -6,7 +6,7 @@
   "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
   "scope": {
     "tenant": "01900000-0000-7000-8000-0000000000a1",
-    "vae": "8c1c944a-ed60-45f7-8bda-09eb4b224be5"
+    "vae": "968f8ff2-620e-407b-8ea2-faa906f2f4f1"
   },
   "workload": {
     "merge": {
@@ -42,14 +42,14 @@
     "cases": 20,
     "passed": 20,
     "failed": 0,
-    "seconds": 9.5
+    "seconds": 8.1
   },
   "cases": [
     {
       "case": "transactions.rollback",
       "verifies": "DSN-DVM-001",
       "result": "pass",
-      "seconds": 0.04,
+      "seconds": 0.038,
       "evidence": {
         "version_visible": false,
         "meta_visible": false
@@ -59,7 +59,7 @@
       "case": "transactions.head_cas",
       "verifies": "DSN-DVM-208",
       "result": "pass",
-      "seconds": 0.007,
+      "seconds": 0.006,
       "evidence": {
         "first": true,
         "stale": false
@@ -69,7 +69,7 @@
       "case": "transactions.group_abort_alone",
       "verifies": "DSN-DVM-006",
       "result": "pass",
-      "seconds": 0.117,
+      "seconds": 0.111,
       "evidence": {
         "outcomes": [
           "ok",
@@ -84,7 +84,7 @@
       "case": "snapshot.reads",
       "verifies": "DSN-DVM-004, DSN-DVM-008",
       "result": "pass",
-      "seconds": 0.058,
+      "seconds": 0.06,
       "evidence": {
         "at_first_commit": {
           "version_hash": "sha256:d00120e69340adf4d64b28d6b9ab3c8d2f3b962dc055f6a28d843ffc0d95a630",
@@ -120,7 +120,7 @@
       "case": "indexes.verified",
       "verifies": "DSN-DVM-005, DSN-DVM-092",
       "result": "pass",
-      "seconds": 0.028,
+      "seconds": 0.029,
       "evidence": {
         "main": {
           "checked": 175,
@@ -138,7 +138,7 @@
       "case": "indexes.corruption_detected",
       "verifies": "DSN-DVM-092",
       "result": "pass",
-      "seconds": 0.08,
+      "seconds": 0.074,
       "evidence": {
         "injected": "01890a5d-ac96-7007-8000-000000000007",
         "report": {
@@ -164,12 +164,12 @@
       "case": "sequences.gap_free_with_failures",
       "verifies": "DSN-DVM-402",
       "result": "pass",
-      "seconds": 2.646,
+      "seconds": 2.148,
       "evidence": {
         "appends": 1000,
         "committed": 947,
         "injected_failures": 53,
-        "seconds": 2.6432761019999997,
+        "seconds": 2.146125681,
         "report": {
           "checked": 947,
           "buckets_differing": 0,
@@ -181,7 +181,7 @@
       "case": "sequences.concurrent_appends",
       "verifies": "DSN-DVM-404",
       "result": "pass",
-      "seconds": 0.438,
+      "seconds": 0.327,
       "evidence": {
         "succeeded": 200,
         "report": {
@@ -195,7 +195,7 @@
       "case": "sequences.branches",
       "verifies": "DSN-DVM-402",
       "result": "pass",
-      "seconds": 0.011,
+      "seconds": 0.012,
       "evidence": {
         "main": {
           "checked": 45,
@@ -257,7 +257,7 @@
       "case": "physical.version_sealed",
       "verifies": "DSN-DVM-002",
       "result": "pass",
-      "seconds": 0.038,
+      "seconds": 0.039,
       "evidence": {
         "stored_versions": 323,
         "plaintext_visible": false,
@@ -281,9 +281,9 @@
       "case": "tenancy.no_tenant",
       "verifies": "DSN-DVM-010",
       "result": "pass",
-      "seconds": 0.112,
+      "seconds": 0.113,
       "evidence": {
-        "rows_in_database": 81879,
+        "rows_in_database": 81885,
         "visible_without_tenant": {
           "kernel_meta": 0,
           "tag": 0,
@@ -310,7 +310,7 @@
       "case": "tenancy.cross_tenant",
       "verifies": "DSN-DVM-010",
       "result": "pass",
-      "seconds": 0.042,
+      "seconds": 0.047,
       "evidence": {
         "tenant_a_rows_seen_by_b": 0,
         "write_for_other_tenant": "error returned from database: new row violates row-level security policy for table \"kernel_meta\""
@@ -320,7 +320,7 @@
       "case": "tenancy.ledger_immutable",
       "verifies": "DSN-DVM-010, STD-KIND-020",
       "result": "pass",
-      "seconds": 0.045,
+      "seconds": 0.053,
       "evidence": {
         "delete_as_owner": "error returned from database: LEDG.IMMUTABLE_ENTRY",
         "update_as_application": "error returned from database: LEDG.IMMUTABLE_ENTRY"
@@ -330,7 +330,7 @@
       "case": "tenancy.partitions",
       "verifies": "DSN-DVM-010",
       "result": "pass",
-      "seconds": 0.03,
+      "seconds": 0.045,
       "evidence": {
         "chunk": 64,
         "object_version": 64,
@@ -343,7 +343,7 @@
       "case": "roots.verified",
       "verifies": "DSN-DVM-007, DSN-DVM-092",
       "result": "pass",
-      "seconds": 1.303,
+      "seconds": 1.161,
       "evidence": {
         "main": {
           "checked": 68,
@@ -361,7 +361,7 @@
       "case": "roots.corruption_detected",
       "verifies": "DSN-DVM-092",
       "result": "pass",
-      "seconds": 1.049,
+      "seconds": 0.816,
       "evidence": {
         "tampered_node": "sha256:402276e8c2ed56ba563f20453852d5b3ad54062e21ebd793f71fd1f8df762339",
         "report": {
@@ -381,7 +381,7 @@
       "case": "inspection.backend_neutral_traits",
       "verifies": "DSN-DVM-001, VER-CONF-8402",
       "result": "pass",
-      "seconds": 0.001,
+      "seconds": 0.002,
       "evidence": {
         "file": "crates/ubos-store/src/kernel.rs",
         "forbidden_tokens": [

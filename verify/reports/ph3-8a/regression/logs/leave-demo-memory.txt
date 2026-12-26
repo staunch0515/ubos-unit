@@ -104,6 +104,6 @@ comparison with buks/leave/sample (memory)
   ok   expected-requests.csv: 45 of 45 rows equal
   ok   expected-ledger.csv (per account): 90 of 90 rows equal
   ok   expected-balances.csv: 24 of 24 rows equal
-97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 124.7 s on memory
+97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 105.7 s on memory
 leave demonstration: PASS
-[exit 0, 124.8 s]
+[exit 0, 105.8 s]

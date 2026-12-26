@@ -13,7 +13,7 @@
     "arch": "x86_64"
   },
   "vectors": 137,
-  "seconds": 13.4,
+  "seconds": 14.6,
   "bindings": {
     "http": {
       "passed": 137,
@@ -3056,7 +3056,7 @@
   },
   "signature": {
     "alg": "ed25519",
-    "key": "f0beb129fe127e59ac65209964d3e689dc3a22a8d62d7bd2ffcbcdb46b66b1cd",
-    "sig": "fe7503d1e4f6c784c1422f09d1ca6f694a5f98837d862ccacb11ca8b1319b1a85005815b3428ba7c148455a0e690d69021cefbd0d474174e29b73c0332d84b05"
+    "key": "fa90cdd9c4ef742e1e67bd116a105db29850ca848634d7bcd527baf69cf82e55",
+    "sig": "56704cac32b0a49b7987d901b705a8cddb3bdcd87650b748a220ad2a95b1c82ae2b4387a7bd702bd7604e4119275a419bd376569be9f2cddb92a7ae94cdc210f"
   }
 }

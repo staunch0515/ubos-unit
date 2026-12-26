@@ -1,4 +1,4 @@
-Scanned: 310 tracked text files under `crates/`, 164840 lines, at `ee297f7`; case insensitive.
+Scanned: 312 tracked text files under `crates/`, 165064 lines, at `4915dfa`; case insensitive.
 Base of the age check: `85903d9` (the commit before the re-planning of DEC-108).
 
 | Term | Pattern | Hits | Files | Lines newer than the base | Classification (hits) | Findings |
@@ -20,7 +20,7 @@ Hits on lines written after the base (80), each reviewed:
 
 | File and line | Term | Text | Classification |
 |---|---|---|---|
-| `crates/ubos-dvm/src/execution.rs:2156` | leave | `/// leaves none; it is advanced when the commit has been made.` | English verb "leave" in a comment |
+| `crates/ubos-dvm/src/execution.rs:2193` | leave | `/// leaves none; it is advanced when the commit has been made.` | English verb "leave" in a comment |
 | `crates/ubos-dvm/src/integration.rs:850` | leave | `/// node that stops here leaves the compensation to the sweep. Returns the` | English verb "leave" in a comment |
 | `crates/ubos-dvm/src/packages.rs:19` | leave | `//!   leaves the target as it was too, in memory and on PostgreSQL.` | English verb "leave" in a comment |
 | `crates/ubos-dvm/src/packages.rs:32` | leave | `//! A trial leaves no change (1.0-rc12, finding PK-2): what it declares is taken back, the` | English verb "leave" in a comment |
@@ -79,9 +79,9 @@ Hits on lines written after the base (80), each reviewed:
 | `crates/ubos-node/packaging/monitoring/runbooks.md:191` | leave | `3. Reads keep working in the meantime; the node leaves the read-only mode by itself when` | English verb "leave" in the prose of a guide or runbook |
 | `crates/ubos-node/src/bin/ubos-events-suite.rs:472` | leave | `/// subject of the leave demonstration and of the server tests.` | English verb "leave" in a comment |
 | `crates/ubos-node/src/genesis.rs:14` | leave | `//!   — and leaves with the next version of 'system'.` | English verb "leave" in a comment |
-| `crates/ubos-node/src/server.rs:418` | leave | `// the production preset leaves the first policy to the operator's` | English verb "leave" in a comment |
-| `crates/ubos-node/src/server.rs:1766` | leave | `/// merely has the VAE open — the work scan opens every VAE with a schedule — leaves` | English verb "leave" in a comment |
-| `crates/ubos-node/src/server.rs:4180` | leave | `/// that leaves the directory, a hidden file and a missing file are not found. Files under` | English verb "leave" in a comment |
+| `crates/ubos-node/src/server.rs:425` | leave | `// the production preset leaves the first policy to the operator's` | English verb "leave" in a comment |
+| `crates/ubos-node/src/server.rs:1773` | leave | `/// merely has the VAE open — the work scan opens every VAE with a schedule — leaves` | English verb "leave" in a comment |
+| `crates/ubos-node/src/server.rs:4190` | leave | `/// that leaves the directory, a hidden file and a missing file are not found. Files under` | English verb "leave" in a comment |
 | `crates/ubos-node/src/ui.rs:1168` | leave | `/// leaves no slug; the object is then named by its identifier.` | English verb "leave" in a comment |
 | `crates/ubos-node/src/upgrade.rs:19` | leave | `//! every step; it removes it when step 7 has passed. A step that fails leaves the marker` | English verb "leave" in a comment |
 | `crates/ubos-node/src/upgrade.rs:20` | leave | `//! with 'state: "failed"'; a command that is killed leaves it at the step it was in. A` | English verb "leave" in a comment |
@@ -107,7 +107,7 @@ All hits by file (term: lines):
 - `crates/ubos-dvm/src/bin/ubos-props.rs` — leave, English verb "leave" in a comment: 1088; leave, English verb "leave" in a message: 1105
 - `crates/ubos-dvm/src/bin/ubos-replay.rs` — holiday, business calendar of the standard (STD-EXPR-005): 445
 - `crates/ubos-dvm/src/bin/ubos-store-suite.rs` — leave, English verb "leave" in a comment: 8
-- `crates/ubos-dvm/src/execution.rs` — leave, English verb "leave" in a comment: 2156; leave, lifecycles: the states a transition leaves (`ubos_flow::leaves`): 496
+- `crates/ubos-dvm/src/execution.rs` — leave, English verb "leave" in a comment: 2193; leave, lifecycles: the states a transition leaves (`ubos_flow::leaves`): 513
 - `crates/ubos-dvm/src/host.rs` — leave, English verb "leave" in a comment: 320
 - `crates/ubos-dvm/src/integration.rs` — leave, English verb "leave" in a comment: 33, 739, 850
 - `crates/ubos-dvm/src/money.rs` — holiday, business calendar of the standard (STD-EXPR-005): 52
@@ -144,12 +144,12 @@ All hits by file (term: lines):
 - `crates/ubos-node/genesis/ontology.json` — employee, example in the description of a genesis class: 94
 - `crates/ubos-node/packaging/INSTALL.md` — department, installation guide: the Buk it installs as its example (documentation, no code): 280; employee, installation guide: the Buk it installs as its example (documentation, no code): 279, 280; holiday, business calendar of the standard (STD-EXPR-005): 280; leave, English verb "leave" in a message: 275; leave, English verb "leave" in the prose of a guide or runbook: 367, 369, 435; leave, installation guide: the Buk it installs as its example (documentation, no code): 6, 227, 231, 232, 233, 257, 279, 280, 281; manager, the monitoring product Alertmanager: 299, 311, 530; names of the Buk, installation guide: the Buk it installs as its example (documentation, no code): 280
 - `crates/ubos-node/packaging/monitoring/runbooks.md` — leave, English verb "leave" in the prose of a guide or runbook: 36, 191
-- `crates/ubos-node/src/bin/ubos-events-suite.rs` — leave, English verb "leave" in a comment: 472, 1110, 2123
+- `crates/ubos-node/src/bin/ubos-events-suite.rs` — leave, English verb "leave" in a comment: 472, 1110, 2217
 - `crates/ubos-node/src/bin/ubos-ledger-suite.rs` — holiday, business calendar of the standard (STD-EXPR-005): 308, 422, 434
 - `crates/ubos-node/src/genesis.rs` — leave, English verb "leave" in a comment: 14, 19, 192
 - `crates/ubos-node/src/identity.rs` — leave, English verb "leave" in a comment: 265
 - `crates/ubos-node/src/pending.rs` — leave, English verb "leave" in a comment: 41
-- `crates/ubos-node/src/server.rs` — leave, English verb "leave" in a comment: 418, 1766, 4180, 5687
+- `crates/ubos-node/src/server.rs` — leave, English verb "leave" in a comment: 425, 1773, 4190, 5697
 - `crates/ubos-node/src/ui.rs` — leave, English verb "leave" in a comment: 1168
 - `crates/ubos-node/src/upgrade.rs` — leave, English verb "leave" in a comment: 19, 20, 25; leave, English verb "leave" in the name of a test: 450, 556, 568
 - `crates/ubos-node/src/work.rs` — leave, English verb "leave" in a comment: 63

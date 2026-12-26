@@ -31,15 +31,15 @@
       "scopes": {
         "source": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "45392021-4e3e-44e0-81a8-9c083e29ca25"
+          "vae": "b2a0cd4e-1c18-4249-809d-0a8173543cdd"
         },
         "imported": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "230376e8-4ff9-43a7-8c11-3922874874d1"
+          "vae": "22ec1bd5-9cd6-4338-8f7e-47335d106a79"
         },
         "reimported": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "fdf42454-a71a-4cbc-8c5e-d37d3446fd8b"
+          "vae": "9dc5391f-c262-4eea-8ec6-a51fe0399076"
         }
       },
       "counts": {
@@ -59,12 +59,12 @@
         }
       },
       "milliseconds": {
-        "build": 1327,
-        "export": 160,
-        "import": 417
+        "build": 1094,
+        "export": 132,
+        "import": 343
       },
       "verifier": {
-        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-ad4ec27b3a27cde08/target/debug/ubos-verify",
+        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-af267d807864167eb/target/debug/ubos-verify",
         "exit": 0,
         "output": "ubos-verify: archive verified (7 checks)"
       },
@@ -90,15 +90,15 @@
       "scopes": {
         "source": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "a07e0e26-09c9-4b22-897d-3873c4301de5"
+          "vae": "be359857-ee52-429b-899b-3ac407e96d1e"
         },
         "imported": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "01086ef0-01af-4f8d-8efe-bfe77f617c06"
+          "vae": "0a4dd0d6-3409-47c6-8925-34b33de837ab"
         },
         "reimported": {
           "tenant": "01900000-0000-7000-8000-0000000000a1",
-          "vae": "5a1fc9eb-1be0-4f80-8bf9-3380be9e430d"
+          "vae": "469b20a0-308e-4139-89a0-0a8fd65e9eb4"
         }
       },
       "counts": {
@@ -118,12 +118,12 @@
         }
       },
       "milliseconds": {
-        "build": 1307,
-        "export": 149,
-        "import": 370
+        "build": 906,
+        "export": 143,
+        "import": 302
       },
       "verifier": {
-        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-ad4ec27b3a27cde08/target/debug/ubos-verify",
+        "binary": "/home/user/ubos-unit/.claude/worktrees/agent-af267d807864167eb/target/debug/ubos-verify",
         "exit": 0,
         "output": "ubos-verify: archive verified (7 checks)"
       },
@@ -140,10 +140,10 @@
     }
   ],
   "result": "pass",
-  "seconds": 13.6,
+  "seconds": 10.7,
   "signature": {
     "alg": "ed25519",
-    "key": "de3901ac2276f83b3326adb18aba1b7f27175a25967d716d98616d06fbdaf848",
-    "sig": "487639c898655f19415f8e4ab09e42bde8321311bf1be8568b7e3cd1d77b0f9b7efc37109b431fac7fe400b5e31eeb3190a07ccdce21d161ea9cd304f9db6902"
+    "key": "0689a2654819dab42d0cf5bb86704aa7071e5fd2eb4da30edfbfa382f6b39f3f",
+    "sig": "ee3ca83e41dfe0428f7a30935ac74a532f217196b162c48f6b97fd848597825fe7b49743a94bad8acc129d07854b3ef68fca6906f12960997e31ece6eb9e0000"
   }
 }

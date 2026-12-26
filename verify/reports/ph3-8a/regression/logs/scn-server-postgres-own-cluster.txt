@@ -29,5 +29,5 @@ $ python3 verify/scenarios/server/scn_server.py --binary target/debug/ubos-serve
   ok   SCN-017: a Server on the restored database answers the root of main recorded at the chosen time over UBTP
   ok   SCN-017 A1: a broken backup chain: the restore reports the last consistent point and does not restore past it
 
-SCN-001, SCN-017: 19 of 19 checks passed (44.3 s)
-[exit 0, 44.8 s]
+SCN-001, SCN-017: 19 of 19 checks passed (36.1 s)
+[exit 0, 36.6 s]

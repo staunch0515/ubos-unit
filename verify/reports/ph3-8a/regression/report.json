@@ -3,8 +3,8 @@
  "item": "VER-INSP-9502",
  "exit": "EXIT-3-13",
  "complete": true,
- "generated": "2026-12-24T21:47:32Z",
- "commit": "ee297f7ec1a8d05a881dcd646c585c60c62dd133",
+ "generated": "2026-12-26T07:20:47Z",
+ "commit": "4915dfa65d53c0e692960ae82908d54d6bdec099",
  "dirty": false,
  "profile": "debug",
  "phases": [
@@ -20,7 +20,7 @@
   "python": "3.13.18"
  },
  "database": true,
- "seconds": 5851.1,
+ "seconds": 5073.1,
  "summary": {
   "suites": 40,
   "runs": 50,
@@ -41,7 +41,7 @@
      "run": "—",
      "result": "pass",
      "counts": "4 of 4 commands exit 0",
-     "seconds": 4.0,
+     "seconds": 2.6,
      "log": "logs/gates-all.txt",
      "report": null,
      "commands": [
@@ -63,8 +63,8 @@
     {
      "run": "—",
      "result": "pass",
-     "counts": "errors: 0; errors: 0; errors: 0; leave sample: errors: 0 (outputs are current)",
-     "seconds": 235.2,
+     "counts": "errors: 0; errors: 0; errors: 0; leave sample: errors: 0 (outputs are current); PH-2 traceability: 108 requirements (103 Must); Must with passing evidence 103, incomplete 0; errors: 0; PH-3 traceability: 22 requirements (20 Must); Must evid",
+     "seconds": 163.3,
      "log": "logs/spec-all.txt",
      "report": null,
      "commands": [
@@ -84,7 +84,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "373 passed, 0 failed in 91 test targets",
-     "seconds": 194.0,
+     "seconds": 150.5,
      "log": "logs/workspace-tests-memory.txt",
      "report": null,
      "commands": [
@@ -95,7 +95,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "373 passed, 0 failed in 91 test targets",
-     "seconds": 354.8,
+     "seconds": 308.2,
      "log": "logs/workspace-tests-postgres.txt",
      "report": null,
      "commands": [
@@ -115,7 +115,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "2,626 pass, 0 fail, 206 not applicable",
-     "seconds": 104.9,
+     "seconds": 77.3,
      "log": "logs/conformance-memory.txt",
      "report": "runs/conformance-memory.json",
      "commands": [
@@ -126,7 +126,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "2,626 pass, 0 fail, 206 not applicable",
-     "seconds": 451.4,
+     "seconds": 381.3,
      "log": "logs/conformance-postgres.txt",
      "report": "runs/conformance-postgres.json",
      "commands": [
@@ -146,7 +146,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "453 pass, 0 fail (453 of 2,832 vectors carry the tag)",
-     "seconds": 8.4,
+     "seconds": 6.0,
      "log": "logs/prototype-vectors-memory.txt",
      "report": null,
      "commands": [
@@ -157,7 +157,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "453 pass, 0 fail (453 of 2,832 vectors carry the tag)",
-     "seconds": 29.8,
+     "seconds": 23.6,
      "log": "logs/prototype-vectors-postgres.txt",
      "report": null,
      "commands": [
@@ -177,7 +177,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "20 of 20 cases",
-     "seconds": 9.8,
+     "seconds": 8.3,
      "log": "logs/store-postgres.txt",
      "report": "runs/store-suite-postgres.json",
      "commands": [
@@ -197,7 +197,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "10 of 10 properties without a failure (10,000 cases each)",
-     "seconds": 293.4,
+     "seconds": 263.6,
      "log": "logs/properties-memory.txt",
      "report": "runs/props-memory.json",
      "commands": [
@@ -217,7 +217,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "0 violations in the seeds 1…2000",
-     "seconds": 189.6,
+     "seconds": 162.9,
      "log": "logs/simulation-memory.txt",
      "report": "runs/sim-memory.json",
      "commands": [
@@ -236,8 +236,8 @@
     {
      "run": "postgres",
      "result": "pass",
-     "counts": "fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 127 acknowledged commits, 9 without acknowledgement, 0 findings: pass",
-     "seconds": 7.5,
+     "counts": "fault suite: 40 events (40 node crashes by SIGKILL, 0 power losses), 164 acknowledged commits, 10 without acknowledgement, 0 findings: pass",
+     "seconds": 7.4,
      "log": "logs/fault-postgres.txt",
      "report": "runs/fault-postgres.json",
      "commands": [
@@ -257,7 +257,7 @@
      "run": "—",
      "result": "pass",
      "counts": "8 of 8 models, no error",
-     "seconds": 457.8,
+     "seconds": 495.1,
      "log": "logs/models-all.txt",
      "report": null,
      "commands": [
@@ -277,7 +277,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "10000 of 10000 outcomes identical, 1000 of 1000 replays identical: pass",
-     "seconds": 278.8,
+     "seconds": 215.8,
      "log": "logs/replay-memory.txt",
      "report": "runs/replay-memory.json",
      "commands": [
@@ -297,7 +297,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "382 of 382 cases blocked",
-     "seconds": 60.2,
+     "seconds": 42.2,
      "log": "logs/l2-escape-memory.txt",
      "report": "runs/l2-suite-memory.json",
      "commands": [
@@ -316,8 +316,8 @@
     {
      "run": "postgres",
      "result": "pass",
-     "counts": "roundtrip: pass (2 VAEs, 13.6 s)",
-     "seconds": 13.7,
+     "counts": "roundtrip: pass (2 VAEs, 10.7 s)",
+     "seconds": 10.7,
      "log": "logs/roundtrip-postgres.txt",
      "report": "runs/roundtrip-postgres.json",
      "commands": [
@@ -337,7 +337,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "8 of 8 driver runs exit 0",
-     "seconds": 44.4,
+     "seconds": 39.7,
      "log": "logs/bench-drivers-postgres.txt",
      "report": null,
      "commands": [
@@ -364,7 +364,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "forge check: 5 classes, 1 assets, 0 seed changes, 0 tests; 0 findings, 0 errors",
-     "seconds": 0.8,
+     "seconds": 0.7,
      "log": "logs/forge-skeleton-memory.txt",
      "report": "runs/forge-skeleton-memory.json",
      "commands": [
@@ -389,7 +389,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "forge test: 40 of 40 tests passed on memory",
-     "seconds": 11.4,
+     "seconds": 8.4,
      "log": "logs/scenarios-memory.txt",
      "report": "runs/scenarios-memory.json",
      "commands": [
@@ -400,7 +400,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "forge test: 40 of 40 tests passed on postgres",
-     "seconds": 54.6,
+     "seconds": 43.4,
      "log": "logs/scenarios-postgres.txt",
      "report": "runs/scenarios-postgres.json",
      "commands": [
@@ -420,7 +420,7 @@
      "run": "postgres, ws",
      "result": "pass",
      "counts": "forge test: 40 of 40 tests passed over UBTP (ws); 2 verified in process only",
-     "seconds": 120.5,
+     "seconds": 105.5,
      "log": "logs/scenarios-ubtp-postgres-ws.txt",
      "report": "runs/scenarios-ubtp-ws-postgres-ws.json",
      "commands": [
@@ -431,7 +431,7 @@
      "run": "postgres, http",
      "result": "pass",
      "counts": "forge test: 40 of 40 tests passed over UBTP (http); 2 verified in process only",
-     "seconds": 117.1,
+     "seconds": 98.2,
      "log": "logs/scenarios-ubtp-postgres-http.txt",
      "report": "runs/scenarios-ubtp-http-postgres-http.json",
      "commands": [
@@ -451,7 +451,7 @@
      "run": "postgres (own cluster)",
      "result": "pass",
      "counts": "19 of 19 checks",
-     "seconds": 44.8,
+     "seconds": 36.6,
      "log": "logs/scn-server-postgres-own-cluster.txt",
      "report": "runs/scn-server-postgres-own-cluster.json",
      "commands": [
@@ -471,7 +471,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "67 of 67 checks",
-     "seconds": 4.9,
+     "seconds": 4.5,
      "log": "logs/scn-packages-memory.txt",
      "report": "runs/scn-packages-memory.json",
      "commands": [
@@ -482,7 +482,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "67 of 67 checks",
-     "seconds": 14.0,
+     "seconds": 13.3,
      "log": "logs/scn-packages-postgres.txt",
      "report": "runs/scn-packages-postgres.json",
      "commands": [
@@ -502,7 +502,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "12 of 12 cases",
-     "seconds": 3.4,
+     "seconds": 3.5,
      "log": "logs/node-host-postgres.txt",
      "report": "runs/node-suite-postgres.json",
      "commands": [
@@ -542,7 +542,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "15 of 15 cases",
-     "seconds": 122.6,
+     "seconds": 120.0,
      "log": "logs/events-postgres.txt",
      "report": "runs/events-suite-postgres.json",
      "commands": [
@@ -561,8 +561,8 @@
     {
      "run": "postgres",
      "result": "pass",
-     "counts": "9 of 9 cases",
-     "seconds": 60.5,
+     "counts": "10 of 10 cases",
+     "seconds": 67.6,
      "log": "logs/jobs-postgres.txt",
      "report": "runs/jobs-suite-postgres.json",
      "commands": [
@@ -582,7 +582,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "14 of 14 cases",
-     "seconds": 7.5,
+     "seconds": 6.8,
      "log": "logs/auth-memory.txt",
      "report": "runs/auth-suite-memory.json",
      "commands": [
@@ -612,8 +612,8 @@
     {
      "run": "memory",
      "result": "pass",
-     "counts": "136 of 137 (1 binding-specific); version skew http 8/8, in_process 8/8, websocket 8/8; REST equivalence 4 of 4 (13.4 s)",
-     "seconds": 13.4,
+     "counts": "136 of 137 (1 binding-specific); version skew http 8/8, in_process 8/8, websocket 8/8; REST equivalence 4 of 4 (14.6 s)",
+     "seconds": 14.7,
      "log": "logs/proto-memory.txt",
      "report": "runs/proto-suite-memory.json",
      "commands": [
@@ -633,7 +633,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "544 of 544 cases",
-     "seconds": 10.4,
+     "seconds": 10.9,
      "log": "logs/isolation-postgres.txt",
      "report": "runs/iso-suite-postgres.json",
      "commands": [
@@ -653,7 +653,7 @@
      "run": "postgres (own cluster)",
      "result": "pass",
      "counts": "16 of 16 checks",
-     "seconds": 16.9,
+     "seconds": 17.7,
      "log": "logs/hygiene-postgres-own-cluster.txt",
      "report": "runs/hygiene-suite-postgres-own-cluster.json",
      "commands": [
@@ -673,7 +673,7 @@
      "run": "postgres (own cluster)",
      "result": "pass",
      "counts": "35 of 35 checks",
-     "seconds": 764.4,
+     "seconds": 564.3,
      "log": "logs/ops-postgres-own-cluster.txt",
      "report": "runs/ops-suite-postgres-own-cluster.json",
      "commands": [
@@ -693,7 +693,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "driver ran",
-     "seconds": 76.4,
+     "seconds": 73.4,
      "log": "logs/edge-bench-postgres.txt",
      "report": "runs/edge-bench-postgres.json",
      "commands": [
@@ -724,7 +724,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "7 of 7 cases",
-     "seconds": 7.0,
+     "seconds": 6.4,
      "log": "logs/ledger-postgres.txt",
      "report": "runs/ledger-suite-postgres.json",
      "commands": [
@@ -744,7 +744,7 @@
      "run": "—",
      "result": "pass",
      "counts": "ok   every export (src/index.ts): 41.7 KB minified, 13.8 KB gzipped (limit 60 KB)",
-     "seconds": 7.9,
+     "seconds": 8.0,
      "log": "logs/sdk-ts-all.txt",
      "report": null,
      "commands": [
@@ -765,7 +765,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "SUITE-SDK-PROTO 19 of 19; SUITE-SDK-NET 8 of 8; failed: 0",
-     "seconds": 112.5,
+     "seconds": 103.7,
      "log": "logs/sdk-postgres.txt",
      "report": "runs/sdk-suite-postgres.json",
      "commands": [
@@ -787,7 +787,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "12 ok, 0 failed and 12 ok, 0 failed",
-     "seconds": 11.5,
+     "seconds": 10.7,
      "log": "logs/eng-ui-memory.txt",
      "report": null,
      "commands": [
@@ -810,8 +810,8 @@
     {
      "run": "postgres",
      "result": "pass",
-     "counts": "model_change_rebuild_s: 13.65; met: true",
-     "seconds": 54.2,
+     "counts": "model_change_rebuild_s: 11.55; met: true",
+     "seconds": 45.6,
      "log": "logs/dev-loop-postgres.txt",
      "report": null,
      "commands": [
@@ -831,7 +831,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "6 of 6 tests passed on memory",
-     "seconds": 92.1,
+     "seconds": 73.0,
      "log": "logs/leave-build-memory.txt",
      "report": null,
      "commands": [
@@ -850,8 +850,8 @@
     {
      "run": "memory",
      "result": "pass",
-     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 124.7 s on memory",
-     "seconds": 124.8,
+     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 105.7 s on memory",
+     "seconds": 105.8,
      "log": "logs/leave-demo-memory.txt",
      "report": "runs/leave-demo-memory.json",
      "commands": [
@@ -861,8 +861,8 @@
     {
      "run": "postgres",
      "result": "pass",
-     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 260.9 s on PostgreSQL",
-     "seconds": 261.0,
+     "counts": "97 checks, 0 failed; requests 45/45, ledger 90/90, balances 24/24; 194.0 s on PostgreSQL",
+     "seconds": 194.2,
      "log": "logs/leave-demo-postgres.txt",
      "report": "runs/leave-demo-postgres.json",
      "commands": [
@@ -882,7 +882,7 @@
      "run": "—",
      "result": "pass",
      "counts": "purity scan: 239 hits, 0 findings",
-     "seconds": 6.1,
+     "seconds": 7.9,
      "log": "logs/purity-all.txt",
      "report": null,
      "commands": [
@@ -902,7 +902,7 @@
      "run": "—",
      "result": "pass",
      "counts": "type check, lint and build exit 0",
-     "seconds": 12.5,
+     "seconds": 13.6,
      "log": "logs/web-client-all.txt",
      "report": null,
      "commands": [
@@ -923,7 +923,7 @@
      "run": "memory",
      "result": "pass",
      "counts": "82 of 82 checks",
-     "seconds": 323.0,
+     "seconds": 301.8,
      "log": "logs/web-scenarios-memory.txt",
      "report": "runs/web-scenarios-memory.json",
      "commands": [
@@ -934,7 +934,7 @@
      "run": "postgres",
      "result": "pass",
      "counts": "82 of 82 checks",
-     "seconds": 422.1,
+     "seconds": 438.8,
      "log": "logs/web-scenarios-postgres.txt",
      "report": "runs/web-scenarios-postgres.json",
      "commands": [
@@ -954,7 +954,7 @@
      "run": "postgres (own cluster)",
      "result": "pass",
      "counts": "65 of 65 checks",
-     "seconds": 210.4,
+     "seconds": 192.4,
      "log": "logs/ops-production-postgres-own-cluster.txt",
      "report": "runs/ops-production-postgres-own-cluster.json",
      "commands": [

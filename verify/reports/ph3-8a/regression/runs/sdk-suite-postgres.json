@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24T21:22:13+00:00",
+ "date": "2026-12-26T06:57:43+00:00",
  "failed": 0,
  "host": {
   "machine": "x86_64",
@@ -9,6 +9,777 @@
  "node": "ubos-server, preset server, PostgreSQL, behind the fault proxy of verify/sdk/sdk_suite.py",
  "results": {
   "rust/http": {
+   "cases": {
+    "N01": {
+     "case": "N01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "before",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the proxy dropped the connections",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the next request reconnects",
+       "ok": true
+      }
+     ],
+     "ms": 49,
+     "ok": true
+    },
+    "N02": {
+     "case": "N02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the read retried and answered",
+       "ok": true
+      }
+     ],
+     "ms": 675,
+     "ok": true
+    },
+    "N03": {
+     "case": "N03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a read completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the latency was applied",
+       "ok": true
+      }
+     ],
+     "ms": 1271,
+     "ok": true
+    },
+    "N04": {
+     "case": "N04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the request completed after the partition healed",
+       "ok": true
+      }
+     ],
+     "ms": 3201,
+     "ok": true
+    },
+    "N05": {
+     "case": "N05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a transport error, retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "within the deadline and one request timeout",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "served again after the partition",
+       "ok": true
+      }
+     ],
+     "ms": 4982,
+     "ok": true
+    },
+    "N06": {
+     "case": "N06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
+       "ok": true
+      }
+     ],
+     "ms": 2936,
+     "ok": true
+    },
+    "N07": {
+     "case": "N07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the node restarted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the client reconnected and signed in again",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the subscription resumed: another client's change arrived",
+       "ok": true
+      }
+     ],
+     "ms": 2155,
+     "ok": true
+    },
+    "N08": {
+     "case": "N08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a connection dropped during the upload",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the upload resumed and completed, verified by SHA-256",
+       "ok": true
+      }
+     ],
+     "ms": 470,
+     "ok": true
+    },
+    "P01": {
+     "case": "P01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "protocol 1.0 negotiated",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the session names its principal",
+       "ok": true
+      }
+     ],
+     "ms": 0,
+     "ok": true
+    },
+    "P02": {
+     "case": "P02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "password: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "api key: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "bearer token: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a wrong password: a typed IAM error, not retryable, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 418,
+     "ok": true
+    },
+    "P03": {
+     "case": "P03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the process, one commit and three versions",
+       "ok": true
+      }
+     ],
+     "ms": 65,
+     "ok": true
+    },
+    "P04": {
+     "case": "P04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "branch main: the latest version with its version and evidence",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time: the snapshot before the update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the version of that commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the first version at its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a missing object: IAM.NOT_FOUND, typed",
+       "ok": true
+      }
+     ],
+     "ms": 1373,
+     "ok": true
+    },
+    "P05": {
+     "case": "P05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "25 objects",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit between pages",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "three pages of 10, 10 and 5 items",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "every page of the first page's snapshot",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "ordered, without duplicates",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new query sees the commit made between pages",
+       "ok": true
+      }
+     ],
+     "ms": 359,
+     "ok": true
+    },
+    "P06": {
+     "case": "P06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "history: the two commits of the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "timeline: the valid-time segments",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "diff: the change between the two commits names the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "explain: the decision of a port",
+       "ok": true
+      }
+     ],
+     "ms": 252,
+     "ok": true
+    },
+    "P07": {
+     "case": "P07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the port's result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its effect on the branch",
+       "ok": true
+      }
+     ],
+     "ms": 195,
+     "ok": true
+    },
+    "P08": {
+     "case": "P08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "in another session too",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "another payload under the key: TXN.IDEMPOTENCY_MISMATCH",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the same key returns the first process",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "one commit for the three calls",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new key runs again",
+       "ok": true
+      }
+     ],
+     "ms": 360,
+     "ok": true
+    },
+    "P09": {
+     "case": "P09",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut by the proxy",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the retried commit returns the first result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "committed once",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a stale base: TXN.HEAD_MOVED, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 705,
+     "ok": true
+    },
+    "P10": {
+     "case": "P10",
+     "checks": [
+      {
+       "detail": "",
+       "name": "121 registered codes: retried exactly when retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "TXN.HEAD_MOVED retried when the call has no base",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "transport failures retried",
+       "ok": true
+      }
+     ],
+     "ms": 38,
+     "ok": true
+    },
+    "P11": {
+     "case": "P11",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a missing object: IAM.NOT_FOUND (404)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a malformed query: QRY.INVALID_QUERY (400)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed validation: RULE.VALIDATION_FAILED (422)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its details name the validation",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown class: a registered error",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float: LOGIC.FLOAT_TO_DECIMAL at the boundary with its path",
+       "ok": true
+      }
+     ],
+     "ms": 133,
+     "ok": true
+    },
+    "P12": {
+     "case": "P12",
+     "checks": [
+      {
+       "detail": "",
+       "name": "object: the change emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: a new matching object emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: the released AccountClosed emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the cursor of the last update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "object: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: unsubscribed",
+       "ok": true
+      }
+     ],
+     "ms": 431,
+     "ok": true
+    },
+    "P13": {
+     "case": "P13",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the first attempt interrupted by a dropped connection",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the node kept a part",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "resumed from its location, completed and verified by SHA-256",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "referred to by a blob field",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the whole file downloaded and verified",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a range",
+       "ok": true
+      }
+     ],
+     "ms": 687,
+     "ok": true
+    },
+    "P14": {
+     "case": "P14",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a 30-digit decimal committed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "read back exactly",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "money in canonical form",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "negative zero is zero",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an exponent is refused",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float refused with its path",
+       "ok": true
+      }
+     ],
+     "ms": 53,
+     "ok": true
+    },
+    "P15": {
+     "case": "P15",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a supplier",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a typed read: the generated struct with its money",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the builder compiles to DAT-Query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the same results as the text query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "polymorphic results as the subclass variants",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a variant's own fields",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a typed port call",
+       "ok": true
+      }
+     ],
+     "ms": 293,
+     "ok": true
+    },
+    "P16": {
+     "case": "P16",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a branch from main",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a branch from a branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit on the source branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge preview lists the change and no conflict",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge: one process, its commit and the version written",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the merged version",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 478,
+     "ok": true
+    },
+    "P17": {
+     "case": "P17",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a commit on the source",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "open",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "submit: the preview is recorded",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "approve: the approver is the session's principal",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "merge: merged with its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the change",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
+       "ok": true
+      }
+     ],
+     "ms": 539,
+     "ok": true
+    },
+    "P18": {
+     "case": "P18",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a dry run names the commit and commits nothing",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "revert: one process and one commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the reverted object no longer reads at the head",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a bulk process commits its chunks as children",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the bulk process record counts its children",
+       "ok": true
+      }
+     ],
+     "ms": 414,
+     "ok": true
+    },
+    "P19": {
+     "case": "P19",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the effective class with its linearization",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "dispatch names the implementing class",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the head commit with its state root",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a ledger key without entries is empty",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the process record with its journal and metering",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the replay is identical",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed port call names its process, whose record is failed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown process is IAM.NOT_FOUND",
+       "ok": true
+      }
+     ],
+     "ms": 395,
+     "ok": true
+    }
+   },
+   "failed": [],
+   "missing": [],
+   "seconds": 23.3
+  },
+  "rust/ws": {
    "cases": {
     "N01": {
      "case": "N01",
@@ -46,780 +817,9 @@
        "ok": true
       }
      ],
-     "ms": 607,
-     "ok": true
-    },
-    "N03": {
-     "case": "N03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a read completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the latency was applied",
-       "ok": true
-      }
-     ],
-     "ms": 1277,
-     "ok": true
-    },
-    "N04": {
-     "case": "N04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the request completed after the partition healed",
-       "ok": true
-      }
-     ],
-     "ms": 3211,
-     "ok": true
-    },
-    "N05": {
-     "case": "N05",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a transport error, retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "within the deadline and one request timeout",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "served again after the partition",
-       "ok": true
-      }
-     ],
-     "ms": 4743,
-     "ok": true
-    },
-    "N06": {
-     "case": "N06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
-       "ok": true
-      }
-     ],
-     "ms": 2761,
-     "ok": true
-    },
-    "N07": {
-     "case": "N07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the node restarted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the client reconnected and signed in again",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the subscription resumed: another client's change arrived",
-       "ok": true
-      }
-     ],
-     "ms": 1783,
-     "ok": true
-    },
-    "N08": {
-     "case": "N08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a connection dropped during the upload",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the upload resumed and completed, verified by SHA-256",
-       "ok": true
-      }
-     ],
-     "ms": 528,
-     "ok": true
-    },
-    "P01": {
-     "case": "P01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "protocol 1.0 negotiated",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the session names its principal",
-       "ok": true
-      }
-     ],
-     "ms": 0,
-     "ok": true
-    },
-    "P02": {
-     "case": "P02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "password: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "api key: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "bearer token: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a wrong password: a typed IAM error, not retryable, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 395,
-     "ok": true
-    },
-    "P03": {
-     "case": "P03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the process, one commit and three versions",
-       "ok": true
-      }
-     ],
-     "ms": 68,
-     "ok": true
-    },
-    "P04": {
-     "case": "P04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "branch main: the latest version with its version and evidence",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time: the snapshot before the update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the version of that commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the first version at its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a missing object: IAM.NOT_FOUND, typed",
-       "ok": true
-      }
-     ],
-     "ms": 1380,
-     "ok": true
-    },
-    "P05": {
-     "case": "P05",
-     "checks": [
-      {
-       "detail": "",
-       "name": "25 objects",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit between pages",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "three pages of 10, 10 and 5 items",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "every page of the first page's snapshot",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "ordered, without duplicates",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new query sees the commit made between pages",
-       "ok": true
-      }
-     ],
-     "ms": 358,
-     "ok": true
-    },
-    "P06": {
-     "case": "P06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "history: the two commits of the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "timeline: the valid-time segments",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "diff: the change between the two commits names the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "explain: the decision of a port",
-       "ok": true
-      }
-     ],
-     "ms": 248,
-     "ok": true
-    },
-    "P07": {
-     "case": "P07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the port's result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its effect on the branch",
-       "ok": true
-      }
-     ],
-     "ms": 207,
-     "ok": true
-    },
-    "P08": {
-     "case": "P08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "in another session too",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "another payload under the key: TXN.IDEMPOTENCY_MISMATCH",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the same key returns the first process",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "one commit for the three calls",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new key runs again",
-       "ok": true
-      }
-     ],
-     "ms": 372,
-     "ok": true
-    },
-    "P09": {
-     "case": "P09",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut by the proxy",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the retried commit returns the first result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "committed once",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a stale base: TXN.HEAD_MOVED, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 693,
-     "ok": true
-    },
-    "P10": {
-     "case": "P10",
-     "checks": [
-      {
-       "detail": "",
-       "name": "121 registered codes: retried exactly when retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "TXN.HEAD_MOVED retried when the call has no base",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "transport failures retried",
-       "ok": true
-      }
-     ],
-     "ms": 37,
-     "ok": true
-    },
-    "P11": {
-     "case": "P11",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a missing object: IAM.NOT_FOUND (404)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a malformed query: QRY.INVALID_QUERY (400)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed validation: RULE.VALIDATION_FAILED (422)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its details name the validation",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown class: a registered error",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float: LOGIC.FLOAT_TO_DECIMAL at the boundary with its path",
-       "ok": true
-      }
-     ],
-     "ms": 171,
-     "ok": true
-    },
-    "P12": {
-     "case": "P12",
-     "checks": [
-      {
-       "detail": "",
-       "name": "object: the change emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: a new matching object emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: the released AccountClosed emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the cursor of the last update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "object: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: unsubscribed",
-       "ok": true
-      }
-     ],
-     "ms": 556,
-     "ok": true
-    },
-    "P13": {
-     "case": "P13",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the first attempt interrupted by a dropped connection",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the node kept a part",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "resumed from its location, completed and verified by SHA-256",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "referred to by a blob field",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the whole file downloaded and verified",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a range",
-       "ok": true
-      }
-     ],
-     "ms": 804,
-     "ok": true
-    },
-    "P14": {
-     "case": "P14",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a 30-digit decimal committed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "read back exactly",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "money in canonical form",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "negative zero is zero",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an exponent is refused",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float refused with its path",
-       "ok": true
-      }
-     ],
-     "ms": 70,
-     "ok": true
-    },
-    "P15": {
-     "case": "P15",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a supplier",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a typed read: the generated struct with its money",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the builder compiles to DAT-Query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the same results as the text query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "polymorphic results as the subclass variants",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a variant's own fields",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a typed port call",
-       "ok": true
-      }
-     ],
-     "ms": 384,
-     "ok": true
-    },
-    "P16": {
-     "case": "P16",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a branch from main",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a branch from a branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit on the source branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge preview lists the change and no conflict",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge: one process, its commit and the version written",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the merged version",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
-       "ok": true
-      }
-     ],
      "ms": 669,
      "ok": true
     },
-    "P17": {
-     "case": "P17",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a commit on the source",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "open",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "submit: the preview is recorded",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "approve: the approver is the session's principal",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "merge: merged with its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the change",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
-       "ok": true
-      }
-     ],
-     "ms": 765,
-     "ok": true
-    },
-    "P18": {
-     "case": "P18",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a dry run names the commit and commits nothing",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "revert: one process and one commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the reverted object no longer reads at the head",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a bulk process commits its chunks as children",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the bulk process record counts its children",
-       "ok": true
-      }
-     ],
-     "ms": 630,
-     "ok": true
-    },
-    "P19": {
-     "case": "P19",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the effective class with its linearization",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "dispatch names the implementing class",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the head commit with its state root",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a ledger key without entries is empty",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the process record with its journal and metering",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the replay is identical",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed port call names its process, whose record is failed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown process is IAM.NOT_FOUND",
-       "ok": true
-      }
-     ],
-     "ms": 470,
-     "ok": true
-    }
-   },
-   "failed": [],
-   "missing": [],
-   "seconds": 23.6
-  },
-  "rust/ws": {
-   "cases": {
-    "N01": {
-     "case": "N01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "before",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the proxy dropped the connections",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the next request reconnects",
-       "ok": true
-      }
-     ],
-     "ms": 56,
-     "ok": true
-    },
-    "N02": {
-     "case": "N02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the read retried and answered",
-       "ok": true
-      }
-     ],
-     "ms": 711,
-     "ok": true
-    },
     "N03": {
      "case": "N03",
      "checks": [
@@ -839,7 +839,7 @@
        "ok": true
       }
      ],
-     "ms": 1284,
+     "ms": 1268,
      "ok": true
     },
     "N04": {
@@ -851,7 +851,7 @@
        "ok": true
       }
      ],
-     "ms": 3074,
+     "ms": 3143,
      "ok": true
     },
     "N05": {
@@ -873,7 +873,7 @@
        "ok": true
       }
      ],
-     "ms": 4826,
+     "ms": 5029,
      "ok": true
     },
     "N06": {
@@ -885,7 +885,7 @@
        "ok": true
       }
      ],
-     "ms": 3120,
+     "ms": 2167,
      "ok": true
     },
     "N07": {
@@ -907,7 +907,7 @@
        "ok": true
       }
      ],
-     "ms": 2203,
+     "ms": 1800,
      "ok": true
     },
     "N08": {
@@ -924,7 +924,7 @@
        "ok": true
       }
      ],
-     "ms": 610,
+     "ms": 499,
      "ok": true
     },
     "P01": {
@@ -968,7 +968,7 @@
        "ok": true
       }
      ],
-     "ms": 376,
+     "ms": 346,
      "ok": true
     },
     "P03": {
@@ -980,7 +980,7 @@
        "ok": true
       }
      ],
-     "ms": 56,
+     "ms": 52,
      "ok": true
     },
     "P04": {
@@ -1022,7 +1022,7 @@
        "ok": true
       }
      ],
-     "ms": 1352,
+     "ms": 1307,
      "ok": true
     },
     "P05": {
@@ -1038,1533 +1038,6 @@
        "name": "a commit between pages",
        "ok": true
       },
-      {
-       "detail": "",
-       "name": "three pages of 10, 10 and 5 items",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "every page of the first page's snapshot",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "ordered, without duplicates",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new query sees the commit made between pages",
-       "ok": true
-      }
-     ],
-     "ms": 393,
-     "ok": true
-    },
-    "P06": {
-     "case": "P06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "history: the two commits of the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "timeline: the valid-time segments",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "diff: the change between the two commits names the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "explain: the decision of a port",
-       "ok": true
-      }
-     ],
-     "ms": 255,
-     "ok": true
-    },
-    "P07": {
-     "case": "P07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the port's result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its effect on the branch",
-       "ok": true
-      }
-     ],
-     "ms": 213,
-     "ok": true
-    },
-    "P08": {
-     "case": "P08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "in another session too",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "another payload under the key: TXN.IDEMPOTENCY_MISMATCH",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the same key returns the first process",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "one commit for the three calls",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new key runs again",
-       "ok": true
-      }
-     ],
-     "ms": 474,
-     "ok": true
-    },
-    "P09": {
-     "case": "P09",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut by the proxy",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the retried commit returns the first result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "committed once",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a stale base: TXN.HEAD_MOVED, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 732,
-     "ok": true
-    },
-    "P10": {
-     "case": "P10",
-     "checks": [
-      {
-       "detail": "",
-       "name": "121 registered codes: retried exactly when retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "TXN.HEAD_MOVED retried when the call has no base",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "transport failures retried",
-       "ok": true
-      }
-     ],
-     "ms": 37,
-     "ok": true
-    },
-    "P11": {
-     "case": "P11",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a missing object: IAM.NOT_FOUND (404)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a malformed query: QRY.INVALID_QUERY (400)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed validation: RULE.VALIDATION_FAILED (422)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its details name the validation",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown class: a registered error",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float: LOGIC.FLOAT_TO_DECIMAL at the boundary with its path",
-       "ok": true
-      }
-     ],
-     "ms": 113,
-     "ok": true
-    },
-    "P12": {
-     "case": "P12",
-     "checks": [
-      {
-       "detail": "",
-       "name": "object: the change emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: a new matching object emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: the released AccountClosed emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the cursor of the last update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "object: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: unsubscribed",
-       "ok": true
-      }
-     ],
-     "ms": 657,
-     "ok": true
-    },
-    "P13": {
-     "case": "P13",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the first attempt interrupted by a dropped connection",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the node kept a part",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "resumed from its location, completed and verified by SHA-256",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "referred to by a blob field",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the whole file downloaded and verified",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a range",
-       "ok": true
-      }
-     ],
-     "ms": 808,
-     "ok": true
-    },
-    "P14": {
-     "case": "P14",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a 30-digit decimal committed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "read back exactly",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "money in canonical form",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "negative zero is zero",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an exponent is refused",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float refused with its path",
-       "ok": true
-      }
-     ],
-     "ms": 63,
-     "ok": true
-    },
-    "P15": {
-     "case": "P15",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a supplier",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a typed read: the generated struct with its money",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the builder compiles to DAT-Query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the same results as the text query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "polymorphic results as the subclass variants",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a variant's own fields",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a typed port call",
-       "ok": true
-      }
-     ],
-     "ms": 376,
-     "ok": true
-    },
-    "P16": {
-     "case": "P16",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a branch from main",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a branch from a branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit on the source branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge preview lists the change and no conflict",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge: one process, its commit and the version written",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the merged version",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 785,
-     "ok": true
-    },
-    "P17": {
-     "case": "P17",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a commit on the source",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "open",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "submit: the preview is recorded",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "approve: the approver is the session's principal",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "merge: merged with its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the change",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
-       "ok": true
-      }
-     ],
-     "ms": 812,
-     "ok": true
-    },
-    "P18": {
-     "case": "P18",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a dry run names the commit and commits nothing",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "revert: one process and one commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the reverted object no longer reads at the head",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a bulk process commits its chunks as children",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the bulk process record counts its children",
-       "ok": true
-      }
-     ],
-     "ms": 584,
-     "ok": true
-    },
-    "P19": {
-     "case": "P19",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the effective class with its linearization",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "dispatch names the implementing class",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the head commit with its state root",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a ledger key without entries is empty",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the process record with its journal and metering",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the replay is identical",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed port call names its process, whose record is failed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown process is IAM.NOT_FOUND",
-       "ok": true
-      }
-     ],
-     "ms": 520,
-     "ok": true
-    }
-   },
-   "failed": [],
-   "missing": [],
-   "seconds": 24.8
-  },
-  "typescript/http": {
-   "cases": {
-    "N01": {
-     "case": "N01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "before",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the proxy dropped the connections",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the next request reconnects",
-       "ok": true
-      }
-     ],
-     "ms": 97,
-     "ok": true
-    },
-    "N02": {
-     "case": "N02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the read retried and answered",
-       "ok": true
-      }
-     ],
-     "ms": 642,
-     "ok": true
-    },
-    "N03": {
-     "case": "N03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a read completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the latency was applied",
-       "ok": true
-      }
-     ],
-     "ms": 1295,
-     "ok": true
-    },
-    "N04": {
-     "case": "N04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the request completed after the partition healed",
-       "ok": true
-      }
-     ],
-     "ms": 3074,
-     "ok": true
-    },
-    "N05": {
-     "case": "N05",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a transport error, retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "within the deadline and one request timeout",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "served again after the partition",
-       "ok": true
-      }
-     ],
-     "ms": 5034,
-     "ok": true
-    },
-    "N06": {
-     "case": "N06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
-       "ok": true
-      }
-     ],
-     "ms": 2681,
-     "ok": true
-    },
-    "N07": {
-     "case": "N07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the node restarted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the client reconnected and signed in again",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the subscription resumed: another client's change arrived",
-       "ok": true
-      }
-     ],
-     "ms": 2777,
-     "ok": true
-    },
-    "N08": {
-     "case": "N08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a connection dropped during the upload",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the upload resumed and completed, verified by SHA-256",
-       "ok": true
-      }
-     ],
-     "ms": 534,
-     "ok": true
-    },
-    "P01": {
-     "case": "P01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "protocol 1.0 negotiated",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the session names its principal",
-       "ok": true
-      }
-     ],
-     "ms": 2,
-     "ok": true
-    },
-    "P02": {
-     "case": "P02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "password: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "api key: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "bearer token: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a wrong password: a typed IAM error, not retryable, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 459,
-     "ok": true
-    },
-    "P03": {
-     "case": "P03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the process, one commit and three versions",
-       "ok": true
-      }
-     ],
-     "ms": 71,
-     "ok": true
-    },
-    "P04": {
-     "case": "P04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "branch main: the latest version with its version and evidence",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time: the snapshot before the update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the version of that commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the first version at its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a missing object: IamNotFound",
-       "ok": true
-      }
-     ],
-     "ms": 1523,
-     "ok": true
-    },
-    "P05": {
-     "case": "P05",
-     "checks": [
-      {
-       "detail": "",
-       "name": "three pages of 10, 10 and 5 items",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "every page of the first page's snapshot",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "ordered, without duplicates",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new query sees the commit made between pages",
-       "ok": true
-      }
-     ],
-     "ms": 422,
-     "ok": true
-    },
-    "P06": {
-     "case": "P06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "history: the two commits of the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "timeline: the valid-time segments",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "diff: the change between the two commits names the object",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "explain: the decision of a port",
-       "ok": true
-      }
-     ],
-     "ms": 296,
-     "ok": true
-    },
-    "P07": {
-     "case": "P07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the port's result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its effect on the branch",
-       "ok": true
-      }
-     ],
-     "ms": 248,
-     "ok": true
-    },
-    "P08": {
-     "case": "P08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the same key returns the first process",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "in another session too",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "one commit for the three calls",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "another payload under the key: TxnIdempotencyMismatch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a new key runs again",
-       "ok": true
-      }
-     ],
-     "ms": 417,
-     "ok": true
-    },
-    "P09": {
-     "case": "P09",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut by the proxy",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the retried commit returns the first result",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "committed once",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a stale base: TxnHeadMoved, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 797,
-     "ok": true
-    },
-    "P10": {
-     "case": "P10",
-     "checks": [
-      {
-       "detail": "",
-       "name": "121 registered codes: retried exactly when retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "TXN.HEAD_MOVED retried when the call has no base",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "transport failures retried",
-       "ok": true
-      }
-     ],
-     "ms": 31,
-     "ok": true
-    },
-    "P11": {
-     "case": "P11",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a missing object: IamNotFound (404)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a malformed query: QryInvalidQuery (400)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed validation: RuleValidationFailed (422)",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "its details name the validation",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown class: a registered error",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float: LogicFloatToDecimal at the boundary with its path",
-       "ok": true
-      }
-     ],
-     "ms": 263,
-     "ok": true
-    },
-    "P12": {
-     "case": "P12",
-     "checks": [
-      {
-       "detail": "",
-       "name": "object: the change emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: a new matching object emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: the released AccountClosed emitted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a handler receives the update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the cursor of the last update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "object: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "query: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "events: unsubscribed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "handler: unsubscribed",
-       "ok": true
-      }
-     ],
-     "ms": 690,
-     "ok": true
-    },
-    "P13": {
-     "case": "P13",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the first attempt interrupted by a dropped connection",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the node kept a part",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "resumed from its location, completed and verified by SHA-256",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "referred to by a blob field",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the whole file downloaded and verified",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a range",
-       "ok": true
-      }
-     ],
-     "ms": 786,
-     "ok": true
-    },
-    "P14": {
-     "case": "P14",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a 30-digit decimal committed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "read back exactly",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "money in canonical form",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "negative zero is zero",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an exponent is refused",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a float refused with its path",
-       "ok": true
-      }
-     ],
-     "ms": 70,
-     "ok": true
-    },
-    "P15": {
-     "case": "P15",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a typed read with its money",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the builder compiles to DAT-Query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the same results as the text query",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "polymorphic results narrowed by class",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a variant's own fields",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a typed port call",
-       "ok": true
-      }
-     ],
-     "ms": 373,
-     "ok": true
-    },
-    "P16": {
-     "case": "P16",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a branch from main",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a branch from a branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit on the source branch",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge preview lists the change and no conflict",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the merge: one process, its commit and the version written",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the merged version",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 768,
-     "ok": true
-    },
-    "P17": {
-     "case": "P17",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a commit on the source",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "open",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "submit: the preview is recorded",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "approve: the approver is the session's principal",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "merge: merged with its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the target reads the change",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
-       "ok": true
-      }
-     ],
-     "ms": 907,
-     "ok": true
-    },
-    "P18": {
-     "case": "P18",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a dry run names the commit and commits nothing",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "revert: one process and one commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the reverted object no longer reads at the head",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a bulk process commits its chunks as children",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the bulk process record counts its children",
-       "ok": true
-      }
-     ],
-     "ms": 929,
-     "ok": true
-    },
-    "P19": {
-     "case": "P19",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the effective class with its linearization",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "dispatch names the implementing class",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the head commit with its state root",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a ledger key without entries is empty",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the process record with its journal and metering",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the replay is identical",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a failed port call names its process, whose record is failed",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "an unknown process is IAM.NOT_FOUND",
-       "ok": true
-      }
-     ],
-     "ms": 502,
-     "ok": true
-    }
-   },
-   "failed": [],
-   "missing": [],
-   "seconds": 26.1
-  },
-  "typescript/ws": {
-   "cases": {
-    "N01": {
-     "case": "N01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "before",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the proxy dropped the connections",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the next request reconnects",
-       "ok": true
-      }
-     ],
-     "ms": 243,
-     "ok": true
-    },
-    "N02": {
-     "case": "N02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the reply was cut",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the read retried and answered",
-       "ok": true
-      }
-     ],
-     "ms": 727,
-     "ok": true
-    },
-    "N03": {
-     "case": "N03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a read completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a commit completes",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the latency was applied",
-       "ok": true
-      }
-     ],
-     "ms": 1280,
-     "ok": true
-    },
-    "N04": {
-     "case": "N04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the request completed after the partition healed",
-       "ok": true
-      }
-     ],
-     "ms": 3147,
-     "ok": true
-    },
-    "N05": {
-     "case": "N05",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a transport error, retryable",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "within the deadline and one request timeout",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "served again after the partition",
-       "ok": true
-      }
-     ],
-     "ms": 4879,
-     "ok": true
-    },
-    "N06": {
-     "case": "N06",
-     "checks": [
-      {
-       "detail": "",
-       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
-       "ok": true
-      }
-     ],
-     "ms": 3235,
-     "ok": true
-    },
-    "N07": {
-     "case": "N07",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the node restarted",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the client reconnected and signed in again",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the subscription resumed: another client's change arrived",
-       "ok": true
-      }
-     ],
-     "ms": 2697,
-     "ok": true
-    },
-    "N08": {
-     "case": "N08",
-     "checks": [
-      {
-       "detail": "",
-       "name": "a connection dropped during the upload",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the upload resumed and completed, verified by SHA-256",
-       "ok": true
-      }
-     ],
-     "ms": 594,
-     "ok": true
-    },
-    "P01": {
-     "case": "P01",
-     "checks": [
-      {
-       "detail": "",
-       "name": "protocol 1.0 negotiated",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "the session names its principal",
-       "ok": true
-      }
-     ],
-     "ms": 4,
-     "ok": true
-    },
-    "P02": {
-     "case": "P02",
-     "checks": [
-      {
-       "detail": "",
-       "name": "password: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "api key: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "bearer token: connected and read",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a wrong password: a typed IAM error, not retryable, not retried",
-       "ok": true
-      }
-     ],
-     "ms": 470,
-     "ok": true
-    },
-    "P03": {
-     "case": "P03",
-     "checks": [
-      {
-       "detail": "",
-       "name": "the process, one commit and three versions",
-       "ok": true
-      }
-     ],
-     "ms": 76,
-     "ok": true
-    },
-    "P04": {
-     "case": "P04",
-     "checks": [
-      {
-       "detail": "",
-       "name": "update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "branch main: the latest version with its version and evidence",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time: the snapshot before the update",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the version of that commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "commit: the first version at its commit",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
-       "ok": true
-      },
-      {
-       "detail": "",
-       "name": "a missing object: IamNotFound",
-       "ok": true
-      }
-     ],
-     "ms": 1425,
-     "ok": true
-    },
-    "P05": {
-     "case": "P05",
-     "checks": [
       {
        "detail": "",
        "name": "three pages of 10, 10 and 5 items",
@@ -2613,7 +1086,7 @@
        "ok": true
       }
      ],
-     "ms": 236,
+     "ms": 215,
      "ok": true
     },
     "P07": {
@@ -2630,7 +1103,768 @@
        "ok": true
       }
      ],
-     "ms": 207,
+     "ms": 195,
+     "ok": true
+    },
+    "P08": {
+     "case": "P08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "in another session too",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "another payload under the key: TXN.IDEMPOTENCY_MISMATCH",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the same key returns the first process",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "one commit for the three calls",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new key runs again",
+       "ok": true
+      }
+     ],
+     "ms": 377,
+     "ok": true
+    },
+    "P09": {
+     "case": "P09",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut by the proxy",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the retried commit returns the first result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "committed once",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a stale base: TXN.HEAD_MOVED, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 670,
+     "ok": true
+    },
+    "P10": {
+     "case": "P10",
+     "checks": [
+      {
+       "detail": "",
+       "name": "121 registered codes: retried exactly when retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "TXN.HEAD_MOVED retried when the call has no base",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "transport failures retried",
+       "ok": true
+      }
+     ],
+     "ms": 33,
+     "ok": true
+    },
+    "P11": {
+     "case": "P11",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a missing object: IAM.NOT_FOUND (404)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a malformed query: QRY.INVALID_QUERY (400)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed validation: RULE.VALIDATION_FAILED (422)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its details name the validation",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown class: a registered error",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float: LOGIC.FLOAT_TO_DECIMAL at the boundary with its path",
+       "ok": true
+      }
+     ],
+     "ms": 99,
+     "ok": true
+    },
+    "P12": {
+     "case": "P12",
+     "checks": [
+      {
+       "detail": "",
+       "name": "object: the change emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: a new matching object emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: the released AccountClosed emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the cursor of the last update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "object: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: unsubscribed",
+       "ok": true
+      }
+     ],
+     "ms": 574,
+     "ok": true
+    },
+    "P13": {
+     "case": "P13",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the first attempt interrupted by a dropped connection",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the node kept a part",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "resumed from its location, completed and verified by SHA-256",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "referred to by a blob field",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the whole file downloaded and verified",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a range",
+       "ok": true
+      }
+     ],
+     "ms": 689,
+     "ok": true
+    },
+    "P14": {
+     "case": "P14",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a 30-digit decimal committed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "read back exactly",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "money in canonical form",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "negative zero is zero",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an exponent is refused",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float refused with its path",
+       "ok": true
+      }
+     ],
+     "ms": 58,
+     "ok": true
+    },
+    "P15": {
+     "case": "P15",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a supplier",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a typed read: the generated struct with its money",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the builder compiles to DAT-Query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the same results as the text query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "polymorphic results as the subclass variants",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a variant's own fields",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a typed port call",
+       "ok": true
+      }
+     ],
+     "ms": 339,
+     "ok": true
+    },
+    "P16": {
+     "case": "P16",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a branch from main",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a branch from a branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit on the source branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge preview lists the change and no conflict",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge: one process, its commit and the version written",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the merged version",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 541,
+     "ok": true
+    },
+    "P17": {
+     "case": "P17",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a commit on the source",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "open",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "submit: the preview is recorded",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "approve: the approver is the session's principal",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "merge: merged with its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the change",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
+       "ok": true
+      }
+     ],
+     "ms": 625,
+     "ok": true
+    },
+    "P18": {
+     "case": "P18",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a dry run names the commit and commits nothing",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "revert: one process and one commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the reverted object no longer reads at the head",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a bulk process commits its chunks as children",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the bulk process record counts its children",
+       "ok": true
+      }
+     ],
+     "ms": 468,
+     "ok": true
+    },
+    "P19": {
+     "case": "P19",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the effective class with its linearization",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "dispatch names the implementing class",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the head commit with its state root",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a ledger key without entries is empty",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the process record with its journal and metering",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the replay is identical",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed port call names its process, whose record is failed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown process is IAM.NOT_FOUND",
+       "ok": true
+      }
+     ],
+     "ms": 542,
+     "ok": true
+    }
+   },
+   "failed": [],
+   "missing": [],
+   "seconds": 22.4
+  },
+  "typescript/http": {
+   "cases": {
+    "N01": {
+     "case": "N01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "before",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the proxy dropped the connections",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the next request reconnects",
+       "ok": true
+      }
+     ],
+     "ms": 76,
+     "ok": true
+    },
+    "N02": {
+     "case": "N02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the read retried and answered",
+       "ok": true
+      }
+     ],
+     "ms": 731,
+     "ok": true
+    },
+    "N03": {
+     "case": "N03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a read completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the latency was applied",
+       "ok": true
+      }
+     ],
+     "ms": 1273,
+     "ok": true
+    },
+    "N04": {
+     "case": "N04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the request completed after the partition healed",
+       "ok": true
+      }
+     ],
+     "ms": 3096,
+     "ok": true
+    },
+    "N05": {
+     "case": "N05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a transport error, retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "within the deadline and one request timeout",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "served again after the partition",
+       "ok": true
+      }
+     ],
+     "ms": 4925,
+     "ok": true
+    },
+    "N06": {
+     "case": "N06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
+       "ok": true
+      }
+     ],
+     "ms": 2485,
+     "ok": true
+    },
+    "N07": {
+     "case": "N07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the node restarted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the client reconnected and signed in again",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the subscription resumed: another client's change arrived",
+       "ok": true
+      }
+     ],
+     "ms": 1693,
+     "ok": true
+    },
+    "N08": {
+     "case": "N08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a connection dropped during the upload",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the upload resumed and completed, verified by SHA-256",
+       "ok": true
+      }
+     ],
+     "ms": 433,
+     "ok": true
+    },
+    "P01": {
+     "case": "P01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "protocol 1.0 negotiated",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the session names its principal",
+       "ok": true
+      }
+     ],
+     "ms": 2,
+     "ok": true
+    },
+    "P02": {
+     "case": "P02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "password: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "api key: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "bearer token: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a wrong password: a typed IAM error, not retryable, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 422,
+     "ok": true
+    },
+    "P03": {
+     "case": "P03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the process, one commit and three versions",
+       "ok": true
+      }
+     ],
+     "ms": 66,
+     "ok": true
+    },
+    "P04": {
+     "case": "P04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "branch main: the latest version with its version and evidence",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time: the snapshot before the update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the version of that commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the first version at its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a missing object: IamNotFound",
+       "ok": true
+      }
+     ],
+     "ms": 1491,
+     "ok": true
+    },
+    "P05": {
+     "case": "P05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "three pages of 10, 10 and 5 items",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "every page of the first page's snapshot",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "ordered, without duplicates",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new query sees the commit made between pages",
+       "ok": true
+      }
+     ],
+     "ms": 392,
+     "ok": true
+    },
+    "P06": {
+     "case": "P06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "history: the two commits of the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "timeline: the valid-time segments",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "diff: the change between the two commits names the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "explain: the decision of a port",
+       "ok": true
+      }
+     ],
+     "ms": 268,
+     "ok": true
+    },
+    "P07": {
+     "case": "P07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the port's result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its effect on the branch",
+       "ok": true
+      }
+     ],
+     "ms": 251,
      "ok": true
     },
     "P08": {
@@ -2662,7 +1896,7 @@
        "ok": true
       }
      ],
-     "ms": 370,
+     "ms": 382,
      "ok": true
     },
     "P09": {
@@ -2689,7 +1923,7 @@
        "ok": true
       }
      ],
-     "ms": 764,
+     "ms": 676,
      "ok": true
     },
     "P10": {
@@ -2711,7 +1945,7 @@
        "ok": true
       }
      ],
-     "ms": 30,
+     "ms": 29,
      "ok": true
     },
     "P11": {
@@ -2748,7 +1982,7 @@
        "ok": true
       }
      ],
-     "ms": 197,
+     "ms": 233,
      "ok": true
     },
     "P12": {
@@ -2800,7 +2034,7 @@
        "ok": true
       }
      ],
-     "ms": 808,
+     "ms": 614,
      "ok": true
     },
     "P13": {
@@ -2837,7 +2071,7 @@
        "ok": true
       }
      ],
-     "ms": 802,
+     "ms": 777,
      "ok": true
     },
     "P14": {
@@ -2874,7 +2108,7 @@
        "ok": true
       }
      ],
-     "ms": 78,
+     "ms": 67,
      "ok": true
     },
     "P15": {
@@ -2911,7 +2145,7 @@
        "ok": true
       }
      ],
-     "ms": 351,
+     "ms": 331,
      "ok": true
     },
     "P16": {
@@ -2953,7 +2187,7 @@
        "ok": true
       }
      ],
-     "ms": 696,
+     "ms": 657,
      "ok": true
     },
     "P17": {
@@ -2995,7 +2229,7 @@
        "ok": true
       }
      ],
-     "ms": 752,
+     "ms": 817,
      "ok": true
     },
     "P18": {
@@ -3027,7 +2261,7 @@
        "ok": true
       }
      ],
-     "ms": 731,
+     "ms": 785,
      "ok": true
     },
     "P19": {
@@ -3074,16 +2308,782 @@
        "ok": true
       }
      ],
-     "ms": 462,
+     "ms": 487,
      "ok": true
     }
    },
    "failed": [],
    "missing": [],
-   "seconds": 26.0
+   "seconds": 23.9
+  },
+  "typescript/ws": {
+   "cases": {
+    "N01": {
+     "case": "N01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "before",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the proxy dropped the connections",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the next request reconnects",
+       "ok": true
+      }
+     ],
+     "ms": 160,
+     "ok": true
+    },
+    "N02": {
+     "case": "N02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the read retried and answered",
+       "ok": true
+      }
+     ],
+     "ms": 733,
+     "ok": true
+    },
+    "N03": {
+     "case": "N03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a read completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit completes",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the latency was applied",
+       "ok": true
+      }
+     ],
+     "ms": 1267,
+     "ok": true
+    },
+    "N04": {
+     "case": "N04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the request completed after the partition healed",
+       "ok": true
+      }
+     ],
+     "ms": 3225,
+     "ok": true
+    },
+    "N05": {
+     "case": "N05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a transport error, retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "within the deadline and one request timeout",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "served again after the partition",
+       "ok": true
+      }
+     ],
+     "ms": 4814,
+     "ok": true
+    },
+    "N06": {
+     "case": "N06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "all 9 updates arrived across 3 dropped connections, without a request of the subscriber",
+       "ok": true
+      }
+     ],
+     "ms": 3157,
+     "ok": true
+    },
+    "N07": {
+     "case": "N07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the node restarted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the client reconnected and signed in again",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the subscription resumed: another client's change arrived",
+       "ok": true
+      }
+     ],
+     "ms": 1807,
+     "ok": true
+    },
+    "N08": {
+     "case": "N08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a connection dropped during the upload",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the upload resumed and completed, verified by SHA-256",
+       "ok": true
+      }
+     ],
+     "ms": 414,
+     "ok": true
+    },
+    "P01": {
+     "case": "P01",
+     "checks": [
+      {
+       "detail": "",
+       "name": "protocol 1.0 negotiated",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the session names its principal",
+       "ok": true
+      }
+     ],
+     "ms": 2,
+     "ok": true
+    },
+    "P02": {
+     "case": "P02",
+     "checks": [
+      {
+       "detail": "",
+       "name": "password: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "api key: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "bearer token: connected and read",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a wrong password: a typed IAM error, not retryable, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 378,
+     "ok": true
+    },
+    "P03": {
+     "case": "P03",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the process, one commit and three versions",
+       "ok": true
+      }
+     ],
+     "ms": 60,
+     "ok": true
+    },
+    "P04": {
+     "case": "P04",
+     "checks": [
+      {
+       "detail": "",
+       "name": "update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "branch main: the latest version with its version and evidence",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time: the snapshot before the update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the version of that commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "commit: the first version at its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "time and asof: the evidence names the snapshot's commit and the valid segment",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a missing object: IamNotFound",
+       "ok": true
+      }
+     ],
+     "ms": 1377,
+     "ok": true
+    },
+    "P05": {
+     "case": "P05",
+     "checks": [
+      {
+       "detail": "",
+       "name": "three pages of 10, 10 and 5 items",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "every page of the first page's snapshot",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "ordered, without duplicates",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new query sees the commit made between pages",
+       "ok": true
+      }
+     ],
+     "ms": 293,
+     "ok": true
+    },
+    "P06": {
+     "case": "P06",
+     "checks": [
+      {
+       "detail": "",
+       "name": "history: the two commits of the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "timeline: the valid-time segments",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "diff: the change between the two commits names the object",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "explain: the decision of a port",
+       "ok": true
+      }
+     ],
+     "ms": 205,
+     "ok": true
+    },
+    "P07": {
+     "case": "P07",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the port's result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its effect on the branch",
+       "ok": true
+      }
+     ],
+     "ms": 179,
+     "ok": true
+    },
+    "P08": {
+     "case": "P08",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the same key returns the first process",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "in another session too",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "one commit for the three calls",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "another payload under the key: TxnIdempotencyMismatch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a new key runs again",
+       "ok": true
+      }
+     ],
+     "ms": 325,
+     "ok": true
+    },
+    "P09": {
+     "case": "P09",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the reply was cut by the proxy",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the retried commit returns the first result",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "committed once",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a stale base: TxnHeadMoved, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 639,
+     "ok": true
+    },
+    "P10": {
+     "case": "P10",
+     "checks": [
+      {
+       "detail": "",
+       "name": "121 registered codes: retried exactly when retryable",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "TXN.HEAD_MOVED retried when the call has no base",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "transport failures retried",
+       "ok": true
+      }
+     ],
+     "ms": 29,
+     "ok": true
+    },
+    "P11": {
+     "case": "P11",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a missing object: IamNotFound (404)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a malformed query: QryInvalidQuery (400)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed validation: RuleValidationFailed (422)",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "its details name the validation",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown class: a registered error",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float: LogicFloatToDecimal at the boundary with its path",
+       "ok": true
+      }
+     ],
+     "ms": 159,
+     "ok": true
+    },
+    "P12": {
+     "case": "P12",
+     "checks": [
+      {
+       "detail": "",
+       "name": "object: the change emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: a new matching object emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: the released AccountClosed emitted",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a handler receives the update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the cursor of the last update",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "object: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "query: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "events: unsubscribed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "handler: unsubscribed",
+       "ok": true
+      }
+     ],
+     "ms": 719,
+     "ok": true
+    },
+    "P13": {
+     "case": "P13",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the first attempt interrupted by a dropped connection",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the node kept a part",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "resumed from its location, completed and verified by SHA-256",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "referred to by a blob field",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the whole file downloaded and verified",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a range",
+       "ok": true
+      }
+     ],
+     "ms": 738,
+     "ok": true
+    },
+    "P14": {
+     "case": "P14",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a 30-digit decimal committed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "read back exactly",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "money in canonical form",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "negative zero is zero",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an exponent is refused",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a float refused with its path",
+       "ok": true
+      }
+     ],
+     "ms": 50,
+     "ok": true
+    },
+    "P15": {
+     "case": "P15",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a typed read with its money",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the builder compiles to DAT-Query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the same results as the text query",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "polymorphic results narrowed by class",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a variant's own fields",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a typed port call",
+       "ok": true
+      }
+     ],
+     "ms": 283,
+     "ok": true
+    },
+    "P16": {
+     "case": "P16",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a branch from main",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a branch from a branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a commit on the source branch",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge preview lists the change and no conflict",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the merge: one process, its commit and the version written",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the merged version",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a conflicting merge is VER.MERGE_CONFLICT, not retried",
+       "ok": true
+      }
+     ],
+     "ms": 528,
+     "ok": true
+    },
+    "P17": {
+     "case": "P17",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a commit on the source",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "open",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "submit: the preview is recorded",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "approve: the approver is the session's principal",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "merge: merged with its commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the target reads the change",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an action out of state is FLOW.TRANSITION_NOT_ALLOWED",
+       "ok": true
+      }
+     ],
+     "ms": 644,
+     "ok": true
+    },
+    "P18": {
+     "case": "P18",
+     "checks": [
+      {
+       "detail": "",
+       "name": "a dry run names the commit and commits nothing",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "revert: one process and one commit",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the reverted object no longer reads at the head",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a bulk process commits its chunks as children",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the bulk process record counts its children",
+       "ok": true
+      }
+     ],
+     "ms": 523,
+     "ok": true
+    },
+    "P19": {
+     "case": "P19",
+     "checks": [
+      {
+       "detail": "",
+       "name": "the effective class with its linearization",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "dispatch names the implementing class",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the head commit with its state root",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a ledger key without entries is empty",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the process record with its journal and metering",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "the replay is identical",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "a failed port call names its process, whose record is failed",
+       "ok": true
+      },
+      {
+       "detail": "",
+       "name": "an unknown process is IAM.NOT_FOUND",
+       "ok": true
+      }
+     ],
+     "ms": 417,
+     "ok": true
+    }
+   },
+   "failed": [],
+   "missing": [],
+   "seconds": 23.5
   }
  },
- "seconds": 103.3,
+ "seconds": 95.4,
  "step": "PH-1 17d, 18c, 18d-1 (DEC-078, DEC-079, DEC-082)",
  "suite": "SUITE-SDK-PROTO, SUITE-SDK-NET, SUITE-SDK-TYPES",
  "summary": {
@@ -3123,7 +3123,7 @@
     "ok": true
    },
    {
-    "detail": "../../../../../../tmp/sdk-suite-a0oxzm8e/removed-field/use.ts(7,49): error TS2339: Property 'email' does not exist on type 'Customer'.\n../../../../../../tmp/sdk-suite-a0oxzm8e/removed-field/use.ts(12,21): error TS2339: Property 'email' does not exist on type 'Customer'.\n../../../../../../tmp/sdk-suite-a0oxzm8e/removed-field/use.ts(13,32): error TS2345: Argument of type '\"email\"' is not assignable to parameter of type '\"name\" | \"country\" | \"credit_limit\" | \"rating\"'.\n",
+    "detail": "../../../../../../tmp/sdk-suite-jep60qlk/removed-field/use.ts(7,49): error TS2339: Property 'email' does not exist on type 'Customer'.\n../../../../../../tmp/sdk-suite-jep60qlk/removed-field/use.ts(12,21): error TS2339: Property 'email' does not exist on type 'Customer'.\n../../../../../../tmp/sdk-suite-jep60qlk/removed-field/use.ts(13,32): error TS2345: Argument of type '\"email\"' is not assignable to parameter of type '\"name\" | \"country\" | \"credit_limit\" | \"rating\"'.\n",
     "name": "the same program fails to compile once the model removes a field it uses (DSN-FRG-102)",
     "ok": true
    }

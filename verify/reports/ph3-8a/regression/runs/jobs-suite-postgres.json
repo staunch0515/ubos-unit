@@ -12,17 +12,17 @@
     "arch": "x86_64",
     "cpus": 4
   },
-  "cases": 9,
-  "passed": 9,
+  "cases": 10,
+  "passed": 10,
   "skipped": 0,
   "results": [
     {
       "case": "jobs_are_objects",
       "clause": "DSN-NOD-220",
       "result": "pass",
-      "ms": 629,
+      "ms": 510,
       "evidence": {
-        "job_id": "0271af19-8fb3-4bb2-b50e-59961f28c73e",
+        "job_id": "3030938a-136f-429a-a61d-971f0d258328",
         "object_state": "succeeded",
         "refused": "LOGIC.FORBIDDEN_TARGET"
       }
@@ -31,7 +31,7 @@
       "case": "lease_fencing",
       "clause": "DSN-NOD-221",
       "result": "pass",
-      "ms": 467,
+      "ms": 471,
       "evidence": {
         "tokens": [
           1,
@@ -40,10 +40,23 @@
       }
     },
     {
+      "case": "delivery_order",
+      "clause": "DSN-NOD-201",
+      "result": "pass",
+      "ms": 993,
+      "evidence": {
+        "order": [
+          "first (reclaimed after the lease of the dead node, retried)",
+          "second (dead)",
+          "third"
+        ]
+      }
+    },
+    {
       "case": "retries_and_poison",
       "clause": "DSN-NOD-223",
       "result": "pass",
-      "ms": 32,
+      "ms": 18,
       "evidence": {
         "delays_ms": [
           1000,
@@ -58,27 +71,27 @@
       "case": "priorities_and_limits",
       "clause": "DSN-NOD-229",
       "result": "pass",
-      "ms": 34,
+      "ms": 27,
       "evidence": {
-        "queue": "q-45a3c2a9"
+        "queue": "q-149cd03a"
       }
     },
     {
       "case": "sweeper_restores",
       "clause": "FR-EVT-032",
       "result": "pass",
-      "ms": 536,
+      "ms": 492,
       "evidence": {
-        "job_id": "4e2b1e3a-f47c-4ddc-8714-829ccfa6a24a"
+        "job_id": "9a5539ff-5475-4172-8a61-cc4e8c734d88"
       }
     },
     {
       "case": "bulk_cancel",
       "clause": "DSN-NOD-230",
       "result": "pass",
-      "ms": 5099,
+      "ms": 4650,
       "evidence": {
-        "batches_before_cancel": 4,
+        "batches_before_cancel": 5,
         "of": 200
       }
     },
@@ -86,9 +99,9 @@
       "case": "idempotent_execution",
       "clause": "DSN-NOD-221",
       "result": "pass",
-      "ms": 738,
+      "ms": 648,
       "evidence": {
-        "cseq": 12,
+        "cseq": 13,
         "replayed": true
       }
     },
@@ -96,17 +109,17 @@
       "case": "schedule_hot_change",
       "clause": "FR-EVT-042",
       "result": "pass",
-      "ms": 5836,
+      "ms": 5120,
       "evidence": {
         "before": [
-          "2026-12-25T06:00:00.000000Z",
-          "2026-12-26T06:00:00.000000Z",
-          "2026-12-27T06:00:00.000000Z"
+          "2026-12-27T06:00:00.000000Z",
+          "2026-12-28T06:00:00.000000Z",
+          "2026-12-29T06:00:00.000000Z"
         ],
         "after": [
-          "2026-12-24T22:00:00.000000Z",
-          "2026-12-24T23:00:00.000000Z",
-          "2026-12-25T00:00:00.000000Z"
+          "2026-12-26T07:00:00.000000Z",
+          "2026-12-26T08:00:00.000000Z",
+          "2026-12-26T09:00:00.000000Z"
         ]
       }
     },
@@ -114,17 +127,17 @@
       "case": "schedule_through_server",
       "clause": "DSN-NOD-224",
       "result": "pass",
-      "ms": 45788,
+      "ms": 53494,
       "evidence": {
-        "slot": "2026-12-24T21:05:00.000000Z",
-        "observed_ms_after_slot": 437
+        "slot": "2026-12-26T06:44:00.000000Z",
+        "observed_ms_after_slot": 1001
       }
     }
   ],
-  "seconds": 60.5,
+  "seconds": 67.6,
   "signature": {
     "alg": "ed25519",
-    "key": "eb9c365ae57101661c85937a7f34e39f7d8c2d6f06844516576e671efd92f3b4",
-    "sig": "45bd44027410b26b4d58513639be7f91b1e81fc197f5e0267f8ce76310496915953fa90e3f23011e8ea3125a4011fd2a3fdeb2d3811029db5359fce1cc196e0a"
+    "key": "5f1c38e4e5e561808d55867cc4d4a7127f696f896ce2a8ec54074b4ec536c8f7",
+    "sig": "024d6c592c554b159fcd5dc587334e0b87f2f96a7158964e1d65ce5ad38096d90d714a768f45c506509292cc10db8c63fa448a9eb78408bdeba97b541ad2dc0d"
   }
 }

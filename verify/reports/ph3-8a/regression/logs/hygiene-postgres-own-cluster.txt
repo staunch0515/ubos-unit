@@ -13,9 +13,9 @@ $ python3 crates/ubos-node/ops/hygiene_suite.py --binary target/debug/ubos-serve
   ok   scenario: the policy set refuses the read and the commit of a Person by a user without a grant
   ok   scenario: a diagnostic bundle
   ok   scenario: a sign-in without the second factor is refused
-  ok   NR-SEC-009: 0 canary matches over 6 sources (140065 bytes)
+  ok   NR-SEC-009: 0 canary matches over 6 sources (140033 bytes)
   ok   NR-SEC-010: 28 of 28 PH-1 security event types of FR-AUD-012 present
   ok   FR-AUD-012: the security log's hash chain verifies
 
-VER-SEC-2001: 16 of 16 checks passed (16.4 s)
-[exit 0, 16.9 s]
+VER-SEC-2001: 16 of 16 checks passed (17.2 s)
+[exit 0, 17.7 s]

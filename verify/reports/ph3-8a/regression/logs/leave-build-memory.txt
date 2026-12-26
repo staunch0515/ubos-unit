@@ -3,18 +3,18 @@ $ bash buks/leave/build.sh
 == leave 1.0 ==
 classification: 59 fields; 1 declared, 0 by class default, 58 default internal; public 0, internal 58, confidential 0, personal 1, sensitive_personal 0
 forge check: 10 classes, 1 assets, 6 seed changes, 12 tests; 0 findings, 0 errors
-ok   escalation (scenario, 1841 ms)
-ok   year-end (scenario, 2189 ms)
-ok   organisation (scenario, 1509 ms)
-ok   scn-601 (scenario, 2619 ms)
-ok   scn-602 (scenario, 2415 ms)
-ok   scn-603 (scenario, 3280 ms)
-ok   scn-604 (scenario, 2525 ms)
-ok   scn-605 (scenario, 1663 ms)
-ok   scn-606 (scenario, 2607 ms)
-ok   scn-607 (scenario, 1523 ms)
-ok   leave-approvers (buk, 970 ms)
-ok   leave-balance (buk, 1119 ms)
+ok   escalation (scenario, 1696 ms)
+ok   year-end (scenario, 1492 ms)
+ok   organisation (scenario, 870 ms)
+ok   scn-601 (scenario, 1438 ms)
+ok   scn-602 (scenario, 1386 ms)
+ok   scn-603 (scenario, 1829 ms)
+ok   scn-604 (scenario, 1418 ms)
+ok   scn-605 (scenario, 1003 ms)
+ok   scn-606 (scenario, 1823 ms)
+ok   scn-607 (scenario, 1397 ms)
+ok   leave-approvers (buk, 816 ms)
+ok   leave-balance (buk, 684 ms)
 forge test: 12 of 12 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:d69fdbbfd76c0fb5ea1cec3855a0cf0c8c30f267d35c6227e223d2e6c2af3de6"
 forge pack: leave 1.0.0 with 27 items written to dist/leave-1.0.0.buk
 root sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f
@@ -34,20 +34,20 @@ forge verify: leave 1.0.0 verified by did:web:verifier.leave.ubos.example; recor
 == leave 1.1 ==
 classification: 60 fields; 1 declared, 0 by class default, 59 default internal; public 0, internal 59, confidential 0, personal 1, sensitive_personal 0
 forge check: 10 classes, 1 assets, 6 seed changes, 14 tests; 0 findings, 0 errors
-ok   escalation (scenario, 1857 ms)
-ok   year-end (scenario, 1846 ms)
-ok   leave-reason (buk, 727 ms)
-ok   scn-608 (scenario, 1243 ms)
-ok   organisation (scenario, 973 ms)
-ok   scn-601 (scenario, 1596 ms)
-ok   scn-602 (scenario, 1520 ms)
-ok   scn-603 (scenario, 1989 ms)
-ok   scn-604 (scenario, 1548 ms)
-ok   scn-605 (scenario, 992 ms)
-ok   scn-606 (scenario, 1710 ms)
-ok   scn-607 (scenario, 1431 ms)
-ok   leave-approvers (buk, 807 ms)
-ok   leave-balance (buk, 694 ms)
+ok   escalation (scenario, 1524 ms)
+ok   year-end (scenario, 1541 ms)
+ok   leave-reason (buk, 485 ms)
+ok   scn-608 (scenario, 745 ms)
+ok   organisation (scenario, 841 ms)
+ok   scn-601 (scenario, 1417 ms)
+ok   scn-602 (scenario, 1265 ms)
+ok   scn-603 (scenario, 1912 ms)
+ok   scn-604 (scenario, 1487 ms)
+ok   scn-605 (scenario, 806 ms)
+ok   scn-606 (scenario, 1385 ms)
+ok   scn-607 (scenario, 1083 ms)
+ok   leave-approvers (buk, 795 ms)
+ok   leave-balance (buk, 790 ms)
 forge test: 14 of 14 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:d69fdbbfd76c0fb5ea1cec3855a0cf0c8c30f267d35c6227e223d2e6c2af3de6"
 forge pack: leave 1.1.0 with 30 items written to dist/leave-1.1.0.buk
 root sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50
@@ -67,12 +67,12 @@ forge verify: leave 1.1.0 verified by did:web:verifier.leave.ubos.example; recor
 == leave 2.0 ==
 classification: 75 fields; 1 declared, 0 by class default, 74 default internal; public 0, internal 74, confidential 0, personal 1, sensitive_personal 0
 forge check: 11 classes, 1 assets, 6 seed changes, 6 tests; 0 findings, 0 errors
-ok   leave-concurrent-submissions (scenario, 3062 ms)
-ok   leave-approvers (buk, 1856 ms)
-ok   leave-request (buk, 2597 ms)
-ok   leave-decisions (buk, 2627 ms)
-ok   leave-escalation (buk, 3583 ms)
-ok   leave-year (buk, 4122 ms)
+ok   leave-concurrent-submissions (scenario, 2837 ms)
+ok   leave-approvers (buk, 1343 ms)
+ok   leave-request (buk, 1839 ms)
+ok   leave-decisions (buk, 2417 ms)
+ok   leave-escalation (buk, 2438 ms)
+ok   leave-year (buk, 3412 ms)
 forge test: 6 of 6 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:9883a85e646561745d89178a05f8e394fb6a245d992e2b1151d068892d5403f2"
 forge pack: leave 2.0.0 with 46 items written to dist/leave-2.0.0.buk
 root sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea
@@ -117,4 +117,4 @@ forge verify: leave 2.0.0 verified by did:web:verifier.leave.ubos.example; recor
 dist/leave-1.0.0.buk: leave 1.0.0 root sha256:c74ddace26757c2c26b7bf8457046bf2bd4b32ed22be76a573ec5ea789cbd13f
 dist/leave-1.1.0.buk: leave 1.1.0 root sha256:2fed06c320ef9227b148ed9363e81ea70847cf84fc171ef1ee810da0f1243b50
 dist/leave-2.0.0.buk: leave 2.0.0 root sha256:d949ece1a6bd81e047134fae2e403ba86e5abad036e963954ead0abb309188ea
-[exit 0, 92.1 s]
+[exit 0, 73.0 s]

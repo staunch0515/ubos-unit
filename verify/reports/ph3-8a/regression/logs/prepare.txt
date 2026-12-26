@@ -1,21 +1,26 @@
 
 $ cargo build --locked --workspace --bins
    Compiling ubos-dvm v0.0.0 (crates/ubos-dvm)
-    Finished `dev` profile [unoptimized] target(s) in 1.40s
-[exit 0, 1.5 s]
+    Finished `dev` profile [unoptimized] target(s) in 1.13s
+[exit 0, 1.2 s]
 
 $ cargo build --locked -p ubos-sdk --example suite
-    Finished `dev` profile [unoptimized] target(s) in 0.10s
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
 [exit 0, 0.2 s]
 
 $ cargo build --release --locked -p ubos-dvm --bin ubos-bench --bin ubos-fault --bin ubos-l2-suite --bin ubos-props --bin ubos-sim
-    Finished `release` profile [optimized] target(s) in 0.18s
+    Finished `release` profile [optimized] target(s) in 0.17s
 [exit 0, 0.2 s]
 
 $ npm ci --no-audit --no-fund   (in clients/web)
 
-added 133 packages in 6s
-[exit 0, 6.5 s]
+added 133 packages in 7s
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+[exit 0, 7.0 s]
 
 $ npm run build   (in clients/web)
 
@@ -40,5 +45,5 @@ dist/assets/List-C84E1nOt.js         56.81 kB │ gzip: 16.23 kB
 dist/assets/parts-D47DGtIZ.js       205.81 kB │ gzip: 61.50 kB
 dist/assets/index-BkglOXks.js       284.27 kB │ gzip: 89.99 kB
 
-✓ built in 386ms
-[exit 0, 3.1 s]
+✓ built in 278ms
+[exit 0, 2.4 s]

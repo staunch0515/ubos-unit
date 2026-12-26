@@ -1,5 +1,5 @@
 
-$ python3 verify/scenarios/web/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/web-scenarios-postgres.json
+$ python3 verify/scenarios/web/run.py --binary target/debug/ubos-server --forge target/debug/forge --backend postgres --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/web-scenarios-postgres.json
 == A: leave 2.0, SCN-601 … SCN-607 in the browser (postgres)
 -- SCN-607
    ok   HR posts the annual grant of 2027 from the page of the leave year: 24 grants (12 employees, 2 leave types)
@@ -145,6 +145,6 @@ SCN-606              PASS  (8 checks)
 SCN-607              PASS  (6 checks)
 SCN-608              PASS  (13 checks)
 VER-SCN-3510 step 2  PASS  (17 checks)
-82 checks, 0 failed; 422 s on postgres
+82 checks, 0 failed; 439 s on postgres
 leave in the browser: PASS
-[exit 0, 422.1 s]
+[exit 0, 438.8 s]

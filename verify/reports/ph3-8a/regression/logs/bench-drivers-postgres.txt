@@ -1,5 +1,5 @@
 
-$ target/release/ubos-bench check --objects 300 --months 4 --database host=127.0.0.1 user=r8a dbname=r8a_reg
+$ target/release/ubos-bench check --objects 300 --months 4 --database host=127.0.0.1 user=rg2 dbname=rg2_reg
 {
   "check": "bulk load equals commit path; group commit equals single commits",
   "commits_compared": 6,
@@ -23,14 +23,14 @@ $ target/release/ubos-bench check --objects 300 --months 4 --database host=127.0
     "object_rows": 431,
     "tree_nodes": 44,
     "seconds": {
-      "rows": 1.7,
-      "total": 1.8
+      "rows": 0.8,
+      "total": 0.9
     }
   }
 }
-[exit 0, 9.4 s]
+[exit 0, 6.5 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what read --rate 50 --workers 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what read --rate 50 --workers 2
 {
   "item": "VER-BENCH-0001",
   "benchmark": "read",
@@ -72,24 +72,24 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   "result": {
     "latency": {
       "count": 150,
-      "p50_ms": 3.844,
-      "p90_ms": 4.342,
-      "p95_ms": 6.815,
-      "p99_ms": 13.513,
-      "p999_ms": 13.726,
-      "max_ms": 13.726,
+      "p50_ms": 2.722,
+      "p90_ms": 3.614,
+      "p95_ms": 5.136,
+      "p99_ms": 10.776,
+      "p999_ms": 11.133,
+      "max_ms": 11.133,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
         "<= 1 ms": 0,
-        "<= 2 ms": 0,
-        "<= 3 ms": 3,
-        "<= 4 ms": 106,
-        "<= 5 ms": 31,
-        "<= 6.25 ms": 2,
-        "<= 8 ms": 3,
-        "<= 10 ms": 1,
-        "<= 15 ms": 4,
+        "<= 2 ms": 1,
+        "<= 3 ms": 110,
+        "<= 4 ms": 26,
+        "<= 5 ms": 5,
+        "<= 6.25 ms": 4,
+        "<= 8 ms": 1,
+        "<= 10 ms": 0,
+        "<= 15 ms": 3,
         "<= 19 ms": 0,
         "<= 25 ms": 0,
         "<= 50 ms": 0,
@@ -107,7 +107,7 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
 }
 [exit 0, 3.5 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what commit --rate 50 --workers 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what commit --rate 50 --workers 2
 {
   "item": "VER-BENCH-0001",
   "benchmark": "commit",
@@ -148,13 +148,13 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   },
   "result": {
     "latency": {
-      "count": 22,
-      "p50_ms": 1239.602,
-      "p90_ms": 1643.987,
-      "p95_ms": 1779.602,
-      "p99_ms": 1986.484,
-      "p999_ms": 1986.484,
-      "max_ms": 1986.484,
+      "count": 84,
+      "p50_ms": 275.531,
+      "p90_ms": 447.307,
+      "p95_ms": 463.28,
+      "p99_ms": 483.279,
+      "p999_ms": 537.675,
+      "max_ms": 537.675,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
@@ -172,19 +172,19 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
         "<= 50 ms": 0,
         "<= 62.5 ms": 0,
         "<= 100 ms": 0,
-        "<= 250 ms": 0,
-        "<= 1000 ms": 6,
-        "> 1000 ms": 16
+        "<= 250 ms": 34,
+        "<= 1000 ms": 50,
+        "> 1000 ms": 0
       }
     },
     "service_time": {
-      "count": 22,
-      "p50_ms": 766.763,
-      "p90_ms": 790.03,
-      "p95_ms": 790.03,
-      "p99_ms": 790.03,
-      "p999_ms": 790.03,
-      "max_ms": 790.03,
+      "count": 84,
+      "p50_ms": 165.5,
+      "p90_ms": 286.554,
+      "p95_ms": 314.973,
+      "p99_ms": 314.973,
+      "p999_ms": 314.973,
+      "max_ms": 314.973,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
@@ -199,29 +199,29 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
         "<= 15 ms": 0,
         "<= 19 ms": 0,
         "<= 25 ms": 0,
-        "<= 50 ms": 0,
-        "<= 62.5 ms": 0,
-        "<= 100 ms": 0,
-        "<= 250 ms": 2,
-        "<= 1000 ms": 20,
+        "<= 50 ms": 5,
+        "<= 62.5 ms": 2,
+        "<= 100 ms": 14,
+        "<= 250 ms": 46,
+        "<= 1000 ms": 17,
         "> 1000 ms": 0
       }
     },
     "errors": 0,
-    "objects_committed": 120,
-    "groups": 7,
-    "mean_group_size": 3.142857142857143,
+    "objects_committed": 473,
+    "groups": 27,
+    "mean_group_size": 3.111111111111111,
     "busy_ms_per_commit": {
-      "prepare": 12.349353409090911,
-      "commit_group": 139.6108618181818
+      "prepare": 6.816028047619047,
+      "commit_group": 32.70671326190477
     },
-    "achieved_rate": 7.333333333333333
+    "achieved_rate": 28.0
   },
   "background": null
 }
 [exit 0, 3.9 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what diff --rate 50 --workers 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what diff --rate 50 --workers 2
 {
   "item": "VER-BENCH-0001",
   "benchmark": "diff",
@@ -263,12 +263,12 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   "result": {
     "latency": {
       "count": 150,
-      "p50_ms": 27.547,
-      "p90_ms": 52.118,
-      "p95_ms": 65.341,
-      "p99_ms": 69.388,
-      "p999_ms": 69.976,
-      "max_ms": 69.976,
+      "p50_ms": 21.447,
+      "p90_ms": 28.79,
+      "p95_ms": 32.609,
+      "p99_ms": 44.04,
+      "p999_ms": 48.355,
+      "max_ms": 48.355,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
@@ -280,12 +280,12 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
         "<= 6.25 ms": 0,
         "<= 8 ms": 0,
         "<= 10 ms": 0,
-        "<= 15 ms": 0,
-        "<= 19 ms": 1,
-        "<= 25 ms": 33,
-        "<= 50 ms": 100,
-        "<= 62.5 ms": 7,
-        "<= 100 ms": 9,
+        "<= 15 ms": 2,
+        "<= 19 ms": 45,
+        "<= 25 ms": 64,
+        "<= 50 ms": 39,
+        "<= 62.5 ms": 0,
+        "<= 100 ms": 0,
         "<= 250 ms": 0,
         "<= 1000 ms": 0,
         "> 1000 ms": 0
@@ -297,9 +297,9 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   },
   "background": null
 }
-[exit 0, 7.3 s]
+[exit 0, 6.3 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what branch --rate 50 --workers 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what branch --rate 50 --workers 2
 {
   "item": "VER-BENCH-0100",
   "benchmark": "branch",
@@ -341,12 +341,12 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   "result": {
     "latency": {
       "count": 150,
-      "p50_ms": 7.126,
-      "p90_ms": 8.325,
-      "p95_ms": 9.053,
-      "p99_ms": 13.873,
-      "p999_ms": 15.079,
-      "max_ms": 15.079,
+      "p50_ms": 6.529,
+      "p90_ms": 7.454,
+      "p95_ms": 7.956,
+      "p99_ms": 11.531,
+      "p999_ms": 13.42,
+      "max_ms": 13.42,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
@@ -355,11 +355,11 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
         "<= 3 ms": 0,
         "<= 4 ms": 0,
         "<= 5 ms": 0,
-        "<= 6.25 ms": 12,
-        "<= 8 ms": 103,
-        "<= 10 ms": 33,
-        "<= 15 ms": 1,
-        "<= 19 ms": 1,
+        "<= 6.25 ms": 51,
+        "<= 8 ms": 94,
+        "<= 10 ms": 3,
+        "<= 15 ms": 2,
+        "<= 19 ms": 0,
         "<= 25 ms": 0,
         "<= 50 ms": 0,
         "<= 62.5 ms": 0,
@@ -376,7 +376,7 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
 }
 [exit 0, 3.6 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what asof --rate 50 --workers 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what asof --rate 50 --workers 2
 {
   "item": "VER-BENCH-0100",
   "benchmark": "asof",
@@ -419,21 +419,21 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
     "point": {
       "latency": {
         "count": 150,
-        "p50_ms": 3.29,
-        "p90_ms": 3.853,
-        "p95_ms": 3.989,
-        "p99_ms": 5.831,
-        "p999_ms": 12.971,
-        "max_ms": 12.971,
+        "p50_ms": 3.13,
+        "p90_ms": 3.6,
+        "p95_ms": 3.841,
+        "p99_ms": 4.9,
+        "p999_ms": 12.945,
+        "max_ms": 12.945,
         "histogram": {
           "<= 0.25 ms": 0,
           "<= 0.5 ms": 0,
           "<= 1 ms": 0,
           "<= 2 ms": 0,
-          "<= 3 ms": 41,
-          "<= 4 ms": 102,
-          "<= 5 ms": 5,
-          "<= 6.25 ms": 1,
+          "<= 3 ms": 55,
+          "<= 4 ms": 90,
+          "<= 5 ms": 4,
+          "<= 6.25 ms": 0,
           "<= 8 ms": 0,
           "<= 10 ms": 0,
           "<= 15 ms": 1,
@@ -453,24 +453,24 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
     "asof": {
       "latency": {
         "count": 150,
-        "p50_ms": 3.511,
-        "p90_ms": 4.103,
-        "p95_ms": 4.449,
-        "p99_ms": 6.43,
-        "p999_ms": 11.505,
-        "max_ms": 11.505,
+        "p50_ms": 3.373,
+        "p90_ms": 3.827,
+        "p95_ms": 4.134,
+        "p99_ms": 12.254,
+        "p999_ms": 12.402,
+        "max_ms": 12.402,
         "histogram": {
           "<= 0.25 ms": 0,
           "<= 0.5 ms": 0,
           "<= 1 ms": 0,
           "<= 2 ms": 0,
-          "<= 3 ms": 15,
-          "<= 4 ms": 112,
-          "<= 5 ms": 21,
-          "<= 6.25 ms": 0,
-          "<= 8 ms": 1,
+          "<= 3 ms": 23,
+          "<= 4 ms": 116,
+          "<= 5 ms": 6,
+          "<= 6.25 ms": 3,
+          "<= 8 ms": 0,
           "<= 10 ms": 0,
-          "<= 15 ms": 1,
+          "<= 15 ms": 2,
           "<= 19 ms": 0,
           "<= 25 ms": 0,
           "<= 50 ms": 0,
@@ -484,15 +484,15 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
       "errors": 0,
       "achieved_rate": 50.0
     },
-    "overhead_p50": 1.07,
-    "overhead_p95": 1.12,
-    "overhead_p99": 1.1
+    "overhead_p50": 1.08,
+    "overhead_p95": 1.08,
+    "overhead_p99": 2.5
   },
   "background": null
 }
 [exit 0, 7.1 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what merge --rate 2
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what merge --rate 2
 {
   "item": "VER-BENCH-0100",
   "benchmark": "merge",
@@ -534,12 +534,12 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   "result": {
     "latency": {
       "count": 6,
-      "p50_ms": 166.759,
-      "p90_ms": 730.849,
-      "p95_ms": 730.849,
-      "p99_ms": 730.849,
-      "p999_ms": 730.849,
-      "max_ms": 730.849,
+      "p50_ms": 158.709,
+      "p90_ms": 577.836,
+      "p95_ms": 577.836,
+      "p99_ms": 577.836,
+      "p999_ms": 577.836,
+      "max_ms": 577.836,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
@@ -557,8 +557,8 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
         "<= 50 ms": 0,
         "<= 62.5 ms": 0,
         "<= 100 ms": 0,
-        "<= 250 ms": 4,
-        "<= 1000 ms": 2,
+        "<= 250 ms": 5,
+        "<= 1000 ms": 1,
         "> 1000 ms": 0
       }
     },
@@ -569,9 +569,9 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   },
   "background": null
 }
-[exit 0, 6.0 s]
+[exit 0, 5.2 s]
 
-$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=r8a dbname=r8a_reg --what read --rate 50 --workers 2 --background 10
+$ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database host=127.0.0.1 user=rg2 dbname=rg2_reg --what read --rate 50 --workers 2 --background 10
 {
   "item": "VER-BENCH-0100",
   "benchmark": "read",
@@ -613,26 +613,26 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
   "result": {
     "latency": {
       "count": 150,
-      "p50_ms": 3.444,
-      "p90_ms": 4.526,
-      "p95_ms": 5.893,
-      "p99_ms": 14.264,
-      "p999_ms": 19.042,
-      "max_ms": 19.042,
+      "p50_ms": 2.927,
+      "p90_ms": 4.011,
+      "p95_ms": 5.617,
+      "p99_ms": 12.012,
+      "p999_ms": 17.537,
+      "max_ms": 17.537,
       "histogram": {
         "<= 0.25 ms": 0,
         "<= 0.5 ms": 0,
         "<= 1 ms": 0,
-        "<= 2 ms": 1,
-        "<= 3 ms": 44,
-        "<= 4 ms": 70,
-        "<= 5 ms": 24,
-        "<= 6.25 ms": 4,
-        "<= 8 ms": 2,
-        "<= 10 ms": 2,
-        "<= 15 ms": 2,
-        "<= 19 ms": 0,
-        "<= 25 ms": 1,
+        "<= 2 ms": 13,
+        "<= 3 ms": 75,
+        "<= 4 ms": 46,
+        "<= 5 ms": 7,
+        "<= 6.25 ms": 6,
+        "<= 8 ms": 0,
+        "<= 10 ms": 1,
+        "<= 15 ms": 1,
+        "<= 19 ms": 1,
+        "<= 25 ms": 0,
         "<= 50 ms": 0,
         "<= 62.5 ms": 0,
         "<= 100 ms": 0,
@@ -650,4 +650,4 @@ $ target/release/ubos-bench run --objects 300 --months 4 --seconds 3 --database 
     "errors": 0
   }
 }
-[exit 0, 3.6 s]
+[exit 0, 3.5 s]

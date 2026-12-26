@@ -22,10 +22,10 @@
     "identical": 1000
   },
   "passed": true,
-  "ms": 278777,
+  "ms": 215768,
   "signature": {
     "alg": "ed25519",
-    "key": "b24c2970ef0633fd4137c26ab08aef52a73cbe33b3835e55f85ee048e5b4bb84",
-    "sig": "d2b3686990b292037a10bef7a9373f04c8d141af4f304a1642460e074408364d8265fdbccc6755493df505b1c85e03ccff0d09991067bd7ef539cdf40cccf304"
+    "key": "30a9b266ead885fa129276ac0ba8edd8eb9fa4f9efee795dc0f2dc1b3de5db89",
+    "sig": "c603ddf288b27dc09c3acd06a5edebfefd5c5c741ad9ee6ec653567d440247bd9c54496fbd2171b46ab5e842dfde1bb69997c976a328a7419ef1ec0a17f26708"
   }
 }

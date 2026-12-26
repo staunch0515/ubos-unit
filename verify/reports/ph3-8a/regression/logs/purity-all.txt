@@ -1,4 +1,4 @@
 
 $ python3 verify/tools/purity_scan.py --out verify/reports/ph3-8a/regression/runs/purity-scan.md
 purity scan: 239 hits, 0 findings
-[exit 0, 6.1 s]
+[exit 0, 7.9 s]

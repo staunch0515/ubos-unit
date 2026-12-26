@@ -145,6 +145,6 @@ SCN-606              PASS  (8 checks)
 SCN-607              PASS  (6 checks)
 SCN-608              PASS  (13 checks)
 VER-SCN-3510 step 2  PASS  (17 checks)
-82 checks, 0 failed; 323 s on memory
+82 checks, 0 failed; 302 s on memory
 leave in the browser: PASS
-[exit 0, 323.0 s]
+[exit 0, 301.8 s]

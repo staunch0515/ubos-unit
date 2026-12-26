@@ -1,16 +1,16 @@
 
-$ target/debug/ubos-node-suite --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/node-suite-postgres.json
-ok   tenant_registry (40 ms)
-ok   key_hierarchy (72 ms)
-ok   open_vae_signed_commits (338 ms)
-ok   reopen_vae (494 ms)
-ok   node_key_rotation (483 ms)
-ok   blob_service_isolated (383 ms)
-ok   secrets (114 ms)
-ok   connector_journaled_and_replayed (619 ms)
-ok   event_log_release (252 ms)
-ok   jobs_lease_retry_poison (105 ms)
+$ target/debug/ubos-node-suite --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/node-suite-postgres.json
+ok   tenant_registry (47 ms)
+ok   key_hierarchy (68 ms)
+ok   open_vae_signed_commits (334 ms)
+ok   reopen_vae (498 ms)
+ok   node_key_rotation (548 ms)
+ok   blob_service_isolated (391 ms)
+ok   secrets (118 ms)
+ok   connector_journaled_and_replayed (595 ms)
+ok   event_log_release (280 ms)
+ok   jobs_lease_retry_poison (98 ms)
 ok   telemetry_redaction (0 ms)
-ok   entropy_from_host (439 ms)
-node suite: 12 of 12 cases passed (3.4 s)
-[exit 0, 3.4 s]
+ok   entropy_from_host (427 ms)
+node suite: 12 of 12 cases passed (3.5 s)
+[exit 0, 3.5 s]

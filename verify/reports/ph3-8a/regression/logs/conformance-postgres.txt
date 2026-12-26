@@ -1,5 +1,5 @@
 
-$ target/debug/forge conform --vectors standard/vectors --standard 1.0.0 --backend postgres --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/conformance-postgres.json
+$ target/debug/forge conform --vectors standard/vectors --standard 1.0.0 --backend postgres --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/conformance-postgres.json
 conformance: 2832 vectors, {"Bitemporal":{"pass":73},"Core":{"not_applicable":150,"pass":1734},"Governance":{"not_applicable":42,"pass":395},"Ledger":{"pass":171},"Proof":{"pass":73},"Protocol":{"not_applicable":14,"pass":180}}
 failures: 0
-[exit 0, 451.4 s]
+[exit 0, 381.3 s]

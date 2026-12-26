@@ -1,5 +1,5 @@
 
-$ python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge --database host=127.0.0.1 user=r8a dbname=r8a_reg --report verify/reports/ph3-8a/regression/runs/scn-packages-postgres.json
+$ python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge --database host=127.0.0.1 user=rg2 dbname=rg2_reg --report verify/reports/ph3-8a/regression/runs/scn-packages-postgres.json
   ok   forge verify: a key without a DID is a usage error
 packages (PostgreSQL)
   ok   the test clock is set
@@ -71,4 +71,4 @@ clock
   ok   and nothing is left to do
   ok   the clock only advances
 67 checks, 0 failed
-[exit 0, 14.0 s]
+[exit 0, 13.3 s]

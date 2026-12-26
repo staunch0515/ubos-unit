@@ -13,31 +13,31 @@
     "cpus": 4,
     "postgres": "postgres (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
   },
-  "seconds": 763.4,
+  "seconds": 563.6,
   "steps": {
-    "install_seconds": 0.05,
-    "postgres_seconds": 0.77,
+    "install_seconds": 0.06,
+    "postgres_seconds": 0.69,
     "invalid_configurations": 224,
-    "configs_seconds": 2.39,
-    "bootstrap_seconds": 5.02,
-    "backup_seconds": 47.36,
-    "commits_under_load": 1017,
-    "bundle_seconds": 9.27,
+    "configs_seconds": 2.48,
+    "bootstrap_seconds": 4.92,
+    "backup_seconds": 37.75,
+    "commits_under_load": 906,
+    "bundle_seconds": 6.43,
     "restores_verified": 10,
     "restore_seconds": [
-      47.06,
-      52.62,
-      58.5,
-      60.75,
-      56.89,
-      67.51,
-      68.1,
-      79.32,
-      76.09,
-      83.29
+      35.76,
+      34.89,
+      38.7,
+      42.42,
+      43.97,
+      47.39,
+      49.87,
+      53.76,
+      60.02,
+      66.2
     ],
-    "pitr_seconds": 655.68,
-    "upgrade_seconds": 23.07
+    "pitr_seconds": 476.99,
+    "upgrade_seconds": 15.53
   },
   "checks": [
     {

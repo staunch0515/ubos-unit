@@ -1,9 +1,9 @@
 
-$ python3 verify/tools/dev_loop.py --forge target/debug/forge --server target/debug/ubos-server --database host=127.0.0.1 user=r8a dbname=r8a_reg --edits 2 --target-ms 60000
-ready in 16.53 s (16077 ms inside forge dev, tests {'tests': 50, 'failed': [], 'test_ms': 10286}); describe -> 'v1 object 0'
-edit 2: the running VAE uses it after 553 ms (check 238 ms, tests 10136 ms, install 141 ms; 50 tests, 0 failed)
-edit 3: the running VAE uses it after 732 ms (check 236 ms, tests 9999 ms, install 206 ms; 50 tests, 0 failed)
-model change: rebuilt and serving after 13.65 s; describe -> 'v3 object 0'
+$ python3 verify/tools/dev_loop.py --forge target/debug/forge --server target/debug/ubos-server --database host=127.0.0.1 user=rg2 dbname=rg2_reg --edits 2 --target-ms 60000
+ready in 12.56 s (12288 ms inside forge dev, tests {'tests': 50, 'failed': [], 'test_ms': 8497}); describe -> 'v1 object 0'
+edit 2: the running VAE uses it after 480 ms (check 217 ms, tests 9228 ms, install 113 ms; 50 tests, 0 failed)
+edit 3: the running VAE uses it after 641 ms (check 203 ms, tests 9632 ms, install 153 ms; 50 tests, 0 failed)
+model change: rebuilt and serving after 11.55 s; describe -> 'v3 object 0'
 {
  "reference": {
   "classes": 100,
@@ -12,19 +12,19 @@ model change: rebuilt and serving after 13.65 s; describe -> 'v3 object 0'
   "assets": 1
  },
  "backend": "postgres",
- "start_s": 16.53,
+ "start_s": 12.56,
  "save_to_use_ms": {
-  "p50": 642.5,
-  "p95": 884.15,
-  "max": 732
+  "p50": 560.5,
+  "p95": 777.85,
+  "max": 641
  },
  "edit_check_test_ms": {
-  "p50": 10527.5,
-  "max": 10563
+  "p50": 9815.5,
+  "max": 10028
  },
- "model_change_rebuild_s": 13.65,
+ "model_change_rebuild_s": 11.55,
  "target_ms": 60000,
- "check_500_classes_ms": 2141,
+ "check_500_classes_ms": 1158,
  "met": true
 }
-[exit 0, 54.2 s]
+[exit 0, 45.6 s]
