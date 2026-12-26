@@ -35,7 +35,7 @@ feature list UBS-PHF-5 now holds 389 FR, 72 NR, 50 CR and 35 scenarios. The goal
 G3, G4 and G5 are met in PH-5 with G6. Sections 1 to 11 below
 are not rewritten: they describe PH-5 before this decision, the federation phase. PH-5 stays
 unscheduled (DEC-023). It is re-baselined by a decision before it starts, with its own step
-plan and exit criteria for the items received, and it will be split into more than one phase.
+plan and exit criteria for the items received, and it is probably split into more than one phase.
 
 ## 1. Goal and business value
 
