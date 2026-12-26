@@ -386,6 +386,7 @@ Reading order:
 - **Verification:** SCN
 - **Origin:** FR-OPS-011, NR-PORT-002
 - **Phase note:** PH-1 step 16 (DEC-077): the Server packages in PH-1; the Box installers follow the Box in PH-4 (DEC-024).
+- **Phase note:** PH-4 step 2 (DEC-138; D-6 of the checklist rehearsal, DEC-135): the Server binary answers `--help`, `-h` and `help` with its usage and `--version` and `-V` with its version, and ends with status 0 without reading a configuration or starting; an unknown command, an unknown option and an option without its value are refused with status 2 before anything is read or started. The installation check of SUITE-NOD-OPS runs these.
 
 ### DSN-NOD-602 — Bootstrap
 - **Statement:** First start MUST run a bootstrap that checks prerequisites (database version, extensions, object store access, clock sync, key service), applies storage migrations, creates the platform schema, and prints a one-time administrator link.

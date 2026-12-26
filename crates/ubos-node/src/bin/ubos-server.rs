@@ -15,6 +15,7 @@
 //! ubos-server drill --config ubos.toml (--public-key | --check REPORT [--key HEX])
 //! ubos-server upgrade --config ubos.toml --binary NEW [--service UNIT] | upgrade --config ubos.toml (--status | --clear)
 //! ubos-server migrate --config ubos.toml | version | metrics-catalogue
+//! ubos-server --help | -h | help | --version | -V
 //!
 //! ubos-server [--listen 127.0.0.1:8080] [--database URL | --memory [--genesis FILE]]
 //!             [--tenant SLUG] [--vae AUTHORITY] [--preset dev|server] [--access open|policy]
@@ -31,6 +32,11 @@
 //! `drill` (FR-OPS-023, DSN-NOD-622) restores the backups to a new restore point in an
 //! instance of its own, compares the heads of every VAE with the recorded ones and writes
 //! a signed report (`ubos_node::drill`).
+//!
+//! `--help`, `-h` and `help` print the usage and end with status 0; `--version` and `-V`
+//! print what `version` prints. An unknown command, an unknown option and an option
+//! without its value are refused with status 2 before anything is read or started (D-6
+//! of the checklist rehearsal, DEC-135; PH-4 step 2, DEC-138).
 //!
 //! With `--config` the node reads `ubos.toml` (DSN-NOD-603): an invalid file stops the
 //! start with every error named; SIGHUP reads it again and applies its reloadable keys
@@ -61,6 +67,156 @@ use ubos_dvm::types::BpaError;
 use ubos_node::config::Config;
 use ubos_node::server::{Access, NodeVaes, Preset, Server, VaeHandle, memory_vae_with};
 use ubos_node::services::{MemEventLog, MemJobQueue};
+
+/// The usage, printed by `--help`.
+const USAGE: &str = "\
+ubos-server — the single-node UBOS Server
+
+Usage:
+  ubos-server [serve] --config ubos.toml [--genesis FILE]
+  ubos-server bootstrap --config ubos.toml [--genesis FILE] [--new-invitation]
+  ubos-server check-config ubos.toml
+  ubos-server config-schema
+  ubos-server genesis-verify | genesis-sign [DIR]
+  ubos-server diagnostics --config ubos.toml [--out FILE]
+  ubos-server backup (base | point NAME | list [--heads] | prune | wal-push PATH FILE | wal-fetch FILE PATH)
+                     --config ubos.toml
+  ubos-server restore --config ubos.toml --into DIR (--point NAME | --time T | --latest)
+                      [--port N] [--hba-from FILE]
+  ubos-server verify --config ubos.toml [--database URL] [--point NAME | --expected FILE]
+                     [--last N] [--report FILE]
+  ubos-server drill --config ubos.toml [--point NAME] [--work DIR] [--port N] [--pg-bin DIR]
+                    [--last N] [--archive-wait SECONDS] [--keep]
+  ubos-server drill --config ubos.toml (--public-key | --check REPORT [--key HEX])
+  ubos-server upgrade --config ubos.toml --binary NEW [--service UNIT] [--last N]
+  ubos-server upgrade --config ubos.toml (--status | --clear)
+  ubos-server migrate --config ubos.toml
+  ubos-server version | metrics-catalogue
+  ubos-server --help | --version
+
+Development, without a configuration file:
+  ubos-server [--listen 127.0.0.1:8080] [--database URL | --memory] [--genesis FILE]
+              [--tenant SLUG] [--vae AUTHORITY] [--preset dev|server] [--access open|policy]
+              [--admin USERNAME:PASSWORD] [--web DIR]
+
+Without a command the Server starts (`serve`). The `production` preset is set in the
+configuration file only and accepts no development option. See INSTALL.md.
+";
+
+/// The commands (the first argument).
+const COMMANDS: &[&str] = &[
+    "serve",
+    "bootstrap",
+    "check-config",
+    "config-schema",
+    "genesis-verify",
+    "genesis-sign",
+    "diagnostics",
+    "backup",
+    "restore",
+    "verify",
+    "drill",
+    "upgrade",
+    "migrate",
+    "version",
+    "metrics-catalogue",
+];
+
+/// The options that take a value.
+const VALUE_OPTIONS: &[&str] = &[
+    "--config",
+    "--listen",
+    "--preset",
+    "--access",
+    "--tenant",
+    "--vae",
+    "--web",
+    "--database",
+    "--genesis",
+    "--admin",
+    "--out",
+    "--into",
+    "--point",
+    "--time",
+    "--port",
+    "--hba-from",
+    "--expected",
+    "--last",
+    "--report",
+    "--binary",
+    "--service",
+    "--check",
+    "--key",
+    "--work",
+    "--pg-bin",
+    "--archive-wait",
+];
+
+/// The options without a value.
+const FLAG_OPTIONS: &[&str] = &[
+    "--memory",
+    "--new-invitation",
+    "--heads",
+    "--latest",
+    "--status",
+    "--clear",
+    "--public-key",
+    "--keep",
+];
+
+/// What is wrong with the arguments, if anything: an unknown command, an unknown option or
+/// an option without its value. The value of an option is not looked at.
+fn usage_finding(args: &[String]) -> Option<String> {
+    if let Some(first) = args.first()
+        && !first.starts_with('-')
+        && !COMMANDS.contains(&first.as_str())
+    {
+        return Some(format!("unknown command '{first}'"));
+    }
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        if VALUE_OPTIONS.contains(&a) {
+            if i + 1 >= args.len() {
+                return Some(format!("the option {a} needs a value"));
+            }
+            i += 1;
+        } else if a.starts_with('-') && a.len() > 1 && !FLAG_OPTIONS.contains(&a) {
+            return Some(format!("unknown option '{a}'"));
+        }
+        i += 1;
+    }
+    None
+}
+
+/// `--help` and `--version` are answered, and arguments the Server does not know are
+/// refused with status 2, before anything is read or started.
+fn usage_gate(args: &[String]) {
+    // the value of an option is not an option
+    let mut options = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        if VALUE_OPTIONS.contains(&args[i].as_str()) {
+            i += 1;
+        } else {
+            options.push(args[i].as_str());
+        }
+        i += 1;
+    }
+    if options.iter().any(|a| matches!(*a, "--help" | "-h")) || options.first() == Some(&"help") {
+        print!("{USAGE}");
+        std::process::exit(0)
+    }
+    if options.iter().any(|a| matches!(*a, "--version" | "-V")) {
+        println!("ubos-server {}", ubos_node::VERSION);
+        std::process::exit(0)
+    }
+    if let Some(f) = usage_finding(args) {
+        eprintln!("ubos-server: {f}");
+        eprintln!("Try 'ubos-server --help' for the usage.");
+        std::process::exit(2)
+    }
+}
 
 fn fail(e: impl std::fmt::Display) -> ! {
     eprintln!("{e}");
@@ -1018,6 +1174,7 @@ fn dev_fixtures(cfg: &Config, node: Option<&ubos_node::Node>) {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    usage_gate(&args);
     let opt = |k: &str| {
         args.iter()
             .position(|a| a == k)

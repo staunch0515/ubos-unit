@@ -5,6 +5,7 @@ Installs a single-node Server from its package by the steps of INSTALL.md on a P
 cluster of its own, then checks:
 
   install    the package's checksum, the binary, the configuration (DSN-NOD-601, FR-OPS-011)
+             and the command line: --help, --version, unknown arguments (D-6, DEC-135)
   configs    the invalid configuration corpus, every file rejected (NR-OPER-003, >= 200)
   bootstrap  SCN-001: an interrupted bootstrap completes, the genesis Buks recorded
   backups    a base backup, then restore points under a continuous commit load
@@ -154,6 +155,16 @@ def install(env):
     v = env.run(env.bin, "version")
     check("install: the binary runs", v.returncode == 0 and v.stdout.startswith("ubos-server "), v.stderr)
     env.version = v.stdout.strip()
+    # D-6 of the checklist rehearsal (DEC-135; PH-4 step 2, DEC-138): the usage is printed
+    # and nothing starts; what the Server does not know is refused before anything is read
+    h = env.run(env.bin, "--help", timeout=30)
+    check("install: --help prints the usage and ends (D-6)",
+          h.returncode == 0 and "Usage:" in h.stdout and "bootstrap" in h.stdout and not h.stderr, h.stdout[:300] + h.stderr)
+    w = env.run(env.bin, "--version", timeout=30)
+    check("install: --version prints the version", w.returncode == 0 and w.stdout == v.stdout, w.stdout + w.stderr)
+    u = [env.run(env.bin, *x, timeout=30) for x in (["--no-such-option"], ["serve", "--confg", "x"], ["no-such-command"], ["--config"])]
+    check("install: an unknown option, an unknown command and an option without its value end with status 2",
+          all(x.returncode == 2 and "--help" in x.stderr and not x.stdout for x in u), [(x.returncode, x.stderr) for x in u])
     # keys and configuration
     etc = os.path.join(env.work, "etc")
     os.makedirs(etc)
