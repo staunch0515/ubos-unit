@@ -17,6 +17,8 @@ for `systemctl` — installs the node by the installation guide in the `producti
               the objects it shipped (policies, sheets, workflows, schedules, logic), its
               classes as the generated user interface serves them, its ledger, the balances,
               its installation record, the open decisions and every inbox
+  revert      the installation is taken back by the revert of its change set: `leave` is
+              unchanged again (VER-SCN-4530 step 4); `rooms` is then installed a second time
   people      the people of `rooms` are principals with a role of `rooms` only; two
               employees of `leave` are given a role of `rooms` as well
   matrix      the security table of VER-SCN-4530 step 2: every principal with roles of one
@@ -306,6 +308,51 @@ def install_rooms(h, leave, lbuk, rbuk, evidence):
     check("install: the head roots after the installation are recorded; the line the change set was merged into "
           "moved, no other branch did", heads_after and len(heads_after) >= len(heads_before or [])
           and 1 <= len(moved) <= 2 + len(heads_after) - len(heads_before), (heads_before, heads_after))
+    # VER-SCN-4530 step 4: the installation is taken back and leave is unchanged. A revert
+    # is possible until the Buk is used — afterwards the objects it shipped have changed
+    # (VER.MERGE_CONFLICT) — so it is shown here, on this simulated host, right after the
+    # installation, which is then made again.
+    rev = admin.mutate({"revert": {"change_set": cs}})
+    leave.connect()
+    admin, checker = sp.Ubtp(h, h.admin_token), sp.Ubtp(h, h.sign_in(*sp.CHECKER))
+    state = State(h, admin)
+    st, lst = http("GET", "/api/v1/admin/buks")
+    listed = sorted(b.get("name") for b in (lst.get("buks", []) if st == 200 else []) if not b.get("genesis"))
+    gone = state.record("rooms")
+    reverted, platform_reverted = leave_state(h, state, leave, lbuk)
+    left = state.objects(list(rbuk.classes))
+    check("revert: the installation of rooms is taken back by the revert of its change set, in one commit; rooms is "
+          "not installed any more, its classes answer nothing (%s)" % ", ".join(sorted(set(left.values()))[:2])[:120],
+          rev["type"] == "result" and len(rev["body"].get("commits", [])) == 1 and listed == ["leave"] and gone.get("status") == 404
+          and not [k for k in left if "/" in k], (rev, listed, gone, left))
+    diff_r = differences(before, reverted)
+    check("revert: after the revert leave is unchanged — everything compared at the installation equals the state "
+          "before it, and the objects of the platform classes are those of before",
+          before == reverted and platform_reverted == platform_before, diff_r or
+          [k for k in set(platform_before) | set(platform_reverted) if platform_before.get(k) != platform_reverted.get(k)])
+    st0, r0 = http("POST", "/api/v1/admin/buks/install", {"archive": rbuk.archive, "verifications": [rbuk.record]})
+    again = "loader/%s-%s-again" % (rbuk.name, rbuk.version.replace(".", "-"))
+    st, r = (st0, r0) if st0 == 200 else http("POST", "/api/v1/admin/buks/install", {
+        "archive": rbuk.archive, "verifications": [rbuk.record], "loader": again})
+    cs2 = r.get("change_set") if st == 200 else None
+    steps2 = [admin.change_set("submit", cs2), checker.change_set("approve", cs2), admin.change_set("merge", cs2)] if cs2 else []
+    rec = state.record("rooms")
+    check("revert: rooms is installed again by a second change set of the two administrators%s"
+          % ("" if st0 == 200 else " — FINDING X-3: the same archive is staged again only on a loader line with another "
+             "name (%s %s: the line of the reverted installation still exists)" % (st0, r0.get("code"))),
+          cs2 and all(x["type"] == "result" for x in steps2) and rec.get("status") == "installed"
+          and [x.get("change_set") for x in rec.get("history", [])] == [cs2], (st0, r0, st, r, steps2, rec))
+    leave.connect()
+    admin = sp.Ubtp(h, h.admin_token)
+    state = State(h, admin)
+    after2, platform_after2 = leave_state(h, state, leave, lbuk)
+    check("revert: and again nothing of leave changed; the objects rooms ships are there again",
+          after2 == before and sorted(k for k in platform_after2 if k not in platform_before) == sorted(new),
+          differences(before, after2))
+    REPORT["revert_of_rooms"] = {"reverted_change_set": cs, "commits": len(rev["body"].get("commits", [])) if rev["type"] == "result" else None,
+                                 "leave_unchanged": before == reverted, "installed_again_by": cs2,
+                                 "plain_restage": {"status": st0, "code": r0.get("code") if isinstance(r0, dict) else None},
+                                 "loader_of_the_second_installation": None if st0 == 200 else again}
     REPORT["installation_of_rooms"] = {
         "seconds": seconds, "change_set": cs, "archive_root": rbuk.archive["root"], "plan": {k: {x: v.get(x) for x in ("add", "change", "remove")} for k, v in cats.items()},
         "verified_by": ver.get("verified_by"), "shipped_scenarios": rbuk.scenarios,

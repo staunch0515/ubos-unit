@@ -1,0 +1,273 @@
+{
+ "suite": "leave-and-rooms-demos-together",
+ "scenario": "SCN-707 step 4",
+ "item": "VER-SCN-4530 step 3",
+ "metric": "MET-OPS-024",
+ "backend": "postgres",
+ "access": "policy",
+ "result": "pass",
+ "failure": null,
+ "seconds": 205.6,
+ "interleaving": {
+  "handovers": 5,
+  "rooms_clock_steps": 80,
+  "rooms_installed_at": "2027-03-01T08:00Z",
+  "leave_upgrades": "1.1 and 2.0 with rooms installed"
+ },
+ "numbers": {
+  "bookings_after_the_week": [
+   {
+    "day": "2027-04-01",
+    "slot": "2027-04-15",
+    "leave": "1.0",
+    "state": "confirmed",
+    "error": null
+   },
+   {
+    "day": "2027-05-01",
+    "slot": "2027-05-15",
+    "leave": "1.0",
+    "state": "confirmed",
+    "error": null
+   },
+   {
+    "day": "2027-06-01",
+    "slot": "2027-06-15",
+    "leave": "1.0",
+    "state": "confirmed",
+    "error": null
+   },
+   {
+    "day": "2027-07-01",
+    "slot": "2027-07-15",
+    "leave": "1.0",
+    "state": "confirmed",
+    "error": null
+   },
+   {
+    "day": "2027-08-01",
+    "slot": "2027-08-15",
+    "leave": "1.1",
+    "state": "confirmed",
+    "error": null
+   },
+   {
+    "day": "2027-09-01",
+    "slot": "2027-09-15",
+    "leave": "2.0",
+    "state": "confirmed",
+    "error": null,
+    "approval": {
+     "submitted": "pending",
+     "approve": 200,
+     "state": "confirmed"
+    }
+   },
+   {
+    "day": "2027-10-01",
+    "slot": "2027-10-15",
+    "leave": "2.0",
+    "state": "confirmed",
+    "error": null,
+    "approval": {
+     "submitted": "pending",
+     "approve": 200,
+     "state": "confirmed"
+    }
+   },
+   {
+    "day": "2027-11-01",
+    "slot": "2027-11-15",
+    "leave": "2.0",
+    "state": "confirmed",
+    "error": null,
+    "approval": {
+     "submitted": "pending",
+     "approve": 200,
+     "state": "confirmed"
+    }
+   },
+   {
+    "day": "2027-12-01",
+    "slot": "2027-12-15",
+    "leave": "2.0",
+    "state": "confirmed",
+    "error": null,
+    "approval": {
+     "submitted": "pending",
+     "approve": 200,
+     "state": "confirmed"
+    }
+   },
+   {
+    "day": "2028-01-01",
+    "slot": "2028-01-15",
+    "leave": "2.0",
+    "state": "confirmed",
+    "error": null,
+    "approval": {
+     "submitted": "pending",
+     "approve": 200,
+     "state": "confirmed"
+    }
+   }
+  ],
+  "decided_beside_leave_2": 5,
+  "installed_on_1_march": [
+   [
+    "leave",
+    "1.0.0"
+   ],
+   [
+    "rooms",
+    "1.0.0"
+   ]
+  ],
+  "leave_requests_pending_at_the_installation": []
+ },
+ "leave": {
+  "checks": 97,
+  "passed": 97,
+  "failed": 0,
+  "comparison": {
+   "requests": {
+    "rows": 45,
+    "matched": 45,
+    "differences": []
+   },
+   "ledger": {
+    "rows": 90,
+    "matched": 90,
+    "differences": []
+   },
+   "balances": {
+    "rows": 24,
+    "matched": 24,
+    "differences": []
+   }
+  },
+  "timings": {
+   "principals": 4.15,
+   "install": 3.694,
+   "organisation": 7.003,
+   "refusals": 0.589,
+   "upgrade": 7.359,
+   "upgrade20": 19.159,
+   "year": 174.168,
+   "close": 11.495,
+   "compare": 2.464
+  },
+  "counts": {
+   "clock_steps": 368,
+   "timers_fired": 55,
+   "schedule_slots": 4,
+   "workflows_started": 39,
+   "submissions": 45,
+   "actions": 53,
+   "refusals_checked": 10,
+   "kernel_approvals": 11,
+   "taken_over": 1,
+   "stored_unchanged": 19,
+   "api_calls": 1422
+  },
+  "failed_checks": []
+ },
+ "rooms": {
+  "checks": 108,
+  "passed": 108,
+  "failed": 0,
+  "comparison": {
+   "bookings": {
+    "rows": 21,
+    "matched": 21,
+    "differences": []
+   },
+   "refusals": {
+    "rows": 28,
+    "matched": 28,
+    "differences": []
+   },
+   "calendar": {
+    "rows": 71,
+    "matched": 71,
+    "differences": []
+   }
+  },
+  "timings": {
+   "principals": 1.661,
+   "install": 11.294,
+   "organisation": 0.514,
+   "week": 35.765,
+   "comparison": 2.305,
+   "race": 3.811,
+   "requester": 0.088,
+   "slot": 0.117
+  },
+  "port_ends": true,
+  "numbers": {
+   "same_time_groups_in_written_order": "S1",
+   "race": [
+    {
+     "day": "2027-03-08",
+     "accepted": 1,
+     "refused": {
+      "room_occupied": 11
+     }
+    },
+    {
+     "day": "2027-03-09",
+     "accepted": 1,
+     "refused": {
+      "room_occupied": 11
+     }
+    },
+    {
+     "day": "2027-03-10",
+     "accepted": 1,
+     "refused": {
+      "room_occupied": 11
+     }
+    }
+   ],
+   "book_form": [
+    "title",
+    "start",
+    "end"
+   ],
+   "slot_starting_now": "slot_in_past"
+  },
+  "failed_checks": []
+ },
+ "together": [
+  {
+   "check": "on 2027-03-01 rooms 1.0.0 is installed beside leave 1.0.0 on the one Server, with 6 leave requests stored and 0 of them pending ()",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at the end of the year leave 2.0.0 and rooms 1.0.0 are installed on the one Server",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "after its week rooms stayed in use: on the first day of each of the 10 later months a person booked a room \u2014 confirmed every time, through the upgrades of leave to 1.1 and 2.0; beside leave 2.0 a booking that needs approval was submitted and approved 5 times",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the bookings of the week are still stored at the end of the year, with those made later (39 bookings)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "at the end of the year an employee of leave is refused the calendar of rooms and a person of rooms the balance of an employee (IAM.DENIED or IAM.NOT_FOUND)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the two demonstrations ran interleaved in the order of time: the clock was handed over 5 times, and rooms moved it 80 times between the days of leave",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}

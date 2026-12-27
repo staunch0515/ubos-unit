@@ -1,0 +1,1438 @@
+{
+ "suite": "SUITE-NOD-OPS",
+ "part": "PH-4 (step 4, DEC-137, DEC-140)",
+ "items": [
+  "VER-SCN-4530",
+  "VER-SCN-4520"
+ ],
+ "scenario": "SCN-707",
+ "exit": "EXIT-4-19",
+ "skipped": [],
+ "pass": true,
+ "checks_passed": 138,
+ "checks_total": 138,
+ "host": {
+  "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "cpus": 4,
+  "simulated": "a directory tree with its own PostgreSQL cluster and a stand-in for systemctl"
+ },
+ "seconds": 937.7,
+ "versions": {
+  "ubos-server": "0.0.0",
+  "leave": "2.0.0",
+  "rooms": "1.0.0",
+  "archive_roots": {
+   "leave": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e",
+   "rooms": "sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6"
+  }
+ },
+ "postgres": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+ "selfchecks": {
+  "clock": "ok",
+  "certificate": "warning",
+  "keys": "ok",
+  "disk": "ok",
+  "backup age": "ok",
+  "wal archive": "ok",
+  "dvm verifier": "ok",
+  "isolation": "ok",
+  "telemetry export": "ok"
+ },
+ "installation": {
+  "seconds": 4.85,
+  "steps": [
+   {
+    "step": "2 binary, directories, web client",
+    "seconds": 0.03
+   },
+   {
+    "step": "3 PostgreSQL cluster, role, database",
+    "seconds": 0.51
+   },
+   {
+    "step": "4 keys, certificate, configuration",
+    "seconds": 0.04
+   },
+   {
+    "step": "5 bootstrap",
+    "seconds": 2.05
+   },
+   {
+    "step": "6 service, administrator, first base backup",
+    "seconds": 2.17
+   },
+   {
+    "step": "7 checks",
+    "seconds": 0.06
+   }
+  ]
+ },
+ "transport": {
+  "TLS 1.0": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": true,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.1": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": true,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.2": {
+   "established": false,
+   "cipher": null,
+   "client_cannot_offer": false,
+   "verify": "0 (ok)"
+  },
+  "TLS 1.3": {
+   "established": true,
+   "cipher": "TLS_AES_256_GCM_SHA384",
+   "client_cannot_offer": false,
+   "verify": "0 (ok)"
+  },
+  "plain_http_answered": false
+ },
+ "leave": {
+  "version": "2.0.0",
+  "archive_root": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e",
+  "employees": 12,
+  "install_seconds": 14.43
+ },
+ "revert_of_rooms": {
+  "reverted_change_set": "94928205-fc82-4efc-87c6-1fd39c595585",
+  "commits": 1,
+  "leave_unchanged": true,
+  "installed_again_by": "5c57c2fd-2c19-49da-806c-e32524a5da48",
+  "plain_restage": {
+   "status": 409,
+   "code": "TXN.ALREADY_EXISTS"
+  },
+  "loader_of_the_second_installation": "loader/rooms-1-0-0-again"
+ },
+ "installation_of_rooms": {
+  "seconds": 12.05,
+  "change_set": "94928205-fc82-4efc-87c6-1fd39c595585",
+  "archive_root": "sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6",
+  "plan": {
+   "classes": {
+    "add": 4,
+    "change": 0,
+    "remove": 0
+   },
+   "configuration": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "connectors": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "extensions": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "logic": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "other": {
+    "add": 9,
+    "change": 0,
+    "remove": 0
+   },
+   "schedules": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "seeds": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "sheets": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "subscriptions": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "views": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   }
+  },
+  "verified_by": "did:web:verifier.rooms.ubos.example",
+  "shipped_scenarios": [
+   "scenarios/rooms-approval",
+   "scenarios/rooms-booking",
+   "scenarios/rooms-calendar",
+   "scenarios/rooms-cancel-move",
+   "scenarios/rooms-overlap"
+  ],
+  "leave_before_after": {
+   "equal": true,
+   "counted": {
+    "objects": 42,
+    "shipped": 23,
+    "classes": 11,
+    "ledger": 24,
+    "balances": 24,
+    "inbox": 12,
+    "pending": 6,
+    "record": 10
+   },
+   "pending_requests": [
+    "R004",
+    "R005",
+    "R006"
+   ]
+  },
+  "heads_before": [
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "loader/leave-2-0-0",
+    "cseq": 5,
+    "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
+    "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "main",
+    "cseq": 55,
+    "head": "00bb306f970a922ded72605997f65388c60ca7e2d2066ed9cce21d7abfb8f441",
+    "root": "33dc3877c24aac9641b6fa65c2e1472e239e4a13378028a75325b2e6ca596d0a"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/2",
+    "cseq": 6,
+    "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
+    "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/4",
+    "cseq": 9,
+    "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
+    "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+   }
+  ],
+  "heads_after": [
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "loader/leave-2-0-0",
+    "cseq": 5,
+    "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
+    "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "loader/rooms-1-0-0",
+    "cseq": 56,
+    "head": "f740ecd8169be67c87bc35a5fee4065c2b8008527c8d944399971c1a607d1e48",
+    "root": "318ae160ba2132a2b4008c9e581f4bd573c7fafc9dea1ec3f35425fa18ff0f4f"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "main",
+    "cseq": 62,
+    "head": "c0bb4c9bd6ecdd2a2150bd6847f2895bd7e98ca69dd9d9e55b1f07514e3733d4",
+    "root": "dc7c7c88a1356365e540e7fbf48a2ab179927e5aa5cee095363a574a258f742f"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/2",
+    "cseq": 6,
+    "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
+    "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/4",
+    "cseq": 9,
+    "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
+    "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/5",
+    "cseq": 57,
+    "head": "a2bf6c271677705bfa68b4efa191cffeb4043da150c2943366ebaff4326b721d",
+    "root": "d5d9f859fd581aaa7e3a370ff897e7dbed0be3d3f42157e7b30104964e6a2656"
+   },
+   {
+    "tenant": "acme",
+    "vae": "acme",
+    "branch": "~dropped/7",
+    "cseq": 60,
+    "head": "d9279e2986adb92dc986a357ab0ea839354f229586833c917cb745573cae78cf",
+    "root": "de6477e41dd86c4be2589197711530cd0160ede430fb969c7dda3c2b0f744302"
+   }
+  ]
+ },
+ "security_table": {
+  "requests_across": 930,
+  "refused": 744,
+  "empty_lists": 144,
+  "read_or_changed_across": 0,
+  "class_definitions_answered": {
+   "finding": "X-2",
+   "empty_lists_with_columns": 42,
+   "empty_create_forms": 42
+  },
+  "port_requests": 504,
+  "controls": 85,
+  "controls_failed": 0,
+  "principals": {
+   "rooms only": [
+    "chen rooms.user",
+    "ines rooms.user",
+    "jonas rooms.admin"
+   ],
+   "leave only": [
+    "E03 leave.employee",
+    "E02 leave.employee",
+    "E10 leave.hr"
+   ],
+   "both": [
+    "E01 leave.employee+rooms.user",
+    "E12 leave.employee+rooms.user"
+   ]
+  },
+  "classes_without_an_object": {
+   "leave": [
+    "LeaveBalance"
+   ],
+   "rooms": []
+  },
+  "workflow_starts_across": {
+   "definitions": 4,
+   "accepted": 4,
+   "finding": "X-1",
+   "statuses": [
+    "STARTED (running)",
+    "STARTED (failed)",
+    "STARTED (failed)",
+    "STARTED (failed)"
+   ]
+  },
+  "nothing_changed": true
+ },
+ "in_use": {
+  "days": [
+   "2026-12-29",
+   "2026-12-30",
+   "2026-12-31"
+  ],
+  "race": {
+   "submissions": 8,
+   "accepted": 1,
+   "refused": [
+    "room_occupied"
+   ]
+  },
+  "calendar": [
+   [
+    "10:00",
+    "Atlas",
+    "Interviews",
+    "confirmed"
+   ],
+   [
+    "10:00",
+    "Birch",
+    "Interviews",
+    "confirmed"
+   ],
+   [
+    "12:00",
+    "Atlas",
+    "Planning",
+    "confirmed"
+   ]
+  ],
+  "inbox_of_both": {
+   "items": 2,
+   "subjects": [
+    "?",
+    "?"
+   ]
+  },
+  "end": {
+   "holding": 6,
+   "pending": 0,
+   "open_decisions_of_bookings": 0
+  },
+  "leave": {
+   "requests": {
+    "R001": "approved",
+    "R002": "approved",
+    "R003": "refused",
+    "R004": "approved",
+    "R005": "approved",
+    "R006": "approved",
+    "R007": "approved",
+    "R009": "rejected"
+   },
+   "balance_comparisons": 3,
+   "balance_rows_each": 24
+  }
+ },
+ "browser": {
+  "deployment": "production preset, TLS",
+  "checks": 37,
+  "passed": 37,
+  "scenarios": [
+   "SCN-707 across the packages",
+   "SCN-707 roles of both",
+   "leave SCN-601/602 beside rooms",
+   "rooms SCN-701",
+   "rooms SCN-702",
+   "rooms SCN-703",
+   "rooms SCN-704",
+   "rooms SCN-706"
+  ],
+  "views": {
+   "sources": [
+    "generated"
+   ],
+   "declared": 0
+  },
+  "problems": [],
+  "refusals_asked_for": [
+   "dana: console: Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "people_signed_in": [
+   "chen",
+   "dana",
+   "e01",
+   "e02",
+   "e03",
+   "e12",
+   "grace",
+   "ines",
+   "jonas"
+  ]
+ },
+ "drill": {
+  "seconds": 17.43,
+  "point": "drill-20261227T011753Z",
+  "vaes": 1,
+  "branches": 10,
+  "heads_equal": true,
+  "drill_seconds": 14,
+  "public_key": "9202743f2e7009a06deabc739504ef551a3c4a301213598db16f5725d046ded8",
+  "signature": {
+   "alg": "ed25519",
+   "public_key": "9202743f2e7009a06deabc739504ef551a3c4a301213598db16f5725d046ded8",
+   "content_hash": "sha256:377ac74451272f3462e54cc6088fe87388f1195856e6290e7ad772b34960a4d4",
+   "value": "f94c5a2e67da3d82f4dce5df92207496ed86edf8e9895b83a569f442bd0cff678c0ac0fd5bdff87a23caa50f827e9c7c6e581f474c95d6345dc8337c0143870d"
+  },
+  "report": "drill-20261227T011808.114Z.json"
+ },
+ "demos_together": {
+  "backend": "postgres",
+  "seconds": 205.6,
+  "interleaving": {
+   "handovers": 5,
+   "rooms_clock_steps": 80,
+   "rooms_installed_at": "2027-03-01T08:00Z",
+   "leave_upgrades": "1.1 and 2.0 with rooms installed"
+  },
+  "numbers": {
+   "bookings_after_the_week": [
+    {
+     "day": "2027-04-01",
+     "slot": "2027-04-15",
+     "leave": "1.0",
+     "state": "confirmed",
+     "error": null
+    },
+    {
+     "day": "2027-05-01",
+     "slot": "2027-05-15",
+     "leave": "1.0",
+     "state": "confirmed",
+     "error": null
+    },
+    {
+     "day": "2027-06-01",
+     "slot": "2027-06-15",
+     "leave": "1.0",
+     "state": "confirmed",
+     "error": null
+    },
+    {
+     "day": "2027-07-01",
+     "slot": "2027-07-15",
+     "leave": "1.0",
+     "state": "confirmed",
+     "error": null
+    },
+    {
+     "day": "2027-08-01",
+     "slot": "2027-08-15",
+     "leave": "1.1",
+     "state": "confirmed",
+     "error": null
+    },
+    {
+     "day": "2027-09-01",
+     "slot": "2027-09-15",
+     "leave": "2.0",
+     "state": "confirmed",
+     "error": null,
+     "approval": {
+      "submitted": "pending",
+      "approve": 200,
+      "state": "confirmed"
+     }
+    },
+    {
+     "day": "2027-10-01",
+     "slot": "2027-10-15",
+     "leave": "2.0",
+     "state": "confirmed",
+     "error": null,
+     "approval": {
+      "submitted": "pending",
+      "approve": 200,
+      "state": "confirmed"
+     }
+    },
+    {
+     "day": "2027-11-01",
+     "slot": "2027-11-15",
+     "leave": "2.0",
+     "state": "confirmed",
+     "error": null,
+     "approval": {
+      "submitted": "pending",
+      "approve": 200,
+      "state": "confirmed"
+     }
+    },
+    {
+     "day": "2027-12-01",
+     "slot": "2027-12-15",
+     "leave": "2.0",
+     "state": "confirmed",
+     "error": null,
+     "approval": {
+      "submitted": "pending",
+      "approve": 200,
+      "state": "confirmed"
+     }
+    },
+    {
+     "day": "2028-01-01",
+     "slot": "2028-01-15",
+     "leave": "2.0",
+     "state": "confirmed",
+     "error": null,
+     "approval": {
+      "submitted": "pending",
+      "approve": 200,
+      "state": "confirmed"
+     }
+    }
+   ],
+   "decided_beside_leave_2": 5,
+   "installed_on_1_march": [
+    [
+     "leave",
+     "1.0.0"
+    ],
+    [
+     "rooms",
+     "1.0.0"
+    ]
+   ],
+   "leave_requests_pending_at_the_installation": []
+  },
+  "leave": {
+   "checks": 97,
+   "passed": 97,
+   "failed": 0,
+   "comparison": {
+    "requests": {
+     "rows": 45,
+     "matched": 45,
+     "differences": []
+    },
+    "ledger": {
+     "rows": 90,
+     "matched": 90,
+     "differences": []
+    },
+    "balances": {
+     "rows": 24,
+     "matched": 24,
+     "differences": []
+    }
+   }
+  },
+  "rooms": {
+   "checks": 108,
+   "passed": 108,
+   "failed": 0,
+   "comparison": {
+    "bookings": {
+     "rows": 21,
+     "matched": 21,
+     "differences": []
+    },
+    "refusals": {
+     "rows": 28,
+     "matched": 28,
+     "differences": []
+    },
+    "calendar": {
+     "rows": 71,
+     "matched": 71,
+     "differences": []
+    }
+   }
+  }
+ },
+ "browser_suite_beside_rooms": {
+  "preset": "dev",
+  "checks": 93,
+  "passed": 93,
+  "summary": {
+   "SCN-601": {
+    "checks": 17,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-602": {
+    "checks": 7,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-603": {
+    "checks": 6,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-604": {
+    "checks": 5,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-605": {
+    "checks": 6,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-606": {
+    "checks": 10,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-607": {
+    "checks": 6,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "SCN-608": {
+    "checks": 14,
+    "failed": 0,
+    "result": "PASS"
+   },
+   "VER-SCN-3510 step 2": {
+    "checks": 22,
+    "failed": 0,
+    "result": "PASS"
+   }
+  },
+  "rooms": {
+   "installed": true,
+   "servers": {
+    "a": {
+     "installed": true,
+     "buks": {
+      "leave": "2.0.0",
+      "rooms": "1.0.0"
+     },
+     "calendar_rows": [
+      [
+       "Atlas",
+       "confirmed"
+      ]
+     ],
+     "the_booking_that_waited": "expired",
+     "booked_after": "confirmed"
+    },
+    "b": {
+     "installed": true,
+     "buks": {
+      "leave": "2.0.0",
+      "rooms": "1.0.0"
+     },
+     "calendar_rows": [
+      [
+       "Atlas",
+       "confirmed"
+      ],
+      [
+       "Boardroom",
+       "pending"
+      ]
+     ],
+     "the_booking_that_waited": "pending",
+     "booked_after": "confirmed"
+    }
+   }
+  }
+ },
+ "scan": {
+  "names_searched": 152,
+  "scopes": {
+   "web": {
+    "paths": [
+     "clients/web/src"
+    ],
+    "files": 24,
+    "lines": 2457,
+    "hits": 2,
+    "explained": 2,
+    "findings": 0
+   },
+   "node": {
+    "paths": [
+     "crates/ubos-node/src"
+    ],
+    "files": 33,
+    "lines": 33706,
+    "hits": 21,
+    "explained": 21,
+    "findings": 0
+   },
+   "kernel": {
+    "paths": [
+     "crates/*/src"
+    ],
+    "files": 155,
+    "lines": 102103,
+    "hits": 71,
+    "explained": 71,
+    "findings": 0
+   }
+  }
+ },
+ "checks": [
+  {
+   "check": "build: ubos-server 0.0.0; leave 2.0.0 (11 classes, 25 ports) and rooms 1.0.0 (4 classes, 17 ports), packed, signed and verified by Forge",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the binary is installed and runs",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the systemd unit of the package runs the binary with the configuration as the service user",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: a new PostgreSQL cluster (initdb)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL started with WAL archiving",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), the role ubos (not a superuser) and the database ubos",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the configuration written from ubos.production.toml.example is valid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: bootstrap creates the tenant, writes the bootstrap policy and prints the invitation (https)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the service starts and is ready over TLS in the production preset with policy access",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first administrator sets a password through the invitation and signs in",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first base backup",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the self-checks ran and none reports an error",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the web client is served at /app/ (server.web_root)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a request without a credential is refused (no anonymous access)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: the test clock is refused, for an administrator too",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a development switch in the environment stops the start (exit 2, the finding named)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: a private key every user can read is refused",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "production: without TLS, with open access and a test clock the node does not start, every error named",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "transport: TLS 1.3 is accepted with a verified certificate; TLS 1.2 is refused (scanned: TLS 1.2 refused)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "transport: plain HTTP on the endpoint gets no HTTP answer",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: leave 2.0.0 is installed through a change set of two administrators, with its verification record",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the holidays of the sample are entered for 2026, the year of the run",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the leave year 2026, the year of the run, is opened",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the annual grant of 2026 is posted by the HR approver (24 grants)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R001 of E03 is submitted (2026-01-12 to 2026-01-13): 2 business days, approval steps E02 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R002 of E07 is submitted (2026-01-19 to 2026-01-23): 5 business days, approval steps E06 E05 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R003 of E11 is refused (insufficient_balance)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R004 of E11 is submitted (2026-02-02 to 2026-02-19): 14 business days, approval steps E10 E09 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R005 of E04 is submitted (2026-01-14 to 2026-01-15): 2 business days, approval steps E02 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R006 of E08 is submitted (2026-02-12 to 2026-02-13): 2 business days, approval steps E06 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R001 \u2014 two days, approved by the manager: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R002 \u2014 five days: manager, then department head: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: before \u2014 the head roots of 4 branches are recorded (restore point), and what leave holds: 42 objects of its classes, 23 shipped objects, 11 classes, 24 ledger accounts, 3 open decisions; 3 requests are pending (R004, R005, R006)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the publisher and the verifier of the rooms archive are trusted",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the installation of rooms 1.0.0 is staged with its verification record; its install plan adds 4 classes, the logic and 9 objects, changes and removes nothing, and names nothing of leave",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: one change set on the protected line \u2014 submitted by the administrator, who cannot approve it (IAM.DENIED), approved by the second administrator, merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: rooms 1.0.0 is installed with its verification record (verified by did:web:verifier.rooms.ubos.example; the record of the 5 shipped scenarios SCN-701 \u2026 -704 and -706, which ran on the sandbox of the verification and again at the merge), its history names this one change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: both packages are listed as installed with their versions and verification records ([('leave', '2.0.0', 'verified'), ('rooms', '1.0.0', 'verified')])",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: NOTHING of leave changed \u2014 the 42 objects of its classes (version hashes and states), its 23 shipped policies, sheets, workflows, schedules and logic, its 11 classes as the user interface serves them, the ledger of 24 accounts, the 24 balances, its installation record, the open decisions and the inbox of every employee are equal before and after",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: among the objects of the platform classes (BusinessCalendar, GovernanceSheet, Lens, Lifecycle, Logic, Policy, Schedule, WorkflowDefinition) the installation added the 11 objects rooms ships and changed or removed none",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the head roots after the installation are recorded; the line the change set was merged into moved, no other branch did",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "revert: the installation of rooms is taken back by the revert of its change set, in one commit; rooms is not installed any more, its classes answer nothing ()",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "revert: after the revert leave is unchanged \u2014 everything compared at the installation equals the state before it, and the objects of the platform classes are those of before",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "revert: rooms is installed again by a second change set of the two administrators \u2014 FINDING X-3: the same archive is staged again only on a loader line with another name (409 TXN.ALREADY_EXISTS: the line of the reverted installation still exists)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "revert: and again nothing of leave changed; the objects rooms ships are there again",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "people: 5 principals with a role of rooms only (chen, dana, grace, ines rooms.user; jonas rooms.admin)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "people: the administrator adds the role rooms.user to two employees of leave (E01 Alice Zhang, E12 Liam Novak): each now holds {'E01': ['leave.employee', 'rooms.user'], 'E12': ['leave.employee', 'rooms.user']}",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: a person with the role rooms.user does not add a room (IAM.DENIED)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: Jonas Berg (rooms.admin) names himself the rooms administrator and adds Atlas (4), Birch (8), the Boardroom (16, requires approval, room manager Ines Moreau) and Cedar (6, requires approval, room manager Alice Zhang \u2014 an employee of leave who holds rooms.user as well)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: a pending booking of the Boardroom exists for the table",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix: 930 requests across the Buks \u2014 3 principals of rooms only (rooms.user, a room manager, rooms.admin) to the 11 classes and 25 ports of leave, 3 principals of leave only (an employee, a manager, leave.hr) to the 4 classes and 17 ports of rooms; every port over UBTP, REST and the two routes of the generated user interface (504 port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and the open decisions \u2014 0 read or change anything of the other Buk: 744 are refused (IAM.DENIED, IAM.NOT_FOUND), 144 lists and reads answer no row, 42 answer the empty form of a class (X-2)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix: every class with a port holds an object the requests were sent to (classes without an object: {\"leave\": [\"LeaveBalance\"], \"rooms\": []})",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix, FINDING X-2 (recorded, not a pass criterion of the table): the routes of the generated user interface answer the definition of a class to whoever is signed in \u2014 the list of a class of the other Buk is an empty list with its columns (42 requests) and its create form is a form whose fields are all read-only (42 requests); no row and no value of an object is in them, a save is refused, and the navigation does not lead there",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix, the controls: the same kind of calls by principals who hold a role of the Buk succeed over every interface \u2014 45 calls by the people of one Buk to their own Buk, and 40 requests of the two principals with roles of both to BOTH Buks (query ports over UBTP, REST and the user interface, the lists, the navigation)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix: nothing changed by the 930 requests and the 4 workflow starts \u2014 every object of leave and of rooms has the version it had before the table",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix, FINDING X-1 (recorded, not a pass criterion of the table): the start of a workflow of the other Buk is ACCEPTED for 4 of 4 definitions \u2014 `workflow.start` is a permission of the branch, so the policy each Buk ships for its own workflow grants the start of every workflow of the VAE; the instance runs as the principal who started it, its steps are refused what that principal may not do, and nothing of the other Buk was read or changed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: the booking of the table is cancelled by its requester",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R004 \u2014 14 business days (holiday of 15 February not counted), two levels: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-701: the calendar of 2026-12-29 is empty; Chen Wei books Atlas 10:00-11:00 \u2014 confirmed at once, nobody's inbox shows it; the calendar shows it with its requester",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-701 A1: 10:05-11:00 is refused with invalid_slot",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R005 \u2014 sick leave, approved by the manager: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-702: Dana Okafor's 10:30-11:30 of Atlas is refused with room_occupied stating 10:00 to 11:00; 11:00-12:00 and Birch 10:00-11:00 are confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R006 \u2014 spans a weekend and the holiday of 15 February: 2 business days: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-702 A2: 8 submissions of Atlas 14:00-15:00 at the same moment, each on a session of its own \u2014 exactly one is confirmed, the others are refused with room_occupied",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-703: Grace Kim books the Boardroom 13:00-15:00 \u2014 pending, in the inbox of Ines Moreau only; Dana Okafor's 14:00-16:00 is refused with room_occupied; Grace Kim and Chen Wei do not decide (IAM.DENIED); Ines Moreau approves and the booking is confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-703 A1: Ines Moreau rejects with the reason Board meeting \u2014 rejected with the reason and who decided",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-01 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-704: Chen Wei cancels his booking and Grace Kim books the freed slot; Dana Okafor cancelling Grace Kim's booking is refused (not_allowed); Ines Moreau cancels the booking of the Boardroom with a reason; Dana Okafor moves her booking to 12:00-13:00",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms SCN-706: the calendar of 2026-12-29 for all rooms lists the bookings that hold a slot in the order of start, then room name; Dana Okafor's own bookings show every state; the history of the booking of the Boardroom shows submitted, confirmed, cancelled",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use: the rooms scenario and the pending leave requests of the sample ran at the same time, each on a thread of its own (10.0 s)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R007 of E02 is submitted (2026-03-02 to 2026-03-04): 3 business days, approval steps E01 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use, SCN-707 step 3: Alice Zhang (leave.employee and rooms.user) is the approver of the leave request R007 and the room manager of Cedar \u2014 her ONE inbox shows the leave approval and the room decision together (2 items), and her navigation shows the classes of both packages",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use: she approves the booking from the open decisions \u2014 confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R007 \u2014 a manager's own request: his own approval is refused, the department head approves on the due day: the request is approved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-02 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use: Liam Novak (leave.employee and rooms.user) books Birch 15:00-16:00 \u2014 confirmed, and lists the own bookings",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R009 of E12 is submitted (2026-03-23 to 2026-03-24): 2 business days, approval steps E10 (expected-requests.csv)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: R009 \u2014 rejected by the manager, nothing deducted: the request is rejected",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave: the 24 balances equal the column 2027-02 of expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use: at the end no two bookings of one room that hold a slot overlap (6 bookings), and every pending booking has exactly one open decision (0)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "use, MET-OPS-024 on the production Server: 0 results of leave differ from the expected results with rooms installed and in use \u2014 the outcome of the 8 requests of the sample that ran (R001, R002, R003, R004, R005, R006, R007, R009) and 3 comparisons of the 24 balances with expected-balances.csv",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: Chen Wei (rooms.user) signs in: the navigation lists the classes of rooms and none of leave",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: the list of rooms shows Atlas, Birch, the Boardroom and Cedar",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: Chen Wei books Atlas on 2027-01-02 10:00-11:00 through the form of the action Book: confirmed at once",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: the page of the booking shows it confirmed with its title and room, and offers Cancel and Move",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: nothing waits in anybody's inbox for it (Chen Wei's is empty)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-701: A1: 10:05-11:00 is refused; the form says invalid_slot",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-702: Dana Okafor's 10:30-11:30 of Atlas is refused: the form says room_occupied",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-702: 11:00-12:00 is confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: Grace Kim books the Boardroom 13:00-15:00: pending; her inbox lists it among her requests that wait for a decision, without Approve",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: the inbox of Ines Moreau, the room manager, shows the decision with Approve and Reject; Dana Okafor's inbox shows nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: a pending booking holds its slot: Dana Okafor's 14:00-16:00 is refused (room_occupied)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: the requester is offered no action that decides her own booking (no Confirm; Reject cannot be pressed), and may cancel it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: Ines Moreau approves from the inbox: the booking is confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: A1: Ines Moreau rejects Dana Okafor's booking with the reason Board meeting: rejected, the reason is on its page",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-703: the history of the booking of the Boardroom names who did what: submitted by Grace Kim, confirmed by the approval of Ines Moreau",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-704: Dana Okafor cancelling the booking of Chen Wei is refused: the form says not_allowed, the booking stays confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-704: Chen Wei cancels his booking: cancelled",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-704: the slot is free again: Dana Okafor books it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-704: Dana Okafor moves her booking of 11:00 to 12:00-13:00",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-706: the calendar of 2027-01-02 for all rooms lists the bookings that hold a slot in the order of start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-706: the list of bookings shows Dana Okafor every state of her own: confirmed and rejected",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-706: Jonas Berg (rooms.admin) adds the room Dune through the form of the rooms policy; the list of rooms shows it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser rooms SCN-706: a person with rooms.user is not offered Add room",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser leave SCN-601/602 beside rooms: Chen Wei (leave.employee) signs in: the navigation lists the classes of leave and none of rooms",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser leave SCN-601/602 beside rooms: Chen Wei requests annual leave 2026-04-13 \u2026 2026-04-14 through the generated form: pending, 2 days",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser leave SCN-601/602 beside rooms: Bruno Costa, the manager, approves it from the inbox",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser leave SCN-601/602 beside rooms: the request is approved and the balance is 2 days lower",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser leave SCN-601/602 beside rooms: the history of the request names who did what and when",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 roles of both: Alice Zhang holds leave.employee and rooms.user: ONE navigation lists the classes of both packages",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 roles of both: her ONE inbox shows the leave approval of Bruno Costa and the decision on the booking of Cedar by Chen Wei together",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 roles of both: she approves both from the inbox: the booking is confirmed, the leave request approved, her inbox empty",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 roles of both: in the same session she books a room and reads her own leave balance",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 roles of both: Liam Novak (leave.employee and rooms.user) books Birch and requests leave in one session; the request waits among his own",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 across the packages: Chen Wei (rooms only) opens the address of the record of an employee: the Server answers 404 and the page shows nothing of it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 across the packages: \u2026 and that of a leave request: 404",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 across the packages: Bruno Costa (leave only): the navigation lists no class of rooms; the addresses of a room and of a booking answer 404 and show nothing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser SCN-707 across the packages: every person signed in as a principal of their own (9 principals)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: no console error and no page error nobody expected (the refusal SCN-704 asks for is answered 409: 1 console line)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: a base backup after the first part of the sample year",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the backups restore into an instance of its own and the heads of every VAE equal the recorded ones",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report names the point, the restore on another port of the loopback interface and the comparison",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the restored instance is stopped and its directory removed; the serving node still answers",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the report is signed (Ed25519) and the signature verifies against the public key of the deployment",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: a changed report does not verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: the serving node still lists leave 2.0.0 and rooms 1.0.0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos, MET-OPS-024: the leave demonstration of the year 2027 with rooms installed and in use on the SAME Server (installed binary, PostgreSQL, dev preset for its clock) \u2014 97 of 97 checks, requests 45/45, ledger 90/90, balances 24/24: 0 results differ",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: the rooms demonstration of the sample week, replayed inside that year on the same Server, day by day between the days of leave \u2014 108 of 108 checks, bookings 21/21, refusals 28/28, calendar 71/71",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: on 2027-03-01 rooms 1.0.0 is installed beside leave 1.0.0 on the one Server, with 6 leave requests stored and 0 of them pending ()",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: at the end of the year leave 2.0.0 and rooms 1.0.0 are installed on the one Server",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: after its week rooms stayed in use: on the first day of each of the 10 later months a person booked a room \u2014 confirmed every time, through the upgrades of leave to 1.1 and 2.0; beside leave 2.0 a booking that needs approval was submitted and approved 5 times",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: the bookings of the week are still stored at the end of the year, with those made later (39 bookings)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: at the end of the year an employee of leave is refused the calendar of rooms and a person of rooms the balance of an employee (IAM.DENIED or IAM.NOT_FOUND)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "demos: the two demonstrations ran interleaved in the order of time: the clock was handed over 5 times, and rooms moved it 80 times between the days of leave",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "suite: SCN-601 \u2026 SCN-608 of leave through the browser on Servers that have rooms 1.0 installed and in use beside it (installed binary, PostgreSQL, dev preset): 93 of 93 checks; SCN-601 PASS, SCN-602 PASS, SCN-603 PASS, SCN-604 PASS, SCN-605 PASS, SCN-606 PASS, SCN-607 PASS, SCN-608 PASS, VER-SCN-3510 step 2 PASS",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "suite: after the scenarios of leave rooms is installed and works on both Servers \u2014 the confirmed booking is in the calendar, a new booking is confirmed, and the booking that waited for its room manager is expired on a and pending on b (the scenarios of leave moved the clock past its slot on one Server: the schedule of rooms expired it there)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "scan, MET-BIZ-008: 152 names the two Buks declare (packages, classes, permissions, roles, assets, slugs, object identifiers, compound member names) searched in the Web client, the node and the kernel \u2014 web 24 files, 2457 lines, 0 findings; node 33 files, 33706 lines, 0 findings; kernel 155 files, 102103 lines, 0 findings: 0 lines name a package",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "scan: the rules find a name where there is one (7 planted lines found) and not the ordinary words (3 lines clean)",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}
