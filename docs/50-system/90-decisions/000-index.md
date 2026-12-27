@@ -35,6 +35,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-139 | Findings of PH-4 parts 2a–2d and 3a: a `ui.defaults` hint now and the parameter-annotation clause in BPA 1.0.1; LV-24 fixed before 2e; port-scoped approval rules to BPA 1.1; parameter type checks and the same-run approval exception into BPA 1.0.1; the decider and time from the step-1 notice; 3b and 3c start; FR-PKG-073 and the general row-policy push-down to PH-5; the visible effects of 2d accepted; the lost denial records of a continued scan fixed in 2f | Accepted |
 | DEC-140 | `rooms` findings RB-5, RB-7, RB-9: the requester is the caller by construction (the `requester` parameter goes); a slot must start later than its submission; a principal may hold several roles, built in step 4 | Accepted |
 | DEC-141 | PH-4 step 4 findings: `workflow.start` authorised per workflow (X-1, generic, no change to `standard/`; clause finding for BPA 1.0.1); an unreadable class answers as invisible in `ui/view` (X-2); reinstall after a revert (X-3); two Web UI details | Accepted |
+| DEC-142 | `run.workflow` from a Buk's logic may start another package's workflow; left as is in PH-4 and taken to BPA 1.0.1 as a clause finding with the per-workflow start of DEC-141; existence of a workflow definition is observable by the refusal code (recorded only) | Accepted |
 
 ---
 
@@ -358,3 +359,11 @@ follow.
      - The browser harness accepts 409 as an expected refusal.
 - **Consequences:** the step 4 harness counts cross-Buk starts as a pass condition, and the full validation is rerun after the fix.
 - **Affects:** EXIT-4-19, SCN-707, VER-SCN-4530, MET-BIZ-008, DEC-140
+
+### DEC-142 — `run.workflow` from logic and the observable existence of a workflow definition
+- **Date:** 2026-12-27 · **Status:** Accepted
+- **Context:** The fix of DEC-141 item 1 left two points open (`verify/reports/ph4-4/README.md`, "After DEC-141"). Each package's logic policy permits every action of its own logic, and `run.workflow` is authorised by `execute` (STD-ISA-056), so a Buk's logic could start another package's workflow. Separately, a principal holding its own Buk's start grant gets `IAM.NOT_FOUND` for an unknown definition and `IAM.DENIED` for another Buk's. The owner confirmed the default suggestion.
+- **Decision:**
+  1. `run.workflow` from logic stays as it is in PH-4: the logic is code verified at installation. It goes to BPA 1.0.1 (PH-4 step 1) as a clause finding, together with the per-workflow start of DEC-141, so that one clause covers both paths.
+  2. That a workflow definition's existence can be observed is recorded only. No data is visible through it.
+- **Affects:** DEC-141, PH-4 step 1, STD-ISA-005, STD-ISA-056

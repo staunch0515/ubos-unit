@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (141)
+## DEC (142)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -235,4 +235,5 @@ depends_on: [UBS-IDX-00]
 | DEC-139 | Findings of PH-4 parts 2a–2d and 3a | `90-decisions/000-index.md` |
 | DEC-140 | `rooms` findings RB-5, RB-7 and RB-9 | `90-decisions/000-index.md` |
 | DEC-141 | PH-4 step 4 findings X-1, X-2, X-3 and the Web UI details | `90-decisions/000-index.md` |
+| DEC-142 | `run.workflow` from logic and the observable existence of a workflow definition | `90-decisions/000-index.md` |
 
