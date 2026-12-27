@@ -60,6 +60,8 @@ by `?tenant=<name>`.
 | `instant` | instant with its time zone | date-and-time field (UTC) |
 | `enum` | the value in words | select |
 | `reference` | the title of the object, as a link | picker over the objects of the target class the principal may read |
+| `principal` | the display name of the person | picker over the people the Server reports for the field (`GET candidates`, IF-NOD-079); in a form without such a source, a text field |
+| `checkbox` | Yes or No | a choice of Yes and No (and nothing, for an optional value without a default) |
 | status badge | the lifecycle state as a text badge (DSN-WSP-214) | — |
 | timeline | the changes of an object: who, when, what, why, approvals (DSN-WSP-108) | — |
 | action bar | the ports of an object; unavailable ones disabled with the reason (DSN-WSP-107) | — |
@@ -92,6 +94,18 @@ of an item (`instead` of the subject, IF-NOD-073), Reject and Withdraw execute t
 ports (`POST execute`) — a port with parameters is opened as its form — and an action
 whose port the user cannot call is not offered; the pending change itself is rejected
 or withdrawn only where the Server names none.
+
+## Tables of results, today and people (PH-4 part 3d, DEC-138)
+
+A result that is a list of records of one shape is a table (`src/screens/Port.tsx`): the
+columns are the fields the port declares for its result (`result_fields` of `POST port`),
+each under its label and shown by its widget, else the members of the records under their
+names. A value without a declaration is shown by its form: an instant with hours and
+minutes, a date, a principal by name, an object as a link with its title — the Server
+adds `related` and `principals` to the answer of `POST execute`. A `date` parameter the
+port wants prefilled with today arrives with the date as its `default`; a parameter that
+picks a person arrives with the widget `principal`. The client names no class, field,
+port or package for any of this.
 
 ## Modes, order and references (PH-4 part 2b, DEC-138)
 

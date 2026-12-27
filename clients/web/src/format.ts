@@ -23,6 +23,16 @@ export function instant(value: string): string {
   return Number.isNaN(d.getTime()) ? value : INSTANT.format(d);
 }
 
+/** Whether a text is an instant in the canonical form (UTC). */
+export function isInstant(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(value);
+}
+
+/** Whether a text is a date in the canonical form. */
+export function isDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime());
+}
+
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 }

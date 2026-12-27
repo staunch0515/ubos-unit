@@ -183,6 +183,12 @@ export class Api {
     return this.ui("GET", `candidates?pending_change=${encodeURIComponent(id)}`);
   }
 
+  /** The people a parameter of a port that picks a person can name. */
+  people(object: string, port: string, parameter: string): Promise<Candidates> {
+    const q = new URLSearchParams({ object, port, parameter });
+    return this.ui("GET", `candidates?${q.toString()}`);
+  }
+
   /** A decision on a pending change (IF-DVM-028 through the Server). */
   decide(id: string, action: "approve" | "reject" | "withdraw" | "reassign", body: Values = {}): Promise<unknown> {
     const vae = encodeURIComponent(this.s.vae);

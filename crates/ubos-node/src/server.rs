@@ -3875,6 +3875,8 @@ impl Server {
     /// `GET candidates` of the UI group (IF-NOD-079): the people of the tenant's directory
     /// — active human principals, by name — whom the policy set permits to decide the
     /// pending change the request names; the caller picks one of them to pass it on to.
+    /// For a parameter of a port that picks a person (PH-4 part 3d): the people of the
+    /// directory, for a caller who may fill in the form of the port.
     async fn ui_candidates(
         self: &Shared,
         headers: &HeaderMap,
@@ -4017,6 +4019,23 @@ impl Server {
             return refused(&e, json!(errors));
         }
         let mut answer = f["body"].clone();
+        // the objects the result names, as far as the caller may read them: a client
+        // shows such a value as a link with the title of the object
+        if answer.get("result").is_some_and(|r| !r.is_null()) {
+            let mut named = json!({"values": answer["result"]});
+            if let Some(b) = check.get("branch") {
+                named["branch"] = b.clone();
+            }
+            let related = self
+                .ledger_request(headers, source, vae, &crate::ui::RELATED, named)
+                .await
+                .ok()
+                .and_then(|r| r["items"].as_object().cloned())
+                .filter(|m| !m.is_empty());
+            if let Some(items) = related {
+                answer["related"] = Value::Object(items);
+            }
+        }
         self.name_principals(headers, vae, &mut answer).await;
         // a `require` decision stored a pending change: accepted, not yet applied
         if answer.get("pending").is_some_and(|p| !p.is_null()) {

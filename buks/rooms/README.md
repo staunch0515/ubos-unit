@@ -49,6 +49,22 @@ FR-ROOMS-011 … FR-ROOMS-042 (UBS-REQ-05-21) and the scenarios SCN-701 … SCN-
 | | `confirm`, `reopen` | command (hidden) | `rooms.internal` | the logic only: no role holds the permission |
 | `BookingDecision` | `grant` | command (hidden), needs one approval by `this.decider` | `rooms.flow` | the approval workflow as the requester |
 
+### Presentation hints (PH-4 part 3d)
+
+Annotations of ports only (`ui`, STD-CLS-003; no port, parameter, field or rule changed):
+
+- `Room.calendar` and `RoomsPolicy.calendar`: `ui.defaults` names `today` for `from_day`
+  and `to_day`, and `ui.result.fields` declares the columns of the listed bookings — start,
+  end, room, booking (a link), requester (a person), status.
+- `Room.set_approval`, `RoomsPolicy.add_room` (`manager`) and
+  `RoomsPolicy.set_administrator` (`principal`): `ui.widgets` names the widget `principal`,
+  so the person is picked by name.
+- `RoomsPolicy.my_bookings` declares no shape: its records are shown under the names of
+  their members.
+
+What a generated user interface does with them is IF-NOD-075 and DSN-WSP-002, -104, -107;
+`verify/reports/ph4-3d/README.md` has the browser walk.
+
 ### After DEC-140
 
 - **RB-5.** `book` has no parameter `requester` and no refusal `not_requester`: the stored

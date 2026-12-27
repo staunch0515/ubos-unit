@@ -107,6 +107,8 @@ export interface PortForm extends Named {
   kind: string;
   description?: string;
   fields: Field[];
+  /** The shape of the records of the result, where the port declares it (`ui.result`). */
+  result_fields?: Field[];
   available: boolean;
   requires_approval?: boolean;
   reason?: string;
@@ -177,9 +179,9 @@ export interface Approval {
   reassignable?: boolean;
 }
 
-/** The people a pending change can be passed on to. */
+/** The people a pending change can be passed on to, or a parameter of a port can name. */
 export interface Candidates {
-  pending_change_id: string;
+  pending_change_id?: string;
   items: { principal: string; name?: string }[];
 }
 

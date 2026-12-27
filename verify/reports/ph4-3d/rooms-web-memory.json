@@ -1,0 +1,153 @@
+{
+ "suite": "rooms-web",
+ "part": "PH-4 3d",
+ "backend": "memory",
+ "archive": "sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6",
+ "result": "pass",
+ "failure": null,
+ "seconds": 31.3,
+ "passed": 28,
+ "failed": 0,
+ "checks": [
+  {
+   "check": "the test clock is set to 2027-03-01T08:00:00.000000Z",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms 1.0.0 is installed by a change set of two administrators",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "five people, the rooms Atlas and Birch and four bookings are made through the API",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-079: the people the parameter of the room manager can name are the active people of the directory, in the order of their names",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-079: a person who is not permitted the port is refused the list of people (IAM.NOT_FOUND)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-079: a parameter that picks no person has no list of people (IAM.NOT_FOUND)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-075: a value of a parameter that picks a person which is no principal is an error of that field",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-075: the days of the calendar start from the date of the clock, and the form names the shape of the records of the result with a widget each",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "IF-NOD-076: the answer of an executed port names the objects its result names (`related`) and the principals (`principals`)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: a yes-or-no parameter is chosen in the form (Yes, No; an optional one also nothing)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the parameter of the room manager is a picker of people: it offers the people of the organisation by name, in the order of their names",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: typing a part of a name narrows the people offered, and the person picked is shown by name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the form sends the principal of the person picked, and the room is added",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the page of the room names its room manager by name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the list of rooms names the room manager by name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the picker is the widget of every parameter that names it: the port that sets the approval of a room offers the people as well",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the result of a booking shows its times with hours and minutes, the requester and the person it is assigned to by name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the days of the calendar are prefilled with today, the date of the clock of the Server (2027-03-01)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the form sends the prefilled days as they are shown",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the calendar is a table whose column heads are the labels the port declares for its result",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the table has a row for each booking of the day, in the order of the result",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the times are shown with hours and minutes",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: a booking is a link with its title that opens the booking",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the requester is shown by the display name of the person, the state in words, and no identifier is shown",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: the link of a row opens the booking, whose page shows the same times and names",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: a list of records whose port declares no shape is a table too: the column heads are the names of the members, in the order of the answer",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: its values are shown by their form: instants with hours and minutes, the booking as a link with its title, the requester by name",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "browser: no script error and no unexpected console error on any page",
+   "ok": true,
+   "detail": null
+  }
+ ]
+}

@@ -51,6 +51,18 @@ classes:
         kind: query
         permission: rooms.read
         impl: rooms.logic#room_calendar
+        # presentation hints for generated user interfaces (annotations, STD-CLS-003):
+        # the form starts from today, and the bookings are a table with these columns
+        ui:
+          defaults: {from_day: today, to_day: today}
+          result:
+            fields:
+              - {name: start, label: Start, type: instant}
+              - {name: end, label: End, type: instant}
+              - {name: room, label: Room, type: text}
+              - {name: booking, label: Booking, type: reference}
+              - {name: requester, label: Requester, type: text, widget: principal}
+              - {name: state, label: Status, type: enum}
         params:
           - {name: from_day, label: From, description: First day, type: date, required: true}
           - {name: to_day, label: To, description: Last day (included), type: date, required: true}
@@ -60,6 +72,8 @@ classes:
         kind: command
         permission: rooms.administer
         impl: rooms.logic#set_approval
+        # the room manager is picked among the people of the organisation
+        ui: {widgets: {manager: principal}}
         states: [active]
         params:
           - {name: requires_approval, label: Requires approval, description: A booking of the room waits for the decision of the room manager, type: boolean, required: true}
@@ -93,6 +107,7 @@ classes:
         kind: command
         permission: rooms.administer
         impl: rooms.logic#add_room
+        ui: {widgets: {manager: principal}}
         params:
           - {name: name, label: Name, description: Name of the room, type: text, required: true}
           - {name: capacity, label: Capacity, description: Seats (at least 1), type: integer, required: true, constraints: {min: 1}}
@@ -103,6 +118,7 @@ classes:
         kind: command
         permission: rooms.administer
         impl: rooms.logic#set_administrator
+        ui: {widgets: {principal: principal}}
         params:
           - {name: principal, label: Rooms administrator, description: The principal (DID) of the rooms administrator, type: text, required: true}
       - name: calendar
@@ -110,6 +126,16 @@ classes:
         kind: query
         permission: rooms.read
         impl: rooms.logic#calendar
+        ui:
+          defaults: {from_day: today, to_day: today}
+          result:
+            fields:
+              - {name: start, label: Start, type: instant}
+              - {name: end, label: End, type: instant}
+              - {name: room, label: Room, type: text}
+              - {name: booking, label: Booking, type: reference}
+              - {name: requester, label: Requester, type: text, widget: principal}
+              - {name: state, label: Status, type: enum}
         params:
           - {name: from_day, label: From, description: First day, type: date, required: true}
           - {name: to_day, label: To, description: Last day (included), type: date, required: true}
@@ -119,6 +145,8 @@ classes:
         kind: query
         permission: rooms.read
         impl: rooms.logic#my_bookings
+        # no shape is declared for this result: a generated user interface shows its
+        # records under the names of their members
         params: []
 
   - name: Booking
