@@ -73,6 +73,9 @@ export function FieldsForm(p: Props): ReactNode {
     });
   };
 
+  // the button that leaves the form is "Cancel" — unless that is what the button that
+  // sends it is called (an action whose label is Cancel): then it is "Back"
+  const leave = /^cancel\b/i.test(p.submitLabel.trim()) ? "Back" : "Cancel";
   const perField = byField(errors);
   const general = sent ? errors : errors.filter((e) => e.field === null);
   return (
@@ -99,7 +102,7 @@ export function FieldsForm(p: Props): ReactNode {
         <Button className="button primary" type="submit" isDisabled={busy || !!p.disabled}>
           {busy ? "Sending…" : p.submitLabel}
         </Button>
-        <Button className="button quiet" onPress={p.onCancel}>Cancel</Button>
+        <Button className="button quiet" onPress={p.onCancel}>{leave}</Button>
         {p.fields.some((f) => f.required && editable(f)) && <span className="hint">* required</span>}
       </div>
     </Form>

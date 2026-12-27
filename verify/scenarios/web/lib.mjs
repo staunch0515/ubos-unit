@@ -90,8 +90,9 @@ export class Person {
     const page = await context.newPage();
     const p = new Person(who, page, context);
     page.on("console", (m) => {
-      // a refusal the scenario asks for is answered 403, 404 or 422
-      if (m.type() === "error" && !/\b(403|404|422)\b/.test(m.text())) problems.push(`${who.username}: console: ${m.text()}`);
+      // a refusal the scenario asks for is answered 403, 404, 409 (a guard or the logic
+      // of a port refuses the call) or 422
+      if (m.type() === "error" && !/\b(403|404|409|422)\b/.test(m.text())) problems.push(`${who.username}: console: ${m.text()}`);
     });
     page.on("pageerror", (e) => problems.push(`${who.username}: page: ${e.message}`));
     page.on("response", async (r) => {

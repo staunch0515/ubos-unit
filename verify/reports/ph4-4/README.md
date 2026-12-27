@@ -2,7 +2,9 @@
 
 One run of `verify/ops/ph4-4/run.py` (SUITE-NOD-OPS for PH-4: VER-SCN-4530, with step 3 of
 VER-SCN-4520; SCN-707; MET-OPS-024, MET-BIZ-008; evidence for EXIT-4-19) on 2026-12-27:
-**138 of 138 checks passed** in 938 s. The host is simulated as in PH-3 step 6
+**138 of 138 checks passed** in 938 s; run again after DEC-141 on 2026-12-27, **140 of
+140** in 934 s (see "After DEC-141" below — the files of this folder are those of the
+second run; the text up to that section describes the first). The host is simulated as in PH-3 step 6
 (`verify/ops/ph3-6/run.py`, whose host, installation and leave sample this harness reuses);
 the real production host is step 5 (VER-SCN-4540).
 
@@ -18,7 +20,7 @@ python3 verify/ops/ph4-4/run.py --binary target/debug/ubos-server --forge target
 | `ops-report.json` | every check with its detail, the installation record of `rooms`, the numbers of each part |
 | `run.log` | the output of the run |
 | `evidence/leave-before-after.json` | everything `leave` holds, compared before and after the installation of `rooms` (equal: written once) |
-| `evidence/security-table.json` | the security table of VER-SCN-4530 step 2: one line per request (930 across the Buks, 85 controls, 4 workflow starts) |
+| `evidence/security-table.json` | the security table of VER-SCN-4530 step 2: one line per request (after DEC-141: 930 across the Buks, 89 controls, 12 workflow starts across the Buks) |
 | `evidence/demos-together.json` | the report of `verify/ops/ph4-4/together.py`: both demonstrations on one Server |
 | `evidence/browser-suite-beside-rooms.json` | SCN-601 … SCN-608 in the browser on Servers that have `rooms` installed |
 | `evidence/drill-report.json` | the signed report of the restore drill with both Buks installed |
@@ -78,6 +80,43 @@ None of them lets a principal read or change data of the other Buk; none is fixe
   that sends and the one that leaves). The detail page offers Cancel on a booking of
   somebody else to every `rooms.user`; the logic refuses it (`not_allowed`, HTTP 409, which
   `lib.mjs` counts as a console error where 403/404/422 are expected).
+
+## After DEC-141
+
+The owner decided on the findings (DEC-141); the fixes are generic — no package changed,
+`standard/` did not — and the harness was run again: **140 of 140 checks** in 934 s.
+
+| Finding | Decision and fix | What the second run shows |
+|---|---|---|
+| **X-1** | The start of a workflow is decided for the workflow. `workflow.start` stays a permission of the branch (STD-ISA-005); the kernel names the workflow in the decision context (`workflow`, `workflow_package`) and **limits the grant a package ships to the workflows of that package**: a `Policy` object supplied by the installation of a package permits `workflow.start` only for a definition the same package supplied; a policy of the organisation permits what its text says (`Engine::start_permitted`, DSN-DVM-807). The policies `leave-escalation-start` and `rooms-approval-start` are unchanged | **12 starts across the Buks** (3 principals of each Buk × the definitions of the other), **all `IAM.DENIED`**, no instance; now a pass condition of the table. The control: a principal of each Buk is permitted the start of the 4 definitions of its own Buk. `crates/ubos-dvm/tests/workflow_start.rs` shows both, and a policy of the organisation that names a workflow |
+| **X-2** | `ui/view` of a class (`list`, `create`) is answered only for a class the caller may use — the rule of the navigation: may read the class or one of its objects, or create one. Otherwise `IAM.NOT_FOUND` (404), the same answer as for a class that does not exist (`Engine::class_visible`, IF-NOD-072) | the **84 requests** for a list or a create form of a class of the other Buk are all `IAM.NOT_FOUND`; none answers columns or a form. Of the 930 requests 828 are refused and 102 answer no row (before: 744, 144 and 42 forms) |
+| **X-3** | The Server stages again a request that names no `loader` when the staging before it has ended: on the kernel's loader branch name with `-2`, `-3`, … (`crates/ubos-node/src/buks.rs`, IF-NOD-068). The kernel still refuses a loader branch that exists, as STD-PKG-020 says, and a `loader` the request names | after the revert the same `POST buks/install` answers 200 and stages on `loader/rooms-1-0-0-2`; the installation by the second change set is as before |
+| **Web UI** | The button that leaves a form is `Back` when the button that sends it is called `Cancel` (DSN-WSP-104). `lib.mjs` takes 409 as an expected refusal beside 403, 404 and 422 | `web.mjs`: **38 of 38**; the form of the action Cancel has one button of that name and `Back` |
+
+Expected behaviour, not changed:
+
+- **A revert after use** (the second half of X-3). Once an object the installation shipped
+  has changed, the revert of the installation answers `VER.MERGE_CONFLICT`: a revert ends
+  the objects its commit created *unless they changed since* (STD-VER-070) and never
+  discards a later change. An installation that has been used is taken away by the
+  removal of the Buk (`POST buks/remove`, STD-PKG-040), not by a revert.
+- **Cancel on a booking of somebody else** stays on the detail page of every `rooms.user`.
+  The Server already leaves out or disables a port the policy set does not permit the
+  caller (the `actions` of a view, DSN-DVM-732); here the policy permits the port
+  (`rooms.book`) and the logic of the port refuses the call (`not_allowed`). Knowing that
+  beforehand would mean running the logic for every object shown.
+- **`run.workflow` in logic** is authorized as `execute` on the definition with the origin
+  of the logic (STD-ISA-056): the logic of a Buk — verified at its installation — is not
+  limited by the rule of X-1, which is about the requests of principals.
+
+**Clause finding for BPA 1.0.1** (from X-1): STD-ISA-005 decides every work permission "on
+the branch", so the standard has no way to say which workflow a grant of `workflow.start`
+is for, and STD-PROTO-014 names no resource for `start_workflow`. Proposed: the resource
+of `workflow.start` is the workflow definition (or the decision names it), and a grant a
+Buk ships is scoped to what the Buk ships (STD-PKG-022). Until then the kernel's rule
+above is the implementation's, inside what STD-ISA-005 leaves to the policy language; it
+takes effect only where grants are computed from the policy set, so no released vector is
+concerned (`forge conform --standard 1.0.0`: 0 failures).
 
 ## What the run does not show
 

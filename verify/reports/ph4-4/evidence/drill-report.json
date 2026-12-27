@@ -1,12 +1,12 @@
 {
   "kind": "restore-drill",
   "ok": true,
-  "point": "drill-20261227T011753Z",
-  "point_at": "2026-12-27T01:17:53.202164Z",
+  "point": "drill-20261227T031541Z",
+  "point_at": "2026-12-27T03:15:41.026297Z",
   "ubos_server": "0.0.0",
   "isolated": {
-    "data_directory": "/var/tmp/ubos-ph4-4-f3/drill/drill-20261227T011758493Z",
-    "port": 46257,
+    "data_directory": "/var/tmp/ubos-ph4-4-11380/drill/drill-20261227T031546066Z",
+    "port": 36577,
     "kept": false
   },
   "vaes": 1,
@@ -19,80 +19,80 @@
       "vae": "acme",
       "branch": "loader/leave-2-0-0",
       "cseq": 5,
-      "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
-      "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+      "head": "df38d609964a6d527ae959c370175a1003623da927d118205f4d256f9c41894a",
+      "root": "18b2787aff4fef8a2a710deafa316af9bd0925cda3b3e8497f9996acc2a460ed"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "loader/rooms-1-0-0",
       "cseq": 56,
-      "head": "f740ecd8169be67c87bc35a5fee4065c2b8008527c8d944399971c1a607d1e48",
-      "root": "318ae160ba2132a2b4008c9e581f4bd573c7fafc9dea1ec3f35425fa18ff0f4f"
+      "head": "771ea71fb6c915a7980b509fe073fad7a148b3c8034acde76d24e18fd07c55a3",
+      "root": "b8ff3d19cced084b203fcaa48bfd2451af06d6bec1beae305fa37cbfcd3f2c95"
     },
     {
       "tenant": "acme",
       "vae": "acme",
-      "branch": "loader/rooms-1-0-0-again",
+      "branch": "loader/rooms-1-0-0-2",
       "cseq": 64,
-      "head": "f6d0a043f97d159f2ce89eb1675791f7abf0d1ffa5621a1dc77413d982d1203c",
-      "root": "5dda574c352e57308b1065b9c3e8ab6586e119eebf2184ab33aaf31a23f97f00"
+      "head": "f17cf637549ca1a35da2d73c5b8c8be73c2ecca94b5ac87215a56c22a67b012d",
+      "root": "c1da1b4c7f39567f20709204f365b62c3c75068ede12000eca1fd677e04cbb2b"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "main",
       "cseq": 177,
-      "head": "c4a3398d27f3f2ce895f0fb41e40ed0eaf935735632c01b3468b26ebbce1a4be",
-      "root": "470b53473191e38140aa13aea5ead9adde7353cbe27f884effc2d2e491ee59d5"
+      "head": "a23910154b69e21277ee69075891aba5836236ae894ce7da98d118bcf7625ece",
+      "root": "afa118cecba25025a1625f4838efceaa7a43c94ffc97354647907265855f937e"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/10",
       "cseq": 68,
-      "head": "9603e2211654839ceb0fd65dbb1dee7509312da53a605ee8a1b328802129c9df",
-      "root": "f046019d2e4619052633ff1a3e7866ed94e8f85e3dc7a668f1fed627f52ba416"
+      "head": "4372c220d55d8e36d4e6908325d01e7233c415959ccb21b12589256684b0d037",
+      "root": "74c0a3cea80d6ffe73983d867ab09854cf72e8246a431db836b106bd82ddbcea"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/2",
       "cseq": 6,
-      "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
-      "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+      "head": "38053c93ae27d227c298230993751fc0bf3270f93a2e1e7568f744237b14869c",
+      "root": "713eea1e36b34868479dea1355f74e66b159b857b18027a3338f1672366d7b31"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/4",
       "cseq": 9,
-      "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
-      "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+      "head": "d3f4d665b80b367864f8d6c10c0d985f0acc1a54879c74179e154ce9cd103498",
+      "root": "d538dc9a692653606866723e3f221bff8884b42f3594c1eb97a53a21e4974801"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/5",
       "cseq": 57,
-      "head": "a2bf6c271677705bfa68b4efa191cffeb4043da150c2943366ebaff4326b721d",
-      "root": "d5d9f859fd581aaa7e3a370ff897e7dbed0be3d3f42157e7b30104964e6a2656"
+      "head": "87d30a85893bd21810e14d5cb988969c7dcd14511057d01f16eaa4192be73d83",
+      "root": "f17140a6ce7ed046d9a4d359097a6f4915b21f5f943ba8ae38129835cdd11b26"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/7",
       "cseq": 60,
-      "head": "d9279e2986adb92dc986a357ab0ea839354f229586833c917cb745573cae78cf",
-      "root": "de6477e41dd86c4be2589197711530cd0160ede430fb969c7dda3c2b0f744302"
+      "head": "50869aa9ac1b6aad855e8022b169be224e594e98cff35b76786a5b0359abbe09",
+      "root": "82ed429c629812882c7de265bb735702f26a22a87a6b9a06826933e4af62e8ff"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/8",
       "cseq": 65,
-      "head": "54f9d98fa62f84431decc215e1dc4b69a873213e2995baab63e97ce28f694681",
-      "root": "8ae5f4fc23d7bdd16a8829c5820792f11423eece45a000146856d15c1c843fab"
+      "head": "1e48daf2463e08bff644aa7701427eaed62996a6d2b1152ed599940e324bd7ea",
+      "root": "768edc1db29230d87fbaefffd7c6ad6f76f5a91175aa1ceb72f0b57e445e5a5e"
     }
   ],
   "restored_heads": [
@@ -101,80 +101,80 @@
       "vae": "acme",
       "branch": "loader/leave-2-0-0",
       "cseq": 5,
-      "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
-      "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+      "head": "df38d609964a6d527ae959c370175a1003623da927d118205f4d256f9c41894a",
+      "root": "18b2787aff4fef8a2a710deafa316af9bd0925cda3b3e8497f9996acc2a460ed"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "loader/rooms-1-0-0",
       "cseq": 56,
-      "head": "f740ecd8169be67c87bc35a5fee4065c2b8008527c8d944399971c1a607d1e48",
-      "root": "318ae160ba2132a2b4008c9e581f4bd573c7fafc9dea1ec3f35425fa18ff0f4f"
+      "head": "771ea71fb6c915a7980b509fe073fad7a148b3c8034acde76d24e18fd07c55a3",
+      "root": "b8ff3d19cced084b203fcaa48bfd2451af06d6bec1beae305fa37cbfcd3f2c95"
     },
     {
       "tenant": "acme",
       "vae": "acme",
-      "branch": "loader/rooms-1-0-0-again",
+      "branch": "loader/rooms-1-0-0-2",
       "cseq": 64,
-      "head": "f6d0a043f97d159f2ce89eb1675791f7abf0d1ffa5621a1dc77413d982d1203c",
-      "root": "5dda574c352e57308b1065b9c3e8ab6586e119eebf2184ab33aaf31a23f97f00"
+      "head": "f17cf637549ca1a35da2d73c5b8c8be73c2ecca94b5ac87215a56c22a67b012d",
+      "root": "c1da1b4c7f39567f20709204f365b62c3c75068ede12000eca1fd677e04cbb2b"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "main",
       "cseq": 177,
-      "head": "c4a3398d27f3f2ce895f0fb41e40ed0eaf935735632c01b3468b26ebbce1a4be",
-      "root": "470b53473191e38140aa13aea5ead9adde7353cbe27f884effc2d2e491ee59d5"
+      "head": "a23910154b69e21277ee69075891aba5836236ae894ce7da98d118bcf7625ece",
+      "root": "afa118cecba25025a1625f4838efceaa7a43c94ffc97354647907265855f937e"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/10",
       "cseq": 68,
-      "head": "9603e2211654839ceb0fd65dbb1dee7509312da53a605ee8a1b328802129c9df",
-      "root": "f046019d2e4619052633ff1a3e7866ed94e8f85e3dc7a668f1fed627f52ba416"
+      "head": "4372c220d55d8e36d4e6908325d01e7233c415959ccb21b12589256684b0d037",
+      "root": "74c0a3cea80d6ffe73983d867ab09854cf72e8246a431db836b106bd82ddbcea"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/2",
       "cseq": 6,
-      "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
-      "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+      "head": "38053c93ae27d227c298230993751fc0bf3270f93a2e1e7568f744237b14869c",
+      "root": "713eea1e36b34868479dea1355f74e66b159b857b18027a3338f1672366d7b31"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/4",
       "cseq": 9,
-      "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
-      "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+      "head": "d3f4d665b80b367864f8d6c10c0d985f0acc1a54879c74179e154ce9cd103498",
+      "root": "d538dc9a692653606866723e3f221bff8884b42f3594c1eb97a53a21e4974801"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/5",
       "cseq": 57,
-      "head": "a2bf6c271677705bfa68b4efa191cffeb4043da150c2943366ebaff4326b721d",
-      "root": "d5d9f859fd581aaa7e3a370ff897e7dbed0be3d3f42157e7b30104964e6a2656"
+      "head": "87d30a85893bd21810e14d5cb988969c7dcd14511057d01f16eaa4192be73d83",
+      "root": "f17140a6ce7ed046d9a4d359097a6f4915b21f5f943ba8ae38129835cdd11b26"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/7",
       "cseq": 60,
-      "head": "d9279e2986adb92dc986a357ab0ea839354f229586833c917cb745573cae78cf",
-      "root": "de6477e41dd86c4be2589197711530cd0160ede430fb969c7dda3c2b0f744302"
+      "head": "50869aa9ac1b6aad855e8022b169be224e594e98cff35b76786a5b0359abbe09",
+      "root": "82ed429c629812882c7de265bb735702f26a22a87a6b9a06826933e4af62e8ff"
     },
     {
       "tenant": "acme",
       "vae": "acme",
       "branch": "~dropped/8",
       "cseq": 65,
-      "head": "54f9d98fa62f84431decc215e1dc4b69a873213e2995baab63e97ce28f694681",
-      "root": "8ae5f4fc23d7bdd16a8829c5820792f11423eece45a000146856d15c1c843fab"
+      "head": "1e48daf2463e08bff644aa7701427eaed62996a6d2b1152ed599940e324bd7ea",
+      "root": "768edc1db29230d87fbaefffd7c6ad6f76f5a91175aa1ceb72f0b57e445e5a5e"
     }
   ],
   "checks": [
@@ -196,9 +196,9 @@
       "step": "restore point",
       "ok": true,
       "detail": {
-        "name": "drill-20261227T011753Z",
-        "at": "2026-12-27T01:17:53.202164Z",
-        "lsn": "0/A000090",
+        "name": "drill-20261227T031541Z",
+        "at": "2026-12-27T03:15:41.026297Z",
+        "lsn": "0/A001B30",
         "wal_file": "00000001000000000000000A",
         "vaes": 10
       },
@@ -213,16 +213,16 @@
       "step": "restore prepared",
       "ok": true,
       "detail": {
-        "base_backup": "20261227T011750.786Z",
+        "base_backup": "20261227T031538.648Z",
         "wal_staged": 2,
-        "data_directory": "/var/tmp/ubos-ph4-4-f3/drill/drill-20261227T011758493Z",
-        "port": 46257
+        "data_directory": "/var/tmp/ubos-ph4-4-11380/drill/drill-20261227T031546066Z",
+        "port": 36577
       }
     },
     {
       "step": "restored instance",
       "ok": true,
-      "detail": "recovered to drill-20261227T011753Z and promoted on 127.0.0.1:46257"
+      "detail": "recovered to drill-20261227T031541Z and promoted on 127.0.0.1:36577"
     },
     {
       "step": "heads compared",
@@ -248,12 +248,12 @@
       ]
     }
   ],
-  "verified_at": "2026-12-27T01:18:07.793Z",
+  "verified_at": "2026-12-27T03:15:54.888Z",
   "seconds": 14,
   "signature": {
     "alg": "ed25519",
-    "public_key": "9202743f2e7009a06deabc739504ef551a3c4a301213598db16f5725d046ded8",
-    "content_hash": "sha256:377ac74451272f3462e54cc6088fe87388f1195856e6290e7ad772b34960a4d4",
-    "value": "f94c5a2e67da3d82f4dce5df92207496ed86edf8e9895b83a569f442bd0cff678c0ac0fd5bdff87a23caa50f827e9c7c6e581f474c95d6345dc8337c0143870d"
+    "public_key": "e9909cab605ebdaadef685f4c878d29e49bfb919f1b8c1d0d5ee94a7051fae23",
+    "content_hash": "sha256:4c262b57ab600b389019acb8ac3ef3c1b9ef12c15a08ccb2f1dc0df88693c593",
+    "value": "32f136dfff9ae6a93fd2e63e92095c5bd9ee62bfdde82080efd1b1cc9fbf5a7d8911e76808cf630d7c97d164220c7d6d52882eabd39d1e3c9c9fc28496e49804"
   }
 }

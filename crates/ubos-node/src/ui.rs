@@ -50,7 +50,10 @@
 //! set of the branch where grants are computed from it (`server.access = "policy"`). A view
 //! needs `read` on its object, and its field states and actions reflect what the principal
 //! may write and call; the rows of a list are those the principal may read; the history
-//! needs `read_history`; an object the caller may not read is `IAM.NOT_FOUND`. The inbox
+//! needs `read_history`; an object the caller may not read is `IAM.NOT_FOUND`, and so is
+//! the view of a class — its list, the form of a new object — of which the caller may read
+//! nothing and create nothing (`Engine::class_visible`, the rule of the navigation; PH-4
+//! step 4, DEC-141 item 2). The inbox
 //! shows the tasks of `inbox` (none for a principal who may not read tasks) and the pending
 //! changes the caller may read. A scoped credential (an API key) needs the scope `read`
 //! for the group, and the scope of the port for `execute` (the facade's rule). The group
@@ -376,6 +379,17 @@ impl Ui<'_> {
             } else {
                 "the mode of a class is create or list"
             }));
+        }
+        // the model of a class is answered to who may use the class (DEC-141 item 2,
+        // finding X-2): a class of which the caller may read nothing and create nothing
+        // is answered like a class that does not exist — as the navigation leaves it out
+        if object.is_none()
+            && let Some(class) = s(input, "class")
+            && !vae
+                .engine_mut()
+                .class_visible(&self.as_caller(json!({})), class)?
+        {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown class"));
         }
         if object.is_some() || mode != "list" {
             if object.is_none() && s(input, "class").is_none() {

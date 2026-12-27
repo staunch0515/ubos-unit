@@ -23,6 +23,13 @@
 //! `origin_port` (`Class.port`) and `origin_asset` (the name of the logic asset) — so that
 //! a policy permits the reads and writes of a class through its ports only (finding DM-7).
 //!
+//! PH-4 step 4 (DEC-141 item 1, finding X-1): the decision of `workflow.start` names the
+//! workflow. The resource stays the branch (STD-ISA-005); the context carries `workflow`,
+//! the slug of the definition, and `workflow_package`, the package that supplied the
+//! definition when one did, so that a policy permits the start of one workflow and not of
+//! every workflow of the branch. The kernel limits the grant a package ships to the
+//! workflows of that package (`ubos-dvm`, `Engine::start_permitted`).
+//!
 //! PH-3 part 7e (DEC-127 item 3): the decisions of one request share what does not depend
 //! on the resource ([`prepare`], [`Prepared`]); and a compiled policy set says whether the
 //! decision of an action is the same for every object of a class on a branch
@@ -117,6 +124,10 @@ const CONTEXT: &[(&str, bool)] = &[
     ("origin", false),
     ("origin_port", false),
     ("origin_asset", false),
+    // the workflow a `workflow.start` is asked for: the slug of its definition and the
+    // package that supplied it, if one did (PH-4 step 4, DEC-141 item 1)
+    ("workflow", false),
+    ("workflow_package", false),
 ];
 
 /// Classification levels whose fields policies may read (STD-FND-027; DSN-DVM-802).

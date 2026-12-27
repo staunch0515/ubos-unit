@@ -34,6 +34,10 @@
 //! `{buk, version, action, loader, change_set, plan, lock?}` with the plan
 //! (`DAT-PkgPlan`) and the open change set, whose identifier the Server makes when the
 //! request names none. Nothing of the target changes. The change set is then submitted,
+//! A request that names no `loader` is staged on the loader branch the kernel names
+//! (`loader/{name}-{version}`); when that branch is left from a staging whose change set
+//! has ended — a reverted installation, an abandoned or rejected one —, on that name with
+//! `-2`, `-3`, … appended (PH-4 step 4, DEC-141 item 3; finding X-3). The change set is
 //! approved and merged like any change set, through the versioning requests of UBTP
 //! (`mutate {change_set: {action: "submit" | "approve" | "merge", id}}`, STD-PROTO-014)
 //! by principals who may do so (STD-VER-021: the approver is not the maker); `mutate
@@ -246,7 +250,7 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
                 }
             }
             input["grants"] = json!(GRANTS);
-            vae.call(op, &input)
+            stage(vae, op, input)
         }
         "buk_configure" => {
             input["principal"] = json!(by);
@@ -254,6 +258,74 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         }
         _ => Err(BpaError::new("IAM.NOT_FOUND", "unknown operation")),
     }
+}
+
+/// Loader branches tried beside the one the kernel names for a staging.
+const LOADERS: u32 = 99;
+
+/// Stage an installation, an upgrade or a removal (PH-4 step 4, DEC-141 item 3; finding
+/// X-3). The kernel names the loader branch after the Buk and its version and refuses a
+/// loader branch that exists (`TXN.ALREADY_EXISTS`, STD-PKG-020); a loader branch stays
+/// when its change set has ended, so a version that was installed and reverted — or
+/// staged and abandoned or rejected — could be staged again only by a request that names
+/// another `loader` (STD-OBJ-013). When the request names none, the Server does that: if
+/// every change set staged on the kernel's loader branch has ended, it stages on that
+/// name with `-2`, `-3`, … appended, the first that is free. A staging that still waits
+/// for its change set is refused as before, and so is a `loader` the request names.
+fn stage(vae: &mut Vae, op: &str, mut input: Value) -> Result<Value, BpaError> {
+    let named = input.get("loader").is_some_and(|l| !l.is_null());
+    let first = match vae.call(op, &input) {
+        Err(e) if e.code == "TXN.ALREADY_EXISTS" && !named => e,
+        other => return other,
+    };
+    let Some(taken) = first
+        .details
+        .as_ref()
+        .and_then(|d| d["branch"].as_str())
+        .map(str::to_string)
+    else {
+        // the version is installed: not a matter of the loader branch
+        return Err(first);
+    };
+    let staged: Vec<String> = vae
+        .engine_mut()
+        .store
+        .buk_recs("staged")?
+        .into_iter()
+        .filter(|(_, st)| {
+            st["loader"]
+                .as_str()
+                .is_some_and(|l| l == taken || is_retry(l, &taken))
+        })
+        .map(|(cs, _)| cs)
+        .collect();
+    for cs in staged {
+        let state = vae.call("change_set", &json!({"action": "get", "id": cs}))?;
+        if matches!(
+            state["state"].as_str(),
+            Some("open" | "submitted" | "approved")
+        ) {
+            return Err(first);
+        }
+    }
+    for n in 2..=LOADERS {
+        input["loader"] = json!(format!("{taken}-{n}"));
+        match vae.call(op, &input) {
+            Err(e)
+                if e.code == "TXN.ALREADY_EXISTS"
+                    && e.details.as_ref().is_some_and(|d| d["branch"].is_string()) => {}
+            other => return other,
+        }
+    }
+    Err(first)
+}
+
+/// Whether a loader branch is one [`stage`] named after `taken`: `taken-<n>`.
+fn is_retry(loader: &str, taken: &str) -> bool {
+    loader
+        .strip_prefix(taken)
+        .and_then(|rest| rest.strip_prefix('-'))
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// What the security log keeps of a request of the group: the Buk and the roots, never
@@ -292,4 +364,122 @@ pub fn audit(op: &str, input: &Value, answer: Option<&Value>, error: Option<&Bpa
         rec["code"] = json!(e.code);
     }
     rec
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SEED: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+    const PUBLISHER: &str = "did:web:gadgets.example";
+    const PUBLIC_KEY: &str = "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc";
+    const MAKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000020";
+    const CHECKER: &str = "did:ubos:acme:01900000-0000-7000-8000-000000000021";
+
+    fn ok(vae: &mut Vae, op: &str, input: Value) -> Value {
+        vae.call(op, &input)
+            .unwrap_or_else(|e| panic!("{op}: {e} {:?}", e.details))
+    }
+
+    /// `POST buks/install` of an archive as the administrator `MAKER`.
+    fn install(vae: &mut Vae, input: Value) -> Result<Value, BpaError> {
+        call(
+            vae,
+            &json!({"op": "buk_install", "by": MAKER, "input": input}),
+        )
+    }
+
+    fn change_set(vae: &mut Vae, id: &Value, actions: &[&str]) {
+        for action in actions {
+            let who = if *action == "approve" {
+                "approver"
+            } else {
+                "principal"
+            };
+            let by = if *action == "approve" { CHECKER } else { MAKER };
+            ok(
+                vae,
+                "change_set",
+                json!({"action": action, "id": id, who: by}),
+            );
+        }
+    }
+
+    /// DEC-141 item 3 (finding X-3): a version whose installation was reverted, or whose
+    /// staging was abandoned, is staged again by the same request; a staging that still
+    /// waits is refused, and so is a loader branch the request names.
+    #[test]
+    fn a_reverted_installation_is_staged_again_by_the_same_request() {
+        let mut vae = crate::server::memory_vae(None).expect("a VAE");
+        let v = &mut vae;
+        ok(v, "load_genesis", json!({"classes": []}));
+        ok(
+            v,
+            "buk_trust",
+            json!({"did": {"id": PUBLISHER,
+                "keys": [{"key_id": format!("{PUBLISHER}#k1"), "public_key": PUBLIC_KEY}]}}),
+        );
+        let manifest = json!({"name": "acme.gadgets", "publisher": PUBLISHER, "version": "1.0.0",
+            "abi": "^1.0", "namespaces": ["acme.gadgets"], "dependencies": [],
+            "licence": "Apache-2.0", "description": "gadgets"});
+        let items = json!([{"path": "classes/gadget", "kind": "class", "content": {
+            "name": "Gadget", "label": "Gadget", "namespace": "acme.gadgets",
+            "description": "Gadget", "parent": "DataObject", "kind": "definition",
+            "schema_version": 1, "fields": [{"name": "name", "type": "text", "label": "name",
+                "description": "name"}]}}]);
+        let packed = ok(v, "buk_pack", json!({"manifest": manifest, "items": items}));
+        let arch = ok(
+            v,
+            "buk_sign",
+            json!({"archive": packed, "seed": SEED, "key_id": format!("{PUBLISHER}#k1")}),
+        );
+        let rec = ok(v, "buk_verify", json!({"archive": arch}));
+        let request = json!({"archive": arch, "target": "main", "verifications": [rec]});
+
+        // staged on the loader branch the kernel names
+        let first = install(v, request.clone()).expect("the first staging");
+        assert_eq!(first["loader"], "loader/acme-gadgets-1-0-0", "{first}");
+        // while its change set waits, the same request is refused as before
+        let e = install(v, request.clone()).expect_err("a second staging beside the first");
+        assert_eq!(e.code, "TXN.ALREADY_EXISTS", "{e}");
+        // installed, and taken back by the revert of its change set
+        change_set(v, &first["change_set"], &["submit", "approve", "merge"]);
+        let e = install(v, request.clone()).expect_err("the version is installed");
+        assert_eq!(e.code, "TXN.ALREADY_EXISTS", "{e}");
+        assert_eq!(e.details.expect("details")["buk"], "acme.gadgets");
+        ok(
+            v,
+            "revert",
+            json!({"branch": "main", "change_set": first["change_set"], "principal": MAKER}),
+        );
+        assert_eq!(ok(v, "buks", json!({"branch": "main"}))["buks"], json!([]));
+        // the same request stages it again, on the next loader branch
+        let second = install(v, request.clone()).expect("staged again after the revert");
+        assert_eq!(second["loader"], "loader/acme-gadgets-1-0-0-2", "{second}");
+        assert_eq!(second["action"], "install", "{second}");
+        // a staging that waits on the later loader branch counts too
+        let e = install(v, request.clone()).expect_err("the second staging waits");
+        assert_eq!(e.code, "TXN.ALREADY_EXISTS", "{e}");
+        // abandoned, it is no obstacle: the third staging installs the Buk
+        change_set(v, &second["change_set"], &["abandon"]);
+        let third = install(v, request.clone()).expect("staged again after the abandon");
+        assert_eq!(third["loader"], "loader/acme-gadgets-1-0-0-3", "{third}");
+        change_set(v, &third["change_set"], &["submit", "approve", "merge"]);
+        let buks = ok(v, "buks", json!({"branch": "main"}));
+        assert_eq!(buks["buks"][0]["status"], "installed", "{buks}");
+        // a loader branch the request names is the caller's: one that exists is refused
+        let mut named = request.clone();
+        named["loader"] = json!("loader/acme-gadgets-1-0-0");
+        ok(
+            v,
+            "revert",
+            json!({"branch": "main", "change_set": third["change_set"], "principal": MAKER}),
+        );
+        let e = install(v, named).expect_err("a named loader branch that exists");
+        assert_eq!(e.code, "TXN.ALREADY_EXISTS", "{e}");
+        assert_eq!(
+            e.details.expect("details")["branch"],
+            "loader/acme-gadgets-1-0-0"
+        );
+    }
 }

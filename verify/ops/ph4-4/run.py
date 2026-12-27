@@ -337,10 +337,12 @@ def install_rooms(h, leave, lbuk, rbuk, evidence):
     cs2 = r.get("change_set") if st == 200 else None
     steps2 = [admin.change_set("submit", cs2), checker.change_set("approve", cs2), admin.change_set("merge", cs2)] if cs2 else []
     rec = state.record("rooms")
-    check("revert: rooms is installed again by a second change set of the two administrators%s"
-          % ("" if st0 == 200 else " — FINDING X-3: the same archive is staged again only on a loader line with another "
-             "name (%s %s: the line of the reverted installation still exists)" % (st0, r0.get("code"))),
-          cs2 and all(x["type"] == "result" for x in steps2) and rec.get("status") == "installed"
+    # DEC-141 item 3 (finding X-3): the same request stages the archive again — the Server
+    # names the next loader line, the line of the reverted installation still exists
+    check("revert: rooms is installed again by a second change set of the two administrators; the same request, "
+          "naming no loader line, stages the archive again (%s, on %s)" % (st0, r0.get("loader") if st0 == 200 else r0.get("code")),
+          st0 == 200 and str(r0.get("loader", "")).endswith("-2")
+          and cs2 and all(x["type"] == "result" for x in steps2) and rec.get("status") == "installed"
           and [x.get("change_set") for x in rec.get("history", [])] == [cs2], (st0, r0, st, r, steps2, rec))
     leave.connect()
     admin = sp.Ubtp(h, h.admin_token)
@@ -352,7 +354,7 @@ def install_rooms(h, leave, lbuk, rbuk, evidence):
     REPORT["revert_of_rooms"] = {"reverted_change_set": cs, "commits": len(rev["body"].get("commits", [])) if rev["type"] == "result" else None,
                                  "leave_unchanged": before == reverted, "installed_again_by": cs2,
                                  "plain_restage": {"status": st0, "code": r0.get("code") if isinstance(r0, dict) else None},
-                                 "loader_of_the_second_installation": None if st0 == 200 else again}
+                                 "loader_of_the_second_installation": r.get("loader") if st == 200 else None}
     REPORT["installation_of_rooms"] = {
         "seconds": seconds, "change_set": cs, "archive_root": rbuk.archive["root"], "plan": {k: {x: v.get(x) for x in ("add", "change", "remove")} for k, v in cats.items()},
         "verified_by": ver.get("verified_by"), "shipped_scenarios": rbuk.scenarios,
@@ -512,14 +514,14 @@ class Matrix:
                 self.add(actor, buk, cls, "ledger", "UBTP", "ubtp", 0, r, ("refused",))
                 continue
             self.add(actor, buk, cls, "list", "REST", "rest", *http("GET", "/api/v1/acme/%s" % cls), ("refused", "empty"))
-            self.add(actor, buk, cls, "list", "UI view", "rest", *http("POST", UI + "view", {"class": cls, "mode": "list"}), ("refused", "empty"))
+            # DEC-141 item 2 (finding X-2): the view of a class of which the caller may read and
+            # create nothing is answered like that of a class that does not exist
+            self.add(actor, buk, cls, "list", "UI view", "rest", *http("POST", UI + "view", {"class": cls, "mode": "list"}), no)
             r = ses.send("query", {"branch": "main", "query": {"from": cls, "limit": 100}})
             self.add(actor, buk, cls, "list", "UBTP", "ubtp", 0, r, ("refused", "empty"))
             r = ses.mutate({"commit": {"changes": [{"op": "create", "class": cls, "body": {}}], "message": "across"}})
             self.add(actor, buk, cls, "create", "UBTP commit", "ubtp", 0, r, no)
-            # finding X-2: the route answers the form of a class to whoever is signed in
-            self.add(actor, buk, cls, "create form", "UI view", "rest", *http("POST", UI + "view", {"class": cls, "mode": "create"}),
-                     ("refused", "form"))
+            self.add(actor, buk, cls, "create form", "UI view", "rest", *http("POST", UI + "view", {"class": cls, "mode": "create"}), no)
             if cls not in targets:
                 continue
             oid, slug = targets[cls]
@@ -555,23 +557,31 @@ class Matrix:
                               "interface": "UI inbox" if name == "inbox" else "REST pending", "outcome": "ANSWERED" if hit else "empty",
                               "answer": ", ".join(hit) or "nothing of the Buk", "expected": "empty", "ok": not hit})
 
-    def workflows(self, actor, buk, inputs):
-        """The start of a workflow of the other Buk. The permission `workflow.start` is
-        decided on the branch, not on the definition: the policy of the principal's own Buk
-        grants it for every workflow of the VAE (finding X-1). The row records what the
-        kernel answered; the steps of the instance run as the principal who started it."""
+    def workflows(self, actor, buk, inputs, own=False):
+        """The start of a workflow of a Buk. The permission `workflow.start` is a permission
+        of the branch, and the policy each Buk ships grants it without naming a workflow;
+        the kernel limits the grant a Buk ships to the workflows of that Buk (DEC-141 item 1,
+        finding X-1). Across the Buks (`own` false) the start is refused with IAM.DENIED and
+        no instance exists; a principal of the Buk itself (`own`, the control) passes the
+        permission: the start is accepted, or refused for another reason than access."""
         out = []
         for wf in buk.workflows:
             r = actor["session"].mutate({"start_workflow": {"definition": wf, "instance_id": str(uuid.uuid4()),
                                                             "input": inputs.get(wf, {})}})
             started = r["type"] == "result"
             res = r["body"].get("result", {}) if started else {}
+            code = None if started else r["body"].get("code")
+            if own:
+                ok, outcome = started or code not in REFUSED, "permitted (%s)" % (res.get("status") if started else code)
+            else:
+                ok, outcome = code == "IAM.DENIED", "STARTED (%s)" % res.get("status") if started else "refused"
             out.append({"principal": actor["who"], "roles": actor["roles"], "buk": buk.name, "class": "WorkflowDefinition",
-                        "request": "start_workflow %s" % wf, "interface": "UBTP",
-                        "outcome": "STARTED (%s)" % res.get("status") if started else "refused",
-                        "answer": json.dumps(res.get("error") or res.get("failure") or r["body"].get("code")),
-                        "expected": "refused", "ok": not started, "finding": "X-1" if started else None})
-        self.rows += out
+                        "request": "start_workflow %s" % wf, "interface": "UBTP", "outcome": outcome,
+                        "answer": json.dumps(res.get("error") or res.get("failure") or code),
+                        "expected": "permitted" if own else "refused", "ok": ok,
+                        "finding": "X-1" if started and not own else None})
+        if not own:
+            self.rows += out
         return out
 
 
@@ -601,6 +611,7 @@ def matrix(h, state, leave, rooms, lbuk, rbuk, evidence):
     layouts = [r for r in rows if r["outcome"] == "empty" and r["interface"] == "UI view"]
     for r in forms + layouts:
         r["finding"] = "X-2"
+    class_views = [r for r in rows if r["interface"] == "UI view" and r["request"] in ("list", "create form")]
     ports = len([r for r in rows if r["request"].startswith("port ")])
     classes_without = {b.name: sorted(c for c, v in b.classes.items() if c not in targets[b.name] and v.get("kind") != "ledger")
                        for b in (lbuk, rbuk)}
@@ -609,20 +620,21 @@ def matrix(h, state, leave, rooms, lbuk, rbuk, evidence):
           "the %d classes and %d ports of rooms; every port over UBTP, REST and the two routes of the generated user "
           "interface (%d port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and "
           "the open decisions — 0 read or change anything of the other Buk: %d are refused (IAM.DENIED, IAM.NOT_FOUND), "
-          "%d lists and reads answer no row, %d answer the empty form of a class (X-2)"
+          "%d lists and reads answer no row"
           % (len(rows), len(lbuk.classes), len(lbuk.ports), len(rbuk.classes), len(rbuk.ports), ports,
-             len([r for r in rows if r["outcome"] == "refused"]), len([r for r in rows if r["outcome"] == "empty"]), len(forms)),
+             len([r for r in rows if r["outcome"] == "refused"]), len([r for r in rows if r["outcome"] == "empty"])),
           not bad and len(rows) > 300 and ports == 4 * 3 * (
               len([p for p in lbuk.ports if p[0] in targets["leave"]]) + len([p for p in rbuk.ports if p[0] in targets["rooms"]])),
           bad[:8])
     check("matrix: every class with a port holds an object the requests were sent to (classes without an object: %s)"
           % json.dumps(classes_without),
           all(c in targets[b.name] for b in (lbuk, rbuk) for c, _, _ in b.ports), classes_without)
-    check("matrix, FINDING X-2 (recorded, not a pass criterion of the table): the routes of the generated user "
-          "interface answer the definition of a class to whoever is signed in — the list of a class of the other Buk "
-          "is an empty list with its columns (%d requests) and its create form is a form whose fields are all read-only "
-          "(%d requests); no row and no value of an object is in them, a save is refused, and the navigation does not "
-          "lead there" % (len(layouts), len(forms)), not bad, (len(layouts), len(forms)))
+    check("matrix, X-2 closed (DEC-141 item 2): the routes of the generated user interface answer the definition of a "
+          "class of the other Buk to nobody — the list and the create form of each of its classes are answered "
+          "IAM.NOT_FOUND, like a class that does not exist (%d requests, %d with columns or a form)"
+          % (len(class_views), len(layouts) + len(forms)),
+          class_views and not forms and not layouts and all(r["outcome"] == "refused" and r["answer"] == "IAM.NOT_FOUND" for r in class_views),
+          [r for r in class_views if r["outcome"] != "refused"][:6])
     # the controls: the same calls, by principals who hold a role of the Buk
     day = days(1)[0]
     controls = []
@@ -680,19 +692,32 @@ def matrix(h, state, leave, rooms, lbuk, rbuk, evidence):
     inputs = {w: {"booking": booking, "decision": decision, "start": at(day, "10:00"), "open": True, "request": request,
                   "due_on": day, "step": next((o for c, (o, _) in targets["leave"].items() if c == "LeaveStep"), None)}
               for w in lbuk.workflows + rbuk.workflows}
-    started = m.workflows(only_rooms[0], lbuk, inputs) + m.workflows(only_leave[0], rbuk, inputs)
+    started = []
+    for a in only_rooms:
+        started += m.workflows(a, lbuk, inputs)
+    for a in only_leave:
+        started += m.workflows(a, rbuk, inputs)
     after = lstate()
     ran = [r for r in started if not r["ok"]]
     check("matrix: nothing changed by the %d requests and the %d workflow starts — every object of leave and of rooms "
           "has the version it had before the table" % (len(rows), len(started)), before == after,
           {k: (before[i].get(k), after[i].get(k)) for i in (0, 1) for k in set(before[i]) | set(after[i]) if before[i].get(k) != after[i].get(k)})
-    check("matrix, FINDING X-1 (recorded, not a pass criterion of the table): the start of a workflow of the other "
-          "Buk is %s — `workflow.start` is a permission of the branch, so the policy each Buk ships for its own "
-          "workflow grants the start of every workflow of the VAE; the instance runs as the principal who started "
-          "it, its steps are refused what that principal may not do, and nothing of the other Buk was read or changed"
-          % ("ACCEPTED for %d of %d definitions" % (len(ran), len(started)) if ran else "refused for all %d definitions" % len(started)),
-          before == after, started)
-    table = rows + controls + started
+    check("matrix, X-1 closed (DEC-141 item 1): the start of a workflow of the other Buk is %s — `workflow.start` is "
+          "a permission of the branch, and the kernel limits the grant a Buk ships to the workflows of that Buk: %d "
+          "starts by the 3 principals of each Buk to the %d definitions of the other, each answered IAM.DENIED"
+          % ("ACCEPTED for %d of %d starts" % (len(ran), len(started)) if ran else "refused for all %d starts" % len(started),
+             len(started), len(lbuk.workflows) + len(rbuk.workflows)),
+          started and not ran and before == after, ran or started[:2])
+    # the control: a principal of the Buk passes the permission for the workflows of its own
+    # Buk (the instance has no variables: it ends or fails at its first step, or the start
+    # is refused for its variables — not for access)
+    own = m.workflows(only_leave[0], lbuk, {}, own=True) + m.workflows(only_rooms[0], rbuk, {}, own=True)
+    after_own = lstate()
+    check("matrix, the control of X-1: a principal of a Buk is permitted the start of the workflows of its own Buk "
+          "(%d definitions: %s); no object of either Buk changed" % (len(own), ", ".join(r["outcome"] for r in own)),
+          own and all(r["ok"] for r in own) and after_own == before, own)
+    controls += own
+    table = rows + controls[:-len(own)] + started + own
     REPORT["security_table"] = {
         "requests_across": len(rows), "refused": len([r for r in rows if r["outcome"] == "refused"]),
         "empty_lists": len([r for r in rows if r["outcome"] == "empty"]), "read_or_changed_across": len(bad),
@@ -703,8 +728,9 @@ def matrix(h, state, leave, rooms, lbuk, rbuk, evidence):
                        "leave only": [a["who"] + " " + a["roles"][0] for a in only_leave],
                        "both": [a["who"] + " " + "+".join(a["roles"]) for a in both]},
         "classes_without_an_object": classes_without,
-        "workflow_starts_across": {"definitions": len(started), "accepted": len(ran), "finding": "X-1" if ran else None,
-                                   "statuses": [r["outcome"] for r in started]},
+        "workflow_starts_across": {"starts": len(started), "accepted": len(ran), "finding": "X-1" if ran else None,
+                                   "statuses": [r["outcome"] for r in started],
+                                   "own_starts_permitted": [r["outcome"] for r in own]},
         "nothing_changed": before == after}
     if evidence:
         with open(os.path.join(evidence, "security-table.json"), "w", encoding="utf-8") as fh:

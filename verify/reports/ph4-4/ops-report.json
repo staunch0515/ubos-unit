@@ -9,15 +9,15 @@
  "exit": "EXIT-4-19",
  "skipped": [],
  "pass": true,
- "checks_passed": 138,
- "checks_total": 138,
+ "checks_passed": 140,
+ "checks_total": 140,
  "host": {
   "system": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
   "machine": "x86_64",
   "cpus": 4,
   "simulated": "a directory tree with its own PostgreSQL cluster and a stand-in for systemctl"
  },
- "seconds": 937.7,
+ "seconds": 934.0,
  "versions": {
   "ubos-server": "0.0.0",
   "leave": "2.0.0",
@@ -33,22 +33,22 @@
   "certificate": "warning",
   "keys": "ok",
   "disk": "ok",
-  "backup age": "ok",
+  "backup age": "warning",
   "wal archive": "ok",
   "dvm verifier": "ok",
   "isolation": "ok",
   "telemetry export": "ok"
  },
  "installation": {
-  "seconds": 4.85,
+  "seconds": 5.97,
   "steps": [
    {
     "step": "2 binary, directories, web client",
-    "seconds": 0.03
+    "seconds": 0.04
    },
    {
     "step": "3 PostgreSQL cluster, role, database",
-    "seconds": 0.51
+    "seconds": 0.64
    },
    {
     "step": "4 keys, certificate, configuration",
@@ -56,15 +56,15 @@
    },
    {
     "step": "5 bootstrap",
-    "seconds": 2.05
+    "seconds": 2.27
    },
    {
     "step": "6 service, administrator, first base backup",
-    "seconds": 2.17
+    "seconds": 2.94
    },
    {
     "step": "7 checks",
-    "seconds": 0.06
+    "seconds": 0.04
    }
   ]
  },
@@ -99,22 +99,22 @@
   "version": "2.0.0",
   "archive_root": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e",
   "employees": 12,
-  "install_seconds": 14.43
+  "install_seconds": 15.72
  },
  "revert_of_rooms": {
-  "reverted_change_set": "94928205-fc82-4efc-87c6-1fd39c595585",
+  "reverted_change_set": "6355aeea-f399-4225-84fc-12526de4ed1a",
   "commits": 1,
   "leave_unchanged": true,
-  "installed_again_by": "5c57c2fd-2c19-49da-806c-e32524a5da48",
+  "installed_again_by": "75563be5-4940-42e6-8cb2-e3be200dd3e9",
   "plain_restage": {
-   "status": 409,
-   "code": "TXN.ALREADY_EXISTS"
+   "status": 200,
+   "code": null
   },
-  "loader_of_the_second_installation": "loader/rooms-1-0-0-again"
+  "loader_of_the_second_installation": "loader/rooms-1-0-0-2"
  },
  "installation_of_rooms": {
-  "seconds": 12.05,
-  "change_set": "94928205-fc82-4efc-87c6-1fd39c595585",
+  "seconds": 12.73,
+  "change_set": "6355aeea-f399-4225-84fc-12526de4ed1a",
   "archive_root": "sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6",
   "plan": {
    "classes": {
@@ -205,32 +205,32 @@
     "vae": "acme",
     "branch": "loader/leave-2-0-0",
     "cseq": 5,
-    "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
-    "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+    "head": "df38d609964a6d527ae959c370175a1003623da927d118205f4d256f9c41894a",
+    "root": "18b2787aff4fef8a2a710deafa316af9bd0925cda3b3e8497f9996acc2a460ed"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "main",
     "cseq": 55,
-    "head": "00bb306f970a922ded72605997f65388c60ca7e2d2066ed9cce21d7abfb8f441",
-    "root": "33dc3877c24aac9641b6fa65c2e1472e239e4a13378028a75325b2e6ca596d0a"
+    "head": "8f1dd3ac9b9911a68eb420bd017d01e52011f65e8cf11d384047a3106a1332f0",
+    "root": "32d7fd1a8eb302571736a9b68dd6c594f93993002e7d97eaea82689f94d262da"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/2",
     "cseq": 6,
-    "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
-    "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+    "head": "38053c93ae27d227c298230993751fc0bf3270f93a2e1e7568f744237b14869c",
+    "root": "713eea1e36b34868479dea1355f74e66b159b857b18027a3338f1672366d7b31"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/4",
     "cseq": 9,
-    "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
-    "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+    "head": "d3f4d665b80b367864f8d6c10c0d985f0acc1a54879c74179e154ce9cd103498",
+    "root": "d538dc9a692653606866723e3f221bff8884b42f3594c1eb97a53a21e4974801"
    }
   ],
   "heads_after": [
@@ -239,71 +239,71 @@
     "vae": "acme",
     "branch": "loader/leave-2-0-0",
     "cseq": 5,
-    "head": "1248f621762293014a378bb45b2b12b605705c42e61225877acd2ef4e9c1be3e",
-    "root": "996a3eb3aa0f69019a5a625ac6362f2e2c6c3347e71bd2f4ff9e9fd518c5ce8c"
+    "head": "df38d609964a6d527ae959c370175a1003623da927d118205f4d256f9c41894a",
+    "root": "18b2787aff4fef8a2a710deafa316af9bd0925cda3b3e8497f9996acc2a460ed"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "loader/rooms-1-0-0",
     "cseq": 56,
-    "head": "f740ecd8169be67c87bc35a5fee4065c2b8008527c8d944399971c1a607d1e48",
-    "root": "318ae160ba2132a2b4008c9e581f4bd573c7fafc9dea1ec3f35425fa18ff0f4f"
+    "head": "771ea71fb6c915a7980b509fe073fad7a148b3c8034acde76d24e18fd07c55a3",
+    "root": "b8ff3d19cced084b203fcaa48bfd2451af06d6bec1beae305fa37cbfcd3f2c95"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "main",
     "cseq": 62,
-    "head": "c0bb4c9bd6ecdd2a2150bd6847f2895bd7e98ca69dd9d9e55b1f07514e3733d4",
-    "root": "dc7c7c88a1356365e540e7fbf48a2ab179927e5aa5cee095363a574a258f742f"
+    "head": "f9aac5a66f46ebc58b43e72a360d83db117a940a4666eaa356a06f44bb12fce9",
+    "root": "401e07bc5cae2861373a2621717ec97e7f337649e02b176ffe4a5229499fa056"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/2",
     "cseq": 6,
-    "head": "0ba102c7f5ae7d9df7c417490449fccbdf2ecbfe502634d0228fc10449440f98",
-    "root": "9189972b7527031854c19a4a9e24f5ade9bcb451bee9beed5470a5712a1935f5"
+    "head": "38053c93ae27d227c298230993751fc0bf3270f93a2e1e7568f744237b14869c",
+    "root": "713eea1e36b34868479dea1355f74e66b159b857b18027a3338f1672366d7b31"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/4",
     "cseq": 9,
-    "head": "e8d530451c3996c17128b00645418c0a99877cc6dcd4b8af93e9b0019c4fbc95",
-    "root": "98591d7550608f3fa3c9344fd2dac77fa9e0fe76887cda28d0307025a935c10b"
+    "head": "d3f4d665b80b367864f8d6c10c0d985f0acc1a54879c74179e154ce9cd103498",
+    "root": "d538dc9a692653606866723e3f221bff8884b42f3594c1eb97a53a21e4974801"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/5",
     "cseq": 57,
-    "head": "a2bf6c271677705bfa68b4efa191cffeb4043da150c2943366ebaff4326b721d",
-    "root": "d5d9f859fd581aaa7e3a370ff897e7dbed0be3d3f42157e7b30104964e6a2656"
+    "head": "87d30a85893bd21810e14d5cb988969c7dcd14511057d01f16eaa4192be73d83",
+    "root": "f17140a6ce7ed046d9a4d359097a6f4915b21f5f943ba8ae38129835cdd11b26"
    },
    {
     "tenant": "acme",
     "vae": "acme",
     "branch": "~dropped/7",
     "cseq": 60,
-    "head": "d9279e2986adb92dc986a357ab0ea839354f229586833c917cb745573cae78cf",
-    "root": "de6477e41dd86c4be2589197711530cd0160ede430fb969c7dda3c2b0f744302"
+    "head": "50869aa9ac1b6aad855e8022b169be224e594e98cff35b76786a5b0359abbe09",
+    "root": "82ed429c629812882c7de265bb735702f26a22a87a6b9a06826933e4af62e8ff"
    }
   ]
  },
  "security_table": {
   "requests_across": 930,
-  "refused": 744,
-  "empty_lists": 144,
+  "refused": 828,
+  "empty_lists": 102,
   "read_or_changed_across": 0,
   "class_definitions_answered": {
-   "finding": "X-2",
-   "empty_lists_with_columns": 42,
-   "empty_create_forms": 42
+   "finding": null,
+   "empty_lists_with_columns": 0,
+   "empty_create_forms": 0
   },
   "port_requests": 504,
-  "controls": 85,
+  "controls": 89,
   "controls_failed": 0,
   "principals": {
    "rooms only": [
@@ -328,14 +328,28 @@
    "rooms": []
   },
   "workflow_starts_across": {
-   "definitions": 4,
-   "accepted": 4,
-   "finding": "X-1",
+   "starts": 12,
+   "accepted": 0,
+   "finding": null,
    "statuses": [
-    "STARTED (running)",
-    "STARTED (failed)",
-    "STARTED (failed)",
-    "STARTED (failed)"
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused"
+   ],
+   "own_starts_permitted": [
+    "permitted (running)",
+    "permitted (failed)",
+    "permitted (failed)",
+    "permitted (failed)"
    ]
   },
   "nothing_changed": true
@@ -402,8 +416,8 @@
  },
  "browser": {
   "deployment": "production preset, TLS",
-  "checks": 37,
-  "passed": 37,
+  "checks": 38,
+  "passed": 38,
   "scenarios": [
    "SCN-707 across the packages",
    "SCN-707 roles of both",
@@ -421,9 +435,7 @@
    "declared": 0
   },
   "problems": [],
-  "refusals_asked_for": [
-   "dana: console: Failed to load resource: the server responded with a status of 409 (Conflict)"
-  ],
+  "refusals_asked_for": [],
   "people_signed_in": [
    "chen",
    "dana",
@@ -437,24 +449,24 @@
   ]
  },
  "drill": {
-  "seconds": 17.43,
-  "point": "drill-20261227T011753Z",
+  "seconds": 16.62,
+  "point": "drill-20261227T031541Z",
   "vaes": 1,
   "branches": 10,
   "heads_equal": true,
   "drill_seconds": 14,
-  "public_key": "9202743f2e7009a06deabc739504ef551a3c4a301213598db16f5725d046ded8",
+  "public_key": "e9909cab605ebdaadef685f4c878d29e49bfb919f1b8c1d0d5ee94a7051fae23",
   "signature": {
    "alg": "ed25519",
-   "public_key": "9202743f2e7009a06deabc739504ef551a3c4a301213598db16f5725d046ded8",
-   "content_hash": "sha256:377ac74451272f3462e54cc6088fe87388f1195856e6290e7ad772b34960a4d4",
-   "value": "f94c5a2e67da3d82f4dce5df92207496ed86edf8e9895b83a569f442bd0cff678c0ac0fd5bdff87a23caa50f827e9c7c6e581f474c95d6345dc8337c0143870d"
+   "public_key": "e9909cab605ebdaadef685f4c878d29e49bfb919f1b8c1d0d5ee94a7051fae23",
+   "content_hash": "sha256:4c262b57ab600b389019acb8ac3ef3c1b9ef12c15a08ccb2f1dc0df88693c593",
+   "value": "32f136dfff9ae6a93fd2e63e92095c5bd9ee62bfdde82080efd1b1cc9fbf5a7d8911e76808cf630d7c97d164220c7d6d52882eabd39d1e3c9c9fc28496e49804"
   },
-  "report": "drill-20261227T011808.114Z.json"
+  "report": "drill-20261227T031555.166Z.json"
  },
  "demos_together": {
   "backend": "postgres",
-  "seconds": 205.6,
+  "seconds": 216.0,
   "interleaving": {
    "handovers": 5,
    "rooms_clock_steps": 80,
@@ -716,9 +728,9 @@
      "clients/web/src"
     ],
     "files": 24,
-    "lines": 2457,
-    "hits": 2,
-    "explained": 2,
+    "lines": 2460,
+    "hits": 5,
+    "explained": 5,
     "findings": 0
    },
    "node": {
@@ -726,9 +738,9 @@
      "crates/ubos-node/src"
     ],
     "files": 33,
-    "lines": 33706,
-    "hits": 21,
-    "explained": 21,
+    "lines": 33910,
+    "hits": 22,
+    "explained": 22,
     "findings": 0
    },
    "kernel": {
@@ -736,7 +748,7 @@
      "crates/*/src"
     ],
     "files": 155,
-    "lines": 102103,
+    "lines": 102280,
     "hits": 71,
     "explained": 71,
     "findings": 0
@@ -960,7 +972,7 @@
    "detail": null
   },
   {
-   "check": "revert: rooms is installed again by a second change set of the two administrators \u2014 FINDING X-3: the same archive is staged again only on a loader line with another name (409 TXN.ALREADY_EXISTS: the line of the reverted installation still exists)",
+   "check": "revert: rooms is installed again by a second change set of the two administrators; the same request, naming no loader line, stages the archive again (200, on loader/rooms-1-0-0-2)",
    "ok": true,
    "detail": null
   },
@@ -995,7 +1007,7 @@
    "detail": null
   },
   {
-   "check": "matrix: 930 requests across the Buks \u2014 3 principals of rooms only (rooms.user, a room manager, rooms.admin) to the 11 classes and 25 ports of leave, 3 principals of leave only (an employee, a manager, leave.hr) to the 4 classes and 17 ports of rooms; every port over UBTP, REST and the two routes of the generated user interface (504 port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and the open decisions \u2014 0 read or change anything of the other Buk: 744 are refused (IAM.DENIED, IAM.NOT_FOUND), 144 lists and reads answer no row, 42 answer the empty form of a class (X-2)",
+   "check": "matrix: 930 requests across the Buks \u2014 3 principals of rooms only (rooms.user, a room manager, rooms.admin) to the 11 classes and 25 ports of leave, 3 principals of leave only (an employee, a manager, leave.hr) to the 4 classes and 17 ports of rooms; every port over UBTP, REST and the two routes of the generated user interface (504 port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and the open decisions \u2014 0 read or change anything of the other Buk: 828 are refused (IAM.DENIED, IAM.NOT_FOUND), 102 lists and reads answer no row",
    "ok": true,
    "detail": null
   },
@@ -1005,7 +1017,7 @@
    "detail": null
   },
   {
-   "check": "matrix, FINDING X-2 (recorded, not a pass criterion of the table): the routes of the generated user interface answer the definition of a class to whoever is signed in \u2014 the list of a class of the other Buk is an empty list with its columns (42 requests) and its create form is a form whose fields are all read-only (42 requests); no row and no value of an object is in them, a save is refused, and the navigation does not lead there",
+   "check": "matrix, X-2 closed (DEC-141 item 2): the routes of the generated user interface answer the definition of a class of the other Buk to nobody \u2014 the list and the create form of each of its classes are answered IAM.NOT_FOUND, like a class that does not exist (84 requests, 0 with columns or a form)",
    "ok": true,
    "detail": null
   },
@@ -1015,12 +1027,17 @@
    "detail": null
   },
   {
-   "check": "matrix: nothing changed by the 930 requests and the 4 workflow starts \u2014 every object of leave and of rooms has the version it had before the table",
+   "check": "matrix: nothing changed by the 930 requests and the 12 workflow starts \u2014 every object of leave and of rooms has the version it had before the table",
    "ok": true,
    "detail": null
   },
   {
-   "check": "matrix, FINDING X-1 (recorded, not a pass criterion of the table): the start of a workflow of the other Buk is ACCEPTED for 4 of 4 definitions \u2014 `workflow.start` is a permission of the branch, so the policy each Buk ships for its own workflow grants the start of every workflow of the VAE; the instance runs as the principal who started it, its steps are refused what that principal may not do, and nothing of the other Buk was read or changed",
+   "check": "matrix, X-1 closed (DEC-141 item 1): the start of a workflow of the other Buk is refused for all 12 starts \u2014 `workflow.start` is a permission of the branch, and the kernel limits the grant a Buk ships to the workflows of that Buk: 12 starts by the 3 principals of each Buk to the 4 definitions of the other, each answered IAM.DENIED",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "matrix, the control of X-1: a principal of a Buk is permitted the start of the workflows of its own Buk (4 definitions: permitted (running), permitted (failed), permitted (failed), permitted (failed)); no object of either Buk changed",
    "ok": true,
    "detail": null
   },
@@ -1075,12 +1092,12 @@
    "detail": null
   },
   {
-   "check": "leave: the 24 balances equal the column 2027-01 of expected-balances.csv",
+   "check": "rooms SCN-704: Chen Wei cancels his booking and Grace Kim books the freed slot; Dana Okafor cancelling Grace Kim's booking is refused (not_allowed); Ines Moreau cancels the booking of the Boardroom with a reason; Dana Okafor moves her booking to 12:00-13:00",
    "ok": true,
    "detail": null
   },
   {
-   "check": "rooms SCN-704: Chen Wei cancels his booking and Grace Kim books the freed slot; Dana Okafor cancelling Grace Kim's booking is refused (not_allowed); Ines Moreau cancels the booking of the Boardroom with a reason; Dana Okafor moves her booking to 12:00-13:00",
+   "check": "leave: the 24 balances equal the column 2027-01 of expected-balances.csv",
    "ok": true,
    "detail": null
   },
@@ -1090,7 +1107,7 @@
    "detail": null
   },
   {
-   "check": "use: the rooms scenario and the pending leave requests of the sample ran at the same time, each on a thread of its own (10.0 s)",
+   "check": "use: the rooms scenario and the pending leave requests of the sample ran at the same time, each on a thread of its own (10.3 s)",
    "ok": true,
    "detail": null
   },
@@ -1225,6 +1242,11 @@
    "detail": null
   },
   {
+   "check": "browser rooms SCN-704: the form of the action Cancel has one button of that name \u2014 the one that sends it \u2014 and Back to leave it",
+   "ok": true,
+   "detail": null
+  },
+  {
    "check": "browser rooms SCN-704: Dana Okafor cancelling the booking of Chen Wei is refused: the form says not_allowed, the booking stays confirmed",
    "ok": true,
    "detail": null
@@ -1335,7 +1357,7 @@
    "detail": null
   },
   {
-   "check": "browser: no console error and no page error nobody expected (the refusal SCN-704 asks for is answered 409: 1 console line)",
+   "check": "browser: no console error and no page error nobody expected (the refusal SCN-704 asks for is answered 409: 0 console line)",
    "ok": true,
    "detail": null
   },
@@ -1425,7 +1447,7 @@
    "detail": null
   },
   {
-   "check": "scan, MET-BIZ-008: 152 names the two Buks declare (packages, classes, permissions, roles, assets, slugs, object identifiers, compound member names) searched in the Web client, the node and the kernel \u2014 web 24 files, 2457 lines, 0 findings; node 33 files, 33706 lines, 0 findings; kernel 155 files, 102103 lines, 0 findings: 0 lines name a package",
+   "check": "scan, MET-BIZ-008: 152 names the two Buks declare (packages, classes, permissions, roles, assets, slugs, object identifiers, compound member names) searched in the Web client, the node and the kernel \u2014 web 24 files, 2460 lines, 0 findings; node 33 files, 33910 lines, 0 findings; kernel 155 files, 102280 lines, 0 findings: 0 lines name a package",
    "ok": true,
    "detail": null
   },

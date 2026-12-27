@@ -507,8 +507,32 @@ fn views_carry_fields_states_actions_and_only_readable_rows() {
     assert_eq!(st, 422, "who may not create has a read-only form: {r}");
 
     // who may not read: nothing
-    let (st, r) = n.ui(&n.eve, "POST", "view", json!({"class": "Item"}));
-    assert_eq!((st, r["rows"].clone()), (200, json!([])), "{r}");
+    // — of a class of which the caller may read nothing and create nothing, not the
+    // fields either: its list and its form are answered like those of a class that does
+    // not exist, as the navigation leaves the class out (DEC-141 item 2, finding X-2)
+    let (_, nav) = n.ui(&n.eve, "GET", "navigation", json!(null));
+    assert!(
+        nav["classes"]
+            .as_array()
+            .is_some_and(|c| c.iter().all(|c| c["class"] != json!("Item"))),
+        "{nav}"
+    );
+    let (_, missing) = n.ui(&n.eve, "POST", "view", json!({"class": "NoSuchClass"}));
+    for mode in ["list", "create"] {
+        let (st, r) = n.ui(
+            &n.eve,
+            "POST",
+            "view",
+            json!({"class": "Item", "mode": mode}),
+        );
+        assert_eq!(
+            (st, r["code"].as_str()),
+            (404, Some("IAM.NOT_FOUND")),
+            "{mode}: {r}"
+        );
+        assert_eq!(r, missing, "{mode}: as a class that does not exist");
+        assert!(r.get("fields").is_none(), "{mode}: {r}");
+    }
     let (st, r) = n.ui(&n.eve, "POST", "view", json!({"object": ITEM}));
     assert_eq!(
         (st, r["code"].as_str()),

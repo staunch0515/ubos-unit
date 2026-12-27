@@ -3,7 +3,7 @@
  "scenario": "VER-SCN-3510 on a Server with rooms 1.0 installed",
  "backend": "postgres",
  "result": "pass",
- "seconds": 433.1,
+ "seconds": 406.2,
  "summary": {
   "SCN-601": {
    "checks": 17,

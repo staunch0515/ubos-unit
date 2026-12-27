@@ -422,6 +422,105 @@ impl Engine {
             .allow)
     }
 
+    /// Whether the principal of `input` may start an instance of the workflow definition
+    /// `definition` (its object identifier and slug) on `branch` (PH-4 step 4, DEC-141
+    /// item 1; finding X-1). `workflow.start` is a permission of the branch
+    /// (STD-ISA-005, [`Engine::permitted`]), so a policy that grants it without naming a
+    /// workflow would grant the start of every workflow of the branch. Where the grants
+    /// are computed from the policy set, the decision therefore names the workflow, in two
+    /// ways:
+    ///
+    /// * the context carries `workflow`, the slug of the definition, and
+    ///   `workflow_package`, the package whose installation supplied the definition (none
+    ///   for a definition the organisation wrote), so that a policy can permit the start
+    ///   of one workflow;
+    /// * **the grant a package ships covers the workflows of that package.** A `Policy`
+    ///   object that the installation of a package supplied permits `workflow.start` only
+    ///   for a definition the same package supplied; a policy no package supplied (one the
+    ///   organisation wrote) permits what its text says. A start that only policies of
+    ///   other packages permit is denied, and the denial names them.
+    ///
+    /// The packages are those of the installation records of the protected line that
+    /// governs the branch ([`Engine::policy_line`]). A `grants` list narrows as before;
+    /// without policy access the permission is that of [`Engine::permitted`].
+    pub(crate) fn start_permitted(
+        &mut self,
+        input: &Value,
+        branch: &str,
+        definition: (&str, &str),
+    ) -> Result<bool, BpaError> {
+        const PERMISSION: &str = "workflow.start";
+        if let Some(g) = input.get("grants").and_then(Value::as_array)
+            && !g.iter().any(|x| x.as_str() == Some(PERMISSION))
+        {
+            return Ok(false);
+        }
+        if !self.authz.policy_access || self.authz.suspended {
+            return Ok(true);
+        }
+        let Some(principal) = Engine::principal_of(input) else {
+            return Ok(false);
+        };
+        let Some(set) = self.policy_set_at(branch, None)? else {
+            return Ok(false);
+        };
+        // what each package supplied on the line: object identifier → package
+        let line = self.policy_line(branch)?;
+        let mut supplied: HashMap<String, String> = HashMap::new();
+        for (name, (_, _, body)) in self.buk_records(&line)? {
+            for it in body["items"].as_array().into_iter().flatten() {
+                if let Some(oid) = s(it, "object_id") {
+                    supplied.insert(oid.to_string(), name.clone());
+                }
+            }
+        }
+        let (oid, slug) = definition;
+        let package = supplied.get(oid).cloned();
+        let mut ctx = self.access_ctx(input, branch)?;
+        ctx.insert("workflow".into(), json!(slug));
+        if let Some(p) = &package {
+            ctx.insert("workflow_package".into(), json!(p));
+        }
+        let res = Resource::Branch {
+            name: branch.to_string(),
+            kind: self.branch_meta(branch)?.kind,
+        };
+        let vae = self.store.authority();
+        let mut d =
+            ubos_authz::authorize(&set.0, &set.1, &principal, PERMISSION, &res, &vae, &ctx)?;
+        if d.allow {
+            // the packages of the policies that permitted it, by the name of the policy
+            let mut owners: HashMap<String, Vec<Option<String>>> = HashMap::new();
+            let policies = self.line_policies(&line)?;
+            let mut repo = Repo::new(self.store.as_mut(), &self.registry);
+            for (id, o) in &policies {
+                let v = repo.version(&o.head)?;
+                let name = s(&v["body"], "name").unwrap_or(&o.slug).to_string();
+                owners
+                    .entry(name)
+                    .or_default()
+                    .push(supplied.get(id).cloned());
+            }
+            let covers = |policy: &String| {
+                owners
+                    .get(policy)
+                    .is_none_or(|o| o.iter().any(|p| p.is_none() || *p == package))
+            };
+            if !d.policies.iter().any(covers) {
+                d.allow = false;
+                d.errors.push(format!(
+                    "the grant of a package covers the workflows of that package: {slug} is {}",
+                    match &package {
+                        Some(p) => format!("of {p}"),
+                        None => "of no package".to_string(),
+                    }
+                ));
+            }
+        }
+        self.log_denial(branch, &principal, PERMISSION, &res, &d, None)?;
+        Ok(d.allow)
+    }
+
     /// Whether the principal of `input` may read on `branch` what a request outside the
     /// object reads answers (PH-3 step 3): the entries, totals and projections of a
     /// ledger class — `read` on the class — or, without a class, the records of the

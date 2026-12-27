@@ -45,7 +45,7 @@
   ok   install: the head roots after the installation are recorded; the line the change set was merged into moved, no other branch did
   ok   revert: the installation of rooms is taken back by the revert of its change set, in one commit; rooms is not installed any more, its classes answer nothing ()
   ok   revert: after the revert leave is unchanged — everything compared at the installation equals the state before it, and the objects of the platform classes are those of before
-  ok   revert: rooms is installed again by a second change set of the two administrators — FINDING X-3: the same archive is staged again only on a loader line with another name (409 TXN.ALREADY_EXISTS: the line of the reverted installation still exists)
+  ok   revert: rooms is installed again by a second change set of the two administrators; the same request, naming no loader line, stages the archive again (200, on loader/rooms-1-0-0-2)
   ok   revert: and again nothing of leave changed; the objects rooms ships are there again
 == the people: roles of one Buk, roles of both (SCN-707 steps 2 and 3)
   ok   people: 5 principals with a role of rooms only (chen, dana, grace, ines rooms.user; jonas rooms.admin)
@@ -54,12 +54,13 @@
   ok   rooms: Jonas Berg (rooms.admin) names himself the rooms administrator and adds Atlas (4), Birch (8), the Boardroom (16, requires approval, room manager Ines Moreau) and Cedar (6, requires approval, room manager Alice Zhang — an employee of leave who holds rooms.user as well)
   ok   rooms: a pending booking of the Boardroom exists for the table
 == the security table: every request across the two Buks (VER-SCN-4530 step 2)
-  ok   matrix: 930 requests across the Buks — 3 principals of rooms only (rooms.user, a room manager, rooms.admin) to the 11 classes and 25 ports of leave, 3 principals of leave only (an employee, a manager, leave.hr) to the 4 classes and 17 ports of rooms; every port over UBTP, REST and the two routes of the generated user interface (504 port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and the open decisions — 0 read or change anything of the other Buk: 744 are refused (IAM.DENIED, IAM.NOT_FOUND), 144 lists and reads answer no row, 42 answer the empty form of a class (X-2)
+  ok   matrix: 930 requests across the Buks — 3 principals of rooms only (rooms.user, a room manager, rooms.admin) to the 11 classes and 25 ports of leave, 3 principals of leave only (an employee, a manager, leave.hr) to the 4 classes and 17 ports of rooms; every port over UBTP, REST and the two routes of the generated user interface (504 port requests); lists, pages, histories, commits, the ledger, the navigation, the inbox and the open decisions — 0 read or change anything of the other Buk: 828 are refused (IAM.DENIED, IAM.NOT_FOUND), 102 lists and reads answer no row
   ok   matrix: every class with a port holds an object the requests were sent to (classes without an object: {"leave": ["LeaveBalance"], "rooms": []})
-  ok   matrix, FINDING X-2 (recorded, not a pass criterion of the table): the routes of the generated user interface answer the definition of a class to whoever is signed in — the list of a class of the other Buk is an empty list with its columns (42 requests) and its create form is a form whose fields are all read-only (42 requests); no row and no value of an object is in them, a save is refused, and the navigation does not lead there
+  ok   matrix, X-2 closed (DEC-141 item 2): the routes of the generated user interface answer the definition of a class of the other Buk to nobody — the list and the create form of each of its classes are answered IAM.NOT_FOUND, like a class that does not exist (84 requests, 0 with columns or a form)
   ok   matrix, the controls: the same kind of calls by principals who hold a role of the Buk succeed over every interface — 45 calls by the people of one Buk to their own Buk, and 40 requests of the two principals with roles of both to BOTH Buks (query ports over UBTP, REST and the user interface, the lists, the navigation)
-  ok   matrix: nothing changed by the 930 requests and the 4 workflow starts — every object of leave and of rooms has the version it had before the table
-  ok   matrix, FINDING X-1 (recorded, not a pass criterion of the table): the start of a workflow of the other Buk is ACCEPTED for 4 of 4 definitions — `workflow.start` is a permission of the branch, so the policy each Buk ships for its own workflow grants the start of every workflow of the VAE; the instance runs as the principal who started it, its steps are refused what that principal may not do, and nothing of the other Buk was read or changed
+  ok   matrix: nothing changed by the 930 requests and the 12 workflow starts — every object of leave and of rooms has the version it had before the table
+  ok   matrix, X-1 closed (DEC-141 item 1): the start of a workflow of the other Buk is refused for all 12 starts — `workflow.start` is a permission of the branch, and the kernel limits the grant a Buk ships to the workflows of that Buk: 12 starts by the 3 principals of each Buk to the 4 definitions of the other, each answered IAM.DENIED
+  ok   matrix, the control of X-1: a principal of a Buk is permitted the start of the workflows of its own Buk (4 definitions: permitted (running), permitted (failed), permitted (failed), permitted (failed)); no object of either Buk changed
   ok   rooms: the booking of the table is cancelled by its requester
 == in use at the same time (SCN-707 step 4; MET-OPS-024)
   ok   leave: R004 — 14 business days (holiday of 15 February not counted), two levels: the request is approved
@@ -71,10 +72,10 @@
   ok   rooms SCN-702 A2: 8 submissions of Atlas 14:00-15:00 at the same moment, each on a session of its own — exactly one is confirmed, the others are refused with room_occupied
   ok   rooms SCN-703: Grace Kim books the Boardroom 13:00-15:00 — pending, in the inbox of Ines Moreau only; Dana Okafor's 14:00-16:00 is refused with room_occupied; Grace Kim and Chen Wei do not decide (IAM.DENIED); Ines Moreau approves and the booking is confirmed
   ok   rooms SCN-703 A1: Ines Moreau rejects with the reason Board meeting — rejected with the reason and who decided
-  ok   leave: the 24 balances equal the column 2027-01 of expected-balances.csv
   ok   rooms SCN-704: Chen Wei cancels his booking and Grace Kim books the freed slot; Dana Okafor cancelling Grace Kim's booking is refused (not_allowed); Ines Moreau cancels the booking of the Boardroom with a reason; Dana Okafor moves her booking to 12:00-13:00
+  ok   leave: the 24 balances equal the column 2027-01 of expected-balances.csv
   ok   rooms SCN-706: the calendar of 2026-12-29 for all rooms lists the bookings that hold a slot in the order of start, then room name; Dana Okafor's own bookings show every state; the history of the booking of the Boardroom shows submitted, confirmed, cancelled
-  ok   use: the rooms scenario and the pending leave requests of the sample ran at the same time, each on a thread of its own (10.0 s)
+  ok   use: the rooms scenario and the pending leave requests of the sample ran at the same time, each on a thread of its own (10.3 s)
   ok   leave: R007 of E02 is submitted (2026-03-02 to 2026-03-04): 3 business days, approval steps E01 (expected-requests.csv)
   ok   use, SCN-707 step 3: Alice Zhang (leave.employee and rooms.user) is the approver of the leave request R007 and the room manager of Cedar — her ONE inbox shows the leave approval and the room decision together (2 items), and her navigation shows the classes of both packages
   ok   use: she approves the booking from the open decisions — confirmed
@@ -102,6 +103,7 @@
   ok   browser rooms SCN-703: Ines Moreau approves from the inbox: the booking is confirmed
   ok   browser rooms SCN-703: A1: Ines Moreau rejects Dana Okafor's booking with the reason Board meeting: rejected, the reason is on its page
   ok   browser rooms SCN-703: the history of the booking of the Boardroom names who did what: submitted by Grace Kim, confirmed by the approval of Ines Moreau
+  ok   browser rooms SCN-704: the form of the action Cancel has one button of that name — the one that sends it — and Back to leave it
   ok   browser rooms SCN-704: Dana Okafor cancelling the booking of Chen Wei is refused: the form says not_allowed, the booking stays confirmed
   ok   browser rooms SCN-704: Chen Wei cancels his booking: cancelled
   ok   browser rooms SCN-704: the slot is free again: Dana Okafor books it
@@ -124,7 +126,7 @@
   ok   browser SCN-707 across the packages: … and that of a leave request: 404
   ok   browser SCN-707 across the packages: Bruno Costa (leave only): the navigation lists no class of rooms; the addresses of a room and of a booking answer 404 and show nothing
   ok   browser SCN-707 across the packages: every person signed in as a principal of their own (9 principals)
-  ok   browser: no console error and no page error nobody expected (the refusal SCN-704 asks for is answered 409: 1 console line)
+  ok   browser: no console error and no page error nobody expected (the refusal SCN-704 asks for is answered 409: 0 console line)
 == backup and restore drill with both Buks installed (SCN-707 postcondition 2)
   ok   drill: a base backup after the first part of the sample year
   ok   drill: the backups restore into an instance of its own and the heads of every VAE equal the recorded ones
@@ -146,7 +148,7 @@
   ok   suite: SCN-601 … SCN-608 of leave through the browser on Servers that have rooms 1.0 installed and in use beside it (installed binary, PostgreSQL, dev preset): 93 of 93 checks; SCN-601 PASS, SCN-602 PASS, SCN-603 PASS, SCN-604 PASS, SCN-605 PASS, SCN-606 PASS, SCN-607 PASS, SCN-608 PASS, VER-SCN-3510 step 2 PASS
   ok   suite: after the scenarios of leave rooms is installed and works on both Servers — the confirmed booking is in the calendar, a new booking is confirmed, and the booking that waited for its room manager is expired on a and pending on b (the scenarios of leave moved the clock past its slot on one Server: the schedule of rooms expired it there)
 == the scan for names of the packages (MET-BIZ-008)
-  ok   scan, MET-BIZ-008: 152 names the two Buks declare (packages, classes, permissions, roles, assets, slugs, object identifiers, compound member names) searched in the Web client, the node and the kernel — web 24 files, 2457 lines, 0 findings; node 33 files, 33706 lines, 0 findings; kernel 155 files, 102103 lines, 0 findings: 0 lines name a package
+  ok   scan, MET-BIZ-008: 152 names the two Buks declare (packages, classes, permissions, roles, assets, slugs, object identifiers, compound member names) searched in the Web client, the node and the kernel — web 24 files, 2460 lines, 0 findings; node 33 files, 33910 lines, 0 findings; kernel 155 files, 102280 lines, 0 findings: 0 lines name a package
   ok   scan: the rules find a name where there is one (7 planted lines found) and not the ordinary words (3 lines clean)
 
-SUITE-NOD-OPS (PH-4 step 4): 138 of 138 checks passed (938 s)
+SUITE-NOD-OPS (PH-4 step 4): 140 of 140 checks passed (934 s)

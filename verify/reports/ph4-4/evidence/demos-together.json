@@ -7,7 +7,7 @@
  "access": "policy",
  "result": "pass",
  "failure": null,
- "seconds": 205.6,
+ "seconds": 216.0,
  "interleaving": {
   "handovers": 5,
   "rooms_clock_steps": 80,
@@ -147,15 +147,15 @@
    }
   },
   "timings": {
-   "principals": 4.15,
-   "install": 3.694,
-   "organisation": 7.003,
-   "refusals": 0.589,
-   "upgrade": 7.359,
-   "upgrade20": 19.159,
-   "year": 174.168,
-   "close": 11.495,
-   "compare": 2.464
+   "principals": 4.351,
+   "install": 3.774,
+   "organisation": 7.344,
+   "refusals": 0.628,
+   "upgrade": 7.958,
+   "upgrade20": 20.759,
+   "year": 183.024,
+   "close": 12.39,
+   "compare": 2.717
   },
   "counts": {
    "clock_steps": 368,
@@ -194,14 +194,14 @@
    }
   },
   "timings": {
-   "principals": 1.661,
-   "install": 11.294,
-   "organisation": 0.514,
-   "week": 35.765,
-   "comparison": 2.305,
-   "race": 3.811,
-   "requester": 0.088,
-   "slot": 0.117
+   "principals": 1.719,
+   "install": 11.092,
+   "organisation": 0.499,
+   "week": 34.338,
+   "comparison": 2.618,
+   "race": 4.359,
+   "requester": 0.097,
+   "slot": 0.141
   },
   "port_ends": true,
   "numbers": {
