@@ -1,0 +1,194 @@
+{
+ "kit": "ph4-acceptance",
+ "phase": "PH-4",
+ "step": "5",
+ "decision": "DEC-137",
+ "part": "5",
+ "title": "SCN-707 step 1 — rooms 1.0.0 installed beside leave on production",
+ "exit": [
+  "EXIT-4-20"
+ ],
+ "pass": true,
+ "checks_passed": 9,
+ "checks_total": 9,
+ "checks_not_run": 0,
+ "at": "2026-12-27T22:29:26Z",
+ "seconds": 21.2,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868569088,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence",
+ "acceptance_evidence": false,
+ "scenario": "SCN-707",
+ "url": "https://localhost:46645",
+ "administrator": "admin",
+ "second_administrator": "checker",
+ "subcommand": "install",
+ "result": {
+  "version": "1.0.0",
+  "seconds": 12.16,
+  "change_set": "00ace1a4-4787-4b9e-8595-b4adbc29ce72",
+  "archive_root": "sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6",
+  "plan": {
+   "classes": {
+    "add": 4,
+    "change": 0,
+    "remove": 0
+   },
+   "configuration": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "connectors": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "extensions": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "logic": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "other": {
+    "add": 9,
+    "change": 0,
+    "remove": 0
+   },
+   "schedules": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "seeds": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "sheets": {
+    "add": 1,
+    "change": 0,
+    "remove": 0
+   },
+   "subscriptions": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   },
+   "views": {
+    "add": 0,
+    "change": 0,
+    "remove": 0
+   }
+  },
+  "verified_by": "did:web:verifier.rooms.ubos.example",
+  "shipped_scenarios": [
+   "scenarios/rooms-approval",
+   "scenarios/rooms-booking",
+   "scenarios/rooms-calendar",
+   "scenarios/rooms-cancel-move",
+   "scenarios/rooms-overlap"
+  ],
+  "leave_before_after": {
+   "equal": true,
+   "leave": "2.1.0",
+   "counted": {
+    "objects": 19,
+    "shipped": 23,
+    "classes": 11,
+    "ledger_accounts": 8,
+    "balances": 8,
+    "pending_changes": 1,
+    "inboxes": 4
+   },
+   "sha256": {
+    "objects": "8f5d6c0be38508c16f37be1d11a2260156795a36392fd2b2e690d690bc9be15e",
+    "ledger": "32d1331a2c81b64a944bd37711a54284114a0416f2c8eeffc56af9de3552dfa0",
+    "balances": "f1b4365112309c7c9c3fdba7841f381d88ed84baa64ac9d9cbb7a20154d3b376",
+    "pending": "91e4d1c56384f02999a4102b8f7aeef5e5044152b1c8d1ee8a69b50cd6327360",
+    "inbox_items": "4d84107c3c3bcbf851084ef1a550a40602ed69407a3452c484abb7a2c984ddc7",
+    "shipped": "76f5a3625e6ec27d11724554951cc670a9cabea86e1576b96000607666bdbcdf",
+    "record": "68cdc5b585e1bdecb4ab5c3d2102c15b5f14bd3aa6e9866dcf0e248519c16b28"
+   }
+  },
+  "platform_objects_added": [
+   "GovernanceSheet/b00c0000-0000-4000-8000-000000000051",
+   "Lifecycle/b00c0000-0000-4000-8000-000000000031",
+   "Lifecycle/b00c0000-0000-4000-8000-000000000032",
+   "Logic/78a89fb1-cd96-7530-8225-b73afecdcd07",
+   "Policy/b00c0000-0000-4000-8000-0000000000a1",
+   "Policy/b00c0000-0000-4000-8000-0000000000a2",
+   "Policy/b00c0000-0000-4000-8000-0000000000a3",
+   "Policy/b00c0000-0000-4000-8000-0000000000a4",
+   "Policy/b00c0000-0000-4000-8000-0000000000a5",
+   "Policy/b00c0000-0000-4000-8000-0000000000a6",
+   "WorkflowDefinition/b00c0000-0000-4000-8000-000000000042"
+  ],
+  "inbox_not_read": []
+ },
+ "checks": [
+  {
+   "check": "before: leave 2.1.0 holds 19 objects of its classes, 23 shipped objects, 11 classes, 8 ledger accounts, 1 open decisions",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the publisher of the rooms archive is trusted (did:web:rooms.ubos.example)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the verifier of the rooms archive is trusted (did:web:verifier.rooms.ubos.example)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the installation of rooms 1.0.0 is staged with its verification record; its install plan adds 4 classes, the logic and 9 objects, changes and removes nothing, and names nothing of leave",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "one change set on the protected line — submitted by the administrator, who cannot approve it (IAM.DENIED), approved by the second administrator, merged",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms 1.0.0 is installed with its verification record (verified by did:web:verifier.rooms.ubos.example; 5 shipped scenarios, run on the sandbox of the verification and again at the merge); its history names this one change set",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "both packages are listed as installed with their versions and verification records ([('leave', '2.1.0', 'verified'), ('rooms', '1.0.0', 'verified')])",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "NOTHING of leave changed — the 19 objects of its classes (version hashes and states), its 23 shipped policies, sheets, workflows, schedules and logic, its 11 classes as the user interface serves them, the ledger of 8 accounts, the 8 balances, its installation record, the open decisions and every inbox are equal before and after",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "among the objects of the platform classes the installation added the 11 objects rooms ships and changed or removed none",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "item": "VER-SCN-4540",
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "5ce3098310e1484b7673c751fa5e54e4b29ad986da1fe5c205c4f6884e739204",
+  "sig": "640acec228461282644cd9fd13b79f65a1e7a8227551d28e2faea1e8ce2f4c87a6c7836b13e8dbc55471d7c769f7a15a22312137f351416657c2f96055e57204"
+ }
+}

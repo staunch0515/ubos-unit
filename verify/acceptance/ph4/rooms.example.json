@@ -1,0 +1,14 @@
+{
+  "rooms_administrator": "roomsadmin1",
+  "people": [
+    {"code": "R1", "name": "Booking Person Name", "username": "rooms1",      "roles": ["rooms.user"]},
+    {"code": "R2",                                "username": "manager1",    "roles": ["rooms.user"]},
+    {"code": "R3", "name": "Rooms Admin Name",    "username": "roomsadmin1", "roles": ["rooms.admin"]},
+    {"code": "R4",                                "username": "employee1",   "roles": ["rooms.user"]}
+  ],
+  "rooms": [
+    {"name": "Atlas",     "capacity": 4},
+    {"name": "Birch",     "capacity": 8},
+    {"name": "Boardroom", "capacity": 16, "requires_approval": true, "manager": "manager1"}
+  ]
+}

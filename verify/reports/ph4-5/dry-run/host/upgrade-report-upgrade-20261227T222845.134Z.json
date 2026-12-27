@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "from": "0.0.0",
+  "to": "0.0.0",
+  "binary": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/target/debug/ubos-server",
+  "point": "pre-upgrade-1798410516",
+  "seconds": 8.31963346,
+  "steps": [
+    {
+      "step": "new version",
+      "ok": true,
+      "detail": "0.0.0"
+    },
+    {
+      "step": "configuration",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph4-5-dry-20345/host/etc/ubos/ubos.toml: valid (sha256:4eb3e0ac3773eeb83e53be5cd73b4dd524e08f9dbf8ca0be92dd17b50f5fc899)"
+    },
+    {
+      "step": "base backup",
+      "ok": true,
+      "detail": {
+        "id": "20261227T222836.845Z",
+        "start_wal": "000000010000000000000005",
+        "end_wal": "000000010000000000000005",
+        "bytes": 6201266,
+        "vaes": 4,
+        "pruned": {
+          "base_backups": [],
+          "wal_segments": 1,
+          "points": 0
+        }
+      }
+    },
+    {
+      "step": "node stopped",
+      "ok": true,
+      "detail": "ubos-server stopped"
+    },
+    {
+      "step": "restore point",
+      "ok": true,
+      "detail": {
+        "name": "pre-upgrade-1798410516",
+        "at": "2026-12-27T22:28:38.767046Z",
+        "lsn": "0/6000090",
+        "wal_file": "000000010000000000000006",
+        "vaes": 4,
+        "archived": true
+      }
+    },
+    {
+      "step": "migrations",
+      "ok": true,
+      "detail": "migrations applied"
+    },
+    {
+      "step": "install",
+      "ok": true,
+      "detail": "/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/bin/ubos-server (previous kept as /var/tmp/ubos-ph4-5-dry-20345/host/usr/local/bin/ubos-server.previous)"
+    },
+    {
+      "step": "verification",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "heads_equal": true,
+        "vaes": 1,
+        "mismatches": [],
+        "failed": [],
+        "report": "/var/tmp/ubos-ph4-5-dry-20345/host/var/backups/ubos/reports/verify-20261227T222844.819Z.json"
+      }
+    },
+    {
+      "step": "start",
+      "ok": true,
+      "detail": "ubos-server answers on 127.0.0.1:46645"
+    }
+  ],
+  "service": "ubos-server"
+}
