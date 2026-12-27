@@ -1,0 +1,612 @@
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/bpa/approvals.py b/standard/tools/bpa/approvals.py
+--- a/standard/tools/bpa/approvals.py	2026-12-27 22:12:54.859370534 +0000
++++ b/standard/tools/bpa/approvals.py	2026-12-27 22:32:15.108716371 +0000
+@@ -147,6 +147,11 @@
+             raise BpaError('IAM.DENIED', {'sod': 'maker_checker', 'principal': to})
+         if to in decided:
+             raise BpaError('IAM.DENIED', {'sod': 'one_decision_per_principal', 'principal': to})
++        self._pc_guard(rec)
++        note = {'by': who, 'from': who, 'to': to}
++        if i.get('comment'):
++            note['comment'] = i['comment']
++        self._pc_tell(rec, 'reassigned', **note)        # BPA 1.0.1: told first, or not reassigned
+         for n in places:
+             ps = rec['requirements'][n]['principals']
+             if to in ps:
+@@ -188,7 +193,7 @@
+                                                   'approvals', 'state') if k in rec}
+         for k in ('expires_at', 'voided', 'changed_since', 'invalid_reason', 'invalid_details', 'cseq',
+                   'supersedes', 'superseded_by', 'withdrawn_by', 'withdraw_reason', 'applying_process',
+-                  'compensations', 'reassignments'):
++                  'compensations', 'reassignments', 'end_failed'):
+             if rec.get(k) is not None:
+                 out[k] = copy.deepcopy(rec[k])
+         return out
+@@ -202,6 +207,10 @@
+         return rec
+ 
+     def _pc_void(self, rec, reason, details=None):
++        # BPA 1.0.1 (FR-FLOW-047): the package is told first; when that fails the pending change
++        # stays pending with `end_failed` and the end is tried again when its state is next established
++        if not self._pc_told(rec, 'invalidated', {'reason': reason, 'details': details}, invalid_reason=reason):
++            return
+         rec['state'] = 'invalidated'
+         rec['invalid_reason'] = reason
+         if details is not None:
+@@ -225,7 +234,14 @@
+ 
+     def _pc_refresh(self, rec):
+         """FR-FLOW-045: expiry, and invalidation when a subject changed since the request."""
++        if rec.get('end_failed'):       # BPA 1.0.1: an end whose notice failed is tried again
++            again = rec['_retry']
++            if rec['end_failed']['end'] == 'invalidated':
++                self._pc_void(rec, again['reason'], again['details'])
++                return
+         if rec.get('expires_at') and self.now >= rec['expires_at']:
++            if not self._pc_told(rec, 'expired', {}):
++                return
+             rec['state'] = 'expired'
+             self._pc_event(rec, 'PendingChangeExpired')
+             self._pc_discard(rec)
+@@ -256,6 +272,8 @@
+             raise BpaError('IAM.DENIED', {'withdraw': 'requester_only', 'principal': who})
+         if rec['state'] != 'pending':
+             raise self._pc_ended(rec)
++        self._pc_guard(rec)
++        self._pc_tell(rec, 'withdrawn', by=who, reason=i.get('reason'))     # BPA 1.0.1: told first, or not withdrawn
+         rec['state'] = 'withdrawn'
+         rec['withdrawn_by'] = who
+         if i.get('reason'):
+@@ -267,6 +285,101 @@
+         self._pc_discard(rec)
+         return self._pc_view(rec)
+ 
++    # ---- the end reaches the package (STD-TXN-060, BPA 1.0.1; FR-FLOW-047) ----
++
++    def _pc_action(self, rec, end):
++        """(object, governed port, port to tell) of the port call that asked for the approval, or
++        None: the request was no port call, its port declares nothing for `end`, or its object
++        is no longer there."""
++        inv = getattr(self, 'invocations', {}).get(rec['process_id']) or {}
++        if inv.get('port') is None:
++            return None
++        oid = self._target_oid(dict(inv, branch=rec['target_branch']))
++        st = self._state(rec['target_branch'])[0]
++        o = st['objects'].get(oid)
++        if o is None or self._cur(o['head']) is None:
++            return None
++        decl = (self._cls(o['class']).get('_ports') or {}).get(inv['port']) or {}
++        told = (decl.get('on_end') or {}).get(end)
++        return (oid, inv['port'], told) if told else None
++
++    def _pc_notice(self, rec, end, port, more):
++        n = {'pending_change_id': rec['pending_change_id'], 'end': end, 'port': port, 'at': self.now}
++        n.update({k: v for k, v in more.items() if v is not None})
++        return n
++
++    def _pc_tell(self, rec, end, **more):
++        """Tell the package of an end that is not the application: one process of its own, with
++        the requester as initiator, that commits before the transition. Its error is raised."""
++        act = self._pc_action(rec, end)
++        if act is None:
++            return
++        oid, port, told = act
++        self.execute({'branch': rec['target_branch'], 'target': oid, 'port': told,
++                      'params': {'notice': self._pc_notice(rec, end, port, more)},
++                      'process': {'kind': 'action', 'initiator': rec['initiator']}, '_notice': True})
++
++    def _pc_told(self, rec, end, retry, **more):
++        """As `_pc_tell` for an end no request asks for (expiry, invalidation): a failure leaves
++        the pending change `pending` with `end_failed`; True when the transition may happen."""
++        try:
++            self._pc_tell(rec, end, **more)
++        except BpaError as e:
++            rec['end_failed'] = {'end': end, 'code': e.code, 'at': self.now}
++            rec['_retry'] = retry
++            return False
++        rec.pop('end_failed', None)
++        rec.pop('_retry', None)
++        return True
++
++    def _pc_guard(self, rec):
++        """A pending change whose end could not be told takes no decision, withdrawal or reassignment."""
++        if rec.get('end_failed'):
++            raise BpaError(rec['end_failed']['code'], {'pending_change_id': rec['pending_change_id'],
++                                                       'end': rec['end_failed']['end'], 'end_failed': True})
++
++    def _pc_tell_applied(self, rec, p, flow):
++        """The changes the applying process commits, and the effects the told port emitted."""
++        changes = copy.deepcopy(rec['changes'])
++        act = self._pc_action(rec, 'applied')
++        if act is None:
++            return changes, []
++        from .exec import Run, Frame
++        from . import isa
++        oid, port, told = act
++        counted = [a for a in rec['approvals'] if a['decision'] == 'approve']
++        note = self._pc_notice(rec, 'applied', port, {
++            'by': counted[-1]['approver'], 'on_behalf_of': counted[-1].get('on_behalf_of'),
++            'comment': counted[-1].get('comment'),
++            'approvers': [{k: a[k] for k in ('approver', 'on_behalf_of', 'at') if a.get(k) is not None} for a in counted]})
++        i = {'branch': rec['target_branch'], 'target': oid, 'port': told, 'params': {'notice': note}, '_notice': True}
++        run = Run(self, i, p, self._seed(i, p['process_id']))
++        run.frames.append(Frame({'capabilities': ['run'], 'abi': '1.0'}, None, None))
++        run.frames[-1].params = {}
++        st = run.state()
++        for c in changes:                   # the stored changes are the process's own changes
++            run.uow.append(c)
++            o = st['objects'].get(c.get('object_id'))
++            if c['op'] == 'create':
++                run.pending[c['object_id']] = {'class': c['class'], 'slug': c.get('slug'), 'body': dict(c['body']),
++                                               'change': c}
++            elif c['op'] == 'update' and o is not None:
++                body = dict(run.body_of(o['head']))
++                body.update(c['body'])
++                run.pending[c['object_id']] = {'class': o['class'], 'slug': c.get('slug') or o['slug'], 'body': body,
++                                               'update': c}
++        run.origins = copy.deepcopy(rec.get('origins') or {})
++        run.transitions = flow.setdefault('transitions', {})
++        run.guards = flow.setdefault('guards', [])
++        run.i_run_port({'target': oid, 'port': told, 'params': {'notice': note}}, isa.by_name()['run.port'])
++        run.frames.pop()
++        if run.starts:
++            raise BpaError('LOGIC.FORBIDDEN_TARGET', 'the port told of an application starts no workflow')
++        for k, more in (('tables', run.tables), ('attachments', run.attachments)):
++            flow[k] = list(flow.get(k) or []) + [x for x in more if x not in (flow.get(k) or [])]
++        self._origins_told = run.origins
++        return run.uow, list(run.effects)
++
+     # ---- delegations (STD-LGS-041, 1.0-rc9) ----
+ 
+     def delegation(self, i):
+@@ -442,7 +555,10 @@
+         rec = self._pc(i.get('pending_change_id'))
+         if rec['state'] != 'pending':
+             raise self._pc_ended(rec)
++        self._pc_guard(rec)
+         a = self._approval_item(rec, i)
++        if a['decision'] == 'reject':       # BPA 1.0.1: told first, or not rejected
++            self._pc_tell(rec, 'rejected', by=a['approver'], on_behalf_of=a.get('on_behalf_of'), comment=a.get('comment'))
+         rec['approvals'].append(a)
+         if a['decision'] == 'reject':
+             rec['state'] = 'rejected'
+@@ -480,11 +596,16 @@
+         try:
+             self._check_active(rec['target_branch'])
+             self._origins = rec.get('origins')
++            self._origins_told = None
+             ok_before = self._sys_ok
+             if rec.get('starts'):
+                 self._sys_ok = tuple(ok_before) + ('WorkflowInstance',)
+             try:
+-                res, cid = self._do_commit(rec['target_branch'], copy.deepcopy(rec['changes']), p, flow=flow)
++                # BPA 1.0.1 (FR-FLOW-047): the port told of the application runs in the applying
++                # process, on the stored changes, and its writes are part of the applying commit
++                changes, told = self._pc_tell_applied(rec, p, flow)
++                self._origins = self._origins_told or self._origins
++                res, cid = self._do_commit(rec['target_branch'], changes, p, flow=flow)
+             finally:
+                 self._origins = None
+                 self._sys_ok = ok_before
+@@ -496,7 +617,7 @@
+                 self._pc_void(rec, e.code)
+             return
+         self._record(p, 'committed', (rec['target_branch'], cid))
+-        p['effects'] = copy.deepcopy(rec.get('effects') or [])
++        p['effects'] = copy.deepcopy(rec.get('effects') or []) + told
+         # erratum F-1 of 1.0-rc10: the items keep the effect identifiers of the deferring
+         # process, `<deferring process>/<n>`, as `emit.event` answered them
+         self._effects(p, rec['target_branch'], cid, owner=rec['process_id'])
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/bpa/classes.py b/standard/tools/bpa/classes.py
+--- a/standard/tools/bpa/classes.py	2026-12-27 22:12:54.861052855 +0000
++++ b/standard/tools/bpa/classes.py	2026-12-27 22:31:22.128304275 +0000
+@@ -288,7 +288,10 @@
+ 
+ 
+ PORT_MEMBERS = ('name', 'kind', 'params', 'result', 'errors', 'states', 'transition', 'guards', 'impl', 'permission',
+-                'idempotent', 'ui', 'description', 'emits')
++                'idempotent', 'ui', 'description', 'emits',
++                'on_end')       # BPA 1.0.1 (FR-FLOW-047)
++# The ends of a pending change a port can be told of (STD-TXN-060, BPA 1.0.1).
++PENDING_ENDS = ('applied', 'rejected', 'withdrawn', 'expired', 'invalidated', 'reassigned')
+ ERROR_CODE = re.compile(r'\A[A-Z]+\.[A-Z_]+\Z')
+ 
+ 
+@@ -341,6 +344,16 @@
+         raise BpaError('MODEL.INVALID_VALUE', 'ui.label is a text')
+     if not isinstance(p['description'], str) or not p['description']:
+         raise BpaError('MODEL.INVALID_VALUE', 'description')
++    # STD-CLS-003 (BPA 1.0.1, FR-FLOW-047): the ports that are told how a pending change of this port ends
++    if 'on_end' in p:
++        oe = p['on_end']
++        if p['kind'] != 'command':
++            raise BpaError('MODEL.INVALID_VALUE', 'only a command port declares on_end')
++        if not isinstance(oe, dict) or not oe or any(k not in PENDING_ENDS for k in oe):
++            raise BpaError('MODEL.INVALID_VALUE', 'on_end maps %s to ports' % ', '.join(PENDING_ENDS))
++        for v in oe.values():
++            if not isinstance(v, str) or not GRAMMARS['member-name'].match(v):
++                raise BpaError('MODEL.INVALID_NAME', 'on_end names a port')
+ 
+ 
+ OVERLAY = ('overridable', 'extend_only', 'locked')
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/bpa/exec.py b/standard/tools/bpa/exec.py
+--- a/standard/tools/bpa/exec.py	2026-12-27 22:12:54.861707370 +0000
++++ b/standard/tools/bpa/exec.py	2026-12-27 22:31:22.129078132 +0000
+@@ -308,15 +308,23 @@
+ 
+     # ---- authorization (STD-ISA-005) ----
+ 
+-    def authorize(self, action, cls):
++    def authorize(self, action, cls, target=None):
+         if self.grants is None or action == 'none':
+             return
+         if action in self.grants or '%s:%s' % (action, cls) in self.grants:
+             return
+         if action in READ_ACTIONS:
+-            raise BpaError('IAM.NOT_FOUND', 'not visible')
++            # BPA 1.0.1 (DEC-134): an object the principal may not see is answered as the same
++            # request answers an object that does not exist — code, message and details
++            raise self._missing(target) if target is not None else BpaError('IAM.NOT_FOUND', 'not visible')
+         raise BpaError('IAM.DENIED', '%s on %s' % (action, cls))
+ 
++    def _missing(self, t):
++        """The error of a request that addresses an object which does not exist (BPA 1.0.1)."""
++        if isinstance(t, str) and t.startswith('ubos://'):
++            return BpaError('IAM.NOT_FOUND', 'no object at %s' % addr.parse_uri(absolute(t, self.s.TENANT))['canonical'])
++        return BpaError('IAM.NOT_FOUND', 'unknown object')
++
+     # ---- the schema version logic sees (STD-CLS-061, 1.0-rc12) ----
+ 
+     def logic_schema(self, cls):
+@@ -691,14 +699,14 @@
+         explicit = isinstance(t, str) and '?' in t
+         if explicit:
+             r = self.s.resolve(t)
+-            self.authorize(d['authorization'], self.s.versions[r['version_hash']]['class'])
++            self.authorize(d['authorization'], self.s.versions[r['version_hash']]['class'], t)
+             out = {'object_id': r['object_id'], 'class': self.s.versions[r['version_hash']]['class'],
+                    'version': r['version_hash'], 'fields': r['body'], 'valid': r['valid'],
+                    'resolved_from': {'branch': r['branch'], 'commit': r['evaluated_at'][r['branch']]}}
+         else:
+             oid = self.target_id(t)
+             cls = self.class_of(oid)
+-            self.authorize(d['authorization'], cls)
++            self.authorize(d['authorization'], cls, t)
+             if oid in self.pending:
+                 out = {'object_id': oid, 'class': cls, 'version': None, 'fields': dict(self.pending[oid]['body']),
+                        'valid': None, 'resolved_from': {'branch': self.branch, 'commit': None},
+@@ -729,14 +737,14 @@
+ 
+     def i_read_history(self, a, d):
+         oid = self.target_id(a['target'])
+-        self.authorize(d['authorization'], self.class_of(oid))
++        self.authorize(d['authorization'], self.class_of(oid), a['target'])
+         h = self.s.history(self.branch, oid, a.get('from_time'), a.get('to_time'))
+         self.per_item(d, len(h['commits']))
+         return {'commits': [{'cseq': c['cseq'], 'tx_time': c['tx_time'], 'ops': c['ops']} for c in h['commits']]}
+ 
+     def i_read_timeline(self, a, d):
+         oid = self.target_id(a['target'])
+-        self.authorize(d['authorization'], self.class_of(oid))
++        self.authorize(d['authorization'], self.class_of(oid), a['target'])
+         o = self.state()['objects'][oid]
+         lo = a.get('valid_from') or min(s[0] for s in o['timeline']) if o['timeline'] else a.get('valid_from')
+         segs = self.s.read_range(self.branch, oid, lo, a.get('valid_to'), {'evaluated_at': self.pins})['segments'] \
+@@ -746,7 +754,7 @@
+ 
+     def i_read_diff(self, a, d):
+         oid = self.target_id(a['scope'])
+-        self.authorize(d['authorization'], self.class_of(oid))
++        self.authorize(d['authorization'], self.class_of(oid), a['scope'])
+         ca, cb = dict(a['a'], branch=a['a'].get('branch', self.branch)), dict(a['b'], branch=a['b'].get('branch', self.branch))
+         entries = [e for e in self.s.diff(ca, cb) if e['object_id'] == oid]
+         self.per_item(d, len(entries))
+@@ -775,6 +783,8 @@
+         port = (eff.get('_ports') or {}).get(a['port'])
+         if port is None:
+             raise BpaError('MODEL.PORT_NOT_IMPLEMENTED', 'no port %s' % a['port'])
++        if self.i.get('_notice') and len(self.frames) == 1 and port.get('kind') != 'command':
++            raise BpaError('MODEL.INVALID_VALUE', 'on_end names a command port')
+         # STD-ISA-050 (1.0-rc3): the port is available in the object's lifecycle state
+         state = self.object_state(oid)
+         lc = self.s._lifecycle(self.state(), cls)
+@@ -784,12 +794,17 @@
+             tr = next((t for t in lc[0].get('transitions') or [] if t['name'] == port['transition']), None)
+             if tr and state not in tr['from']:
+                 raise BpaError('FLOW.PORT_UNAVAILABLE', {'port': a['port'], 'state': state})
+-        self.authorize(port.get('permission', 'none'), cls)
+-        # STD-LGS-051 (1.0-rc8): the access rules of the object for the port
+-        if not self.s._access(self.state(), self.branch, oid, self.context['principal'], a['port'],
+-                              self.decision_ctx())[0]:
+-            raise BpaError('IAM.DENIED', {'port': a['port'], 'access': 'no rule allows the principal'})
+-        if oid not in self.pending:
++        # BPA 1.0.1 (STD-TXN-060, FR-FLOW-047): the port that is told the end of a pending change is
++        # called by the implementation — no permission, no access rule and no decision of its own
++        told = bool(self.i.get('_notice')) and len(self.frames) == 1
++        if not told:
++            self.authorize(port.get('permission', 'none'), cls)
++            # STD-LGS-051 (1.0-rc8): the access rules of the object for the port
++            if not self.s._access(self.state(), self.branch, oid, self.context['principal'], a['port'],
++                                  self.decision_ctx())[0]:
++                raise BpaError('IAM.DENIED', {'port': a['port'], 'access': 'no rule allows the principal'})
++        self._check_params(port, a.get('params') or {}, a['port'])
++        if oid not in self.pending and not told:
+             # STD-LGS-031: the decisions of a command port run before it (DSN-DVM-720)
+             self.s._check_decision(self.state(), self.branch, oid, a['port'], a.get('params') or {},
+                                    self.decision_ctx())
+@@ -806,6 +821,33 @@
+             self.guards.append({'guard': '%s/%d' % (a['port'], i), 'result': True})
+         return self.call_impl(found, oid, cls, body, a['port'], a.get('params') or {})
+ 
++    def _check_params(self, port, params, name):
++        """BPA 1.0.1 (DEC-139 item 4, findings RM-3, RB-3): the parameters of a port call are
++        checked against their declarations before the decisions, the guards and the logic — a
++        required parameter without a default is given, and a value given is a value of the
++        declared type within its constraints. An argument the port does not declare is passed on."""
++        from .values import validate_value
++        from .lang import custom_value
++        for q in port.get('params') or []:
++            n = q.get('name')
++            v = params.get(n) if isinstance(params, dict) else None
++            if v is None:
++                if q.get('required') and q.get('default') is None:
++                    raise BpaError('MODEL.CONSTRAINT_VIOLATED', {'port': name, 'field': n, 'reason': 'required'})
++                continue
++            if q.get('type') == 'decimal' and isinstance(v, int) and not isinstance(v, bool):
++                continue        # a JSON integer is taken for a decimal parameter, as the vectors of BPA 1.0 give it
++            try:
++                if q.get('type') in self.s.value_types:
++                    custom_value(self.s.value_types[q['type']], v, q.get('constraints'))
++                else:
++                    validate_value(q.get('type'), q.get('constraints'), v)
++            except BpaError as e:
++                if e.code not in ('MODEL.INVALID_VALUE', 'MODEL.CONSTRAINT_VIOLATED'):
++                    raise
++                raise BpaError(e.code, {'port': name, 'field': n,
++                                        'reason': 'type' if e.code == 'MODEL.INVALID_VALUE' else 'constraint'})
++
+     def object_state(self, oid):
+         """The lifecycle state of an object as this process sees it (STD-CLS-004)."""
+         if oid in self.transitions:
+@@ -875,7 +917,7 @@
+         """STD-ISA-036: the ports of an object with their availability for this principal."""
+         oid = self.target_id(a['target'])
+         cls = self.class_of(oid)
+-        self.authorize(d['authorization'], cls)
++        self.authorize(d['authorization'], cls, a['target'])
+ 
+         def permit(action, c):
+             try:
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/bpa/lenses.py b/standard/tools/bpa/lenses.py
+--- a/standard/tools/bpa/lenses.py	2026-12-27 22:12:54.865292334 +0000
++++ b/standard/tools/bpa/lenses.py	2026-12-27 22:31:22.128567330 +0000
+@@ -360,11 +360,20 @@
+             # are additive; every other change of a port is breaking
+             # 1.0-rc13 (finding LV-16, DEC-124 item 1a): `ui` and `description` say how a port
+             # is presented and documented; a change of them alone is an annotation
++            # 1.0.1 (DEC-139 item 1, findings LV-25, RM-8): the label and the description of a
++            # parameter, and the default of a parameter that is not required, are annotations too
+             def _plain(x):
+-                return {k: v for k, v in x.items() if k not in PORT_ANNOTATIONS}
++                out = {k: v for k, v in x.items() if k not in PORT_ANNOTATIONS}
++                if isinstance(out.get('params'), list):
++                    out['params'] = [_param(q) for q in out['params']]
++                return out
+             added = _optional_params_added(po[n], pn[n])
+             if _plain(po[n]) == _plain(pn[n]):
+-                add('annotation', 'additive', port=n)
++                noted = _params_annotated(po[n], pn[n])
++                if noted:
++                    add('annotation', 'additive', port=n, params=noted)
++                else:
++                    add('annotation', 'additive', port=n)
+             elif added:
+                 add('port_params_added', 'additive', port=n, params=added)
+             else:
+@@ -389,7 +398,23 @@
+     return out
+ 
+ 
+-PORT_ANNOTATIONS = ('ui', 'description')
++PORT_ANNOTATIONS = ('ui', 'description', 'on_end')      # on_end since BPA 1.0.1 (FR-FLOW-047)
++
++
++def _param(q):
++    """A parameter declaration without its annotations (BPA 1.0.1, DEC-139 item 1): the label and
++    the description, and the default when the parameter is not required. The default of a required
++    parameter is what lets a call leave it out (1.0-rc12) and is no annotation."""
++    if not isinstance(q, dict):
++        return q
++    return {k: v for k, v in q.items() if k not in ANNOTATIONS and not (k == 'default' and not q.get('required'))}
++
++
++def _params_annotated(old, new):
++    """The names of the parameters of both ports whose annotations differ, in the order of `new`."""
++    was = {q.get('name'): q for q in old.get('params') or [] if isinstance(q, dict)}
++    return [q.get('name') for q in new.get('params') or []
++            if isinstance(q, dict) and q.get('name') in was and was[q.get('name')] != q]
+ 
+ 
+ def _optional_params_added(old, new):
+@@ -400,7 +425,7 @@
+         return None
+     op, np_ = old.get('params') or [], new.get('params') or []
+     names = [q.get('name') for q in op]
+-    if [q for q in np_ if q.get('name') in names] != op:
++    if [_param(q) for q in np_ if q.get('name') in names] != [_param(q) for q in op]:     # 1.0.1: but for annotations
+         return None
+     added = [q for q in np_ if q.get('name') not in names]
+     if not added or any(q.get('required') and q.get('default') is None for q in added):
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/bpa/ubtp.py b/standard/tools/bpa/ubtp.py
+--- a/standard/tools/bpa/ubtp.py	2026-12-27 22:12:54.870051716 +0000
++++ b/standard/tools/bpa/ubtp.py	2026-12-27 22:36:24.251605770 +0000
+@@ -377,6 +377,20 @@
+                 steps.append(r['step'])
+         return dict(view, steps=steps)
+ 
++    def _start_granted(self, s, branch, v):
++        """BPA 1.0.1 (STD-ISA-005, DEC-141 item 1): the start of a workflow is decided for the
++        definition. A session whose grants name `workflow.start:<slug>` may start that definition;
++        an unknown definition is left to the operation, which answers IAM.NOT_FOUND."""
++        from .workflows import WF_DEF
++        named = [g.split(':', 1)[1] for g in s.grants if isinstance(g, str) and g.startswith('workflow.start:')]
++        if not named:
++            return False
++        try:
++            _, o = self._ref_oid(self._state(branch)[0], v.get('definition'), WF_DEF)
++        except BpaError:
++            return True
++        return o['slug'] in named
++
+     def _work_mutation(self, s, b, kind, branch, extra):
+         v = b[kind]
+         if not isinstance(v, dict):
+@@ -386,7 +400,8 @@
+         if any(k in v for k in ('process', 'principal', 'approver', 'delegator', 'branch', 'roles')):
+             _err('MODEL.INVALID_VALUE', 'the principal and the branch come from the session and the message')
+         perm = WORK_PERMISSIONS.get(kind)
+-        if s.grants is not None and perm is not None and perm not in s.grants:
++        if s.grants is not None and perm is not None and perm not in s.grants \
++                and not (kind == 'start_workflow' and self._start_granted(s, branch, v)):
+             _err('IAM.DENIED', '%s needs the %s permission' % (kind, perm))
+         before = set(self.commits)
+         i = dict(v)
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/build_release.py b/standard/tools/build_release.py
+--- a/standard/tools/build_release.py	2026-12-27 22:12:54.871505095 +0000
++++ b/standard/tools/build_release.py	2026-12-27 22:42:19.393114504 +0000
+@@ -22,6 +22,12 @@
+ released (same path, same SHA-256, none added, none left out) and that the tag is
+ `bpa-v<version>`; the manifest states `status: final`, the candidate and the tag. A scope
+ without `final` is a release candidate.
++An **erratum** (BPA 1.0.1, STD-CONF-030) states `erratum: {of, tag}` in its scope: a patch
++release of the final release `of`. The builder checks that its profiles, clauses and parts are
++those of that release, that every vector file of that release is on disk as released (same
++SHA-256), and that a vector of that release which is not a vector of the erratum is listed in
++`vectors/superseded.txt`; the manifest states `status: erratum`, the release it corrects, the
++tag and the vectors added and superseded.
+ Prints `errors: N`; exits non-zero on errors.
+ 
+ Usage: python3 standard/tools/build_release.py [version]
+@@ -149,6 +155,20 @@
+         for k in ('profiles', 'clauses', 'parts'):
+             if scope_doc.get(k) != cand_scope.get(k):
+                 errors.append(('final', '%s differ from those of %s' % (k, final['candidate'])))
++    # an erratum has the profiles, clauses and parts of the release it corrects (STD-CONF-030)
++    erratum = scope_doc.get('erratum')
++    corrected = None
++    if erratum:
++        of_dir = os.path.join(STD, 'release', erratum['of'])
++        of_scope = json.load(open(os.path.join(of_dir, 'scope.json')))
++        corrected = json.load(open(os.path.join(of_dir, 'manifest.json')))
++        if corrected.get('status') != 'final' or not scope_doc['version'].startswith(erratum['of'] + '.'):
++            errors.append(('erratum', '%s is not a patch release of a final release %s' % (scope_doc['version'], erratum['of'])))
++        if erratum.get('tag') != 'bpa-v' + scope_doc['version']:
++            errors.append(('erratum', 'the tag of %s is bpa-v%s' % (scope_doc['version'], scope_doc['version'])))
++        for k in ('profiles', 'clauses', 'parts'):
++            if scope_doc.get(k) != of_scope.get(k):
++                errors.append(('erratum', '%s differ from those of %s' % (k, erratum['of'])))
+ 
+     # 2. clauses
+     spec_dir = os.path.join(STD, 'spec')
+@@ -342,6 +362,24 @@
+                                              'vectors': sorted(i for i, p in vector_part.items() if p == name)}
+                                       for name in parts}:
+             errors.append(('final', 'the optional parts differ from those of %s' % final['candidate']))
++    changed = None
++    if erratum:
++        # every vector of the corrected release is on disk as released; one that left is superseded
++        was = {f['path']: f['sha256'] for f in corrected['files']
++               if f['path'].startswith('vectors/') and f['path'].endswith('.json')}
++        now = {f['path'] for f in files if f['path'].startswith('vectors/') and f['path'].endswith('.json')}
++        listed = set()
++        sup = os.path.join(STD, 'vectors', 'superseded.txt')
++        if os.path.exists(sup):
++            listed = {ln.split()[0] for ln in open(sup, encoding='utf-8') if ln.startswith('VER-CONF-')}
++        for path, digest in sorted(was.items()):
++            p = os.path.join(STD, path)
++            if not os.path.exists(p) or hashlib.sha256(open(p, 'rb').read()).hexdigest() != digest:
++                errors.append(('erratum', '%s of %s is missing or changed' % (path, erratum['of'])))
++            elif path not in now and os.path.basename(path)[:-5] not in listed:
++                errors.append(('erratum', '%s left the release without being superseded' % path))
++        changed = {'added': sorted(os.path.basename(p)[:-5] for p in now - set(was)),
++                   'superseded': sorted(os.path.basename(p)[:-5] for p in set(was) - now)}
+     manifest = {'standard': 'BPA', 'version': scope_doc['version'], 'profiles': scope_doc['profiles'],
+                 'clauses': len(core), 'vectors': len(vectors), 'files': files}
+     if 'parts' in scope_doc:
+@@ -350,6 +388,9 @@
+                              for name in parts}
+     if final:
+         manifest.update({'status': 'final', 'candidate': candidate['version'], 'tag': final['tag']})
++    if erratum:
++        manifest.update({'status': 'erratum', 'of': corrected['version'], 'tag': erratum['tag'],
++                         'vectors_added': changed['added'], 'vectors_superseded': changed['superseded']})
+     manifest['content_id'] = content_id('ubos.pack.v1', {k: manifest[k] for k in ('standard', 'version', 'files')})
+     write(os.path.join(rel, 'manifest.json'), json.dumps(manifest, indent=2, sort_keys=True) + '\n')
+ 
+@@ -358,6 +399,10 @@
+     if parts:
+         print('optional parts: %d (%s), clauses %d, schemas %d, vectors %d' % (
+             len(parts), ', '.join(parts), len(part_of), len(part_wanted), len(vector_part)))
++    if erratum:
++        print('erratum of BPA %s: vectors added %d, superseded %d (%s)' % (
++            corrected['version'], len(changed['added']), len(changed['superseded']),
++            ', '.join(changed['superseded']) or 'none'))
+     for where, msg in errors:
+         print('ERROR', where, msg)
+     print('errors: %d' % len(errors))
+diff -ruN '--exclude=__pycache__' '--exclude=errata101.py' a/standard/tools/genvectors.py b/standard/tools/genvectors.py
+--- a/standard/tools/genvectors.py	2026-12-27 22:12:54.874546787 +0000
++++ b/standard/tools/genvectors.py	2026-12-27 22:38:16.865705048 +0000
+@@ -24,8 +24,8 @@
+ from bpa.store import Store                              # noqa: E402
+ 
+ OUT = os.path.join(REPO, 'standard', 'vectors')
+-BASE_RELEASE = '1.0-rc13'   # the released version the release in development is opened on; BPA 1.0 is
+-                            # 1.0-rc13 released (DEC-126 item 4): every vector is a released vector
++BASE_RELEASE = '1.0'        # the released version the release in development is opened on: BPA 1.0.1 is an
++                            # erratum of BPA 1.0, whose vectors are those of 1.0-rc13 (DEC-126 item 4)
+ AREAS = ['fnd', 'obj', 'cls', 'kind', 'ver', 'time', 'txn', 'proof', 'err', 'model', 'history', 'proofs', 'language', 'execution',
+          'sheets', 'rules', 'core1b', 'ubtp', 'flow', 'periods', 'approvals', 'workflows', 'evolution',
+          'protection', 'integration', 'search',
+@@ -33,7 +33,8 @@
+          'rc10',    # 1.0-rc10 (DEC-105)
+          'rc11',    # 1.0-rc11 (DEC-107)
+          'rc12',    # 1.0-rc12 (DEC-117)
+-         'rc13']    # 1.0-rc13 (DEC-126)
++         'rc13',    # 1.0-rc13 (DEC-126)
++         'errata101']   # BPA 1.0.1, the erratum of BPA 1.0 (PH-4 step 1)
+ # Stateful operations whose expected results are stripped of implementation-dependent members
+ # and compared as subsets by default (STD-CONF-005, rule 6); the operations of step 1b keep
+ # exact matching.
+@@ -76,6 +77,9 @@
+ # Released vectors that BPA 1.0-rc11 supersedes (STD-CONF-030, DEC-107).
+ SUPERSEDED[('STD-ISA-001', 'the descriptors of ABI 1.0 are normative (since 1.0-rc8)')] = (
+     'the catalogue of ABI 1.0 gains the instruction ask.input in BPA 1.0-rc11 (STD-ISA-101, DEC-107, finding WF-2)')
++SUPERSEDED[('STD-PROTO-010', 'the error of a failed port call names its process, with its metering')] = (
++    'the call leaves out a required parameter and is refused before its logic runs since BPA 1.0.1 '
++    '(STD-ISA-050, DEC-139 item 4, finding RM-3); the vector expected the error and the metering of the logic')
+ _SIM = ('a simulation compares with a control re-run and re-runs at the recorded now since BPA 1.0-rc10 '
+         '(STD-LGS-044, DEC-105, findings S5-2 and S5-4)')
+ for _d in ('a simulation re-runs historical port calls with the candidate rules and reports changed outcomes',
+@@ -158,14 +162,14 @@
+         superseded = superseded or SUPERSEDED.get((clause, description))
+         cl = self.catalogue[clause]
+         # since 1.0-rc12 (DEC-117) a clause whose range is full names further ranges, in ascending order
+-        n = self.next.get(clause, cl['ranges'][0][0])
+-        for lo, hi in cl['ranges']:
+-            n = max(n, lo)
+-            if n <= hi:
+-                break
+-        else:
++        # since BPA 1.0.1 the further ranges are taken in the order the clause lists them, which need not
++        # be ascending: the free identifiers below 7000 lie under the ranges of 1.0-rc12 and 1.0-rc13
++        ids = [x for lo, hi in cl['ranges'] for x in range(lo, hi + 1)]
++        k = self.next.get(clause, 0)
++        if k >= len(ids):
+             raise SystemExit('%s: VER-CONF range exhausted' % clause)
+-        self.next[clause] = n + 1
++        n = ids[k]
++        self.next[clause] = k + 1
+         store, results = Store(), {}
+         vec = {'id': 'VER-CONF-%04d' % n, 'clauses': [clause] + list(also), 'profile': cl['profile'],
+                'description': description, 'setup': [], 'steps': []}

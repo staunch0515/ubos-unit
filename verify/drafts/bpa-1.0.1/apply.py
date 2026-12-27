@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""DRAFT — apply the erratum BPA 1.0.1 to a SCRATCH COPY of `standard/` and build it there.
+
+The repository's `standard/` and `docs/50-system/30-standard/` are never written: `standard/`
+must not change before the owner has signed `bpa-v1.0.0` (DEC-137 item 5). The script
+
+  1. copies `standard/` and `docs/50-system/` into a scratch directory;
+  2. applies the clause edits of `edits.py` to the scratch `docs/50-system/30-standard/`;
+  3. applies `tools.patch` to the scratch `standard/tools/` (oracle, generator, builder) and
+     copies `cases/errata101.py` and `release/1.0.1/` into the scratch `standard/`;
+  4. runs `genvectors.py` and `build_release.py 1.0.1` there;
+  5. checks the result: 0 errors, every vector file and every release file of BPA 1.0
+     byte-identical, the clause scope that of BPA 1.0, and the counts stated in `EXPECTED`.
+
+Usage:
+  python3 verify/drafts/bpa-1.0.1/apply.py [--scratch DIR] [--keep] [--part A|AB]
+  python3 verify/drafts/bpa-1.0.1/apply.py --render      # rewrite PROPOSED-TEXT.md from edits.py
+  python3 verify/drafts/bpa-1.0.1/apply.py --check       # PROPOSED-TEXT.md is up to date; no build
+
+`--part A` builds without finding 2 (the notice, which STD-CONF-030 classifies as `minor`);
+the default `AB` builds everything. Python 3.9 or later, standard library, `git` for the patch.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, HERE)
+from edits import EDITS     # noqa: E402
+
+VERSION = '1.0.1'
+# What the build is expected to print (README, "Apply procedure"); checked after the build.
+EXPECTED = {
+    'AB': {'clauses': 255, 'schemas': 81, 'vectors': 2670, 'must': '217/217', 'new': 45, 'superseded': 1},
+    'A': {'clauses': 255, 'schemas': 80, 'vectors': 2657, 'must': '217/217', 'new': 32, 'superseded': 1},
+}
+FINDINGS = {1: 'One answer for an object that is missing and one that is not visible',
+            2: 'The end of a pending change reaches the package',
+            3: 'The label, the description and the default of a parameter are annotations',
+            4: 'The parameters of a port call are checked',
+            5: 'A port called on an object the process has already written',
+            6: 'The roles of a principal',
+            7: 'The start of a workflow is decided for the workflow'}
+
+
+def std_files(std):
+    out = {}
+    for dirpath, _, names in os.walk(std):
+        for n in names:
+            if n.endswith('.md'):
+                out[os.path.join(dirpath, n)] = open(os.path.join(dirpath, n), encoding='utf-8').read()
+    return out
+
+
+def clause_span(text, cid):
+    """(start, end) of the block of clause `cid`: from its heading to the next heading."""
+    m = re.search(r'(?m)^### %s — .*$' % re.escape(cid), text)
+    if not m:
+        return None
+    nxt = re.search(r'(?m)^#{2,3} ', text[m.end():])
+    return m.start(), m.end() + nxt.start() if nxt else len(text)
+
+
+def locate(files, cid):
+    for path, text in files.items():
+        span = clause_span(text, cid)
+        if span:
+            return path, span
+    raise SystemExit('clause %s not found' % cid)
+
+
+def notes_end(block):
+    """Offset in a clause block where a paragraph appended to its Notes goes: after the last
+    line of the Notes, before the schema block, a phase note or the end."""
+    m = re.search(r'(?m)^- \*\*Notes:\*\*', block)
+    if not m:
+        return None
+    stop = re.search(r'(?m)^(```|- \*\*Phase note|- \*\*Part:)', block[m.end():])
+    end = m.end() + stop.start() if stop else len(block)
+    return len(block[:end].rstrip('\n'))
+
+
+def apply_edit(block, e):
+    if e['op'] == 'replace':
+        if block.count(e['find']) != 1:
+            raise SystemExit('%s: the text to replace occurs %d times: %r' % (e['clause'], block.count(e['find']), e['find'][:60]))
+        return block.replace(e['find'], e['with'])
+    at = notes_end(block)
+    if at is None:      # a clause without Notes gets them after its last list item
+        body = block.rstrip('\n')
+        return body + '\n- **Notes:** ' + e['text'].strip() + '\n' + block[len(body):].lstrip('\n') + ('\n' if not block.endswith('\n\n') else '')
+    return block[:at] + '\n\n' + e['text'] + block[at:]
+
+
+def apply_edits(std, parts):
+    files = std_files(std)
+    done = 0
+    for e in EDITS:
+        if e['part'] not in parts:
+            continue
+        path, (a, b) = locate(files, e['clause'])
+        text = files[path]
+        files[path] = text[:a] + apply_edit(text[a:b], e) + text[b:]
+        done += 1
+    for path, text in files.items():
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(text)
+    return done
+
+
+def render():
+    out = ['# BPA 1.0.1 — proposed clause text (draft)', '',
+           '> Generated by `apply.py --render` from `edits.py`; do not edit. Each block is ready to paste into the',
+           '> clause source under `docs/50-system/30-standard/`: a **note** is appended to the **Notes** of the',
+           '> clause as a new paragraph, a **replace** exchanges the text shown. `apply.py` applies exactly these',
+           '> edits to a scratch copy. Part A is proposed for BPA 1.0.1; part B is `minor` by STD-CONF-030',
+           '> (README, "Classification").', '']
+    files = std_files(os.path.join(REPO, 'docs', '50-system', '30-standard'))
+    for f in sorted(FINDINGS):
+        out += ['## Finding %d — %s' % (f, FINDINGS[f]), '']
+        n = 0
+        for e in EDITS:
+            if e['finding'] != f:
+                continue
+            n += 1
+            path, _ = locate(files, e['clause'])
+            rel = os.path.relpath(path, REPO)
+            if e['op'] == 'note':
+                out += ['### %d.%d — %s, note appended (part %s)' % (f, n, e['clause'], e['part']), '',
+                        'File `%s`. Appended to the **Notes** of the clause:' % rel, '', '```markdown', e['text'], '```', '']
+            else:
+                out += ['### %d.%d — %s, text replaced (part %s)' % (f, n, e['clause'], e['part']), '',
+                        'File `%s`. Current text:' % rel, '', '```markdown', e['find'].rstrip('\n'), '```', '',
+                        'Proposed text:', '', '```markdown', e['with'].rstrip('\n'), '```', '']
+    return '\n'.join(out)
+
+
+def sha(path):
+    return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+
+def run(cmd, cwd, env=None):
+    print('$', ' '.join(cmd), flush=True)
+    r = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    print(r.stdout, end='', flush=True)
+    if r.returncode != 0:
+        raise SystemExit('failed: %s' % ' '.join(cmd))
+    return r.stdout
+
+
+def build(scratch, parts):
+    for d in ('standard', os.path.join('docs', '50-system')):
+        shutil.copytree(os.path.join(REPO, d), os.path.join(scratch, d))
+    std = os.path.join(scratch, 'standard')
+    n = apply_edits(os.path.join(scratch, 'docs', '50-system', '30-standard'), parts)
+    print('clause edits applied: %d' % n)
+    run(['git', 'apply', '--whitespace=nowarn', os.path.join(HERE, 'tools.patch')], scratch)
+    shutil.copy(os.path.join(HERE, 'cases', 'errata101.py'), os.path.join(std, 'tools', 'cases', 'errata101.py'))
+    shutil.copytree(os.path.join(HERE, 'release', VERSION), os.path.join(std, 'release', VERSION))
+    env = dict(os.environ, BPA_ERRATUM_PARTS=parts)
+    gen = run([sys.executable, os.path.join(std, 'tools', 'genvectors.py')], scratch, env)
+    out = run([sys.executable, os.path.join(std, 'tools', 'build_release.py'), VERSION], scratch, env)
+
+    problems = []
+    m = re.search(r'BPA %s: clauses (\d+), schemas (\d+), vectors (\d+), MUST coverage (\d+/\d+)' % re.escape(VERSION), out)
+    if not m or 'errors: 0' not in out:
+        problems.append('the release build reports errors')
+    base = json.load(open(os.path.join(REPO, 'standard', 'release', '1.0', 'manifest.json')))
+    new = json.load(open(os.path.join(std, 'release', VERSION, 'manifest.json')))
+    # every vector file of BPA 1.0 is on disk as released, the superseded ones included
+    was = {f['path']: f['sha256'] for f in base['files']
+           if f['path'].startswith('vectors/') and f['path'].endswith('.json')}
+    for path, digest in sorted(was.items()):
+        p = os.path.join(std, path)
+        if not os.path.exists(p) or sha(p) != digest:
+            problems.append('%s of BPA 1.0 is missing or changed' % path)
+    now = {f['path'] for f in new['files'] if f['path'].startswith('vectors/') and f['path'].endswith('.json')}
+    # the list of superseded vectors keeps every line it had and gains those of the erratum
+    old_sup = open(os.path.join(REPO, 'standard', 'vectors', 'superseded.txt'), encoding='utf-8').read().splitlines()
+    new_sup = open(os.path.join(std, 'vectors', 'superseded.txt'), encoding='utf-8').read().splitlines()
+    if [ln for ln in old_sup if ln not in new_sup]:
+        problems.append('vectors/superseded.txt lost a line')
+    print('superseded.txt: %d lines added' % (len(new_sup) - len(old_sup)))
+    added = sorted(now - set(was))
+    left = sorted(set(was) - now)       # superseded by the erratum: on disk, out of the manifest
+    # the release folders of BPA 1.0 and of its candidates are untouched
+    for dirpath, _, names in os.walk(os.path.join(REPO, 'standard', 'release')):
+        for name in names:
+            p = os.path.join(dirpath, name)
+            q = os.path.join(std, os.path.relpath(p, os.path.join(REPO, 'standard')))
+            if sha(p) != sha(q):
+                problems.append('%s changed' % os.path.relpath(p, REPO))
+    scope0 = json.load(open(os.path.join(REPO, 'standard', 'release', '1.0', 'scope.json')))
+    scope1 = json.load(open(os.path.join(std, 'release', VERSION, 'scope.json')))
+    if scope0['clauses'] != scope1['clauses'] or scope0.get('parts') != scope1.get('parts'):
+        problems.append('the clause scope differs from that of BPA 1.0')
+    exp = EXPECTED[parts]
+    got = {'clauses': int(m.group(1)), 'schemas': int(m.group(2)), 'vectors': int(m.group(3)), 'must': m.group(4),
+           'new': len(added), 'superseded': len(left)} if m else {}
+    print('result: %s' % json.dumps(got, sort_keys=True))
+    print('new vectors: %s' % ' '.join(os.path.basename(a)[:-5] for a in added))
+    print('superseded by the erratum: %s' % (' '.join(os.path.basename(a)[:-5] for a in left) or 'none'))
+    if got != exp:
+        problems.append('expected %s' % json.dumps(exp, sort_keys=True))
+    # the repository itself is untouched
+    st = subprocess.run(['git', 'status', '--porcelain', '--', 'standard', 'docs/50-system/30-standard'], cwd=REPO,
+                        stdout=subprocess.PIPE, text=True).stdout.strip()
+    if st:
+        problems.append('the repository changed under standard/ or 30-standard/:\n' + st)
+    for p in problems:
+        print('PROBLEM', p)
+    print('scratch build of BPA %s (%s): %s' % (VERSION, parts, 'FAILED' if problems else 'passed'))
+    return 1 if problems else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--scratch')
+    ap.add_argument('--keep', action='store_true')
+    ap.add_argument('--part', default='AB', choices=['A', 'AB'])
+    ap.add_argument('--render', action='store_true')
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    target = os.path.join(HERE, 'PROPOSED-TEXT.md')
+    if a.render:
+        with open(target, 'w', encoding='utf-8') as fh:
+            fh.write(render())
+        print('written %s' % os.path.relpath(target, REPO))
+        return 0
+    if not os.path.exists(target) or open(target, encoding='utf-8').read() != render():
+        print('PROPOSED-TEXT.md is not up to date: run apply.py --render')
+        return 1
+    if a.check:
+        print('PROPOSED-TEXT.md is up to date (%d edits)' % len(EDITS))
+        return 0
+    scratch = a.scratch or tempfile.mkdtemp(prefix='bpa-1.0.1-')
+    if os.path.abspath(scratch).startswith(REPO + os.sep) or os.path.abspath(scratch) == REPO:
+        raise SystemExit('the scratch directory must be outside the repository')
+    if os.path.exists(scratch) and os.listdir(scratch):
+        raise SystemExit('the scratch directory must be empty')
+    os.makedirs(scratch, exist_ok=True)
+    print('scratch: %s' % scratch)
+    try:
+        return build(scratch, a.part)
+    finally:
+        if not a.keep and not a.scratch:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
