@@ -25,3 +25,7 @@ python3 "$DIR/../../buks/rooms/sample/tools/expected.py" --check
 # name passed. Standard library only, no build, no database, under a second each.
 python3 "$DIR/../../verify/tools/trace_ph2.py" --check
 python3 "$DIR/../../verify/tools/trace_ph3.py" --check
+# No line of the Web client, the node or the kernel names a business package (MET-BIZ-008; SCN-707
+# A3): the names the Buks under buks/ declare are searched in the tracked sources. Standard
+# library only, no build, about a second.
+python3 "$DIR/../../verify/tools/package_scan.py" --check

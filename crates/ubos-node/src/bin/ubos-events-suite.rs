@@ -469,7 +469,7 @@ fn seed_pg(node: &ubos_node::Node, slug: &str) -> Result<ubos_node::Tenant, BpaE
 /// Where the Servers of the suite take grants from (PH-3 step 3): the suite is about
 /// events and jobs, its VAEs and branches are seeded before a Server opens them and carry
 /// no policy, so its Servers stay open as before; grants from the policy set are the
-/// subject of the leave demonstration and of the server tests.
+/// subject of the demonstration of a business package and of the server tests.
 const OPEN: ubos_node::server::Access = ubos_node::server::Access::Open;
 
 fn seed_http(c: &Client) -> Result<(String, String), BpaError> {
