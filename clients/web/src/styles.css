@@ -129,6 +129,12 @@ a.button:hover { text-decoration: none; }
 .grid tbody th a { font-weight: 600; }
 .grid td.figure { text-align: right; }
 .frame:has(> .grid) { overflow-x: auto; }
+/* the records of a result: a table inside the frame of the result */
+.records { overflow-x: auto; border: 1px solid var(--c-line); border-radius: var(--radius-frame); }
+.records thead th {
+  padding: 0 var(--cell-x); font-size: var(--label-size); font-weight: 600; text-transform: uppercase;
+  letter-spacing: var(--label-spacing); color: var(--c-muted);
+}
 .search input { min-height: var(--row); }
 
 /* forms */

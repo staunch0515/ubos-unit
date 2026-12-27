@@ -7,8 +7,8 @@ import {
   Button, ComboBox, FieldError, Group, Input, Label, ListBox, ListBoxItem, NumberField, Popover, Select,
   SelectValue, Text, TextField,
 } from "react-aria-components";
-import { ApiContext } from "../context";
-import { plain, words } from "../format";
+import { ApiContext, FormContext } from "../context";
+import { plain, short, words } from "../format";
 import type { EditProps } from "./catalogue";
 
 function Caption({ p }: { p: EditProps }): ReactNode {
@@ -116,6 +116,39 @@ export function EnumEdit(p: EditProps): ReactNode {
   );
 }
 
+/** A yes-or-no value (the widget `checkbox`): chosen, not ticked, so that "no" is a value
+ *  the form sends and differs from a value nobody gave; an optional field without a
+ *  default also offers the empty choice. */
+export function BooleanEdit(p: EditProps): ReactNode {
+  const preset = p.field.default !== undefined && p.field.default !== null;
+  return (
+    <Select
+      className="field"
+      name={p.field.name}
+      selectedKey={p.value === true ? "yes" : p.value === false ? "no" : null}
+      onSelectionChange={(k) => p.onChange(k === "yes" ? true : k === "no" ? false : undefined)}
+      placeholder="Choose"
+      isRequired={p.field.required}
+      isInvalid={!!p.error}
+      validationBehavior="aria"
+    >
+      <Caption p={p} />
+      <Button className="select">
+        <SelectValue />
+        <span aria-hidden="true">▾</span>
+      </Button>
+      <Notes p={p} />
+      <Popover className="popover">
+        <ListBox>
+          {!p.field.required && !preset && <ListBoxItem id={NONE} textValue="None">—</ListBoxItem>}
+          <ListBoxItem id="yes" textValue="Yes">Yes</ListBoxItem>
+          <ListBoxItem id="no" textValue="No">No</ListBoxItem>
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+}
+
 /** The reference picker: the objects of the target class the principal may read. */
 export function ReferenceEdit(p: EditProps): ReactNode {
   const api = useContext(ApiContext);
@@ -155,6 +188,56 @@ export function ReferenceEdit(p: EditProps): ReactNode {
       <Notes p={p} />
       <Popover className="popover">
         <ListBox<{ id: string; title: string }>>
+          {(o) => <ListBoxItem id={o.id} textValue={o.title}>{o.title}</ListBoxItem>}
+        </ListBox>
+      </Popover>
+    </ComboBox>
+  );
+}
+
+/** The principal picker: a person of the organisation, chosen by name among those the
+ *  Server reports for the field (IF-NOD-079). The value is the principal; nobody types
+ *  an identifier. A form that names no source of people edits the value as a text. */
+export function PrincipalEdit(p: EditProps): ReactNode {
+  const { people } = useContext(FormContext);
+  const name = p.field.name;
+  const [options, setOptions] = useState<{ id: string; title: string }[]>();
+  useEffect(() => {
+    if (!people) return;
+    let current = true;
+    people(name).then(
+      (items) => current && setOptions(items.map((i) => ({ id: i.principal, title: i.name ?? short(i.principal) }))),
+      () => current && setOptions([]),
+    );
+    return () => {
+      current = false;
+    };
+  }, [people, name]);
+  if (!people) return <InputEdit {...p} type="text" />;
+  return (
+    <ComboBox
+      className="field"
+      name={name}
+      selectedKey={typeof p.value === "string" ? p.value : null}
+      onSelectionChange={(k) => p.onChange(k === null ? undefined : String(k))}
+      defaultItems={options ?? []}
+      isRequired={p.field.required}
+      isInvalid={!!p.error}
+      validationBehavior="aria"
+      menuTrigger="focus"
+      // the list opens before the people have arrived, and says so
+      allowsEmptyCollection
+    >
+      <Caption p={p} />
+      <Group className="combo">
+        <Input placeholder="Search a person" />
+        <Button aria-label={`Show the people for ${p.field.label}`}>▾</Button>
+      </Group>
+      <Notes p={p} />
+      <Popover className="popover">
+        <ListBox<{ id: string; title: string }>
+          renderEmptyState={() => <span className="hint pad">{options === undefined ? "Loading…" : "Nobody to choose."}</span>}
+        >
           {(o) => <ListBoxItem id={o.id} textValue={o.title}>{o.title}</ListBoxItem>}
         </ListBox>
       </Popover>

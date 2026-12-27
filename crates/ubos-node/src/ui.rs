@@ -13,10 +13,22 @@
 //! | `POST view` | a view payload (IF-DVM-014) in a mode of STD-CLS-023: of an object in the mode `view`, `edit`, `card` or `print`; of a class in the mode `create` (the form of a new object) or `list` (the fields and one page of rows) | `{class?, object?, mode?, staged?, where?, order_by?, limit?, cursor?, branch?, device?, locale?}` |
 //! | `GET inbox` | the caller's tasks and the pending changes that wait for the caller's approval, with those the caller asked for (FR-FLOW-054); a subject whose port names the ports that refuse and take back its approval carries them as `instead` (DEC-135) | query `limit?` |
 //! | `GET history` | the timeline of an object: its changes in commit order with who, when, what and why, and its valid-time segments (DSN-WSP-108) | query `object`, `branch?` |
-//! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104); a parameter the port names in `ui: {defaults: {…}}` starts from that value (DEC-139 item 1) | `{object, port, params?, branch?}` |
+//! | `POST port` | the form of a port of an object — its parameters as fields, whether it is available and why not — and, with `params`, their errors per field (DSN-WSP-104); a parameter the port names in `ui: {defaults: {…}}` starts from that value (DEC-139 item 1); the hints of PH-4 part 3d below | `{object, port, params?, branch?}` |
 //! | `POST save` | creates an object of a class or updates an object from the values of its form, as one commit of the caller; a refusal names its errors per field | `{class?, object?, staged, slug?, message?, branch?}` |
-//! | `POST execute` | executes a port (the `mutate` of the facade); a refusal names its errors per field | `{object, port, params?, branch?}` |
-//! | `GET candidates` | the people a pending change that waits for the caller can be passed on to: the active human principals of the tenant whom the policy set permits `read` and `approve` on what the change asks for (PH-3 part 5c, DEC-123) | query `pending_change` |
+//! | `POST execute` | executes a port (the `mutate` of the facade); a refusal names its errors per field; the answer carries `related`, the objects its result names that the caller may read | `{object, port, params?, branch?}` |
+//! | `GET candidates` | the people a pending change that waits for the caller can be passed on to: the active human principals of the tenant whom the policy set permits `read` and `approve` on what the change asks for (PH-3 part 5c, DEC-123); or the people a parameter of a port that picks a person can name (PH-4 part 3d) | query `pending_change`, or `object`, `port` and `parameter` |
+//!
+//! PH-4 part 3d (DEC-138 items 8 and 10): three more presentation hints of a port, all
+//! members of its `ui` that BPA 1.0 keeps as given (STD-CLS-003), read by `POST port`:
+//!
+//! - `ui: {defaults: {<parameter>: today}}` — a parameter of the type `date` starts from
+//!   the date of the clock of the VAE (UTC);
+//! - `ui: {widgets: {<parameter>: principal}}` — a parameter of the type `text` that holds
+//!   a principal is edited by the widget `principal` of the catalogue: the person is
+//!   picked from `GET candidates`, and a value that is not a DID is an error of the field;
+//! - `ui: {result: {fields: [{name, label?, type?, widget?}]}}` — the shape of the records
+//!   of the result; the form carries them as `result_fields`, with the widget of each, and
+//!   a client shows a list of such records as a table with these columns.
 //!
 //! PH-3 part 5c (DEC-123): a port whose declaration keeps it out of generated user
 //! interfaces (`ui: {hidden: true}`) is no action of a view, no entry of the navigation and
@@ -75,8 +87,15 @@ pub const REFUSAL: Route = route("POST", "\u{0}refusal", "ui.refusal");
 /// directory, the actor answers those of them who may decide ([`Ui::candidates`]).
 pub const CANDIDATES: Route = route("GET", "candidates", "ui.candidates");
 
-/// People of the directory offered at most for one reassignment.
+/// People of the directory offered at most for one reassignment or one pick.
 const CANDIDATES_MAX: usize = 200;
+
+/// Not a route: the operation by which `POST execute` has the objects the result of a
+/// port names looked up on the VAE's actor, as the caller ([`Ui::named`]).
+pub const RELATED: Route = route("POST", "\u{0}related", "ui.related");
+
+/// Objects of one result that are looked up at most.
+const RELATED_MAX: usize = 500;
 
 /// The routes of the group that the actor answers; `POST execute` is the facade's `mutate`
 /// after the check of the parameters (`ui.port`).
@@ -116,7 +135,7 @@ pub fn find(method: &str, path: &str) -> Option<&'static Route> {
 
 /// Whether an operation belongs to the group.
 pub fn handles(op: &str) -> bool {
-    op == REFUSAL.op || op == CANDIDATES.op || ROUTES.iter().any(|r| r.op == op)
+    op == REFUSAL.op || op == CANDIDATES.op || op == RELATED.op || ROUTES.iter().any(|r| r.op == op)
 }
 
 /// The input of a request: the JSON map of the body of a `POST`, completed by the query
@@ -194,6 +213,7 @@ pub(crate) fn call(vae: &mut Vae, request: &Value) -> Result<Value, BpaError> {
         "ui.save" => ui.save(vae, &input),
         "ui.refusal" => Ok(ui.refusal(vae, &input)),
         "ui.candidates" => ui.candidates(vae, &input),
+        "ui.related" => ui.named(vae, &input),
         _ => ui.port(vae, &input),
     }?;
     answer["catalogue_version"] = json!(CATALOGUE);
@@ -875,11 +895,36 @@ impl Ui<'_> {
             .flatten()
             .find(|a| s(a, "name") == Some(name.as_str()) || s(a, "port") == Some(name.as_str()))
             .cloned();
+        // the widget the port names for a parameter (`ui.widgets`), where the catalogue
+        // has it for the type of the parameter
+        let hints = &decl["ui"];
         let fields: Vec<Value> = decl["params"]
             .as_array()
             .into_iter()
             .flatten()
-            .map(param_field)
+            .map(|d| {
+                let mut f = param_field(d);
+                let named = s(&f, "name").and_then(|n| s(&hints["widgets"], n));
+                if let Some(w) = named.and_then(|w| hinted(s(&f, "type").unwrap_or("json"), w)) {
+                    f["widget"] = json!(w);
+                }
+                f
+            })
+            .collect();
+        // the shape of the records of the result (`ui.result.fields`)
+        let result_fields: Vec<Value> = hints["result"]["fields"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|d| s(d, "name").is_some())
+            .map(|d| {
+                let mut f = param_field(d);
+                f["read_only"] = json!(true);
+                if let Some(w) = s(d, "widget") {
+                    f["widget"] = json!(w);
+                }
+                f
+            })
             .collect();
         let (label, description) = port_text(vae, &class, &name);
         let (class_label, _) = class_text(vae, &class);
@@ -893,6 +938,9 @@ impl Ui<'_> {
             "available": action.as_ref().is_some_and(|a| a["callable"] == json!(true))});
         if let Some(d) = description {
             out["description"] = json!(d);
+        }
+        if !result_fields.is_empty() {
+            out["result_fields"] = json!(result_fields);
         }
         if let Some(t) = related["items"][&oid].get("title") {
             out["title"] = t.clone();
@@ -914,13 +962,19 @@ impl Ui<'_> {
         // 1): a parameter that declares no default starts from the value named there.
         // They are given after the check above: only a declared default stands for a
         // value that was not sent
+        // PH-4 part 3d: the word `today` named for a parameter of the type `date` is the
+        // date of the clock of the VAE (UTC) — no date is written `today`
         if let Some(defaults) = decl["ui"]["defaults"].as_object() {
+            let today = vae.engine_mut().now.get(..10).map(str::to_string);
             for f in out["fields"].as_array_mut().into_iter().flatten() {
                 let named = s(f, "name").and_then(|n| defaults.get(n));
                 if let Some(v) = named.filter(|v| !v.is_null())
                     && f.get("default").is_none()
                 {
-                    f["default"] = v.clone();
+                    f["default"] = match (s(f, "type"), v.as_str(), &today) {
+                        (Some("date"), Some("today"), Some(day)) => json!(day),
+                        _ => v.clone(),
+                    };
                 }
             }
         }
@@ -934,8 +988,12 @@ impl Ui<'_> {
     /// the caller and the initiator of the change. A pending change that does not wait
     /// for the caller is `IAM.NOT_FOUND`.
     fn candidates(&self, vae: &mut Vae, input: &Value) -> Result<Value, BpaError> {
-        let id = s(input, "pending_change")
-            .ok_or_else(|| invalid("candidates names a pending change"))?;
+        if s(input, "pending_change").is_none() && s(input, "parameter").is_some() {
+            return self.pickable(vae, input);
+        }
+        let id = s(input, "pending_change").ok_or_else(|| {
+            invalid("candidates names a pending change, or an object, a port and a parameter")
+        })?;
         let view = vae.call("pending_change", &json!({"pending_change_id": id}))?;
         let me = self.caller.principal.as_str();
         // the kernel lets a named approver who has not decided pass the place on, to a
@@ -976,6 +1034,80 @@ impl Ui<'_> {
             }
         }
         Ok(json!({"pending_change_id": id, "items": items}))
+    }
+
+    /// `GET candidates` for a parameter (PH-4 part 3d, DEC-138 item 8): the people a
+    /// parameter that picks a person can name — those of `people` (the active human
+    /// principals of the tenant's directory in the order of their names) whom the policy
+    /// set permits to `read` the object of the port, at most [`CANDIDATES_MAX`].
+    /// Only who may fill in the form learns the names: the port is one the caller sees on
+    /// the object and is permitted, and the parameter is one its form edits by the widget
+    /// `principal`; everything else is `IAM.NOT_FOUND`.
+    fn pickable(&self, vae: &mut Vae, input: &Value) -> Result<Value, BpaError> {
+        let parameter = s(input, "parameter").unwrap_or_default();
+        let form = self.port(
+            vae,
+            &json!({"object": input["object"], "port": input["port"]}),
+        )?;
+        let picks = form["fields"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|f| s(f, "name") == Some(parameter) && s(f, "widget") == Some("principal"));
+        let permitted = form["available"] == json!(true)
+            || form
+                .get("reason")
+                .is_some_and(|r| *r != json!("permission"));
+        if !picks || !permitted {
+            return Err(BpaError::new("IAM.NOT_FOUND", "unknown parameter"));
+        }
+        // who is named on an object must see it
+        let oid = s(&form, "object_id").unwrap_or_default().to_string();
+        let mut items = Vec::new();
+        for p in input["people"].as_array().into_iter().flatten() {
+            if s(p, "principal").is_none() {
+                continue;
+            }
+            let other = Caller::of(vae, p);
+            if other
+                .permit(vae, self.branch, "read", &Resource::Object(oid.clone()))
+                .is_ok()
+            {
+                items.push(json!({"principal": p["principal"], "name": p["name"]}));
+            }
+            if items.len() == CANDIDATES_MAX {
+                break;
+            }
+        }
+        Ok(json!({"object_id": form["object_id"], "port": form["port"],
+            "parameter": parameter, "items": items}))
+    }
+
+    /// `{values}` → `{items}`: the objects the values name — a text that is an object
+    /// identifier or an address, anywhere in them — as far as the caller may read them
+    /// (`related` of the kernel); at most [`RELATED_MAX`] are looked up.
+    fn named(&self, vae: &mut Vae, input: &Value) -> Result<Value, BpaError> {
+        fn collect(v: &Value, out: &mut BTreeSet<String>) {
+            match v {
+                Value::String(t)
+                    if (t.starts_with("ubos://") || is_uuid(t)) && out.len() < RELATED_MAX =>
+                {
+                    out.insert(t.clone());
+                }
+                Value::Array(a) => a.iter().for_each(|x| collect(x, out)),
+                Value::Object(m) => m.values().for_each(|x| collect(x, out)),
+                _ => {}
+            }
+        }
+        let mut objects = BTreeSet::new();
+        collect(&input["values"], &mut objects);
+        if objects.is_empty() {
+            return Ok(json!({"items": {}}));
+        }
+        let r = vae
+            .engine_mut()
+            .related(&self.as_caller(json!({ "objects": objects })))?;
+        Ok(json!({"items": r["items"]}))
     }
 
     /// `{class, refusal, fields}` → `{errors}`: the refusal of a port — the body of its
@@ -1045,6 +1177,16 @@ fn widget(t: &str) -> &'static str {
         "reference" => "reference",
         "list" => "list",
         _ => "json",
+    }
+}
+
+/// The widget a port may name for a parameter of a type (`ui.widgets`, PH-4 part 3d): one
+/// of the catalogue that edits values of that type. A name that is none is not taken, and
+/// the parameter keeps the widget of its type.
+fn hinted(t: &str, name: &str) -> Option<&'static str> {
+    match (t, name) {
+        ("text", "principal") => Some("principal"),
+        _ => None,
     }
 }
 
@@ -1121,7 +1263,7 @@ fn is_decimal(t: &str) -> bool {
 
 /// The errors of the values of a form against the declarations of its fields, one per
 /// field (DSN-WSP-104): a required value that is missing, a value that is not of the
-/// declared type, a value outside the declared constraints (`allowed_values`, `min`,
+/// declared type (of a field that picks a person: that is not a principal), a value outside the declared constraints (`allowed_values`, `min`,
 /// `max`, `max_length`). With `known_only` (an object form) values that name no field are
 /// not reported: the kernel does. A read-only field is not checked.
 fn check_values(fields: &Value, values: &Value, known_only: bool) -> Vec<Value> {
@@ -1149,6 +1291,16 @@ fn check_values(fields: &Value, values: &Value, known_only: bool) -> Vec<Value> 
             continue;
         };
         let t = s(f, "type").unwrap_or("json");
+        // a field that picks a person holds a principal
+        if s(f, "widget") == Some("principal") && !v.as_str().is_some_and(|x| x.starts_with("did:"))
+        {
+            out.push(error(
+                name,
+                "MODEL.INVALID_VALUE",
+                format!("{label} is a person of the organisation"),
+            ));
+            continue;
+        }
         let typed = match t {
             "text" | "enum" | "reference" => v.is_string(),
             "integer" => v.is_i64() || v.is_u64(),

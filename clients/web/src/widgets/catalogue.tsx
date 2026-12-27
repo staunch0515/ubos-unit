@@ -2,14 +2,14 @@
 // packages. A payload names a widget for every field; a name this catalogue does not hold
 // is rendered read-only by the generic widget and reported once.
 //
-//   fields   text · number · decimal · date · instant · enum · reference
+//   fields   text · number · decimal · date · instant · enum · reference · principal · checkbox
 //   others   status badge (status.tsx) · timeline (timeline.tsx) · action bar (actions.tsx)
 
 import type { ReactNode } from "react";
 import type { Field, Json, Related } from "../types";
 import { plain, words } from "../format";
-import { EnumEdit, InputEdit, NumberEdit, ReferenceEdit } from "./edit";
-import { DateValue, InstantValue, NumberValue, ReferenceValue, TextValue, valueText } from "./show";
+import { BooleanEdit, EnumEdit, InputEdit, NumberEdit, PrincipalEdit, ReferenceEdit } from "./edit";
+import { DateValue, InstantValue, NumberValue, PrincipalValue, ReferenceValue, TextValue, valueText } from "./show";
 
 export const CATALOGUE_VERSION = "1.0";
 
@@ -50,6 +50,8 @@ const CATALOGUE: Record<string, Widget> = {
   },
   enum: { show: (p) => <span>{words(plain(p.value))}</span>, edit: (p) => <EnumEdit {...p} /> },
   reference: { show: (p) => <ReferenceValue {...p} />, edit: (p) => <ReferenceEdit {...p} /> },
+  checkbox: { show: (p) => <span>{p.value === true ? "Yes" : p.value === false ? "No" : plain(p.value)}</span>, edit: (p) => <BooleanEdit {...p} /> },
+  principal: { show: (p) => <PrincipalValue {...p} />, edit: (p) => <PrincipalEdit {...p} /> },
 };
 
 /** The generic widget: any value, read-only (DSN-WSP-002). */
