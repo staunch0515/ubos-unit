@@ -54,8 +54,7 @@ async function book(p, room, day, from, to, title) {
   return { status: 200, id: r.body?.result?.booking, state: r.body?.result?.state, text: o.text };
 }
 
-/** Send the form of a port by its submit button: the form of the action Cancel has two
- *  buttons with that name — the one that sends and the one that leaves the form. */
+/** Send the form of a port by its submit button, whatever the action is called. */
 async function submit(p) {
   const done = p.page.waitForResponse((r) => r.request().method() === "POST" && /\/execute$/.test(new URL(r.url()).pathname));
   await p.page.locator("form button[type=submit]").click();
@@ -197,6 +196,9 @@ await steps("rooms SCN-704", async () => {
   try {
     await dana.openObject(made.b701);
     await dana.action("Cancel");
+    const buttons = (await dana.page.locator("form button").allInnerTexts()).map((t) => t.trim());
+    check("the form of the action Cancel has one button of that name — the one that sends it — and Back to leave it",
+      buttons.filter((b) => b === "Cancel").length === 1 && buttons.includes("Back"), buttons);
     const no = await submit(dana);
     const still = await booking(chen, made.b701);
     check("Dana Okafor cancelling the booking of Chen Wei is refused: the form says not_allowed, the booking stays confirmed",

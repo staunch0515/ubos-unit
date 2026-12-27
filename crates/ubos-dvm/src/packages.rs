@@ -337,7 +337,7 @@ impl Engine {
         Ok(out)
     }
 
-    fn buk_records(&mut self, branch: &str) -> Result<Records, BpaError> {
+    pub(crate) fn buk_records(&mut self, branch: &str) -> Result<Records, BpaError> {
         self.buk_records_at(branch, &Value::Null)
     }
 

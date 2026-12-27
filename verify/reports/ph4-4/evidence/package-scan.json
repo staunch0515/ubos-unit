@@ -283,12 +283,45 @@
     "clients/web/src"
    ],
    "files": 24,
-   "lines": 2457,
-   "hits": 2,
-   "explained": 2,
+   "lines": 2460,
+   "hits": 5,
+   "explained": 5,
    "findings": 0,
    "findings_in_code": 0,
    "list": [
+    {
+     "file": "clients/web/src/screens/FieldsForm.tsx",
+     "line": 76,
+     "buk": "leave",
+     "kind": "package",
+     "name": "leave",
+     "comment": true,
+     "text": "// the button that leaves the form is \"Cancel\" \u2014 unless that is what the button that",
+     "explained": "the ordinary word of the language, not used as a name",
+     "finding": false
+    },
+    {
+     "file": "clients/web/src/screens/FieldsForm.tsx",
+     "line": 78,
+     "buk": "leave",
+     "kind": "package",
+     "name": "leave",
+     "comment": false,
+     "text": "const leave = /^cancel\\b/i.test(p.submitLabel.trim()) ? \"Back\" : \"Cancel\";",
+     "explained": "the ordinary word of the language, not used as a name",
+     "finding": false
+    },
+    {
+     "file": "clients/web/src/screens/FieldsForm.tsx",
+     "line": 105,
+     "buk": "leave",
+     "kind": "package",
+     "name": "leave",
+     "comment": false,
+     "text": "<Button className=\"button quiet\" onPress={p.onCancel}>{leave}</Button>",
+     "explained": "the ordinary word of the language, not used as a name",
+     "finding": false
+    },
     {
      "file": "clients/web/src/screens/Inbox.tsx",
      "line": 6,
@@ -318,9 +351,9 @@
     "crates/ubos-node/src"
    ],
    "files": 33,
-   "lines": 33706,
-   "hits": 21,
-   "explained": 21,
+   "lines": 33910,
+   "hits": 22,
+   "explained": 22,
    "findings": 0,
    "findings_in_code": 0,
    "list": [
@@ -458,7 +491,18 @@
     },
     {
      "file": "crates/ubos-node/src/ui.rs",
-     "line": 573,
+     "line": 385,
+     "buk": "leave",
+     "kind": "package",
+     "name": "leave",
+     "comment": true,
+     "text": "// is answered like a class that does not exist \u2014 as the navigation leaves it out",
+     "explained": "the ordinary word of the language, not used as a name",
+     "finding": false
+    },
+    {
+     "file": "crates/ubos-node/src/ui.rs",
+     "line": 587,
      "buk": "leave",
      "kind": "package",
      "name": "leave",
@@ -469,7 +513,7 @@
     },
     {
      "file": "crates/ubos-node/src/ui.rs",
-     "line": 1399,
+     "line": 1413,
      "buk": "leave",
      "kind": "package",
      "name": "leave",
@@ -562,7 +606,7 @@
     "crates/*/src"
    ],
    "files": 155,
-   "lines": 102103,
+   "lines": 102280,
    "hits": 71,
    "explained": 71,
    "findings": 0,

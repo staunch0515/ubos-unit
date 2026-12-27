@@ -1042,18 +1042,7 @@ impl Engine {
             // an object of it can be created
             let visible = read
                 || create
-                || (c.kind.as_deref() != Some("ledger") && {
-                    let mut q = json!({"branch": branch, "from": c.name, "only": true, "limit": 1});
-                    for k in Engine::PRINCIPAL_CONTEXT {
-                        if let Some(v) = input.get(k) {
-                            q[k] = v.clone();
-                        }
-                    }
-                    self.query(&q)
-                        .ok()
-                        .and_then(|r| r["objects"].as_array().map(|a| !a.is_empty()))
-                        .unwrap_or(false)
-                });
+                || (c.kind.as_deref() != Some("ledger") && self.reads_one(input, &branch, &c.name));
             if !visible {
                 continue;
             }
@@ -1074,6 +1063,60 @@ impl Engine {
             out.push(item);
         }
         Ok(json!({"branch": branch, "classes": out}))
+    }
+
+    /// Whether the principal of `input` may read at least one object of a class on a
+    /// branch: one row of a query as that principal. A refused query is no row.
+    fn reads_one(&mut self, input: &Value, branch: &str, class: &str) -> bool {
+        let mut q = json!({"branch": branch, "from": class, "only": true, "limit": 1});
+        for k in Engine::PRINCIPAL_CONTEXT {
+            if let Some(v) = input.get(k) {
+                q[k] = v.clone();
+            }
+        }
+        self.query(&q)
+            .ok()
+            .and_then(|r| r["objects"].as_array().map(|a| !a.is_empty()))
+            .unwrap_or(false)
+    }
+
+    /// `{branch?, principal?, role?, …}` and a class: whether the class is one the
+    /// principal may use on the branch — the rule by which [`Engine::navigation`] lists a
+    /// class (PH-4 step 4, DEC-141 item 2; finding X-2): the principal may read it (the
+    /// class, or at least one of its objects) or create an object of it. A class that is
+    /// not declared, and an abstract one, is not visible. A host answers a request for
+    /// the model of a class that is not visible — its list, the form of a new object —
+    /// as for a class that does not exist, so that who may use nothing of a class does
+    /// not learn its fields. Nothing is written: the probes are not denials.
+    pub fn class_visible(&mut self, input: &Value, class: &str) -> Result<bool, BpaError> {
+        let branch = s(input, "branch").unwrap_or("main").to_string();
+        let Ok(c) = self.registry.class(class).cloned() else {
+            return Ok(false);
+        };
+        if c.is_abstract {
+            return Ok(false);
+        }
+        let Some(principal) = Engine::principal_of(input) else {
+            return Ok(true);
+        };
+        let Some(set) = self.policy_set_at(&branch, None)? else {
+            return Ok(!self.authz.policy_access || self.authz.suspended);
+        };
+        let ctx = self.access_ctx(input, &branch)?;
+        let vae = self.store.authority();
+        let resource = Resource::Class {
+            name: c.name.clone(),
+        };
+        let ledger = c.kind.as_deref() == Some("ledger");
+        for action in ["read", "create"] {
+            if (action == "read" || !ledger)
+                && ubos_authz::authorize(&set.0, &set.1, &principal, action, &resource, &vae, &ctx)?
+                    .allow
+            {
+                return Ok(true);
+            }
+        }
+        Ok(!ledger && self.reads_one(input, &branch, &c.name))
     }
 
     /// `related {branch?, objects: [object id | URI], principal?, …}` (DSN-WSP-107): what a

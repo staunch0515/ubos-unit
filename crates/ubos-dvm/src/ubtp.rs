@@ -933,8 +933,32 @@ impl Engine {
                 "the principal and the branch come from the session and the message",
             ));
         }
+        // the start of a workflow is decided for the workflow, not for the branch alone
+        // (PH-4 step 4, DEC-141 item 1): a definition that does not resolve is decided
+        // as the permission of the branch, and answered by the operation
+        let definition = match kind {
+            "start_workflow" => self
+                .wf_ref(
+                    branch,
+                    v.get("definition"),
+                    crate::workflows::DEFINITION_CLASS,
+                )
+                .ok(),
+            _ => None,
+        };
+        let permitted = match (work_permission(kind), &definition) {
+            (Some(_), Some((oid, o))) => {
+                let mut who = session.who(json!({}));
+                if let Some(g) = &session.grants {
+                    who["grants"] = json!(g);
+                }
+                self.start_permitted(&who, branch, (oid, &o.slug))?
+            }
+            (Some(perm), None) => self.session_permitted(session, branch, perm)?,
+            (None, _) => true,
+        };
         if let Some(perm) = work_permission(kind)
-            && !self.session_permitted(session, branch, perm)?
+            && !permitted
         {
             return Err(err(
                 "IAM.DENIED",
