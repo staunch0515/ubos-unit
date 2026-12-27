@@ -1,0 +1,450 @@
+{
+ "kit": "ph4-acceptance",
+ "phase": "PH-4",
+ "step": "5",
+ "decision": "DEC-137",
+ "part": "5",
+ "title": "dry run of the PH-4 acceptance kit in a container",
+ "exit": [],
+ "pass": true,
+ "checks_passed": 43,
+ "checks_total": 43,
+ "checks_not_run": 1,
+ "at": "2026-12-27T22:30:17Z",
+ "seconds": 131.0,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868569088,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence",
+ "acceptance_evidence": false,
+ "steps": [
+  {
+   "step": "PH-3 kit: people",
+   "command": "admin_setup.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence people --people <work>/people.json",
+   "exit_status": 0,
+   "seconds": 0.9
+  },
+  {
+   "step": "PH-3 kit: service-principal",
+   "command": "admin_setup.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence service-principal",
+   "exit_status": 0,
+   "seconds": 0.2
+  },
+  {
+   "step": "PH-3 kit: install leave 2.0",
+   "command": "admin_setup.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence install --version 2.0.0",
+   "exit_status": 0,
+   "seconds": 9.8
+  },
+  {
+   "step": "PH-3 kit: organisation",
+   "command": "admin_setup.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence organisation",
+   "exit_status": 0,
+   "seconds": 1.0
+  },
+  {
+   "step": "PH-3 kit: hr-opening",
+   "command": "admin_setup.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of step 8a: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl) — not acceptance evidence hr-opening",
+   "exit_status": 0,
+   "seconds": 2.0
+  },
+  {
+   "step": "kit4.py dates",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/kit4.py dates 2027-02-01 <work>/people.json",
+   "exit_status": 0,
+   "seconds": 0.1
+  },
+  {
+   "step": "baseline",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade baseline",
+   "exit_status": 0,
+   "seconds": 3.4
+  },
+  {
+   "step": "release",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/run_upgrade.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/host --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --systemctl-path <work>/shim --state <work>/acceptance-state release --binary /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/target/debug/ubos-server --web /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/clients/web/dist",
+   "exit_status": 0,
+   "seconds": 16.4
+  },
+  {
+   "step": "leave-upgrade",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade leave-upgrade",
+   "exit_status": 0,
+   "seconds": 15.6
+  },
+  {
+   "step": "point before-rooms",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/run_upgrade.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/host --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --systemctl-path <work>/shim --state <work>/acceptance-state point before-rooms",
+   "exit_status": 0,
+   "seconds": 0.2
+  },
+  {
+   "step": "install rooms",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade install",
+   "exit_status": 0,
+   "seconds": 21.5
+  },
+  {
+   "step": "point after-rooms",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/run_upgrade.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/host --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --systemctl-path <work>/shim --state <work>/acceptance-state point after-rooms --against before-rooms",
+   "exit_status": 0,
+   "seconds": 0.3
+  },
+  {
+   "step": "people of rooms",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade people --people <work>/rooms.json",
+   "exit_status": 0,
+   "seconds": 0.6
+  },
+  {
+   "step": "rooms",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade rooms",
+   "exit_status": 0,
+   "seconds": 0.9
+  },
+  {
+   "step": "compare with the baseline",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade compare",
+   "exit_status": 0,
+   "seconds": 4.5
+  },
+  {
+   "step": "status",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/admin_rooms.py --url https://localhost:46645 --cafile <work>/ca/ca.crt --state <work>/acceptance-state --key <work>/dry-run-runner.key --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/upgrade status",
+   "exit_status": 0,
+   "seconds": 0.4
+  },
+  {
+   "step": "decision.py reject (SCN-705 step 1)",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/decision.py --url https://localhost:46645 --cafile <work>/ca/ca.crt reject --username jingli --title Review --comment Board meeting",
+   "exit_status": 2,
+   "seconds": 11.2,
+   "informational": true
+  },
+  {
+   "step": "drill",
+   "command": "/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/acceptance/ph4/run_upgrade.py --key <work>/dry-run-runner.key --out /home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/verify/reports/ph4-5/dry-run/host --simulated container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence --config <work>/host/etc/ubos/ubos.toml --binary <work>/host/usr/local/bin/ubos-server --cafile <work>/ca/ca.crt --run-as postgres --systemctl-path <work>/shim --state <work>/acceptance-state drill",
+   "exit_status": 0,
+   "seconds": 15.6
+  }
+ ],
+ "reports": [
+  {
+   "file": "host/drill-20261227T223014Z.json",
+   "pass": true,
+   "checks": "8 of 8",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "host/point-after-rooms-20261227T222927Z.json",
+   "pass": true,
+   "checks": "4 of 4",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "host/point-before-rooms-20261227T222905Z.json",
+   "pass": true,
+   "checks": "2 of 2",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "host/release-20261227T222849Z.json",
+   "pass": true,
+   "checks": "14 of 14",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "upgrade/leave-baseline-20261227T222833Z.json",
+   "pass": true,
+   "checks": "1 of 1",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "upgrade/leave-compare-20261227T222933Z.json",
+   "pass": true,
+   "checks": "2 of 2",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "upgrade/leave-upgrade-20261227T222905Z.json",
+   "pass": true,
+   "checks": "8 of 8",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  },
+  {
+   "file": "upgrade/rooms-install-20261227T222926Z.json",
+   "pass": true,
+   "checks": "9 of 9",
+   "not_run": 0,
+   "signature_valid": true,
+   "simulated": true
+  }
+ ],
+ "skipped": [],
+ "versions": {
+  "old": "ubos-server 0.0.0",
+  "new": "ubos-server 0.0.0"
+ },
+ "timing": {
+  "release: the whole step": 16.26,
+  "release: the command `ubos-server upgrade`": 8.31963346,
+  "release: the web client": 0.0,
+  "leave 2.0 → 2.1 (staged, approved, merged)": 8.17,
+  "rooms 1.0 (trusted, staged, approved, merged)": 12.16
+ },
+ "simulated_installation_seconds": 4.91,
+ "binaries": {
+  "earlier": "3311d018354f799bbab89f3e66580fe35de2fe958164b70f304452b87b96b553",
+  "ph4": "ea29297d6a8af4579a3a9736cf12570b13896ffe5b89dddad16202d5bc798657"
+ },
+ "checks": [
+  {
+   "check": "install: the binary is installed and runs",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the systemd unit of the package runs the binary with the configuration as the service user",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: a new PostgreSQL cluster (initdb)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL started with WAL archiving",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), the role ubos (not a superuser) and the database ubos",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the configuration written from ubos.production.toml.example is valid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: bootstrap creates the tenant, writes the bootstrap policy and prints the invitation (https)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the service starts and is ready over TLS in the production preset with policy access",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first administrator sets a password through the invitation and signs in",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the first base backup",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the self-checks ran and none reports an error",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install: the web client is served at /app/ (server.web_root)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the simulated host runs the earlier build (ubos-server 0.0.0, another file than the PH-4 build) in the production preset",
+   "ok": true,
+   "detail": null,
+   "simulated": true
+  },
+  {
+   "check": "on the earlier build, under leave 2.0: Yuan Gong requests annual leave for 2026-12-28 (approved by Jing Li) and for 2026-12-29 — pending across the whole upgrade",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-707: dingfang and guanli (roles of rooms only) see the classes of rooms and none of leave; renshi (leave only) sees none of rooms; jingli and yuangong (roles of both) see both in one navigation",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-701: the calendar of 2026-12-29 is empty; R1 books Atlas 02:00-03:00 — confirmed at once, nothing in an inbox; 02:05-03:00 is refused (invalid_slot), a slot of this morning too (slot_in_past)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-702: R4 (an employee of leave with rooms.user) — Atlas 02:30-03:30 is refused (room_occupied), 03:00-04:00 and Birch 02:00-03:00 are confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-703: R1 books the Boardroom 05:00-07:00 — pending, in the inbox of the room manager R2 only; 06:00-08:00 is refused (room_occupied); R2 approves from the inbox: confirmed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-703 A1, A3: R2 rejects R4's booking with a reason — rejected; R2's own booking of the Boardroom waits in the inbox of the rooms administrator R3, who approves it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-704: R1 cancelling R4's booking is refused (not_allowed); R1 cancels the own booking — cancelled, a second time is refused (the port is not available in the state cancelled); R4 books the freed slot; the room manager cancels R1's booking of the Boardroom with a reason",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-704 A4, A5: a move into a held slot is refused (room_occupied), a move to a free one accepted; the confirmed booking of the Boardroom is pending again after its move and is approved again",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-706: the calendar of 2026-12-29 for all rooms lists the bookings that hold a slot in the order of start, then room (02:00 Atlas Retro confirmed; 02:00 Birch Interviews confirmed; 04:00 Atlas Planning confirmed; 10:00 Boardroom Managers confirmed); with the final states the cancelled and the rejected ones too; R1's own bookings show every state",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-707: the ONE inbox of R2 — manager of leave and room manager — holds the leave approval that was pending across the upgrade and the decision on a booking; both are approved there: the booking is confirmed, the leave balance is 1 day lower (14 → 13) under leave 2.1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SCN-705: the rejection of the open decision through the programming interface reaches the booking (FR-FLOW-047)",
+   "ok": null,
+   "detail": "this build is without BPA 1.0.1: decision.py ended with status 2, the booking is pending (finding RM-10) — the step is finalised after PH-4 step 1 and part 3e"
+  },
+  {
+   "check": "… the requester cancels that booking through its port: no booking is left pending without a decision",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the regression runner lists the suites of PH-0 … PH-3 and, with phase 4, those of PH-4 (rooms-build, rooms-demo, several-roles, ops-two-buks, SUITE-NOD-PEN,, SUITE-PH2-FINANCE,)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PH-3 kit: people: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PH-3 kit: service-principal: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PH-3 kit: install leave 2.0: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PH-3 kit: organisation: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "PH-3 kit: hr-opening: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "kit4.py dates: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "baseline: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "release: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "leave-upgrade: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "point before-rooms: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "install rooms: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "point after-rooms: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "people of rooms: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "rooms: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "compare with the baseline: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "status: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "drill: exit status 0",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "every report of the dry run carries a valid signature and is marked simulated",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "item": "VER-SCN-4540",
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "5ce3098310e1484b7673c751fa5e54e4b29ad986da1fe5c205c4f6884e739204",
+  "sig": "acb638c5c5bf9fce25c43bb29be09ce5885bf21a18607bb38dcd4e6fcd12ce61ae0d51cee1ac256ec6f71dbeb607ba7ad9dc607597e9075a8c9c769fc2c0c402"
+ }
+}

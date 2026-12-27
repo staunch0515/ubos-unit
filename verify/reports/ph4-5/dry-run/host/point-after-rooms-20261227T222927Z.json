@@ -1,0 +1,189 @@
+{
+ "kit": "ph4-acceptance",
+ "phase": "PH-4",
+ "step": "5",
+ "decision": "DEC-137",
+ "part": "5",
+ "title": "restore point after-rooms with the head roots",
+ "exit": [
+  "EXIT-4-20"
+ ],
+ "pass": true,
+ "checks_passed": 4,
+ "checks_total": 4,
+ "checks_not_run": 0,
+ "at": "2026-12-27T22:29:27Z",
+ "seconds": 0.1,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868569088,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "point",
+ "scenario": "SCN-707",
+ "deployment": {
+  "url": "https://localhost:46645",
+  "service": "ubos-server",
+  "config": "/var/tmp/ubos-ph4-5-dry-20345/host/etc/ubos/ubos.toml",
+  "binary": "/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/bin/ubos-server",
+  "binary_sha256": "ea29297d6a8af4579a3a9736cf12570b13896ffe5b89dddad16202d5bc798657",
+  "version": "0.0.0"
+ },
+ "point": "after-rooms-20261227t222926z",
+ "heads": [
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "loader/leave-2-0-0",
+   "cseq": 5,
+   "head": "2ad289626aad3631567d106472594c1427f28c828a15f5330ff5c131f4fb498f",
+   "root": "78e7e1ecd38e2bb994b3754709f5c53874d36157c7adbbba80f1868999feb7be"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "loader/leave-2-1-0",
+   "cseq": 26,
+   "head": "983275c11bcb033bc52e82f753b76a01bee29529d1f3b9deb6f472889c2d3bf1",
+   "root": "f721c958137a0dbb0333f95ece5ef3bd6efa29c749354699309f3491333b1d89"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "loader/rooms-1-0-0",
+   "cseq": 33,
+   "head": "ffc1445ba2811762cb1e9ea078fcdae6c9378cf5cd2e9f903d9b587b28e0c860",
+   "root": "2f5d1c0cd0c67b13f52227fe008a7a125ba7f6cd33a79fccc495502bff6ab1b9"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "main",
+   "cseq": 39,
+   "head": "6f597027fd7976564232d2c637b2c5e76f312ac3e5aac21ea57984423889fc1a",
+   "root": "89f9c5a4d08213858de05678c0b6338d61556e9b70c19b285d377c4e3de437f9"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/10",
+   "cseq": 37,
+   "head": "f7947b0b92cd6d9eddfb6742235b9ed4c94247ae050251e7d384bc52f620c728",
+   "root": "76987065a00b238195cf93aff39caf7e0b3f42414713b3fa85d137f00d19b4df"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/2",
+   "cseq": 6,
+   "head": "dee0c839b0900c8764e10098aaf14ef714a498b82cefb7cde3508410b4f92bfb",
+   "root": "c8b1906ae5d44ce94bc62b5dfdfb686d73d210f5297ebd5fc84e1587c1657ba5"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/4",
+   "cseq": 9,
+   "head": "a9318088e3ca3c4b25fbc443bff2b269097af50e544b50ccc363315f2a6b35f5",
+   "root": "479634a30cc0215f9a900c6629e29f46240f4466cabbe3ec36f7c9227f2e7c5a"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/5",
+   "cseq": 27,
+   "head": "83790a86172b283acd114aa62f81b272fc2420896a27e383a121024243e7c9f8",
+   "root": "599fe1e23522a9a40278fc74ea2f4d2f555c341307b82bbdae164fab7fdb096a"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/7",
+   "cseq": 30,
+   "head": "d35d7450a2ae8bfc016577eb1b18ed08a2ff10fd8029331160bdbfe1deecdfbd",
+   "root": "b021e8191e8c2f23589639faba896baf656e7ea46bb3a7cc6544c281a651fc30"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/8",
+   "cseq": 34,
+   "head": "8a07fde8a20d0eea57c1264dfc4ab2398653efaf0d40392b5ab306a45c05fee0",
+   "root": "4c822b097b6b4212e9abfa4d664640d8b270e972578c770baf32613473ff551f"
+  }
+ ],
+ "against": "before-rooms",
+ "new_or_moved": [
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "loader/rooms-1-0-0",
+   "cseq": 33,
+   "head": "ffc1445ba2811762cb1e9ea078fcdae6c9378cf5cd2e9f903d9b587b28e0c860",
+   "root": "2f5d1c0cd0c67b13f52227fe008a7a125ba7f6cd33a79fccc495502bff6ab1b9"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "main",
+   "cseq": 39,
+   "head": "6f597027fd7976564232d2c637b2c5e76f312ac3e5aac21ea57984423889fc1a",
+   "root": "89f9c5a4d08213858de05678c0b6338d61556e9b70c19b285d377c4e3de437f9"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/10",
+   "cseq": 37,
+   "head": "f7947b0b92cd6d9eddfb6742235b9ed4c94247ae050251e7d384bc52f620c728",
+   "root": "76987065a00b238195cf93aff39caf7e0b3f42414713b3fa85d137f00d19b4df"
+  },
+  {
+   "tenant": "acme",
+   "vae": "acme",
+   "branch": "~dropped/8",
+   "cseq": 34,
+   "head": "8a07fde8a20d0eea57c1264dfc4ab2398653efaf0d40392b5ab306a45c05fee0",
+   "root": "4c822b097b6b4212e9abfa4d664640d8b270e972578c770baf32613473ff551f"
+  }
+ ],
+ "earlier_points": [
+  "before-rooms-20261227t222905z",
+  "pre-upgrade-1798410516"
+ ],
+ "checks": [
+  {
+   "check": "the restore point after-rooms-20261227t222926z is made",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the head roots of 10 branches are recorded at it",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the restore point before-rooms-… exists",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "against before-rooms-20261227t222905z: 10 branches, 4 of them new or moved — the line the change set was merged into and the loader line; no branch is gone",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "item": "VER-SCN-4540",
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "5ce3098310e1484b7673c751fa5e54e4b29ad986da1fe5c205c4f6884e739204",
+  "sig": "a753be7c72678854d03ac22b6b1235b14394389bf458d8c3d6607c917a37a9a8af36706f77e8b2f53eda323783548a0223127a1664d5c97a21dabe29f2dad50b"
+ }
+}

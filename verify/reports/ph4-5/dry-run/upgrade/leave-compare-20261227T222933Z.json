@@ -1,0 +1,74 @@
+{
+ "kit": "ph4-acceptance",
+ "phase": "PH-4",
+ "step": "5",
+ "decision": "DEC-137",
+ "part": "5",
+ "title": "leave after the PH-4 upgrade — equal to the baseline",
+ "exit": [
+  "EXIT-4-20"
+ ],
+ "pass": true,
+ "checks_passed": 2,
+ "checks_total": 2,
+ "checks_not_run": 0,
+ "at": "2026-12-27T22:29:33Z",
+ "seconds": 4.2,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868569088,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence",
+ "acceptance_evidence": false,
+ "scenario": "SCN-707",
+ "url": "https://localhost:46645",
+ "administrator": "admin",
+ "second_administrator": "checker",
+ "subcommand": "compare",
+ "result": {
+  "baseline_at": "2026-12-27T22:28:33Z",
+  "leave_at_baseline": "2.0.0",
+  "leave_now": "2.1.0",
+  "counted": {
+   "objects": 19,
+   "shipped": 23,
+   "classes": 11,
+   "ledger_accounts": 8,
+   "balances": 8,
+   "pending_changes": 1,
+   "inboxes": 4
+  },
+  "sha256": {
+   "objects": "8f5d6c0be38508c16f37be1d11a2260156795a36392fd2b2e690d690bc9be15e",
+   "ledger": "32d1331a2c81b64a944bd37711a54284114a0416f2c8eeffc56af9de3552dfa0",
+   "balances": "f1b4365112309c7c9c3fdba7841f381d88ed84baa64ac9d9cbb7a20154d3b376",
+   "pending": "91e4d1c56384f02999a4102b8f7aeef5e5044152b1c8d1ee8a69b50cd6327360",
+   "inbox_items": "4d84107c3c3bcbf851084ef1a550a40602ed69407a3452c484abb7a2c984ddc7"
+  },
+  "equal": true
+ },
+ "checks": [
+  {
+   "check": "the baseline of leave was taken before the upgrade (`baseline`)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "across the whole upgrade — the release, leave 2.0.0 → 2.1.0, the installation of rooms, the roles — the data of leave is equal to the baseline of 2026-12-27T22:28:33Z: 19 objects of its classes (version hashes and states), 8 ledger accounts, 8 balances, the open decisions and every inbox",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "item": "VER-SCN-4540",
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "5ce3098310e1484b7673c751fa5e54e4b29ad986da1fe5c205c4f6884e739204",
+  "sig": "7b681591bf280292c3f21cb80182229b513f2bc22f928d5e9258226d1ebd7b4b9bc4905b183bf5610ca5d661371b05bfb9fe1ba87136b225cc078a1b4b8c5308"
+ }
+}

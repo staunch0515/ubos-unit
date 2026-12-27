@@ -1,0 +1,232 @@
+{
+ "kit": "ph4-acceptance",
+ "phase": "PH-4",
+ "step": "5",
+ "decision": "DEC-137",
+ "part": "5",
+ "title": "upgrade of the production deployment to the PH-4 release",
+ "exit": [
+  "EXIT-4-20"
+ ],
+ "pass": true,
+ "checks_passed": 14,
+ "checks_total": 14,
+ "checks_not_run": 0,
+ "at": "2026-12-27T22:28:49Z",
+ "seconds": 16.3,
+ "host": {
+  "hostname": "vm",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "os": "Ubuntu 24.04.5 LTS",
+  "cpus": 4,
+  "memory_bytes": 16868569088,
+  "python": "3.13.18"
+ },
+ "simulated": "container dry run of PH-4 step 5: a simulated host (directory tree, its own PostgreSQL 16 cluster, a test certificate authority, a stand-in for systemctl), the people's steps through the API — not acceptance evidence",
+ "acceptance_evidence": false,
+ "subcommand": "release",
+ "scenario": "SCN-707",
+ "requirements": [
+  "FR-OPS-034"
+ ],
+ "deployment": {
+  "url": "https://localhost:46645",
+  "service": "ubos-server",
+  "config": "/var/tmp/ubos-ph4-5-dry-20345/host/etc/ubos/ubos.toml",
+  "binary": "/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/bin/ubos-server",
+  "binary_sha256": "ea29297d6a8af4579a3a9736cf12570b13896ffe5b89dddad16202d5bc798657",
+  "version": "0.0.0"
+ },
+ "upgrade": {
+  "from": "0.0.0",
+  "to": "0.0.0",
+  "from_sha256": "3311d018354f799bbab89f3e66580fe35de2fe958164b70f304452b87b96b553",
+  "to_sha256": "ea29297d6a8af4579a3a9736cf12570b13896ffe5b89dddad16202d5bc798657",
+  "same_build": false,
+  "note": "two builds provided by the owner",
+  "point": "pre-upgrade-1798410516",
+  "steps": [
+   "new version",
+   "configuration",
+   "base backup",
+   "node stopped",
+   "restore point",
+   "migrations",
+   "install",
+   "verification",
+   "start"
+  ],
+  "command_seconds": 8.31963346,
+  "ownership": {
+   "dir": "/var/tmp/ubos-ph4-5-dry-20345/host/var/backups/ubos",
+   "uid": 102,
+   "gid": 0,
+   "changed": 1
+  },
+  "buk_before": {
+   "status": "installed",
+   "version": "2.0.0",
+   "archive_root": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e"
+  },
+  "buk_after": {
+   "status": "installed",
+   "version": "2.0.0",
+   "archive_root": "sha256:b26589a6f7ddeb29df673fd47d593cecf4aa718daa0943fd28ca4331d1e4f99e"
+  }
+ },
+ "web_client": {
+  "web_root": "/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/share/ubos/web",
+  "files": 12,
+  "same_as_before": false,
+  "seconds": 0.0,
+  "index_sha256": "0317a0c8be40f4818d01f55868bffc6e0caffcb16a0711f04708e4d4d32e1d3e",
+  "previous": "/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/share/ubos/web.previous"
+ },
+ "timing": {
+  "whole_step_seconds": 16.26,
+  "binary_upgrade_seconds": 9.13,
+  "upgrade_command_seconds": 8.31963346,
+  "web_client_seconds": 0.0,
+  "note": "the service is stopped inside the upgrade command only"
+ },
+ "leave": {
+  "version": "2.0.0",
+  "equal": true,
+  "counted": {
+   "objects": 19,
+   "shipped": 23,
+   "classes": 11,
+   "ledger_accounts": 8,
+   "balances": 8,
+   "pending_changes": 1,
+   "inboxes": 4
+  },
+  "sha256_before": {
+   "objects": "8f5d6c0be38508c16f37be1d11a2260156795a36392fd2b2e690d690bc9be15e",
+   "ledger": "32d1331a2c81b64a944bd37711a54284114a0416f2c8eeffc56af9de3552dfa0",
+   "balances": "f1b4365112309c7c9c3fdba7841f381d88ed84baa64ac9d9cbb7a20154d3b376",
+   "pending": "91e4d1c56384f02999a4102b8f7aeef5e5044152b1c8d1ee8a69b50cd6327360",
+   "inbox_items": "4d84107c3c3bcbf851084ef1a550a40602ed69407a3452c484abb7a2c984ddc7",
+   "shipped": "31632a4d8ebe12819e1cfdc4c9f3a7e4415f5a9c122b8025726f8e06faf9c813",
+   "record": "e020ffeae68ace8946e9e9593550741b9c4659496d89255038eaba809bfce953"
+  },
+  "sha256_after": {
+   "objects": "8f5d6c0be38508c16f37be1d11a2260156795a36392fd2b2e690d690bc9be15e",
+   "ledger": "32d1331a2c81b64a944bd37711a54284114a0416f2c8eeffc56af9de3552dfa0",
+   "balances": "f1b4365112309c7c9c3fdba7841f381d88ed84baa64ac9d9cbb7a20154d3b376",
+   "pending": "91e4d1c56384f02999a4102b8f7aeef5e5044152b1c8d1ee8a69b50cd6327360",
+   "inbox_items": "4d84107c3c3bcbf851084ef1a550a40602ed69407a3452c484abb7a2c984ddc7",
+   "shipped": "31632a4d8ebe12819e1cfdc4c9f3a7e4415f5a9c122b8025726f8e06faf9c813",
+   "record": "e020ffeae68ace8946e9e9593550741b9c4659496d89255038eaba809bfce953"
+  },
+  "served_differently_by_the_new_build": {
+   "classes": [
+    "Department",
+    "Employee",
+    "LeaveAction",
+    "LeaveBalance",
+    "LeaveDecisionTable",
+    "LeavePolicy",
+    "LeaveRequest",
+    "LeaveStep",
+    "LeaveType",
+    "LeaveYear"
+   ],
+   "inbox": [
+    "A1",
+    "A2"
+   ]
+  },
+  "inbox_not_read": []
+ },
+ "evidence": [
+  {
+   "file": "upgrade-report-upgrade-20261227T222845.134Z.json",
+   "bytes": 2078,
+   "sha256": "c0b7f0c417e7f32855593303e93d1f3a8ac8a73fb80d3cad5578d57ac10c9637",
+   "what": "the report of `ubos-server upgrade`",
+   "original": "/var/tmp/ubos-ph4-5-dry-20345/host/var/backups/ubos/reports/upgrade-20261227T222845.134Z.json"
+  }
+ ],
+ "checks": [
+  {
+   "check": "the administrator signs in: leave is read before and after the upgrade",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "before: leave 2.0.0 holds 19 objects of its classes, 8 ledger accounts, 8 balances, 1 open decisions; the inbox of 4 people is read",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the new binary answers `version` (0.0.0)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "one command upgrades in place — new version, configuration, base backup, node stopped, restore point, migrations, install, verification, start",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the heads of every VAE equal those of the restore point taken before the migrations, and the DVM roots verify",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the new version 0.0.0 serves (readiness, ubos_build_info); the earlier binary is kept as ubos-server.previous; no marker of an unfinished upgrade is left",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the service is active after the upgrade",
+   "ok": true,
+   "detail": null,
+   "simulated": true
+  },
+  {
+   "check": "the Buk is intact: leave 2.0.0 installed with the same archive root before and after",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the report of the upgrade command is kept beside this report",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the release is another build than the installed one (0.0.0 → 0.0.0)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the configuration names server.web_root (/var/tmp/ubos-ph4-5-dry-20345/host/usr/local/share/ubos/web) and the release holds a web client (/home/user/ubos-unit/.claude/worktrees/agent-ab5e85e327260e9d1/clients/web/dist/index.html)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the web client of the release is installed at /var/tmp/ubos-ph4-5-dry-20345/host/usr/local/share/ubos/web (12 files); the earlier one is kept as web.previous",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "the node serves the new web client at /app/ without a restart (the page is the index.html of the release)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "NOTHING of leave changed across the upgrade of the release: the 19 objects of its classes (version hashes and states), the 8 ledger accounts, the 8 balances, the open decisions, the decisions in every inbox, its 23 shipped policies, sheets, workflows, schedules and logic and its installation record are equal before and after",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "item": "VER-SCN-4540",
+ "runner_key": "file",
+ "signature": {
+  "alg": "ed25519",
+  "key": "5ce3098310e1484b7673c751fa5e54e4b29ad986da1fe5c205c4f6884e739204",
+  "sig": "b9332c8615179ed016364645f62aace9833c89855004c75b554151f5878e7d183fb426b5c233ee6f5bd8048b9ae86e6bb987169ef380690f3ef0b8fa25fc2002"
+ }
+}

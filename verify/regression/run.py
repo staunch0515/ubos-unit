@@ -10,7 +10,10 @@ formal models at the CI bounds, the SDK and client checks — in memory and on P
 where a suite has both, prints one row per suite and run (suite, verification items,
 result, counts), and writes `report.json`, `report.md` and the output of every run to the
 report directory. With `--phases 0,1,2,3` the suites of PH-3 that run on one machine are
-added (the demonstration of `leave` 2.0, the browser scenarios, the operations runner).
+added (the demonstration of `leave` 2.0, the browser scenarios, the operations runner),
+and with `4` the suites of PH-4 that run on one machine (the `rooms` Buk and its
+demonstration, one principal with roles of both Buks, both Buks on one production Server).
+The regression of EXIT-4-11 — PH-1 … PH-3 on the PH-4 release — is `--phases 0,1,2,3`.
 
 What cannot run here is not left out silently: the table NOT_RUNNABLE names each suite or
 size with its reason (reference hardware, other platforms, hours of machine time, an
@@ -389,6 +392,29 @@ SUITES = [
                                             "--report", "{report}"], "report": "ops-production",
                                     "env": {"CARGO_PROFILE_DEV_DEBUG": "0"}}])],
       needs=["pgbin", "node", "webdist"]),
+    # ---- PH-4 (with --phases …,4): the second Buk and the two Buks on one Server -------------
+    # Not part of the PH-1 … PH-3 regression of EXIT-4-11; they join it for every release
+    # after PH-4 (UBS-PH-4 §7.6: a kernel change passes the scenarios of both Buks).
+    S("rooms-build", 4, "The rooms Buk built, tested, packed, signed and verified by Forge", "SUITE-PH4-PACKAGES",
+      "EXIT-4-18; VER-SCN-4510 step 1",
+      [(MEM, [{"cmd": ["bash", "buks/rooms/build.sh"], "env": {"FORGE": "{bin}/forge"}}])]),
+    S("rooms-demo", 4, "The demonstration of the rooms Buk: the sample week through the Server API against the expected outcomes",
+      "SUITE-PH4-PACKAGES", "EXIT-4-18; VER-SCN-4510; SCN-701…706",
+      both(lambda pg: [{"cmd": ["python3", "buks/rooms/demo/run.py", "--binary", "{bin}/ubos-server", "--forge", "{bin}/forge",
+                                # until BPA 1.0.1 a decision ended on the kernel route is ended by the ports (part 3e)
+                                "--port-ends"] + backend(pg) + ["--report", "{report}"], "report": "rooms-demo"}]),
+      counts=first_of(last(r"^\d+ checks, .*$"), TAIL)),
+    S("several-roles", 4, "One principal with roles of both Buks on one Server (DEC-140)", "SUITE-PH4-PACKAGES",
+      "VER-SCN-4530 (roles); SCN-707 step 3",
+      both(lambda pg: [{"cmd": ["python3", "verify/scenarios/server/several_roles.py", "--binary", "{bin}/ubos-server",
+                                "--forge", "{bin}/forge"] + db(pg) + ["--report", "{report}"], "report": "several-roles"}]),
+      counts=first_of(last(r"^\d+ checks, .*$"), TAIL)),
+    S("ops-two-buks", 4, "leave and rooms on one production Server: installation beside leave, the security table across the Buks, both in use, browser, restore drill, both demonstrations",
+      "SUITE-NOD-OPS", "EXIT-4-19 (container), VER-SCN-4530, VER-SCN-4520 step 3; SCN-707; MET-OPS-024, MET-BIZ-008",
+      [("postgres (own cluster)", [{"cmd": ["python3", "verify/ops/ph4-4/run.py", "--binary", "{bin}/ubos-server", "--forge",
+                                            "{bin}/forge", "--pg-bin", "{pgbin}", "--report", "{report}"],
+                                    "report": "ops-two-buks", "env": {"CARGO_PROFILE_DEV_DEBUG": "0"}}])],
+      needs=["pgbin", "node", "playwright", "webdist"]),
 ]
 
 # What this command does not run, wherever it runs: the reason is the suite's, not the machine's.
@@ -413,6 +439,8 @@ NOT_RUNNABLE = [
      "monitoring stack are PH-3 parts 8b … 8d on the owner's host (DEC-131)"),
     ("SUITE-PH3-LEAVE: the acceptance by people in the browser", "EXIT-3-22, VER-SCN-3530",
      "people and the real host", "PH-3 part 8c (DEC-131)"),
+    ("SUITE-PH4-PACKAGES: the acceptance by people in the browser, on the upgraded production host", "EXIT-4-20, VER-SCN-4540",
+     "people and the real host", "PH-4 step 5 (DEC-137): `verify/acceptance/ph4/`"),
     ("SUITE-NOD-PEN, external review, usability studies, accessibility audit", "EXIT-2-08, -10, -11",
      "external party, PH-4 scope", "deferred to PH-4 by DEC-116"),
     ("SUITE-PH2-FINANCE, SUITE-PH3-PILOT, SUITE-DVM-SEC L3, SUITE-NOD-FILES (scan, WORM), SUITE-NOD-SYNC, SUITE-SDK-SKEW, "
