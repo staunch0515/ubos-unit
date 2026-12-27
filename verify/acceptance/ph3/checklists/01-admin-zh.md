@@ -9,7 +9,7 @@
 
 - [ ] 主机满足 DEC-131 第 6 项：Linux x86-64（建议 Ubuntu 24.04 LTS），≥4 核，≥8 GB 内存，≥50 GB 可用磁盘，PostgreSQL 16，systemd，NTP 对时。
 - [ ] 域名已解析到主机；TLS 证书已签发（内部 CA 时：每台验收用的电脑已信任该 CA，并在验收记录里写明）。
-- [ ] 主机上有：发布包 `ubos-server-<版本>-linux-x86_64.tar.gz`、代码仓库（发布版本对应的提交）、`buks/leave/dist/`（用 `rsync -a` 拷贝）。
+- [ ] 主机上有：发布包 `ubos-server-<版本>-x86_64-linux.tar.gz`、代码仓库（发布版本对应的提交）、`buks/leave/dist/`（把发布包里的 `buks/` 拷进代码仓库，再 `touch buks/leave/dist/*`；见 INSTALL.md 第 2 节）。
 - [ ] 已安装 Prometheus 和 Alertmanager。
 - [ ] 已建状态目录和运行密钥：
 
@@ -28,7 +28,7 @@
 
   ```
   python3 verify/acceptance/ph3/check_host.py --stage before-install --key $K \
-      --binary ./ubos-server-<版本>-linux-x86_64/bin/ubos-server --web ./ubos-server-<版本>-linux-x86_64/web
+      --binary ./ubos-server-<版本>-x86_64-linux/bin/ubos-server --web ./ubos-server-<版本>-x86_64-linux/web
   ```
 
 - [ ] 1.2 **限时安装**：由一位**没有写过安装指南**的人按 `crates/ubos-node/packaging/INSTALL.md` 第 2–7 节手工安装，同时填写 `06-install-timing-zh.md`。**不做第 8 节**（那一节直接装 `leave` 2.0；验收要先装 1.1，见下面第 2 节）。配置里 VAE 必须叫 `acme`。用时：____ 分钟（要求 ≤30）。

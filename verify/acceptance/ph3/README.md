@@ -45,12 +45,17 @@ with `--simulated` carries `"acceptance_evidence": false`.
 2. **A DNS name and a TLS certificate** for it from a certificate authority (for example
    Let's Encrypt). With an internal authority, the record states it and every browser of
    the acceptance trusts that authority.
-3. **The release package** `ubos-server-<version>-linux-x86_64.tar.gz` (binary, `web/`,
-   `packaging/`), a **checkout of this repository** at the commit of the release on the
-   host (Python 3.11 or later, package `python3-cryptography` or `openssl`), and the
-   **archives of the Buk** in `buks/leave/dist/` of that checkout (`bash buks/leave/build.sh`
-   on the build machine; copy the directory with `rsync -a`, which keeps the file times —
-   archives older than their sources make the demonstration ask for `forge`).
+3. **The release package** `ubos-server-<version>-x86_64-linux.tar.gz` with its
+   `SHA256SUMS` (the static binary, `web/`, the systemd units, the example configurations,
+   `monitoring/`, the Buk archives under `buks/`, `VERSION`; built with
+   `crates/ubos-node/packaging/build.sh --web --buks`, brought to the host as INSTALL.md
+   section 2 says), a **checkout of this repository** at the commit named in `VERSION` on
+   the host (Python 3.11 or later, package `python3-cryptography` or `openssl`), and the
+   **archives of the Buk** in `buks/leave/dist/` of that checkout: copy `buks/` of the
+   unpacked package into the checkout and `touch` the archives (INSTALL.md section 2) —
+   archives older than the files of the checkout make the demonstration ask for `forge`.
+   Without the package's `buks/`: `bash buks/leave/build.sh` on the build machine, then
+   copy the directory after the checkout.
 4. **The VAE named `acme`** in `/etc/ubos/ubos.toml`: the `leave` Buk is built for that
    authority (finding LV-2).
 5. **Prometheus and Alertmanager** on the host (`apt-get install prometheus
@@ -82,7 +87,7 @@ a report. Commands that read `/etc/ubos` or use `systemctl` run with `sudo`.
 
    ```
    python3 verify/acceptance/ph3/check_host.py --stage before-install --key $K \
-       --binary ./ubos-server-<version>-linux-x86_64/bin/ubos-server --web ./ubos-server-<version>-linux-x86_64/web
+       --binary ./ubos-server-<version>-x86_64-linux/bin/ubos-server --web ./ubos-server-<version>-x86_64-linux/web
    ```
 
 2. **The installation — by hand, timed** (NR-OPER-001: within 30 minutes by the guide).

@@ -37,6 +37,45 @@ Blobs live in PostgreSQL on a single node (DEC-077).
 
 ## 2. Install the binary
 
+**Getting the package.** The package is not in the repository. It is built on a build
+machine (Linux, the Rust toolchain of `rust-toolchain.toml` with the target
+`x86_64-unknown-linux-musl`, `musl-tools`, Node.js 22 for the web client) from a checkout
+at the commit of the release:
+
+```
+$ rustup target add x86_64-unknown-linux-musl          # once; # apt-get install musl-tools
+$ crates/ubos-node/packaging/build.sh --web --buks --out target/release-package
+```
+
+It writes `ubos-server-<version>-<arch>-linux.tar.gz` and `SHA256SUMS`. The binary is
+static: it runs on any Linux of that architecture, whatever its C library. `--web` builds
+and packs the web client (`web/`); `--buks` packs the archives of the `leave` Buk (1.0,
+1.1, 2.0) and of the `rooms` Buk (1.0) with their verification records under `buks/`.
+The file `VERSION` of the package names the commit it was built from, and the package
+carries a `SHA256SUMS` of its own files. Bring both files to the host in one of two ways:
+
+- copy them from the build machine:
+  `$ scp target/release-package/ubos-server-*.tar.gz target/release-package/SHA256SUMS <user>@<host>:`
+- or publish them as assets of a GitHub release and download them on the host:
+
+  ```
+  $ gh release create v<version> --target <commit> --title "UBOS Server <version>" \
+        target/release-package/ubos-server-<version>-x86_64-linux.tar.gz target/release-package/SHA256SUMS
+  $ gh release download v<version> --repo <owner>/<repository> --pattern 'ubos-server-*' --pattern SHA256SUMS   # on the host
+  ```
+
+The scripts of the acceptance kit read the Buk archives from the checkout on the host
+(`verify/acceptance/ph3/README.md`). Copy them there from the unpacked package, when the
+checkout is at the commit named in `VERSION`; `touch` makes them newer than the files of
+the checkout, which the kit asks for:
+
+```
+$ cp -r ubos-server-<version>-<arch>-linux/buks/. <checkout>/buks/
+$ touch <checkout>/buks/leave/dist/* <checkout>/buks/rooms/dist/*
+```
+
+Then, on the host:
+
 ```
 # sha256sum -c SHA256SUMS --ignore-missing
 # tar -xzf ubos-server-<version>-<arch>-linux.tar.gz
