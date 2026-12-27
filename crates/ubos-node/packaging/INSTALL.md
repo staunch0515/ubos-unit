@@ -22,7 +22,7 @@ the `ubos` service users; `$` is any user. `$URL` is the address of the Server
 ## 1. Requirements
 
 - Linux on x86-64 or ARM64 (the binary is static: no system libraries are needed), with
-  systemd. At least 4 vCPU, 16 GB RAM and an SSD (UBS-SYS-NOD-07 §1).
+  systemd. At least 4 vCPU, 8 GB RAM and an SSD with 50 GB free (DEC-131 item 6); 16 GB RAM is recommended for growth (UBS-SYS-NOD-07 §1).
 - PostgreSQL 16 or later with the `btree_gist` extension (part of the PostgreSQL
   distribution), its server and client tools (`pg_basebackup`, `pg_ctl`), `tar` and
   `openssl`. On Debian or Ubuntu: `# apt-get install postgresql-16 openssl`.
