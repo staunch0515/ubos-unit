@@ -34,6 +34,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-138 | Detailed plans of PH-4 steps 2 and 3 (`docs/reports/ph4-step2-3-plan-zh.md`) confirmed with the eleven decisions: `leave` 2.1 released once, an expired last level declines the request, the notice names the decider and covers reassignment, a bounded push-down for `eq_denied`, standard view-mode names, `PlatformSchedule` removed by a genesis change set, the overlap rule by serializable ports, principals as people in `rooms`, slots as two instants, a public calendar, booking history from the kernel's object history | Accepted |
 | DEC-139 | Findings of PH-4 parts 2a–2d and 3a: a `ui.defaults` hint now and the parameter-annotation clause in BPA 1.0.1; LV-24 fixed before 2e; port-scoped approval rules to BPA 1.1; parameter type checks and the same-run approval exception into BPA 1.0.1; the decider and time from the step-1 notice; 3b and 3c start; FR-PKG-073 and the general row-policy push-down to PH-5; the visible effects of 2d accepted; the lost denial records of a continued scan fixed in 2f | Accepted |
 | DEC-140 | `rooms` findings RB-5, RB-7, RB-9: the requester is the caller by construction (the `requester` parameter goes); a slot must start later than its submission; a principal may hold several roles, built in step 4 | Accepted |
+| DEC-141 | PH-4 step 4 findings: `workflow.start` authorised per workflow (X-1, generic, no change to `standard/`; clause finding for BPA 1.0.1); an unreadable class answers as invisible in `ui/view` (X-2); reinstall after a revert (X-3); two Web UI details | Accepted |
 
 ---
 
@@ -343,3 +344,17 @@ follow.
   3. **RB-9.** A principal on a Server holds one role today, so one person cannot use both `leave` and `rooms` (SCN-707 step 3). In step 4 the node lets a principal hold several roles, generically and with no package names. An organisation does not have to write its own policies to get there.
 - **Consequences:** the Buk, the sample, `expected.py` and the demonstration follow items 1 and 2 before step 3 closes. Item 3 is part of step 4.
 - **Affects:** FR-ROOMS-021, FR-ROOMS-022, SCN-707, VER-SCN-4510, VER-SCN-4530, DEC-138, DEC-139
+
+### DEC-141 — PH-4 step 4 findings X-1, X-2, X-3 and the Web UI details
+- **Date:** 2026-12-27 · **Status:** Accepted
+- **Context:** The step 4 harness `verify/ops/ph4-4/` passes 138 of 138 on a simulated production host. It recorded findings X-1 … X-3 and two Web UI details (`verify/reports/ph4-4/README.md`). No finding read or changed data across the Buks. The owner confirmed the default suggestion.
+- **Decision:**
+  1. **X-1, `workflow.start`.** The permission is decided per branch today, so a grant to start a Buk's own workflow lets a principal start any workflow in the VAE. The kernel now authorises `workflow.start` per workflow, generically, and a start across packages is refused. `standard/` is not changed. The one-role-per-branch wording becomes a clause finding for BPA 1.0.1 (step 1).
+  2. **X-2.** `ui/view` answers for a class the caller can read nothing of as it does for an invisible class. It no longer returns column definitions or an empty read-only form.
+  3. **X-3.** The same archive can be installed again after a revert of its installation. A revert is still refused with `VER.MERGE_CONFLICT` once the package's own objects have changed; this is documented, not changed.
+  4. **Web UI details.**
+     - A port form whose label equals the leave button gets a distinct leave button.
+     - A port button that policy already refuses for the caller is not offered; a refusal by business logic stays a refusal.
+     - The browser harness accepts 409 as an expected refusal.
+- **Consequences:** the step 4 harness counts cross-Buk starts as a pass condition, and the full validation is rerun after the fix.
+- **Affects:** EXIT-4-19, SCN-707, VER-SCN-4530, MET-BIZ-008, DEC-140
