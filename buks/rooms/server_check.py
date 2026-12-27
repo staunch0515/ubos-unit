@@ -620,16 +620,16 @@ class Run:
         st, v = self.http("POST", UI + "view", {"class": "Booking", "mode": "list"}, "lstaff")
         rows = v.get("rows", v.get("items", [])) if st == 200 and isinstance(v, dict) else []
         check("SCN-707 preview: a person who holds a role of leave only is refused the ports of rooms — its objects "
-              "are unknown to that person — and the list of bookings is empty",
-              all(x is not None and x["code"] in ("IAM.DENIED", "IAM.NOT_FOUND") for x in (e, e2)) and st == 200 and not rows,
+              "are unknown to that person — and the list of bookings is unknown or empty (404 after DEC-141 X-2)",
+              all(x is not None and x["code"] in ("IAM.DENIED", "IAM.NOT_FOUND") for x in (e, e2)) and (st == 404 or (st == 200 and not rows)),
               (r, e, r2, e2, st, str(v)[:300]))
         r, e = self.port("chen", self.lemp["lstaff"], "balance", {"leave_type": "annual"})
         r2, e2 = self.port("chen", self.lemp["lstaff"], "request", {"leave_type": "annual", "first_day": "2027-03-10", "last_day": "2027-03-10"})
         st, v = self.http("POST", UI + "view", {"class": "LeaveRequest", "mode": "list"}, "chen")
         rows = v.get("rows", v.get("items", [])) if st == 200 and isinstance(v, dict) else []
         check("SCN-707 preview: a person who holds a role of rooms only is refused the ports of leave — its objects "
-              "are unknown to that person — and the list of leave requests is empty",
-              all(x is not None and x["code"] in ("IAM.DENIED", "IAM.NOT_FOUND") for x in (e, e2)) and st == 200 and not rows,
+              "are unknown to that person — and the list of leave requests is unknown or empty (404 after DEC-141 X-2)",
+              all(x is not None and x["code"] in ("IAM.DENIED", "IAM.NOT_FOUND") for x in (e, e2)) and (st == 404 or (st == 200 and not rows)),
               (r, e, r2, e2, st, str(v)[:300]))
         navs = {}
         for who in ("chen", "lstaff"):
