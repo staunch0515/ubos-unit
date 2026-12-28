@@ -71,8 +71,7 @@ pub fn run_id() -> Result<String, String> {
         .map_err(|e| e.to_string())?
         .as_millis() as u64;
     let mut r = [0u8; 11];
-    let mut f = std::fs::File::open("/dev/urandom").map_err(|e| e.to_string())?;
-    std::io::Read::read_exact(&mut f, &mut r).map_err(|e| e.to_string())?;
+    getrandom::getrandom(&mut r).map_err(|e| e.to_string())?;
     let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
     let t = format!("{:012x}", ms & 0xffff_ffff_ffff);
     Ok(format!(

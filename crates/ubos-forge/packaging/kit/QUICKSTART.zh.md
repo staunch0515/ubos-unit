@@ -1,0 +1,152 @@
+# UBOS 开发者套件 0.1.0（预览版）— 快速上手
+
+大约五分钟：从零开始写出你自己的业务包（*Buk*），装到本机的 UBOS Server 上，并在浏览器里看到自动生成的界面。
+
+> **预览版。** 本套件基于 BPA 1.0。接口——`forge` 的命令、Server 的选项、HTTP 路由——都可能变化。
+> 套件仅供私下评估，不是公开发布，见 `LICENSE-NOTE.md`。下面的开发用 Server 把所有数据放在内存里，
+> 并使用固定口令：绝不要把它暴露到网络上。
+
+## 套件内容
+
+| 路径 | 内容 |
+|---|---|
+| `bin/forge` | Forge：生成脚手架、检查、测试、打包、签名、验证 Buk |
+| `bin/ubos-server` | UBOS Server（Linux 上是静态二进制）；这里用作开发节点 |
+| `bin/ubos-dev-install` | 辅助脚本：把已签名、已验证的 Buk 装到开发用 Server 上（需要 `curl`） |
+| `web/` | Web 客户端，由 Server 在 `/app` 提供：所有页面都根据已安装的 Buk 生成 |
+| `examples/rooms/` | 一个完整的 Buk（会议室预订 1.0）：模型、逻辑、生命周期、审批、角色、测试；以及两把演示密钥 |
+| `VERSION`、`SHA256SUMS` | 构建套件所用的提交；每个文件的校验和 |
+
+Windows 套件只含 `forge.exe` 和示例：第 1 至 4 步可以在 Windows 上完成（Git Bash 或 PowerShell）；
+第 5 至 7 步请使用 Linux 套件（WSL 可以）或 macOS 套件。
+
+## 0. 解包
+
+（Windows 套件是 `.zip`：用资源管理器或 `tar -xf` 解开，然后在 Git Bash 里同样设置 `KIT` 和 `PATH`。）
+
+```
+tar -xzf ubos-devkit-0.1.0-*.tar.gz
+cd ubos-devkit-0.1.0-*/
+export KIT="$PWD"
+export PATH="$KIT/bin:$PATH"
+```
+
+## 1. 新建一个 Buk
+
+```
+mkdir -p "$HOME/ubos-quickstart"
+cd "$HOME/ubos-quickstart"
+forge new acme.notes
+cd acme.notes
+```
+
+`forge new` 写出五个文件：
+
+| 文件 | 内容 |
+|---|---|
+| `forge.toml` | 项目和 Buk 的清单：名称、版本、发布者、命名空间 |
+| `model/notes.yaml` | 一个类 `NotesItem`，有字段 `title`、`quantity` 和一条校验规则 |
+| `seed/sample.yaml` | Buk 自带的一个对象 |
+| `tests/notes.yaml` | Buk 的一个场景测试（`kind: buk`）：`forge test` 运行它，`forge pack` 把它一起打包 |
+| `docs/README.md` | 项目的常用命令 |
+
+## 2. 修改模型
+
+打开 `model/notes.yaml`，在 `quantity` 下面加第三个字段（缩进相同）：
+
+```
+      - {name: note, label: Note, description: A free remark, type: text}
+```
+
+再给自带的对象填上这个字段：把 `seed/sample.yaml` 里 `body:` 那一行改成
+
+```
+    body: {title: Sample, quantity: 1, note: Hello from my first Buk}
+```
+
+## 3. 检查和测试
+
+```
+forge check
+forge test
+```
+
+`forge check` 的最后一行是 `0 findings, 0 errors`；`forge test` 在内存中的 UBOS 里运行场景，
+最后一行是 `1 of 1 tests passed on memory`。可以故意改错试试——比如把种子数据改成 `quantity: 0`，
+类的校验规则会拒绝它——然后再运行这两个命令。
+
+## 4. 打包、签名、验证
+
+Server 只安装带签名、并附有验证记录的 Buk 归档。套件自带两把演示密钥
+（`examples/rooms/keys/`——是公开的，**不是机密**）：
+
+```
+forge pack
+forge sign dist/acme.notes-0.1.0.buk --key "$KIT/examples/rooms/keys/demo-publisher.key" \
+    --publisher dist/publisher.json
+forge verify dist/acme.notes-0.1.0.buk --publishers dist/publisher.json \
+    --key "$KIT/examples/rooms/keys/demo-verifier.key" --did did:web:verifier.acme.example \
+    --verifier dist/verifier.json
+```
+
+`forge verify` 把归档装进一个干净的内存 UBOS，执行十项检查（签名、ABI、能力、命名空间、lens、
+逻辑、自带的场景……），并写出带签名的记录 `dist/acme.notes-0.1.0.verification.json`。
+此时 `dist/` 里有归档、验证记录，以及发布者和验证者的 DID 文档。
+
+密钥文件是 64 个十六进制字符的 Ed25519 种子。正式使用时请自己生成，并放在项目之外：
+`head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n' > my-publisher.key`。
+
+## 5. 启动开发用 Server
+
+在第二个终端里（同样按第 0 步设置 `KIT`），或者在命令末尾加 `&` 放到后台：
+
+```
+"$KIT/bin/ubos-server" --memory --preset dev --admin admin:dev-password --web "$KIT/web"
+```
+
+它监听 `http://127.0.0.1:8080`（换端口用 `--listen 127.0.0.1:9000`），数据全部在内存里，
+创建管理员 `admin`（口令 `dev-password`），并在 `/app` 提供 Web 客户端。
+`curl http://127.0.0.1:8080/readyz` 的回答里有 `"status":"ready"` 和 `"preset":"dev"`。
+
+程序的登录方式和 Web 客户端一样，得到一个 bearer 令牌：
+
+```
+curl -s -X POST http://127.0.0.1:8080/api/v1/identity/sign-in \
+    -H 'content-type: application/json' \
+    -d '{"username":"admin","password":"dev-password"}'
+```
+
+回答里有 `"token":"…"`；之后的请求带上 `Authorization: Bearer <token>`。
+
+## 6. 安装 Buk
+
+```
+ubos-dev-install dist/acme.notes-0.1.0.buk
+```
+
+这个辅助脚本通过 HTTP 做运维人员要做的事：以 `admin` 登录，创建第二个管理员 `checker`
+（变更必须由作者以外的人批准），信任发布者和验证者，把安装作为一个变更集暂存，然后提交、
+批准、合并。它是一个很短的 shell 脚本——想了解路由可以直接读它。最后它打印
+`acme.notes 0.1.0 is installed`。
+
+通过 REST 接口读回自带的对象（`<token>` 来自第 5 步）：
+
+```
+curl -s http://127.0.0.1:8080/api/v1/acme/NotesItem/sample -H "Authorization: Bearer <token>"
+```
+
+## 7. 查看生成的界面
+
+打开 <http://127.0.0.1:8080/app/>，用 `admin` / `dev-password` 登录。导航栏列出 Server 上的类，
+选择 **NotesItem**。列表里是自带的对象，并有你加的 `Note` 列；**New** 打开根据模型生成的表单——
+把数量填成 0，可以看到类的校验规则拒绝它。这些界面没有一行是为这个 Buk 写的：
+Web 客户端根据已安装的模型把它们画出来。
+
+## 接下来
+
+- `examples/rooms/` 是一个完整的 Buk：带逻辑的端口、生命周期、审批流程、角色和测试。
+  命令见其中的 `README.md`。
+- 不带参数运行 `forge` 会列出所有命令；每个命令都支持 `--json`。
+- 修改后的 Buk 作为新版本再次安装：提高 `forge.toml` 里的 `version`，然后照上面打包、签名、
+  验证、安装（Server 把它称为升级）。内存 Server 停止后不保留任何数据。
+- 用 Ctrl-C（或 `kill` 进程）停止 Server。

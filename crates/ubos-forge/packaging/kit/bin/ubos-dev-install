@@ -1,0 +1,142 @@
+#!/bin/sh
+# ubos-dev-install — install a signed and verified Buk on a development Server.
+#
+# A helper of the UBOS developer kit for a Server in the `dev` preset. It does over HTTP
+# what an operator does by hand (INSTALL.md of the Server; the routes are /api/v1/admin/buks
+# and UBTP at /ubtp/v1):
+#
+#   1. sign in as the administrator;
+#   2. create a second administrator, the checker (a change set is approved by somebody
+#      other than its author), when it does not exist yet;
+#   3. trust the publisher and the verifier (their DID documents, written by
+#      `forge sign --publisher` and `forge verify --verifier`);
+#   4. stage the installation of the archive with its verification record;
+#   5. submit the change set, approve it as the checker and merge it.
+#
+# Usage:
+#   ubos-dev-install <archive.buk> [--server http://127.0.0.1:8080] [--admin admin:PASSWORD]
+#                    [--verification <record.json>] [--publisher <publisher.json>]
+#                    [--verifier <verifier.json>] [--vae acme]
+#
+# Without the file options the files beside the archive are taken: publisher.json,
+# verifier.json and <archive without .buk>.verification.json. The administrator is the one
+# of `ubos-server --admin`; default admin:dev-password (or UBOS_DEV_ADMIN).
+# Needs curl and a POSIX shell. For development only: the checker gets a fixed password.
+set -eu
+
+server="http://127.0.0.1:8080"
+admin="${UBOS_DEV_ADMIN:-admin:dev-password}"
+vae="acme"
+archive="" verification="" publisher="" verifier=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --server) server="$2"; shift 2 ;;
+    --admin) admin="$2"; shift 2 ;;
+    --vae) vae="$2"; shift 2 ;;
+    --verification) verification="$2"; shift 2 ;;
+    --publisher) publisher="$2"; shift 2 ;;
+    --verifier) verifier="$2"; shift 2 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "ubos-dev-install: unknown option $1" >&2; exit 2 ;;
+    *) archive="$1"; shift ;;
+  esac
+done
+[ -n "$archive" ] || { echo "ubos-dev-install: name the archive (see --help)" >&2; exit 2; }
+dir="$(dirname "$archive")"
+: "${verification:=${archive%.buk}.verification.json}"
+: "${publisher:=$dir/publisher.json}"
+: "${verifier:=$dir/verifier.json}"
+for f in "$archive" "$verification" "$publisher" "$verifier"; do
+  [ -f "$f" ] || { echo "ubos-dev-install: $f is missing" >&2; exit 2; }
+done
+command -v curl >/dev/null 2>&1 || { echo "ubos-dev-install: curl is needed" >&2; exit 2; }
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT INT TERM
+checker_user="checker"
+checker_password="dev-checker-password"
+
+# call METHOD PATH BODY-FILE|- [TOKEN] [SESSION]: the answer in $tmp/out, the status in $status
+call() {
+  set -- "$1" "$2" "$3" "${4:-}" "${5:-}"
+  if [ "$3" = "-" ]; then
+    status="$(curl -sS -o "$tmp/out" -D "$tmp/head" -w '%{http_code}' -X "$1" \
+      ${4:+-H "authorization: Bearer $4"} ${5:+-H "ubtp-session: $5"} "$server$2")"
+  else
+    status="$(curl -sS -o "$tmp/out" -D "$tmp/head" -w '%{http_code}' -X "$1" \
+      -H 'content-type: application/json' \
+      ${4:+-H "authorization: Bearer $4"} ${5:+-H "ubtp-session: $5"} --data-binary "@$3" "$server$2")"
+  fi
+}
+# the string value of the first member NAME of the answer
+member() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" "$tmp/out" | head -n 1; }
+die() { echo "ubos-dev-install: $1" >&2; [ -f "$tmp/out" ] && cat "$tmp/out" >&2 && echo >&2; exit 1; }
+
+sign_in() {
+  printf '{"username":"%s","password":"%s"}' "$1" "$2" > "$tmp/body"
+  call POST /api/v1/identity/sign-in "$tmp/body"
+  [ "$status" = 200 ] && member token
+}
+# a UBTP session over the HTTP binding for a token; prints the session
+session() {
+  printf '{"v":"1.0","id":"h","type":"handshake","body":{"vae":"%s","versions":["1.0"],"credentials":{"kind":"bearer","token":"%s"}}}' \
+    "$vae" "$1" > "$tmp/body"
+  call POST /ubtp/v1 "$tmp/body"
+  tr -d '\r' < "$tmp/head" | sed -n 's/^[Uu]btp-[Ss]ession: *//p' | head -n 1
+}
+# change_set ACTION ID SESSION
+change_set() {
+  printf '{"v":"1.0","id":"%s","type":"mutate","body":{"change_set":{"action":"%s","id":"%s"},"branch":"main"}}' \
+    "$1" "$1" "$2" > "$tmp/body"
+  call POST /ubtp/v1 "$tmp/body" "" "$3"
+  grep -q '"type":"result"' "$tmp/out" || die "the change set was not ${1}ed"
+}
+
+# 1. the administrator
+token="$(sign_in "${admin%%:*}" "${admin#*:}")" || die "sign-in of ${admin%%:*} at $server failed"
+echo "signed in as ${admin%%:*}"
+
+# 2. the checker
+if ! checker="$(sign_in "$checker_user" "$checker_password")" || [ -z "$checker" ]; then
+  printf '{"kind":"human","name":"Checker","role":"admin"}' > "$tmp/body"
+  call POST /api/v1/identity/principals "$tmp/body" "$token"
+  [ "$status" = 200 ] || die "the second administrator was not created"
+  did="$(member did)"
+  printf '{"username":"%s","password":"%s"}' "$checker_user" "$checker_password" > "$tmp/body"
+  call POST "/api/v1/identity/principals/$did/password" "$tmp/body" "$token"
+  [ "$status" = 200 ] || die "the second administrator got no password"
+  checker="$(sign_in "$checker_user" "$checker_password")" || die "sign-in of $checker_user failed"
+  echo "second administrator $checker_user created"
+fi
+
+# 3. trust
+{ printf '{"did":'; cat "$publisher"; printf ',"role":"publisher"}'; } > "$tmp/body"
+call POST /api/v1/admin/buks/trust "$tmp/body" "$token"
+[ "$status" = 200 ] || die "the publisher was not trusted"
+echo "publisher $(member did) trusted"
+{ printf '{"did":'; cat "$verifier"; printf ',"role":"verifier"}'; } > "$tmp/body"
+call POST /api/v1/admin/buks/trust "$tmp/body" "$token"
+[ "$status" = 200 ] || die "the verifier was not trusted"
+echo "verifier $(member did) trusted"
+
+# 4. stage
+{ printf '{"archive":'; cat "$archive"; printf ',"verifications":['; cat "$verification"; printf ']}'; } > "$tmp/body"
+call POST /api/v1/admin/buks/install "$tmp/body" "$token"
+[ "$status" = 200 ] || die "the installation was not staged (status $status)"
+cp "$tmp/out" "$tmp/staged"
+cs="$(member change_set)"
+action="$(member action)"
+[ -n "$cs" ] || die "the answer names no change set"
+echo "$action staged as change set $cs"
+
+# 5. submit, approve, merge
+maker="$(session "$token")"
+second="$(session "$checker")"
+[ -n "$maker" ] && [ -n "$second" ] || die "no UBTP session"
+change_set submit "$cs" "$maker"
+change_set approve "$cs" "$second"
+change_set merge "$cs" "$maker"
+echo "change set submitted, approved by $checker_user and merged"
+
+echo "$(tr ',' '\n' < "$tmp/staged" | sed -n 's/^.*"buk":"\([^"]*\)".*$/\1/p' | head -n 1) $(tr ',' '\n' < "$tmp/staged" | sed -n 's/^.*"version":"\([^"]*\)".*$/\1/p' | head -n 1) is installed"
+echo "open $server/app/ and sign in as ${admin%%:*}"
