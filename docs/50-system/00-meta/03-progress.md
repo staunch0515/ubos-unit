@@ -308,3 +308,4 @@ depends_on: [UBS-META-00, UBS-META-01]
 | 2026-12-28 | PH4-demo | Screenshot walkthrough for the owner (`verify/demo/`): 41 screenshots of `leave` 2.0 and `rooms` 1.0 on one Server, seven people signed in, with Chinese captions; 16 interface findings noted. The owner chose not to fix them before the acceptance; they stay open as acceptance input. |
 | 2026-12-28 | PH4-dk | DEC-144: Forge developer kit 0.1.0 preview in progress; OneDesk connector recorded as a PH-5 candidate. |
 | 2026-12-28 | PH4-biz | DEC-146: business model recorded (digital chip, one price per server, services, published standard, financial target market). |
+| 2026-12-28 | PH4-dk | Developer kit 0.1.0 merged: Linux x86-64 kit built and smoke-tested from a clean environment (27 steps, 0 failed; verify/reports/devkit-0.1.0/); ARM64 Linux built, not run; CI workflow devkit.yml for Linux, macOS, Windows drafts a release, not yet run; forge runs commands on a 64 MiB stack (musl). |
