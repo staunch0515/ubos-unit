@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Build the Forge developer kit (a preview for private hand-out, not a public release:
-# LICENSING.md, DEC-019):
+# Build the Forge developer kit: a preview for private hand-out, for evaluation only and
+# not for redistribution. It holds binaries and the example Buk — no source of the kernel,
+# the Server or Forge — and a placeholder licence (kit/LICENSE.txt) until the licence
+# terms are settled:
 #
 #   ubos-devkit-<version>-<target>.tar.gz   (.zip for a Windows target)
 #   SHA256SUMS                              its checksum
@@ -12,7 +14,7 @@
 #   web/                  the built web client, served by the Server at /app
 #   examples/rooms/       the sources and tests of the `rooms` Buk 1.0 with its
 #                         demonstration keys (published on purpose; not secrets)
-#   QUICKSTART.md, QUICKSTART.zh.md, LICENSE (AGPL-3.0), LICENSE-NOTE.md,
+#   QUICKSTART.md, QUICKSTART.zh.md, LICENSE.txt (evaluation only, all rights reserved),
 #   VERSION (the kit version, the commit and the target) and SHA256SUMS (every file)
 #
 # Usage: crates/ubos-forge/packaging/make_devkit.sh [--target <triple>] [--out <dir>]
@@ -109,11 +111,11 @@ fi
 cp -R "$root/buks/rooms/v1.0" "$kit/examples/rooms/v1.0"
 rm -rf "$kit/examples/rooms/v1.0/dist" "$kit/examples/rooms/v1.0/generated"
 mkdir -p "$kit/examples/rooms/keys"
-cp "$root/buks/rooms/keys/README.md" "$root/buks/rooms/keys/demo-publisher.key" \
-   "$root/buks/rooms/keys/demo-verifier.key" "$kit/examples/rooms/keys/"
+cp "$root/buks/rooms/keys/demo-publisher.key" "$root/buks/rooms/keys/demo-verifier.key" \
+   "$kit/examples/rooms/keys/"
+cp "$here/kit/examples-rooms-keys.md" "$kit/examples/rooms/keys/README.md"
 cp "$here/kit/examples-rooms.md" "$kit/examples/rooms/README.md"
-cp "$root/crates/LICENSE" "$kit/LICENSE"
-cp "$here/kit/LICENSE-NOTE.md" "$here/kit/QUICKSTART.md" "$here/kit/QUICKSTART.zh.md" "$kit/"
+cp "$here/kit/LICENSE.txt" "$here/kit/QUICKSTART.md" "$here/kit/QUICKSTART.zh.md" "$kit/"
 
 commit="$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)"
 epoch="${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct 2>/dev/null || date +%s)}"
@@ -123,7 +125,7 @@ stamp="$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$ep
 {
   echo "package: $name"
   echo "version: $KIT_VERSION"
-  echo "status: preview — based on $STANDARD; interfaces may change; for private hand-out, not a public release"
+  echo "status: preview — based on $STANDARD; interfaces may change; evaluation use only, not for redistribution"
   echo "standard: $STANDARD"
   echo "commit: $commit"
   echo "commit_time: $stamp"

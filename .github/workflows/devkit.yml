@@ -1,10 +1,10 @@
 # The Forge developer kit (crates/ubos-forge/packaging/make_devkit.sh): a preview for
-# private hand-out, not a public release (LICENSING.md, DEC-019). On a tag `devkit-v*`, or
-# by hand, the kit is built for Linux (static musl, x86-64 and ARM64), macOS (Apple
-# silicon) and Windows (forge only), the quickstart smoke test runs on each
-# (devkit_smoke.sh: the full path with the Server where the kit has one), the archives are
-# uploaded as artifacts of the run and, for a tag, attached to a DRAFT release — the owner
-# publishes it, or deletes it.
+# private hand-out — evaluation use only, not for redistribution; binaries and the example
+# Buk, no source. On a tag `devkit-v*`, or by hand, the kit is built for Linux (static
+# musl, x86-64 and ARM64), macOS (Apple silicon) and Windows (forge only), the quickstart
+# smoke test runs on each (devkit_smoke.sh: the full path with the Server where the kit
+# has one), the archives are uploaded as artifacts of the run and, for a tag, attached to
+# a DRAFT release — the owner publishes it, or deletes it.
 name: devkit
 
 permissions:
@@ -115,5 +115,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag \
             --title "UBOS developer kit ${GITHUB_REF_NAME#devkit-v} (preview)" \
-            --notes "Forge developer kit, preview — based on BPA 1.0; interfaces may change. For private hand-out, not a public release. Start with QUICKSTART.md in the kit. Draft: publish or delete." \
+            --notes "Forge developer kit, preview — based on BPA 1.0; interfaces may change. Evaluation use only, not for redistribution; all rights reserved; licence terms will follow. Start with QUICKSTART.md in the kit. Draft: publish or delete." \
             dist/*

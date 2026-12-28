@@ -3,9 +3,10 @@
 From nothing to your own business package (a *Buk*) running on a local UBOS Server with a
 generated user interface, in about five minutes.
 
-> **Preview.** This kit is based on BPA 1.0. Interfaces — the commands of `forge`, the
-> options of the Server, the routes — may change. It is handed out privately for
-> evaluation and is not a public release; see `LICENSE-NOTE.md`. The development Server
+> **Preview — evaluation use only, not for redistribution.** All rights reserved; licence
+> terms will follow (`LICENSE.txt`). The kit holds binaries and one example Buk; the source
+> of UBOS is not part of it. It is based on BPA 1.0, and interfaces — the commands of
+> `forge`, the options of the Server, the routes — may change. The development Server
 > below keeps everything in memory and accepts a fixed password: never expose it.
 
 ## What is in the kit
@@ -17,7 +18,8 @@ generated user interface, in about five minutes.
 | `bin/ubos-dev-install` | a helper: installs a signed and verified Buk on a development Server (needs `curl`) |
 | `web/` | the web client the Server serves at `/app`: it draws every screen from the installed Buks |
 | `examples/rooms/` | a complete Buk (meeting-room booking 1.0): model, logic, lifecycles, approval, roles, tests; and two demonstration keys |
-| `VERSION`, `SHA256SUMS` | the commit the kit was built from; the checksum of every file |
+| `LICENSE.txt` | evaluation use only, not for redistribution; all rights reserved; licence terms will follow |
+| `VERSION`, `SHA256SUMS` | the build the kit comes from; the checksum of every file |
 
 The Windows kit holds `forge.exe` and the example only: steps 1 to 4 work there (in Git
 Bash or PowerShell); for steps 5 to 7 use the Linux kit (WSL works) or the macOS kit.
