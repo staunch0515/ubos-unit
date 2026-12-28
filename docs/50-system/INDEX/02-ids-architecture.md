@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (145)
+## DEC (146)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -239,4 +239,5 @@ depends_on: [UBS-IDX-00]
 | DEC-143 | The scope of BPA 1.0.1 and 1.1, the draft's questions, and SCN-605 in the PH-4 window | `90-decisions/000-index.md` |
 | DEC-144 | The Forge developer kit and a OneDesk connector | `90-decisions/000-index.md` |
 | DEC-145 | The source code is not public | `90-decisions/000-index.md` |
+| DEC-146 | Business model: UBOS as a digital chip | `90-decisions/000-index.md` |
 

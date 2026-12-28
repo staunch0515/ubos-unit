@@ -307,3 +307,4 @@ depends_on: [UBS-META-00, UBS-META-01]
 | 2026-12-28 | PH4-1q | Owner confirmed the scope of the erratum and the draft's questions (DEC-143): BPA 1.0.1 holds findings 1 and 3–7; the FR-FLOW-047 notice becomes BPA 1.1, released together; EXIT-4-16 and FR-FLOW-047 criterion 1 restated; SCN-605 on day 4 of the PH-4 window. |
 | 2026-12-28 | PH4-demo | Screenshot walkthrough for the owner (`verify/demo/`): 41 screenshots of `leave` 2.0 and `rooms` 1.0 on one Server, seven people signed in, with Chinese captions; 16 interface findings noted. The owner chose not to fix them before the acceptance; they stay open as acceptance input. |
 | 2026-12-28 | PH4-dk | DEC-144: Forge developer kit 0.1.0 preview in progress; OneDesk connector recorded as a PH-5 candidate. |
+| 2026-12-28 | PH4-biz | DEC-146: business model recorded (digital chip, one price per server, services, published standard, financial target market). |

@@ -39,6 +39,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-143 | BPA 1.0.1 holds findings 1 and 3–7 of the draft `verify/drafts/bpa-1.0.1/`; the FR-FLOW-047 notice (finding 2) is BPA 1.1, released together; draft questions Q2–Q9 as suggested; SCN-605 on the morning of day 4 of the PH-4 window | Accepted |
 | DEC-144 | A Forge developer kit 0.1.0 preview (forge, a dev server, the web client, the `rooms` example, a quickstart), handed out privately before the legal review of DEC-019, with a CI workflow that drafts a release for Linux, macOS and Windows; a OneDesk connector becomes a PH-5 candidate | Accepted |
 | DEC-145 | The UBOS source code is not public: the repository is public only for the time being; the open-edition licence model (AGPL) is withdrawn pending the legal review; the developer kit ships binaries under an evaluation notice | Accepted |
+| DEC-146 | Business model: UBOS is sold like a digital chip — one simple, reliable runtime, one low price per server bound to its hardware, perpetual, no counting of users or companies; revenue comes from volume and services; the BPA standard is published while the implementation stays closed; the target market is high-reliability financial systems built with AI | Accepted |
 
 ---
 
@@ -412,3 +413,57 @@ follow.
   - Commercial control rests on licence files signed by the owner, on counting active users, and on contracts, with closed binaries.
   - Copies made while the repository was public may have been taken under the AGPL terms in force then. The legal review assesses this.
 - **Affects:** DEC-019, DEC-028, DEC-144, `LICENSING.md`
+
+### DEC-146 — Business model: UBOS as a digital chip
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Context:** The owner set the commercial direction in a series of discussions, for the US market first:
+  - UBOS is positioned as a digital chip.
+  - Building a business system with AI alone must cost the customer more than building it with AI on UBOS.
+  - The owner does not want to count users or company size.
+  - The chip itself is simple and reliable, and the price shows in services.
+  - Large enterprises need many chips and pay the same price; the aim is volume and market share.
+  - UBOS is the base chip for high-reliability financial systems built with AI.
+  
+  This record follows DEC-145 (the source code is not public).
+- **Decision:**
+  1. **The chip.**
+     - One product, one price per production server, with no editions by users or size.
+     - The licence is perpetual and bound to the server: the server prints a fingerprint, and the owner issues a licence file signed for that fingerprint and checked offline at every start.
+     - The fingerprint matching is tolerant, so that cloud migration and hardware changes do not invalidate it.
+     - A move to another server is allowed a limited number of times a year.
+     - A mismatch opens a grace period with warnings. It never stops a running system abruptly.
+  2. **Price.**
+     - The price is low enough that building the same system with AI alone does not pay.
+     - Indicative figures, not a price list: about USD 1,000 per production server; a standby server at half price; development and test servers free; optional yearly maintenance (updates and patches) at about USD 200 per server.
+     - Without maintenance, a server keeps working on the version it has.
+     - Large enterprises buy many servers at the same price.
+     - Use by individuals and non-commercial use may be free under the licence terms.
+  3. **Services carry the price.** The services are:
+     - maintenance;
+     - support in tiers of response time;
+     - review of Buks written with AI (logic, permissions, defects);
+     - deployment and high availability;
+     - custom Buks and data migration;
+     - training and certification of developers;
+     - ready-made industry Buks.
+     
+     Certified partners may later provide services.
+  4. **The product principle.**
+     - Reliability and stability come before features.
+     - The kernel stays small, and new capabilities go into Buks where possible.
+     - The BPA standard stays stable, so that Buks written for 1.x keep running.
+     - Every release passes the full conformance suite.
+     - Defects are corrected by errata releases, as BPA 1.0.1 does.
+  5. **The standard is published; the implementation is closed.**
+     - The BPA standard text, its schemas and its conformance vectors may be published, so that anyone can write Buks against it.
+     - The kernel, the node and Forge stay closed and ship as binaries.
+     - A conformance certification for developers and Buks marks reliability.
+  6. **The target market.** Financial and other high-reliability business systems built with AI. AI writes the business part; the kernel provides permissions, approvals, concurrency, exact decimals and the full bitemporal history.
+- **Consequences, not scheduled by this record:**
+  - **PH-5 candidates:** the server fingerprint, the signed licence file, the grace period and moves; a download and payment site; the external edition of the standard and its certification.
+  - **A measured comparison** of one system built with AI alone and with AI on UBOS, preferably a financial case: cost, time and defects.
+  - **A small financial reference Buk**, drawn from the frozen requirements `fin-req-v1.0`, as evidence for the target market, after the PH-3 and PH-4 acceptance. The finance requirements stay frozen; the Buk only implements them.
+  - **Evidence for financial customers:** published conformance results, a third-party security audit (for example SOC 2) and reference customers.
+  - **The legal review (DEC-019)** settles the licence terms, including non-commercial free use and the licence of the published standard.
+- **Not features:** nothing in this record introduces tokens, cryptocurrencies or other topics excluded by CST-008.
+- **Affects:** DEC-019, DEC-028, DEC-144, DEC-145, PH-5 planning
