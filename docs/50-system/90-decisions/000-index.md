@@ -397,5 +397,5 @@ follow.
      - The connector belongs to the OneDesk repository.
      - UBOS may add a stable metadata route that describes port parameters as JSON Schema, and an `Idempotency-Key` on submissions.
      - It is not built in PH-4.
-- **Open:** whether the repository should be public. The owner is asked; only the owner can change it.
+- **Repository:** the owner confirmed that the repository is public on purpose. `LICENSING.md` says so. The legal review of DEC-019 still comes before a public release of binaries or packages, the developer kit included.
 - **Affects:** DEC-019, DEC-028, PH-5 planning
