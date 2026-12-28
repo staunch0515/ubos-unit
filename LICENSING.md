@@ -1,8 +1,9 @@
 # Licensing
 
 Licences per folder follow DEC-019 and DEC-028. Each folder carries its own licence file.
-The repository is public by the owner's decision (DEC-144). A legal review is still required
-before a public release of binaries or packages (DEC-019).
+The source code is not public (DEC-145). The repository is public only for the time being;
+the owner will make it private. The licences in the table below are under revision: they
+are settled by the legal review (DEC-019) before any release.
 
 | Folder | Component | Licence | File |
 |---|---|---|---|
