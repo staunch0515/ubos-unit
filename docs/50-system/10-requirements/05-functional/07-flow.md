@@ -220,7 +220,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Priority:** Must · **Phase:** PH-4 · **Systems:** DVM, NOD
 - **Personas:** PER-IsvDeveloper, PER-Approver
 - **Acceptance:**
-  1. Given a package that declares what follows a rejection, when a pending change of its action is rejected over the protocol or the REST facade, not through a page, then the object shows the declared outcome in the same commit as the end of the change.
+  1. Given a package that declares what follows a rejection, when a pending change of its action is rejected over the protocol or the REST facade, not through a page, then the object shows the declared outcome in the same step as the end of the change, with no state in between visible to anyone.
   2. Given the same package, when the pending change is withdrawn by its initiator or expires, then the declared outcome of that end is applied likewise.
   3. Given a declared outcome that fails, when the pending change is ended, then the end is refused with the explained error and the change stays pending.
   4. Given a package that declares nothing, when a pending change of its action ends, then the behaviour is that of BPA 1.0.
@@ -228,6 +228,7 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-06]
 - **Verification:** CONF, SCN
 - **Origin:** NEW — DEC-136 item 1.
 - **Phase note:** Added by DEC-137 (PH-4 re-baselined as a small phase): the notice goes with the erratum BPA 1.0.1 (step 1 of UBS-PH-4 §11, DEC-134); the clause and its vectors are written there, after the owner has signed `bpa-v1.0.0`.
+- **Phase note:** Acceptance criterion 1 reads "in the same step" instead of "in the same commit", and the requirement is part of BPA 1.1, not 1.0.1, by DEC-143.
 - **Phase note:** The decider and the reassignment were added by DEC-138 (item 3).
 
 ## CAP-FLOW-05 — Tasks and work queues

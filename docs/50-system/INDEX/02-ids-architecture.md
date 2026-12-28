@@ -90,7 +90,7 @@ depends_on: [UBS-IDX-00]
 | CTR-071 | Notification providers (NOD → providers) | `20-architecture/02-contracts.md` |
 | CTR-072 | Telemetry and SIEM export (NOD → collectors) | `20-architecture/02-contracts.md` |
 
-## DEC (142)
+## DEC (143)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -236,4 +236,5 @@ depends_on: [UBS-IDX-00]
 | DEC-140 | `rooms` findings RB-5, RB-7 and RB-9 | `90-decisions/000-index.md` |
 | DEC-141 | PH-4 step 4 findings X-1, X-2, X-3 and the Web UI details | `90-decisions/000-index.md` |
 | DEC-142 | `run.workflow` from logic and the observable existence of a workflow definition | `90-decisions/000-index.md` |
+| DEC-143 | The scope of BPA 1.0.1 and 1.1, the draft's questions, and SCN-605 in the PH-4 window | `90-decisions/000-index.md` |
 

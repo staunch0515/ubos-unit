@@ -36,6 +36,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-140 | `rooms` findings RB-5, RB-7, RB-9: the requester is the caller by construction (the `requester` parameter goes); a slot must start later than its submission; a principal may hold several roles, built in step 4 | Accepted |
 | DEC-141 | PH-4 step 4 findings: `workflow.start` authorised per workflow (X-1, generic, no change to `standard/`; clause finding for BPA 1.0.1); an unreadable class answers as invisible in `ui/view` (X-2); reinstall after a revert (X-3); two Web UI details | Accepted |
 | DEC-142 | `run.workflow` from a Buk's logic may start another package's workflow; left as is in PH-4 and taken to BPA 1.0.1 as a clause finding with the per-workflow start of DEC-141; existence of a workflow definition is observable by the refusal code (recorded only) | Accepted |
+| DEC-143 | BPA 1.0.1 holds findings 1 and 3–7 of the draft `verify/drafts/bpa-1.0.1/`; the FR-FLOW-047 notice (finding 2) is BPA 1.1, released together; draft questions Q2–Q9 as suggested; SCN-605 on the morning of day 4 of the PH-4 window | Accepted |
 
 ---
 
@@ -367,3 +368,18 @@ follow.
   1. `run.workflow` from logic stays as it is in PH-4: the logic is code verified at installation. It goes to BPA 1.0.1 (PH-4 step 1) as a clause finding, together with the per-workflow start of DEC-141, so that one clause covers both paths.
   2. That a workflow definition's existence can be observed is recorded only. No data is visible through it.
 - **Affects:** DEC-141, PH-4 step 1, STD-ISA-005, STD-ISA-056
+
+### DEC-143 — The scope of BPA 1.0.1 and 1.1, the draft's questions, and SCN-605 in the PH-4 window
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Context:** The erratum draft `verify/drafts/bpa-1.0.1/` (README §6) collects seven findings. Under STD-CONF-030, finding 2 (the notice to the package when a pending change ends, FR-FLOW-047) adds a feature and is a minor change, although DEC-136 and EXIT-4-16 placed it in 1.0.1. The PH-4 acceptance kit `verify/acceptance/ph4/` asks how to fit SCN-605 into the window. The owner confirmed the default suggestions.
+- **Decision:**
+  1. **Scope.** BPA 1.0.1 holds findings 1 and 3–7. Finding 2 becomes BPA 1.1, built in the same step 1 and released together with 1.0.1, with its own review period (DSN-BPA-005). EXIT-4-16 and step 1 of the PH-4 plan are restated, with a Phase note. The `roles` member of a credential (finding 6) and the per-port approval rules (RM-2) also belong to 1.1.
+  2. **Finding 4 (Q2, Q2b).** A missing required parameter is refused, which supersedes VER-CONF-5460 with VER-CONF-5464. A `decimal` parameter accepts a JSON integer.
+  3. **Finding 2 (Q3, Q4, Q9).**
+     - A `reassigned` notice that writes an object the pending change touches makes the change invalid.
+     - When the notice of an expiry or an invalidation fails, the change stays `pending` with `end_failed` and is retried.
+     - Acceptance criterion 1 of FR-FLOW-047 reads "in the same step" instead of "in the same commit".
+  4. **Finding 7 (Q5).** The vectors use the grant form `workflow.start:<slug>`. The untestable MUST is accepted. `run.workflow` from logic gets the same scope check in the kernel.
+  5. **Q6–Q8.** The default of an optional parameter is an annotation. `build_release.py` gains an `erratum` mode: a patch release has no candidate. The same-run `run.port` approval-skip exception is written down, not removed.
+  6. **SCN-605.** In the PH-4 acceptance, SCN-605 is done on the production deployment on the morning of day 4 of the window, by one person, in real time; the acceptance instance with a test clock is not used for it.
+- **Affects:** EXIT-4-16, FR-FLOW-047, DEC-134, DEC-136, DEC-138 … DEC-142, PH-4 step 1, VER-CONF-5460
