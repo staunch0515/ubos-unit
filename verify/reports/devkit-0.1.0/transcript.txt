@@ -1,0 +1,172 @@
+== 0. unpack ==
+package: ubos-devkit-0.1.0-x86_64-unknown-linux-musl
+version: 0.1.0
+status: preview — based on BPA 1.0; interfaces may change; evaluation use only, not for redistribution
+standard: BPA 1.0
+commit: 2b1c7bb1fe04d7d7c7a601661cdbc62e61376e3a
+commit_time: 2026-12-28T21:21:59Z
+uncommitted_changes: no
+target: x86_64-unknown-linux-musl
+rustc: rustc 1.94.1 (e408947bf 2026-03-25)
+server: included
+web_client: included
+$ sha256sum -c SHA256SUMS --quiet
+[exit 0]
+/tmp/tmp.e334boO2Fq/unpack/ubos-devkit-0.1.0-x86_64-unknown-linux-musl/bin/forge:       ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=a8dbecc390703196d8d4c7bd0501bf67822a1bc2, stripped
+/tmp/tmp.e334boO2Fq/unpack/ubos-devkit-0.1.0-x86_64-unknown-linux-musl/bin/ubos-server: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=b73ab0bfc69ba7618160970d9b9e64c6497e6787, stripped
+== 1. create a Buk ==
+$ mkdir -p "$HOME/ubos-quickstart" && cd "$HOME/ubos-quickstart" && forge new acme.notes
+forge new: 5 files written to acme.notes
+[exit 0]
+== 2. edit the model ==
+model/notes.yaml:
+classes:
+  - name: NotesItem
+    label: NotesItem
+    description: An item of acme.notes
+    namespace: acme.notes
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: title, label: Title, description: What the item is about, type: text, required: true}
+      - {name: quantity, label: Quantity, description: How many, type: integer}
+      - {name: note, label: Note, description: A free remark, type: text}
+    validations:
+      - name: quantity_positive
+        rule: "this.quantity is null or this.quantity > 0"
+        severity: error
+        message: the quantity is positive
+seed/sample.yaml:
+changes:
+  - op: create
+    class: NotesItem
+    object_id: 9e7f4f5f-14d6-7291-8f02-b9ed834bf482
+    slug: sample
+    body: {title: Sample, quantity: 1, note: Hello from my first Buk}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, draft, feature, sandbox]
+== 3. check and test ==
+$ forge check
+classification: 3 fields; 0 declared, 0 by class default, 3 default internal; public 0, internal 3, confidential 0, personal 0, sensitive_personal 0
+forge check: 1 classes, 0 assets, 1 seed changes, 1 tests; 0 findings, 0 errors
+[exit 0]
+$ forge test
+ok   items (buk, 10 ms)
+forge test: 1 of 1 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:e1294771d005d59877e89956ce65bef3ecdc042fccce6d24cd7d621b631633ab"
+[exit 0]
+$ forge check; forge test
+seed/sample.yaml: error [RULE.VALIDATION_FAILED] the installation of the Buk fails: RULE.VALIDATION_FAILED {"violations":[{"code":"RULE.VALIDATION_FAILED","object_id":"9e7f4f5f-14d6-7291-8f02-b9ed834bf482","name":"quantity_positive","severity":"error","message":"the quantity is positive"}]}
+classification: 3 fields; 0 declared, 0 by class default, 3 default internal; public 0, internal 3, confidential 0, personal 0, sensitive_personal 0
+forge check: 1 classes, 0 assets, 1 seed changes, 1 tests; 1 findings, 1 errors
+FAIL items (buk, 10 ms): {"step":0,"reason":"the installation of the Buk fails","actual":{"error":"RULE.VALIDATION_FAILED","message":"","details":{"violations":[{"code":"RULE.VALIDATION_FAILED","object_id":"9e7f4f5f-14d6-7291-8f02-b9ed834bf482","name":"quantity_positive","severity":"error","message":"the quantity is positive"}]}}}
+forge test: 0 of 1 tests passed on memory; roots genesis null seed null
+[exit 1]
+== 4. pack, sign and verify ==
+$ forge pack
+forge pack: acme.notes 0.1.0 with 3 items written to ./dist/acme.notes-0.1.0.buk
+root sha256:3bf9f8ae142a3f1ebfa182a68e05a9d739e4d72b77f035f6157e2bddd8571cb2
+[exit 0]
+$ forge sign dist/acme.notes-0.1.0.buk --key "$KIT/examples/rooms/keys/demo-publisher.key" \
+    --publisher dist/publisher.json
+forge sign: root sha256:3bf9f8ae142a3f1ebfa182a68e05a9d739e4d72b77f035f6157e2bddd8571cb2 signed by did:web:acme.example#k1 (public key BvZ54pVJ67Xc050ZIH-iIPe67-i7Euim0M-L8ZG2Xpg)
+written to dist/acme.notes-0.1.0.buk
+[exit 0]
+$ forge verify dist/acme.notes-0.1.0.buk --publishers dist/publisher.json \
+    --key "$KIT/examples/rooms/keys/demo-verifier.key" --did did:web:verifier.acme.example \
+    --verifier dist/verifier.json
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: acme.notes 0.1.0 verified by did:web:verifier.acme.example; record sha256:9d43043411fc1c001ca53fb23366fd4d36e647a7e48ffca8d9195bc911422986 written to dist/acme.notes-0.1.0.verification.json
+[exit 0]
+$ head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n' > my-publisher.key && wc -c < my-publisher.key
+64
+[exit 0]
+== the example ==
+$ forge check v1.0 && forge test v1.0
+classification: 25 fields; 0 declared, 0 by class default, 25 default internal; public 0, internal 25, confidential 0, personal 0, sensitive_personal 0
+forge check: 4 classes, 1 assets, 1 seed changes, 11 tests; 0 findings, 0 errors
+ok   rooms-concurrent-same-slot (scenario, 896 ms)
+ok   rooms-refusals (scenario, 1178 ms)
+ok   rooms-decision (scenario, 800 ms)
+ok   rooms-no-decider (scenario, 347 ms)
+ok   rooms-move-decided-again (scenario, 893 ms)
+ok   rooms-expiry (scenario, 562 ms)
+ok   rooms-booking (buk, 617 ms)
+ok   rooms-overlap (buk, 787 ms)
+ok   rooms-approval (buk, 1030 ms)
+ok   rooms-cancel-move (buk, 995 ms)
+ok   rooms-calendar (buk, 836 ms)
+forge test: 11 of 11 tests passed on memory; roots genesis "sha256:c6ef035a6deaf94f21940c7147b0b423ea3abb18598abd038285c8daed170715" seed "sha256:10fa55a9a387a60d3be37d9f294995add198fee5d6836f0af72fa1c768cf196d"
+[exit 0]
+== 5. start a development Server ==
+$ "$KIT/bin/ubos-server" --memory --preset dev --admin admin:dev-password --web "$KIT/web" &
+administrator admin created as did:ubos:acme:3710b042-3572-4150-85b4-54baa1e2eefe
+ubos-server 0.0.0 listening on 127.0.0.1:8080 (dev preset, plain HTTP, grants: open — a principal without grants is unrestricted where no policy exists)
+ubos-server: the dev preset is for development: unrestricted credentials and a test clock
+$ curl -s http://127.0.0.1:8080/readyz
+{"status":"ready","checks":[{"check":"object store","ok":true,"detail":"none in PH-1: blobs live in PostgreSQL (DEC-077)"}],"modes":{"read_only":false,"read_only_reason":null,"effects_paused":false,"effects_paused_reason":null,"epoch":0},"preset":"dev","access":"open"}[exit 0]
+$ curl -s -X POST http://127.0.0.1:8080/api/v1/identity/sign-in \
+    -H 'content-type: application/json' \
+    -d '{"username":"admin","password":"dev-password"}'
+{"token":"<token>","session_id":"69f0a5e1-f64e-41f4-85d1-d9026efa8824","principal":"did:ubos:acme:3710b042-3572-4150-85b4-54baa1e2eefe","level":"password","expires_at":"2026-12-29T09:22:28.000000Z"}[exit 0]
+== 6. install the Buk ==
+$ ubos-dev-install dist/acme.notes-0.1.0.buk
+signed in as admin
+second administrator checker created
+publisher did:web:acme.example trusted
+verifier did:web:verifier.acme.example trusted
+install staged as change set f6b0b4bf-62b2-4c8a-81d8-a2a76ff90a0e
+change set submitted, approved by checker and merged
+acme.notes 0.1.0 is installed
+open http://127.0.0.1:8080/app/ and sign in as admin
+[exit 0]
+$ curl -s http://127.0.0.1:8080/api/v1/acme/NotesItem/sample -H "Authorization: Bearer <token>"
+{"items":[{"version_hash":"sha256:461ca47408e206724bcd2a7a807da0817186f4f36a477414c402d230d3fd31d6","body":{"note":"Hello from my first Buk","quantity":1,"title":"Sample"},"slug":"sample","valid":{"from":"2026-01-01","to":null},"object_id":"9e7f4f5f-14d6-7291-8f02-b9ed834bf482","branch":"main","redirected":false,"class":"NotesItem","canonical":"ubos://acme/NotesItem/sample"}],"evaluated_at":{"main":"sha256:32ce15b1c05fcaa3b73841878a22fefecee02be2b21bd30fc6b969f7dee237dc"}}[exit 0]
+== 7. the generated user interface ==
+$ curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/app/
+200[exit 0]
+$ node devkit_shot.mjs http://127.0.0.1:8080 admin dev-password NotesItem <out>
+{"list":"NotesItem\n\nAn item of acme.notes\n\nFilter\nNew\nNAME\tQUANTITY\tNOTE\nSample\t1\tHello from my first Buk\n\n1 shown","form":"NOTESITEM\n\nNew notesitem\nTitle *\nWhat the item is about\nQuantity\n−\n+\nHow many\nNote\nA free remark\nSave\nCancel\n* required"}
+== the example on the Server ==
+$ forge pack v1.0 --out dist/rooms-1.0.0.buk && forge sign dist/rooms-1.0.0.buk --key keys/demo-publisher.key --publisher dist/publisher.json && forge verify dist/rooms-1.0.0.buk --publishers dist/publisher.json \
+    --key keys/demo-verifier.key --did did:web:verifier.rooms.ubos.example \
+    --verifier dist/verifier.json
+forge pack: rooms 1.0.0 with 21 items written to dist/rooms-1.0.0.buk
+root sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6
+forge sign: root sha256:44db7f62f1b2cdd65092b617fdee8bc1d414036448cfa96d04039789e8ce49b6 signed by did:web:rooms.ubos.example#k1 (public key BvZ54pVJ67Xc050ZIH-iIPe67-i7Euim0M-L8ZG2Xpg)
+written to dist/rooms-1.0.0.buk
+ok   archive
+ok   signature
+ok   abi
+ok   capabilities
+ok   documentation
+ok   namespaces
+ok   dependencies
+ok   lenses
+ok   logic
+ok   scenarios
+forge verify: rooms 1.0.0 verified by did:web:verifier.rooms.ubos.example; record sha256:8a05f17c56b04ef67e370da66e1457b8682845083d6cbbf433db62af201c006b written to dist/rooms-1.0.0.verification.json
+[exit 0]
+$ ubos-dev-install dist/rooms-1.0.0.buk
+signed in as admin
+publisher did:web:rooms.ubos.example trusted
+verifier did:web:verifier.rooms.ubos.example trusted
+install staged as change set 5ba3cad0-d9a4-4d38-88e1-edfa11726859
+change set submitted, approved by checker and merged
+rooms 1.0.0 is installed
+open http://127.0.0.1:8080/app/ and sign in as admin
+[exit 0]
+$ . '/tmp/tmp.e334boO2Fq/role.sh'; echo; curl -s -X POST http://127.0.0.1:8080/api/v1/identity/sign-in -H 'content-type: application/json' -d '{"username":"rooms-admin","password":"dev-password"}'
+{"ok":true}
+{"token":"<token>","session_id":"603aacc3-1423-4f4a-8406-0cd93997252c","principal":"did:ubos:acme:9ad360e4-36e1-4653-8471-4e61a74f5f2f","level":"password","expires_at":"2026-12-29T09:22:40.000000Z"}[exit 0]
+$ curl -s http://127.0.0.1:8080/api/v1/ui/acme/navigation -H "Authorization: Bearer <token>"
+{"branch":"main","classes":[{"class":"Booking","label":"Booking","kind":"definition","read":true,"create":false,"ports":[{"name":"cancel","label":"cancel","kind":"command","params":[{"description":"Why the booking is cancelled; required of the room manager and the rooms administrator","label":"Reason","name":"reason","type":"text"}],"description":"Cancel the booking while it holds its slot and the slot has not ended (FR-ROOMS-024) — as its requester, or with a reason as the room manager of its room or the rooms administrator; anyone else is refused (not_allowed)"},{"name":"move","label":"move","kind":"command","params":[{"description":"Start of the new slot (UTC), a multiple of 15 minutes","label":"Start","name":"start","required":true,"type":"instant"},{"description":"End of the new slot (UTC), on the day of the start or its 24:00","label":"End","name":"end","required":true,"type":"instant"}],"description":"Move the booking to another slot of its room as its requester (FR-ROOMS-025); in a room that requires approval the moved booking is decided again"},{"name":"reject","label":"reject","kind":"command","params":[{"description":"Why the booking is rejected","label":"Reason","name":"reason","required":true,"type":"text"}],"description":"Reject the booking as the person it is assigned to, with a reason (FR-ROOMS-032); the guard refuses everyone else (not_approver)"}],"description":"A booking of a room for a slot, from its submission to its end (FR-ROOMS-021). It is created by the port book of its room; its state and its slot change only by its ports, and it is never deleted.","namespace":"rooms"},{"class":"BookingDecision","label":"Booking decision","kind":"definition","read":true,"create":false,"ports":[],"description":"One request for the decision of a booking of a room that requires approval (FR-ROOMS-031, -032). Its port grant needs the approval of the decider it names (sheets/approval.yaml); the approved change confirms the booking.","namespace":"rooms"},{"class":"Room","label":"Room","kind":"definition","read":true,"create":false,"ports":[{"name":"book","label":"book","kind":"command","params":[{"description":"Title of the meeting","label":"Title","name":"title","required":true,"type":"text"},{"description":"Start of the slot (UTC), a multiple of 15 minutes","label":"Start","name":"start","required":true,"type":"instant"},{"description":"End of the slot (UTC), on the day of the start or its 24:00; the end does not belong to the slot","label":"End","name":"end","required":true,"type":"instant"}],"description":"Book the room for a slot (FR-ROOMS-021 … -023, -031); the booking is confirmed at once, or pending with the room manager when the room requires approval"},{"name":"calendar","label":"calendar","kind":"query","params":[{"description":"First day","label":"From","name":"from_day","required":true,"type":"date"},{"description":"Last day (included)","label":"To","name":"to_day","required":true,"type":"date"},{"description":"List rejected, cancelled and expired bookings as well","label":"Include ended bookings","name":"include_final","type":"boolean"}],"description":"The bookings of the room that hold a slot in a range of days, ordered by start (FR-ROOMS-041); with include_final, the rejected, cancelled and expired ones as well"},{"name":"retire","label":"retire","kind":"command","params":[],"description":"Retire the room (FR-ROOMS-011); it keeps its bookings and takes no new one"},{"name":"set_approval","label":"set_approval","kind":"command","params":[{"description":"A booking of the room waits for the decision of the room manager","label":"Requires approval","name":"requires_approval","required":true,"type":"boolean"},{"description":"The principal (DID) of the room manager; left out, the room has none","label":"Room manager","name":"manager","type":"text"}],"description":"Set whether the room requires approval, and its room manager (FR-ROOMS-011); bookings already submitted are not changed (FR-ROOMS-031)"}],"description":"A meeting room (FR-ROOMS-011): a unique name, a capacity in seats, the mark \"requires approval\" with the room manager who decides, and the state active or retired. Rooms are added by the port add_room of the rooms policy.","namespace":"rooms"},{"class":"RoomsPolicy","label":"Rooms policy","kind":"definition","read":true,"create":false,"ports":[{"name":"add_room","label":"add_room","kind":"command","params":[{"description":"Name of the room","label":"Name","name":"name","required":true,"type":"text"},{"constraints":{"min":1},"description":"Seats (at least 1)","label":"Capacity","name":"capacity","required":true,"type":"integer"},{"description":"A booking of the room waits for the decision of the room manager","label":"Requires approval","name":"requires_approval","type":"boolean"},{"description":"The principal (DID) of the room manager","label":"Room manager","name":"manager","type":"text"}],"description":"Add a room (FR-ROOMS-011); the result is the room"},{"name":"calendar","label":"calendar","kind":"query","params":[{"description":"First day","label":"From","name":"from_day","required":true,"type":"date"},{"description":"Last day (included)","label":"To","name":"to_day","required":true,"type":"date"},{"description":"List rejected, cancelled and expired bookings as well","label":"Include ended bookings","name":"include_final","type":"boolean"}],"description":"The bookings of all rooms that hold a slot in a range of days, ordered by start, then by room name (FR-ROOMS-041); with include_final, the rejected, cancelled and expired ones as well"},{"name":"my_bookings","label":"my_bookings","kind":"query","params":[],"description":"The bookings of the signed-in person in every state, ordered by start, then by room name (FR-ROOMS-041)"},{"name":"set_administrator","label":"set_administrator","kind":"command","params":[{"description":"The principal (DID) of the rooms administrator","label":"Rooms administrator","name":"principal","required":true,"type":"text"}],"description":"Name the rooms administrator (FR-ROOMS-011); a room manager is refused (manager_is_administrator)"}],"description":"The one object of the organisation's room booking (FR-ROOMS-011): it names the rooms administrator, takes new rooms, and lists the calendar of all rooms and a person's own bookings (FR-ROOMS-041).","namespace":"rooms"}],"catalogue_version":"1.0"}[exit 0]
