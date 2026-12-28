@@ -214,6 +214,14 @@ if [ "$full" = yes ]; then
   run "$kit/examples/rooms" "ubos-dev-install dist/rooms-1.0.0.buk$target"
   ok "examples/rooms: installed beside acme.notes" "$(both "rooms 1.0.0 is installed")"
 
+  # the three commands of examples/rooms/README.md, as they are written there
+  awk '/^TOKEN=/,/rooms-admin/' "$kit/examples/rooms/README.md" | sed "s|http://127.0.0.1:8080|$base|g" > "$work/role.sh"
+  run "$kit/examples/rooms" ". '$work/role.sh'; echo; curl -s -X POST $base/api/v1/identity/sign-in -H 'content-type: application/json' -d '{\"username\":\"rooms-admin\",\"password\":\"dev-password\"}'"
+  role_token="$(sed -n 's/.*"token":"\([^"]*\)".*/\1/p' "$work/last")"
+  run "$kit/examples/rooms" "curl -s $base/api/v1/ui/acme/navigation -H \"Authorization: Bearer $role_token\""
+  ok "examples/rooms: a person with the role rooms.admin signs in and is shown the classes of the Buk" \
+    "$([ -n "$role_token" ] && has '"RoomsPolicy"' && has '"Booking"' && echo 0 || echo 1)"
+
   kill "$server_pid" 2>/dev/null || true
   wait "$server_pid" 2>/dev/null || true
   server_pid=""

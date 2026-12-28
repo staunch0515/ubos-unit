@@ -33,17 +33,35 @@ forge verify dist/rooms-1.0.0.buk --publishers dist/publisher.json \
 
 ## Install on the development Server
 
-With the Server of QUICKSTART.md step 5 running:
+With the Server of QUICKSTART.md step 5 running (a fresh one is best, see the note below):
 
 ```
 ubos-dev-install dist/rooms-1.0.0.buk
 ```
 
-In the web client (`/app`), **RoomsPolicy** then offers the actions of the Buk — add a
-room, name the rooms administrator, the calendar — and a **Room** offers `book`. The
-development Server of the quickstart grants everything to everybody (`grants: open`); to
-see the roles of the Buk at work, start it with `--access policy` and give each principal
-a role (`rooms.user`, `rooms.admin`).
+The Buk ships access policies (`v1.0/sheets/access.yaml`): from its installation on, the
+Server grants what the policies grant, and no longer everything to everybody. The
+administrator `admin` has neither role of the Buk, so the web client shows him no class
+any more — also none of another Buk installed before. Create a person with the role
+`rooms.admin` (or `rooms.user`) and sign in as that person:
 
-The model and the logic are the place to look for how ports, guards, lifecycles and an
-approval are declared.
+```
+TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/v1/identity/sign-in \
+    -H 'content-type: application/json' \
+    -d '{"username":"admin","password":"dev-password"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
+DID=$(curl -s -X POST http://127.0.0.1:8080/api/v1/identity/principals \
+    -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d '{"kind":"human","name":"Rooms Admin","role":"rooms.admin"}' | sed 's/.*"did":"\([^"]*\)".*/\1/')
+curl -s -X POST "http://127.0.0.1:8080/api/v1/identity/principals/$DID/password" \
+    -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+    -d '{"username":"rooms-admin","password":"dev-password"}'
+```
+
+Open `http://127.0.0.1:8080/app/` and sign in as `rooms-admin` with `dev-password`: the
+navigation lists **Booking**, **Booking decision**, **Room** and **Rooms policy**. The
+ports of the Buk — add a room, name the rooms administrator, book, move, cancel, the
+calendar — are declared in `v1.0/model/rooms.yaml`; the screen of an object offers them
+as its actions.
+
+The model and the logic are the place to look for how ports, guards, lifecycles, an
+approval and roles are declared.

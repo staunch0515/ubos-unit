@@ -153,7 +153,9 @@ interface was written for the Buk: the web client draws it from the installed mo
 ## Next
 
 - `examples/rooms/` is a complete Buk: ports with logic, lifecycles, an approval workflow,
-  roles and tests. Its `README.md` has the commands.
+  roles and tests. Its `README.md` has the commands. It ships access policies: once it is
+  installed, the Server no longer grants everything to `admin`, who then sees no class in
+  the web client — use a fresh Server for it and sign in with a role of the Buk.
 - `forge` without arguments prints every command; every command takes `--json`.
 - A changed Buk is installed again as a new version: raise `version` in `forge.toml`,
   then pack, sign, verify and install as above (the Server calls it an upgrade). The
