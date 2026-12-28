@@ -37,6 +37,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-141 | PH-4 step 4 findings: `workflow.start` authorised per workflow (X-1, generic, no change to `standard/`; clause finding for BPA 1.0.1); an unreadable class answers as invisible in `ui/view` (X-2); reinstall after a revert (X-3); two Web UI details | Accepted |
 | DEC-142 | `run.workflow` from a Buk's logic may start another package's workflow; left as is in PH-4 and taken to BPA 1.0.1 as a clause finding with the per-workflow start of DEC-141; existence of a workflow definition is observable by the refusal code (recorded only) | Accepted |
 | DEC-143 | BPA 1.0.1 holds findings 1 and 3–7 of the draft `verify/drafts/bpa-1.0.1/`; the FR-FLOW-047 notice (finding 2) is BPA 1.1, released together; draft questions Q2–Q9 as suggested; SCN-605 on the morning of day 4 of the PH-4 window | Accepted |
+| DEC-144 | A Forge developer kit 0.1.0 preview (forge, a dev server, the web client, the `rooms` example, a quickstart), handed out privately before the legal review of DEC-019, with a CI workflow that drafts a release for Linux, macOS and Windows; a OneDesk connector becomes a PH-5 candidate | Accepted |
 
 ---
 
@@ -383,3 +384,18 @@ follow.
   5. **Q6–Q8.** The default of an optional parameter is an annotation. `build_release.py` gains an `erratum` mode: a patch release has no candidate. The same-run `run.port` approval-skip exception is written down, not removed.
   6. **SCN-605.** In the PH-4 acceptance, SCN-605 is done on the production deployment on the morning of day 4 of the window, by one person, in real time; the acceptance instance with a test clock is not used for it.
 - **Affects:** EXIT-4-16, FR-FLOW-047, DEC-134, DEC-136, DEC-138 … DEC-142, PH-4 step 1, VER-CONF-5460
+
+### DEC-144 — The Forge developer kit and a OneDesk connector
+- **Date:** 2026-12-28 · **Status:** Accepted
+- **Context:** The owner asked for Forge to be released so that peers can write Buks. `LICENSING.md` requires a legal review before any public release (DEC-019); the repository is public on GitHub at the time of this record. The owner also asked whether UBOS and the owner's separate desktop system OneDesk can support each other. OneDesk is a desktop workbench with plugins whose connectors generate their pages from an external system's metadata and gather its to-dos (its connector to a business platform is the model). The owner confirmed the suggestions.
+- **Decision:**
+  1. **Developer kit.** The kit is version 0.1.0, a preview based on BPA 1.0 whose interfaces may change. It holds `forge`, the server in the `dev` preset, the web client, the `rooms` Buk as an example, the AGPL-3.0 licence, and a quickstart in English and Chinese.
+     - Linux builds are made and checked in the build environment.
+     - A CI workflow builds Linux, macOS and Windows on a tag `devkit-v*` and attaches them to a **draft** release. The owner publishes it.
+     - Until the legal review, the kit is handed to peers privately.
+  2. **OneDesk.** OneDesk as the desktop front end of UBOS is a PH-5 candidate, in three stages: read only (navigation, lists, the inbox as OneDesk to-dos), then approvals, then forms.
+     - The connector belongs to the OneDesk repository.
+     - UBOS may add a stable metadata route that describes port parameters as JSON Schema, and an `Idempotency-Key` on submissions.
+     - It is not built in PH-4.
+- **Open:** whether the repository should be public. The owner is asked; only the owner can change it.
+- **Affects:** DEC-019, DEC-028, PH-5 planning
