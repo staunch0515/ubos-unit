@@ -74,8 +74,8 @@ fn seed(path: Option<&str>) -> Result<[u8; 32], String> {
         None => {
             // an ephemeral runner key; its public key is part of the report
             let mut s = [0u8; 32];
-            let mut f = std::fs::File::open("/dev/urandom").map_err(|e| e.to_string())?;
-            std::io::Read::read_exact(&mut f, &mut s).map_err(|e| e.to_string())?;
+            // the random source of the operating system, on every platform
+            getrandom::getrandom(&mut s).map_err(|e| e.to_string())?;
             return Ok(s);
         }
     };
@@ -839,7 +839,30 @@ fn verify(args: &[String]) -> Result<bool, String> {
     Ok(ok)
 }
 
+/// The stack of the thread the commands run on.
+const STACK: usize = 64 << 20;
+
+/// The commands run on a thread with a stack of a stated size, not on the main thread: a
+/// static (musl) build reports only the part of the main stack that is mapped so far, and
+/// the policy engine refuses to evaluate when it sees too little stack left ("recursion
+/// limit reached"), so tests with policies failed in the static binary only.
 fn main() -> ExitCode {
+    match std::thread::Builder::new()
+        .name("forge".into())
+        .stack_size(STACK)
+        .spawn(run)
+        .map(std::thread::JoinHandle::join)
+    {
+        Ok(Ok(code)) => code,
+        Ok(Err(_)) => ExitCode::from(101),
+        Err(e) => {
+            eprintln!("forge: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let project_cmd = |r: Result<bool, String>| match r {
         Ok(true) => ExitCode::SUCCESS,

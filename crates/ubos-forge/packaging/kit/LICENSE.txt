@@ -1,0 +1,2 @@
+UBOS developer kit 0.1.0 preview — evaluation use only, not for redistribution; all
+rights reserved; licence terms will follow. Copyright the UBOS owner.

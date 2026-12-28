@@ -1,0 +1,119 @@
+# The Forge developer kit (crates/ubos-forge/packaging/make_devkit.sh): a preview for
+# private hand-out — evaluation use only, not for redistribution; binaries and the example
+# Buk, no source. On a tag `devkit-v*`, or by hand, the kit is built for Linux (static
+# musl, x86-64 and ARM64), macOS (Apple silicon) and Windows (forge only), the quickstart
+# smoke test runs on each (devkit_smoke.sh: the full path with the Server where the kit
+# has one), the archives are uploaded as artifacts of the run and, for a tag, attached to
+# a DRAFT release — the owner publishes it, or deletes it.
+name: devkit
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags: ["devkit-v*"]
+  workflow_dispatch:
+
+jobs:
+  kit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - runner: macos-14
+            target: aarch64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: the tag names the version of the kit
+        if: startsWith(github.ref, 'refs/tags/devkit-v')
+        run: |
+          version="$(sed -n 's/^KIT_VERSION="\(.*\)"$/\1/p' crates/ubos-forge/packaging/make_devkit.sh)"
+          test "$GITHUB_REF_NAME" = "devkit-v$version"
+      - name: toolchain from rust-toolchain.toml, and the target
+        run: |
+          rustup toolchain install || rustup show
+          rustup target add ${{ matrix.target }}
+      - name: musl (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: GNU tar (macOS)
+        if: runner.os == 'macOS'
+        run: command -v gtar || brew install gnu-tar
+      - uses: actions/setup-node@v4
+        if: runner.os != 'Windows'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clients/web/package-lock.json
+      - name: kit
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            crates/ubos-forge/packaging/make_devkit.sh --target ${{ matrix.target }} --out dist
+          else
+            crates/ubos-forge/packaging/make_devkit.sh --target ${{ matrix.target }} --out dist --web
+          fi
+      - name: browser for the screenshot (Linux x86-64)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright
+          npx --prefix "$RUNNER_TEMP/pw" playwright install --with-deps chromium
+      - name: quickstart smoke test
+        run: |
+          if [ "${{ matrix.target }}" = x86_64-unknown-linux-musl ]; then
+            PLAYWRIGHT="$RUNNER_TEMP/pw/node_modules/playwright" \
+              crates/ubos-forge/packaging/devkit_smoke.sh dist/ubos-devkit-* --out smoke --screenshot
+          else
+            crates/ubos-forge/packaging/devkit_smoke.sh dist/ubos-devkit-* --out smoke
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: devkit-smoke-${{ matrix.target }}
+          path: smoke
+      - name: checksum of this kit
+        run: cp dist/SHA256SUMS "dist/SHA256SUMS-${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubos-devkit-${{ matrix.target }}
+          path: |
+            dist/ubos-devkit-*
+            dist/SHA256SUMS-${{ matrix.target }}
+
+  draft-release:
+    name: draft release (the owner publishes)
+    if: startsWith(github.ref, 'refs/tags/devkit-v')
+    needs: kit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ubos-devkit-*
+          path: dist
+          merge-multiple: true
+      - name: one SHA256SUMS
+        working-directory: dist
+        run: |
+          cat SHA256SUMS-* | LC_ALL=C sort -k2 > SHA256SUMS
+          rm SHA256SUMS-*
+          sha256sum -c SHA256SUMS
+      - name: draft release with the kits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag \
+            --title "UBOS developer kit ${GITHUB_REF_NAME#devkit-v} (preview)" \
+            --notes "Forge developer kit, preview — based on BPA 1.0; interfaces may change. Evaluation use only, not for redistribution; all rights reserved; licence terms will follow. Start with QUICKSTART.md in the kit. Draft: publish or delete." \
+            dist/*

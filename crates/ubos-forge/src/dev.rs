@@ -420,12 +420,18 @@ async fn run_async(o: Options) -> Result<(), String> {
     if o.once {
         return Ok(());
     }
+    // SIGTERM ends the loop where the platform has it; Ctrl-C everywhere
+    #[cfg(unix)]
     let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
         .map_err(|e| e.to_string())?;
     loop {
+        #[cfg(unix)]
+        let ended = term.recv();
+        #[cfg(not(unix))]
+        let ended = std::future::pending::<Option<()>>();
         tokio::select! {
             _ = tokio::signal::ctrl_c() => break,
-            _ = term.recv() => break,
+            _ = ended => break,
             _ = tokio::time::sleep(o.poll) => {}
         }
         let now = snapshot(&o.dir);
