@@ -88,8 +88,10 @@ esac
 kit="$(echo "$work"/unpack/ubos-devkit-*)"
 [ -d "$kit" ] || { echo "the archive holds no ubos-devkit-* directory" >&2; exit 1; }
 cat "$kit/VERSION" >> "$log"
-if command -v sha256sum >/dev/null 2>&1; then run "$kit" "sha256sum -c SHA256SUMS --quiet"; else run "$kit" "shasum -a 256 -c SHA256SUMS --quiet"; fi
+# the clean PATH decides which tool there is (macOS: shasum; sha256sum may be Homebrew's only)
+run "$kit" "if command -v sha256sum >/dev/null 2>&1; then sha256sum -c SHA256SUMS --quiet; else shasum -a 256 -c SHA256SUMS --quiet; fi"
 ok "the kit unpacks and its SHA256SUMS hold" "$rc"
+rc=0
 for f in QUICKSTART.md QUICKSTART.zh.md LICENSE.txt VERSION examples/rooms/v1.0/forge.toml \
          examples/rooms/keys/demo-publisher.key examples/rooms/keys/demo-verifier.key; do
   [ -f "$kit/$f" ] || { note "missing: $f"; rc=1; }
@@ -97,7 +99,7 @@ done
 # binaries and the example only: no source of the kernel, the Server or Forge, and no
 # licence text other than the placeholder
 if [ -n "$(find "$kit" -name '*.rs' -o -name 'Cargo.toml' -o -name 'LICENSE' -o -name 'LICENSE-*' | head -n 1)" ] \
-   || grep -rqi "AGPL\|Affero\|open edition" "$kit/LICENSE.txt" "$kit/QUICKSTART.md" "$kit/QUICKSTART.zh.md" "$kit/VERSION" "$kit/examples"; then
+   || grep -rqiE "AGPL|Affero|open edition" "$kit/LICENSE.txt" "$kit/QUICKSTART.md" "$kit/QUICKSTART.zh.md" "$kit/VERSION" "$kit/examples"; then
   note "the kit holds source or licence wording it must not hold"; rc=1
 fi
 grep -q "evaluation use only, not for redistribution; all" "$kit/LICENSE.txt" || rc=1
