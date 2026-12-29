@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The oracle of standard/tools deep-copies its store; Python 3.14 no longer copies
+      # itertools.count, and standard/ is frozen until the owner signs it.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: regenerate and validate (regen_all.sh)
         run: bash docs/tools/regen_all.sh
       - name: generated files are committed
@@ -152,7 +157,7 @@ jobs:
           python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge \
             --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-packages-postgres.json
       - name: the leave Buk, built and verified by Forge, versions 1.0, 1.1, 2.0 and 2.1 (EXIT-2-21, EXIT-3-19, EXIT-4-17)
-        run: FORGE=target/debug/forge bash buks/leave/build.sh
+        run: FORGE="$PWD/target/debug/forge" bash buks/leave/build.sh
       - name: the demonstration of the leave Buk, the year 2027 against the expected results, in memory and on PostgreSQL (VER-SCN-2300)
         run: |
           python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge \
@@ -160,7 +165,7 @@ jobs:
           python3 buks/leave/demo/run.py --binary target/debug/ubos-server --forge target/debug/forge \
             --backend postgres --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-leave-postgres.json
       - name: the rooms Buk, built and verified by Forge, version 1.0, its tests in memory and on PostgreSQL (EXIT-4-18, VER-SCN-4510)
-        run: FORGE=target/debug/forge DATABASE="host=127.0.0.1 user=postgres dbname=bpa" bash buks/rooms/build.sh
+        run: FORGE="$PWD/target/debug/forge" DATABASE="host=127.0.0.1 user=postgres dbname=bpa" bash buks/rooms/build.sh
       - name: the rooms Buk on a Server, SCN-701 … -704 and -706 over HTTP, in memory and beside leave 2.0 on PostgreSQL (VER-SCN-4510)
         run: |
           python3 buks/rooms/server_check.py --binary target/debug/ubos-server --forge target/debug/forge \
