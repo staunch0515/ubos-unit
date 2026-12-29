@@ -143,12 +143,15 @@ chmod -R u=rwX,go=rX "$kit"
 
 # ---- archive -----------------------------------------------------------------------------
 mkdir -p "$out"
+out="$(cd "$out" && pwd)"   # the zip tools below run in $stage: a relative --out would land there
 case "$target" in
   *-windows-*)
     archive="$name.zip"
     rm -f "$out/$archive"
     find "$kit" -exec touch -d "@$epoch" {} + 2>/dev/null || true
-    if command -v 7z >/dev/null 2>&1; then (cd "$stage" && 7z a -tzip -bd "$out/$archive" "$name" >/dev/null)
+    if command -v 7z >/dev/null 2>&1; then
+      dest="$out/$archive"; if command -v cygpath >/dev/null 2>&1; then dest="$(cygpath -w "$dest")"; fi
+      (cd "$stage" && 7z a -tzip -bd "$dest" "$name" >/dev/null)
     elif command -v zip >/dev/null 2>&1; then (cd "$stage" && zip -q -r -X "$out/$archive" "$name")
     else echo "7z or zip is needed for a Windows kit" >&2; exit 1; fi ;;
   *)
