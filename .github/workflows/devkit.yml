@@ -1,6 +1,6 @@
 # The Forge developer kit (crates/ubos-forge/packaging/make_devkit.sh): a preview for
 # private hand-out — evaluation use only, not for redistribution; binaries and the example
-# Buk, no source. On a tag `devkit-v*`, or by hand, the kit is built for Linux (static
+# Buk, no source. On a tag `devkit-v*`, a change to the packaging on the working branch, or by hand, the kit is built for Linux (static
 # musl, x86-64 and ARM64), macOS (Apple silicon) and Windows (forge only), the quickstart
 # smoke test runs on each (devkit_smoke.sh: the full path with the Server where the kit
 # has one), the archives are uploaded as artifacts of the run and, for a tag, attached to
@@ -13,6 +13,12 @@ permissions:
 on:
   push:
     tags: ["devkit-v*"]
+    # A build without a release: a change to the kit's packaging or to this workflow on the
+    # working branch builds the kits as artifacts of the run (paths do not filter tags).
+    branches: ["claude/adoring-tesla-rwv02j"]
+    paths:
+      - ".github/workflows/devkit.yml"
+      - "crates/ubos-forge/packaging/**"
   workflow_dispatch:
 
 jobs:
