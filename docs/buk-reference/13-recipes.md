@@ -707,7 +707,7 @@ my_records:
 ```
 
 **4. The tests.** Every "does not see" has a step that fails when the leak exists. The
-caller of an `execute` is `ctx.principal` (P-32):
+caller of an `execute` is `ctx.principal` (`as:` on the step names the same caller):
 
 ```yaml
 # reading: a colleague of the same department

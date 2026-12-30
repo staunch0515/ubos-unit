@@ -2,6 +2,10 @@
 # of `kind: scenario` on the installed fixture (a `concurrent` step is not a step of a
 # shipped scenario); not shipped. On PostgreSQL the submissions run at once, in memory one
 # after the other.
+#
+# The installed fixture decides by the policies, as a Server with `--access policy` does
+# (FR-DEV-054). This Buk ships no policy, so the calls are made in the role `admin`, which
+# the administrators policy of such a Server permits everything.
 tests:
   - name: carpool-concurrent
     kind: scenario
@@ -11,6 +15,6 @@ tests:
       - {op: create_branch, input: {name: feature/t, from: main}}
       - concurrent: 8
         op: execute
-        input: {ctx: {principal: "did:example:chen"}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: book, params: {purpose: Race, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+        input: {ctx: {principal: "did:example:chen", role: admin}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: book, params: {purpose: Race, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
         expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 7}}}
-      - {op: execute, input: {ctx: {principal: "did:example:chen"}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: [{purpose: Race}]}}}
+      - {op: execute, input: {ctx: {principal: "did:example:chen", role: admin}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: [{purpose: Race}]}}}

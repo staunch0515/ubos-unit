@@ -10,11 +10,11 @@
   "workflow": 48,
   "schedule": 33,
   "seed": 26,
-  "test": 69,
+  "test": 73,
   "logic": 164,
   "lens": 34,
   "error": 123,
-  "total": 948
+  "total": 952
  },
  "groups": [
   {
@@ -2951,7 +2951,7 @@
    "title": "Members of a test",
    "chapter": "08-tests.md",
    "source": "crates/ubos-forge/src/test.rs",
-   "how": "the members `run` reads from a test `t` and those `scenario` of `pack.rs` ships",
+   "how": "the members `run` and `execution` read from a test `t` and those `scenario` of `pack.rs` ships",
    "keywords": [
     {
      "keyword": "kind",
@@ -3023,6 +3023,18 @@
     },
     {
      "keyword": "result_type",
+     "origin": "code"
+    },
+    {
+     "keyword": "ctx",
+     "origin": "code"
+    },
+    {
+     "keyword": "as",
+     "origin": "code"
+    },
+    {
+     "keyword": "principal",
      "origin": "code"
     },
     {
@@ -3177,7 +3189,7 @@
    "title": "Members of a step of a test of kind scenario",
    "chapter": "08-tests.md",
    "source": "crates/ubos-forge/src/test.rs",
-   "how": "the members `run` reads from a step",
+   "how": "the members `run` and `step_principal` read from a step",
    "keywords": [
     {
      "keyword": "advance",
@@ -3192,10 +3204,6 @@
      "origin": "code"
     },
     {
-     "keyword": "as",
-     "origin": "code"
-    },
-    {
      "keyword": "concurrent",
      "origin": "code"
     },
@@ -3205,6 +3213,14 @@
     },
     {
      "keyword": "expect",
+     "origin": "code"
+    },
+    {
+     "keyword": "as",
+     "origin": "code"
+    },
+    {
+     "keyword": "principal",
      "origin": "code"
     }
    ]

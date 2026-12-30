@@ -19,11 +19,11 @@ per place.
 | workflow | 48 |
 | schedule | 33 |
 | seed | 26 |
-| test | 69 |
+| test | 73 |
 | logic | 164 |
 | lens | 34 |
 | error | 123 |
-| **total** | **948** |
+| **total** | **952** |
 
 ## By place
 
@@ -431,9 +431,9 @@ Chapter: [08-tests.md](08-tests.md#kw-test-kind) · source: `crates/ubos-forge/s
 
 ### Members of a test
 
-Chapter: [08-tests.md](08-tests.md#kw-test-member) · source: `crates/ubos-forge/src/test.rs` · found by: the members `run` reads from a test `t` and those `scenario` of `pack.rs` ships
+Chapter: [08-tests.md](08-tests.md#kw-test-member) · source: `crates/ubos-forge/src/test.rs` · found by: the members `run` and `execution` read from a test `t` and those `scenario` of `pack.rs` ships
 
-`kind` · `fixture` · `name` · `clock` · `connectors` · `steps` · `asset` · `function` · `args` · `target` · `object_id` · `port` · `params` · `expect` · `cases` · `seed` · `invariant` · `result_type` · `configuration`
+`kind` · `fixture` · `name` · `clock` · `connectors` · `steps` · `asset` · `function` · `args` · `target` · `object_id` · `port` · `params` · `expect` · `cases` · `seed` · `invariant` · `result_type` · `ctx` · `as` · `principal` · `configuration`
 
 ### Values of `fixture`
 
@@ -461,9 +461,9 @@ Chapter: [08-tests.md](08-tests.md#kw-test-buk-ref) · source: `crates/ubos-dvm/
 
 ### Members of a step of a test of kind scenario
 
-Chapter: [08-tests.md](08-tests.md#kw-test-scenario-step) · source: `crates/ubos-forge/src/test.rs` · found by: the members `run` reads from a step
+Chapter: [08-tests.md](08-tests.md#kw-test-scenario-step) · source: `crates/ubos-forge/src/test.rs` · found by: the members `run` and `step_principal` read from a step
 
-`advance` · `op` · `input` · `as` · `concurrent` · `label` · `expect`
+`advance` · `op` · `input` · `concurrent` · `label` · `expect` · `as` · `principal`
 
 ### Members of `expect` of a scenario step
 
@@ -647,6 +647,7 @@ Chapter: [11-errors.md](11-errors.md#kw-error-code) · source: `crates/ubos-runt
 | `as` | Members of a statement | [06-logic.md](06-logic.md#kw-logic-statement-member) |
 | `as` | Members of a step of a test of kind buk | [08-tests.md](08-tests.md#kw-test-buk-step) |
 | `as` | Members of a step of a test of kind scenario | [08-tests.md](08-tests.md#kw-test-scenario-step) |
+| `as` | Members of a test | [08-tests.md](08-tests.md#kw-test-member) |
 | `ask` | Actions of the kernel | [04-access.md](04-access.md#kw-access-action) |
 | `ask` | Capabilities (instruction families) | [06-logic.md](06-logic.md#kw-logic-capability) |
 | `ask.input` | Instructions of the catalogue that are not implemented | [06-logic.md](06-logic.md#kw-logic-instruction-catalogue) |
@@ -781,6 +782,7 @@ Chapter: [11-errors.md](11-errors.md#kw-error-code) · source: `crates/ubos-runt
 | `create` | Actions of the kernel | [04-access.md](04-access.md#kw-access-action) |
 | `create` | Values of `op` | [07-seed.md](07-seed.md#kw-seed-op) |
 | `cron` | Members of `rule` and `window` | [05-approvals-and-workflows.md](05-approvals-and-workflows.md#kw-schedule-rule) |
+| `ctx` | Members of a test | [08-tests.md](08-tests.md#kw-test-member) |
 | `ctx` | Roots of an expression | [02-model.md](02-model.md#kw-expr-root) |
 | `:ctx(` | Tokens of the sheet grammar | [05-approvals-and-workflows.md](05-approvals-and-workflows.md#kw-sheet-syntax) |
 | `currencies` | Constraints of a field | [02-model.md](02-model.md#kw-model-constraint) |
@@ -1229,6 +1231,8 @@ Chapter: [11-errors.md](11-errors.md#kw-error-code) · source: `crates/ubos-runt
 | `previous_business_day` | Functions of the expression language | [02-model.md](02-model.md#kw-expr-function) |
 | `principal` | Keys of the decision context | [04-access.md](04-access.md#kw-access-context) |
 | `principal` | Members of `ctx` | [06-logic.md](06-logic.md#kw-expr-ctx) |
+| `principal` | Members of a step of a test of kind scenario | [08-tests.md](08-tests.md#kw-test-scenario-step) |
+| `principal` | Members of a test | [08-tests.md](08-tests.md#kw-test-member) |
 | `principal` | Values the `ui` annotation understands | [02-model.md](02-model.md#kw-model-port-ui-value) |
 | `principal_kind` | Context keys of a `:ctx(…)` qualifier | [05-approvals-and-workflows.md](05-approvals-and-workflows.md#kw-sheet-ctx) |
 | `principal_kind` | Keys of the decision context | [04-access.md](04-access.md#kw-access-context) |

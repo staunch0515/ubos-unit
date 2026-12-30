@@ -120,7 +120,8 @@ Two consequences for a Buk author:
   Buk that ships policies — ports, reads and writes are decided by the policy set, with
   `open` exactly as with `policy`. What stays different with `open`: the named
   permissions of kernel operations (`workflow.start`, `commit.raw`, `branch.create`, …)
-  are not asked, so a missing `workflow.start` policy shows only with `policy`
+  are not asked, so a missing `workflow.start` policy shows only with `policy` and in
+  the installed tests of `forge test`, which decide as `policy` does
   ([P-33](12-pitfalls-and-limits.md#p-33)). The session of the web client reports the
   same word (`access` of `GET /api/v1/ui/{vae}/session`).
 - The sign-in, the token and every request are the same in all presets; only the first

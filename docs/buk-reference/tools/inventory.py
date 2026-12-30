@@ -489,8 +489,9 @@ GROUPS = [
      + strings(" ".join(regex(TEST, "run", r'\n\s*((?:"[a-z]+"\s*\|\s*)*"[a-z]+") => \{')))
      + regex(PACK, None, r'pub const SCENARIO_KIND: &str = "([a-z]+)"')),
     ("test.member", "test", "Members of a test", "08", TEST,
-     "the members `run` reads from a test `t` and those `scenario` of `pack.rs` ships",
-     lambda: gets(TEST, "run", "t") + list_with(PACK, "scenario", "configuration")),
+     "the members `run` and `execution` read from a test `t` and those `scenario` of `pack.rs` ships",
+     lambda: gets(TEST, "run", "t") + gets(TEST, "execution", "t")
+     + list_with(PACK, "scenario", "configuration")),
     ("test.fixture", "test", "Values of `fixture`", "08", TEST,
      "the comparison `Some(\"installed\")` of `run`",
      lambda: regex(TEST, "run", r'"fixture"\)\.and_then\(Value::as_str\) == Some\("([a-z]+)"\)')),
@@ -505,7 +506,8 @@ GROUPS = [
      "the key `$step` of `step_refs`",
      lambda: regex("crates/ubos-dvm/src/packages.rs", "step_refs", r'o\.get\("(\$step)"\)')),
     ("test.scenario.step", "test", "Members of a step of a test of kind scenario", "08", TEST,
-     "the members `run` reads from a step", lambda: gets(TEST, "run", "step")),
+     "the members `run` and `step_principal` read from a step",
+     lambda: gets(TEST, "run", "step") + gets(TEST, "step_principal", "step")),
     ("test.scenario.expect", "test", "Members of `expect` of a scenario step", "08", TEST,
      "the members `expectation` reads, and the key `$ref` of `resolve`",
      lambda: gets(TEST, "expectation", "exp")
