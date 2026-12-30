@@ -426,8 +426,12 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
   when { context has origin_port && context has origin_asset && context.origin_asset == "request.logic" };
   ```
 
-  A role that submits also needs `workflow.start` when the logic starts a workflow. A
-  policy a Buk ships permits the start of the workflows of that Buk only [X-1].
+  A role needs `workflow.start` where it starts a workflow itself (`start_workflow`). A
+  start by `run.workflow` from logic is authorized by `execute` on BPA 1.0, which the
+  policy above grants ([chapter 06](06-logic.md)); ship the `workflow.start` policy for
+  the roles that submit all the same, because BPA 1.0.1 is to decide that start per
+  workflow as well (DEC-142). A policy a Buk ships permits the start of the workflows of
+  that Buk only [X-1].
 
 <a id="p-22"></a>
 ### P-22 Ports only the logic calls need a permission no role holds [RB-8]
@@ -515,7 +519,9 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
 - **Symptom.** `/readyz` of the development Server answers `"access":"open"` — and the
   policies of the installed Buk are in force all the same. Or: the Buk works on the
   development Server and in `forge test`, and on a Server of the `server` or
-  `production` preset the submission is refused where its logic starts the workflow.
+  `production` preset a step that needs a named permission is refused — for instance a
+  `start_workflow` request without a `workflow.start` policy. (A start by `run.workflow`
+  from logic is not refused on BPA 1.0: it is authorized by `execute`.)
 - **Cause.** `access` says where the grants come from when nothing restricts:
 
   | | `open` (preset `dev`; the installed fixture of `forge test` up to developer kit 0.2.0) | `policy` (presets `server`, `production`; `--access policy`) |
@@ -528,8 +534,9 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
   Server (nor, up to developer kit 0.2.0, by `forge test`).
 - **Instead.** Before a Buk is called done, run it once on
   `ubos-server --memory --preset dev --access policy` (`/readyz` then answers
-  `"access":"policy"`) and walk the main path; ship the `workflow.start` policy whenever
-  logic uses `run.workflow` (P-21).
+  `"access":"policy"`) and walk the main path; ship the `workflow.start` policy for the
+  roles whose ports start a workflow, whether by `start_workflow` or by `run.workflow`
+  from logic, so the Buk keeps working under BPA 1.0.1 (P-21).
 
 <a id="p-34"></a>
 ### P-34 A policy cannot look anything up: a new manager does not see the old records [trial-6; recipe 9]
