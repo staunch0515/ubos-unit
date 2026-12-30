@@ -60,7 +60,7 @@ objects:
 The object is addressed by its class and slug: the class names it as
 `lifecycle: "ubos://acme/Lifecycle/ref-ticket"` — `acme` is `vae` of `forge.toml`,
 `ref-ticket` the `slug` above. The members `object_id`, `class`, `slug` and `body` of an
-object file are explained in chapter 07.
+object file are explained in [chapter 07](07-seed.md).
 
 <a id="kw-lifecycle-body"></a>
 ### Members of the body
@@ -92,7 +92,7 @@ object file are explained in chapter 07.
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `name` | text | yes | name of the guard, reported when it fails |
-| `rule` | text | yes | an expression over `this`, `params` (the parameters of the port that makes the transition) and `ctx` (chapter 02, the expression language). It is evaluated on the object **as the logic has left it** when it calls `commit.transition` — so a rule can require a field the same port has just set |
+| `rule` | text | yes | an expression over `this`, `params` (the parameters of the port that makes the transition) and `ctx` ([chapter 02](02-model.md), the expression language). It is evaluated on the object **as the logic has left it** when it calls `commit.transition` — so a rule can require a field the same port has just set |
 | `message` | text | no | the text reported |
 
 A transition whose guard is false or `null` fails with `FLOW.GUARD_FAILED`; the details
@@ -103,7 +103,7 @@ name the transition and every failed guard:
 ```
 
 A guard has no clock: `today()` fails and `now()` is null in it. Check times in the
-logic.
+logic ([P-1](12-pitfalls-and-limits.md#p-1)).
 
 <a id="kw-lifecycle-effect"></a>
 ### Effects
@@ -117,7 +117,7 @@ commit of the transition.
 | `entry` | the effects run when a transition enters the state |
 | `exit` | the effects run when a transition leaves the state |
 | `set` | an effect `{set: {field: expression, …}}`: the fields get the values of the expressions over `this`, `params` and `ctx`. `"null"` clears a field. No clock, as in a guard |
-| `logic` | an effect `{logic: "<asset>#<function>"}`: the function of a logic asset runs on the object (chapter 06) |
+| `logic` | an effect `{logic: "<asset>#<function>"}`: the function of a logic asset runs on the object ([chapter 06](06-logic.md)) |
 
 An effect is exactly one of `set` and `logic`. An effect that fails stops the transition
 with `FLOW.EFFECT_FAILED`; the details name the state, `entry` or `exit`, and the code of
@@ -169,7 +169,7 @@ created: creation is not a transition.
 - `guards` of the port are checked before the logic, on the object as it is; the
   `guards` of the transition are checked when the logic makes the transition.
 
-The logic of the port (chapter 06 explains the language):
+The logic of the port ([chapter 06](06-logic.md) explains the language):
 
 <!-- quote: examples/a-tickets/logic/tickets.yaml -->
 ```yaml
@@ -190,8 +190,8 @@ The logic of the port (chapter 06 explains the language):
   `FLOW.STATE_DIRECT_WRITE`. The state changes by transitions only.
 - Logic reads it from the result of `read.get`: `{do: read.get, args: {target:
   'self_id'}, as: me}` then `me.state`. Expressions over `this` do not see it.
-- An access policy sees it as the attribute `resource.state` (chapter 04).
-- A governance sheet selects by it: `Ticket:closed { … }` (chapter 05).
+- An access policy sees it as the attribute `resource.state` ([chapter 04](04-access.md)).
+- A governance sheet selects by it: `Ticket:closed { … }` ([chapter 05](05-approvals-and-workflows.md)).
 - In a test of `kind: buk`, a `read` step compares the body, so it cannot expect a state;
   expose the state through a query port (the port `status` of `examples/a-visits` returns
   it) and expect its result.

@@ -22,11 +22,14 @@ Before the first change in a session, read from the reference of the kit, `$KIT/
 4. the chapter of whatever you are about to write: `01-forge-toml.md`, `02-model.md`,
    `03-lifecycles.md`, `04-access.md`, `05-approvals-and-workflows.md`, `06-logic.md`,
    `07-seed.md`, `08-tests.md`, `09-upgrades.md`, `10-external-interfaces.md`,
-   `11-errors.md`.
+   `11-errors.md`;
+5. `appendix-b-keyword-index.md` whenever you are unsure of a keyword: it lists every
+   keyword Forge and the kernel accept, with the section that explains it.
 
 Use only keywords, functions, capabilities and error codes that the reference or an
-example shows. If you need something you cannot find there, it does not exist: say so and
-propose another way. Never guess a keyword.
+example shows. A keyword that is not in `appendix-b-keyword-index.md` is not accepted.
+If you need something you cannot find there, it does not exist: say so and propose
+another way. Never guess a keyword.
 
 ## 2. Restate the requirement and ask about gaps
 
@@ -84,6 +87,15 @@ Do not write code, classes or fields for any of these. Declare them.
 If you catch yourself writing a loop that checks who may do something, or a field that
 records who approved, stop and reread `00-overview.md`, section 1.
 
+**One thing the kernel does not do: check the parameters of a port.** BPA 1.0 does not
+validate port parameters against their declaration — a `required` parameter may be
+absent (`null`), a value may have another type than declared, `constraints` of a
+parameter are not applied (`12-pitfalls-and-limits.md`, P-3). So every port function
+checks, before anything else, each parameter its logic computes or compares with, and
+refuses with `fail` and a named reason; and it tests an optional value with `is null`
+before it uses it (P-2). What is written into a field is checked by the constraints and
+validations of the class. Write a test that calls each port without each parameter.
+
 ## 5. After every change: check, test, fix
 
 After every change of a file, run both, in this order, and read the whole output:
@@ -108,9 +120,21 @@ Work in small steps: one rule, its test, green, then the next.
 
 - Every rule `Rn` has at least one scenario of `kind: buk` in `tests/shipped.yaml` that
   shows the rule working **and** the refusal when it is broken (the error code).
-- Rules about who may call or read what are tested in `tests/access.yaml`, a test of
-  `kind: scenario` with `fixture: installed`: a shipped scenario runs without access
-  control.
+- **Access rules are not tested by shipped tests.** A shipped scenario (`kind: buk`)
+  runs without access control: it does not enforce the policies, so a step that expects
+  `IAM.DENIED` for a person without the role simply succeeds
+  (`12-pitfalls-and-limits.md`, P-18). Rules about who may call or read what are tested
+  in `tests/access.yaml`, a test of `kind: scenario` with `fixture: installed`, which is
+  not shipped:
+  - `authorize` for one decision (`{principal, role, action, resource}`, expecting
+    `allow: true` or `allow: false`) — also for a direct write of each class;
+  - `execute` for a port call as a principal with a role (`ctx: {principal, role}`), on
+    a feature branch made with `create_branch` (unverified logic does not run on
+    `main`).
+
+  Copy the form from `examples/a-visits/tests/access.yaml`; `04-access.md`, section 7,
+  explains it. Write at least one permitted call per role and one refused call without
+  the role; a caller who may not read the object gets `IAM.NOT_FOUND`, not `IAM.DENIED`.
 - Put the rule number in a comment above the steps that prove it.
 - Keep this table in `docs/rules.md` up to date with every change, and show it to the
   owner at the end:

@@ -64,14 +64,29 @@ behaviour, a paragraph marked **Changes with BPA 1.0.1** (or **1.1**) says so.
 |---|---|---|
 | [`examples/a-catalog`](examples/a-catalog/) | a model with every common field type, constraints, keys, validations, a relation, a query and a command port, seed data, a shipped test | 01, 02, 07, 08 |
 | [`examples/a-tickets`](examples/a-tickets/) | a lifecycle: transitions, a transition guard, effects, field rules, ports bound to states | 03 |
-| [`examples/a-visits`](examples/a-visits/) | access policies, an approval rule, a workflow with a timer, a schedule, tests that defer and approve and move the clock | 04, 05, 08 |
+| [`examples/a-visits`](examples/a-visits/) | access policies, an approval rule, a workflow with a timer, a schedule, tests that defer and approve and move the clock; `tests/access.yaml` is the form of a test of access rules | 04, 05, 08 |
+| [`examples/b-logic`](examples/b-logic/) | every statement, the expressions, the instructions on objects (its port `probe` exists only to show raw results for the documentation) | 06, 10, 11 |
+| [`examples/b-ledger`](examples/b-ledger/) | the instructions on ledger entries, a decision table, a workflow started by logic, `serializable` and `retryable` | 06 |
+| [`examples/b-upgrade-v1`](examples/b-upgrade-v1/), [`-v2`](examples/b-upgrade-v2/), [`-v3`](examples/b-upgrade-v3/) | one Buk in the versions 1.0.0, 1.1.0 and 2.0.0: a two-way lens, then a one-way lens | 09 |
+| [`examples/c-request`](examples/c-request/) … [`c-header-and-lines`](examples/c-header-and-lines/) | the seven recipes, each a complete Buk | 13 |
+
+Four files at the top of `examples/` are not Buks and are not checked as examples:
+`b-build.sh` (builds, signs and verifies the archives of the `b-` examples),
+`b-upgrade.py` (installs, upgrades and reverts on a development Server), `b-client.py`
+(a client with the Python standard library; works with the developer kit) and
+`b-client.ts` (a client with the TypeScript SDK; needs this repository, because the kit
+does not ship the SDK — chapter 10.6).
 
 ## How the reference is kept true
 
 | Tool | What it does |
 |---|---|
 | `tools/inventory.py` | reads the source of Forge and the kernel and writes `tools/keywords.json` and appendix B: every keyword a Buk source may use, by place. What it cannot extract mechanically is in `tools/supplement.json`, with the reason |
-| `tools/check_reference.py` | fails when a keyword of `keywords.json` is not explained in its chapter, when a quoted block differs from its example, when a link names no file, or — given a Forge binary — when an example does not pass `forge check` and `forge test` |
+| `tools/check_reference.py` | fails when a keyword of `keywords.json` is not explained in the section of its chapter (the section starts at the anchor `kw-<group>` that appendix B links to), when a quoted block differs from its example, when a link names no file, or — given a Forge binary — when an example (a folder of `examples/` with a `forge.toml`) does not pass `forge check` and `forge test` |
 
 Both run in `docs/tools/regen_all.sh` and in CI. `keywords.json` and appendix B are
 generated: change the tools, never the files.
+
+The developer kit (0.2.0 and later) ships this folder as `reference/` — the chapters,
+`zh/`, `templates/` (with the working agreement also as `AGENTS.md`) and `examples/`;
+the tools stay in the repository.

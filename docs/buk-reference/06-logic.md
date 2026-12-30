@@ -19,6 +19,12 @@ The statements marked "checked by" are run by the tests of two example Buks, whi
 
 Where the standard defines a rule, its clause is cited (`STD-…`, in `standard/spec/`).
 
+**About the port `probe` of `b-logic`.** The sections of 6.6 say "checked by `b-logic`
+(probe `get`)" and the like. `probe` is a port of the example's `Shelf` that takes the
+name of a probe and returns the raw result of one instruction. It exists **only to show
+and check those raw results for this documentation**; it is not a pattern for a Buk. A
+real port does one thing and returns what its caller needs.
+
 ## 6.1 The shape of a logic file
 
 A file of `logic/` (`.yaml`, `.yml` or `.json`) holds a list of **assets** under the key
@@ -42,23 +48,66 @@ assets:
             - {return: 'this.name'}
 ```
 
+<a id="kw-logic-asset"></a>
 ### Members of an asset
 
 | Member | Type | Meaning |
 |---|---|---|
 | `name` | text | The name of the asset. A port names a function as `impl: <name>#<function>`. Use the namespace of the Buk as prefix (`blogic.logic`). |
 | `abi` | text | The ABI the asset is written for. It must be `"1.0"` and equal to `abi` of `[project]` in `forge.toml`; another value is the finding `abi` of `forge check`, and at run time `LOGIC.ABI_UNSUPPORTED`. Write it in quotes: `1.0` without quotes is a number in YAML. |
-| `tier` | text | `host` for the language of this chapter. (`l2` is the script tier; an `l3` asset does not run: `LOGIC.NOT_AVAILABLE`.) |
-| `profile` | text | The execution profile the asset needs: `standard` for a Buk. See 6.9 for what a profile limits. |
-| `state` | text | Write `committed`. The installation of the Buk runs the verification gate on the asset (the check `logic` of `forge verify`), and only a verified asset runs on `main` (`LOGIC.UNVERIFIED_ASSET` otherwise, STD-CTX-023). |
+| `tier` | text | `host` for the language of this chapter; the values are below. |
+| `profile` | text | The execution profile the asset needs: `standard` for a Buk; the values are below, and 6.9 says what a profile limits. |
+| `state` | text | Write `committed`; the values are below. |
 | `capabilities` | list of text | The instruction families the asset may use — `read`, `search`, `commit`, `run`, `emit`, `call`, `ask` — or single instructions by their full name (`commit.create`). See 6.5. |
 | `exports` | list of text | The functions a port may name in `impl`. A function that is not exported can only be called with `call` from the same asset. |
 | `imports` | list | Pinned versions of other assets, for `run.logic` only (6.6.4). A Buk normally has none. |
 | `source` | map | `{functions: {<name>: <function>}}`. |
+| `tests` | list | Optional. Tests the verification gate runs on the asset when it is verified: each is `{function, args, expect}` or `{function, args, error}`, run as a simulation without an object (`this` is not available). A failing one fails the check `tests` of the gate, and the asset is not verified. The examples and the sample Buks have none: a Buk tests its logic with the files of `tests/` ([chapter 08](08-tests.md)), which run the ports on objects. |
+| `source_ref` | text | Optional, and not for a Buk: a place for a reference to a source kept elsewhere. No code of this implementation reads it; a Buk states its program in `source`. |
+| `verification` | text | **Set by the kernel, never written by a Buk**: the identifier of the verification record, stored on the asset when the gate passes. A value written by hand names no record, so the asset counts as unverified. |
+| `publisher_signature` | any | Only for an asset of `tier: l3`, whose gate fails without it (`publisher_signature_missing`). An `l3` asset does not run in this implementation, so a Buk does not write it; the publisher signs the archive of the Buk with `forge sign` instead ([chapter 00](00-overview.md)). |
 
 The canonical JSON of `source` is at most 64 KiB (finding `source_size`).
 
-### Members of a function
+<a id="kw-logic-tier"></a>
+**Values of `tier`.**
+
+| Value | Meaning |
+|---|---|
+| `host` | The language of this chapter, executed by the interpreter of the kernel. The tier of every Buk. |
+| `l2` | The script tier: `source` is a script, not a map of functions. It runs only on a host that enables script execution (`LOGIC.NOT_AVAILABLE` "L2 execution is not enabled" otherwise); Forge does not enable it. Not for a Buk. |
+| `l3` | Components. An `l3` asset does not run in this implementation: `LOGIC.NOT_AVAILABLE`. |
+
+<a id="kw-logic-profile"></a>
+**Values of `profile`.** The profile sets the limits of a run (6.9) and the instruction
+families it may use.
+
+| Value | Meaning |
+|---|---|
+| `standard` | The profile of a Buk: all seven families. |
+| `strict` | Smaller limits; no `call` and no `ask`. |
+| `agent` | For processes an AI agent starts: more model calls, fewer changes. |
+| `batch` | For long batch runs: far larger limits. |
+| `simulation` | For simulations and the tests of the verification gate: no connector calls and no model calls. |
+
+A Buk's asset states `standard`. The others are profiles of the catalogue that the host
+chooses for its own kinds of run; nothing in a Buk needs them.
+
+<a id="kw-logic-state"></a>
+**Values of `state`.**
+
+| Value | Meaning |
+|---|---|
+| `committed` | What a Buk writes. The installation of the Buk runs the verification gate on the asset (the check `logic` of `forge verify`). |
+| `verified` | Set by the kernel when the gate passes, together with `verification`. Only an asset that is `verified` (or `deprecated`) with a valid record runs on `main` and the other protected branches (`LOGIC.UNVERIFIED_ASSET` otherwise, STD-CTX-023). |
+| `draft` | An asset still being written. It runs on unprotected branches only, as `committed` does; a Buk gains nothing from it. |
+| `deprecated` | A verified asset that should no longer be used: it still runs. Set by whoever maintains the asset on a Server; not by a Buk source. |
+| `retired` | The asset no longer runs on any branch (`LOGIC.UNVERIFIED_ASSET` "retired"). Not written by a Buk: an upgrade ships the new asset instead. |
+
+<a id="kw-logic-source"></a>
+### Members of `source` and of a function
+
+`source` has one member, `functions`: a map from the name of a function to the function.
 
 | Member | Type | Meaning |
 |---|---|---|
@@ -87,6 +136,7 @@ One call from outside is **one process and at most one commit** (STD-TXN-001): e
 change of every function it runs is staged in one unit of work and committed together when
 the entry function returns. A failure anywhere commits nothing.
 
+<a id="kw-logic-statement"></a>
 ## 6.2 Statements
 
 A statement is a YAML map with exactly one of the nine keys `let`, `do`, `call`, `if`,
@@ -112,6 +162,10 @@ no escaping: `'"Book"'` is the text `Book`; `'Book'` would be the variable `Book
 
 There is no `while`, no `break` and no `continue`. A `return` inside `each`, `repeat`,
 `if` or `try` ends the function.
+
+<a id="kw-logic-statement-member"></a>
+The members of each statement — `value`, `args`, `as`, `then`, `else`, `in`, `body`,
+`catch`, `message`, `details` — are explained with their statement below.
 
 ### `let`
 
@@ -241,7 +295,7 @@ catchable.
 The value is the result of the function: for the entry function of a port call, the
 `result` the caller receives. Any value can be returned: a scalar, a list, a map literal
 (6.3). Decimals are returned in their canonical text without trailing zeros (`"2"`, not
-`"2.00"`), money as `{amount, currency}`, dates and instants as their canonical text.
+`"2.00"`; [P-5](12-pitfalls-and-limits.md#p-5)), money as `{amount, currency}`, dates and instants as their canonical text.
 
 ### `fail`, `message` and `details`
 
@@ -255,7 +309,7 @@ The value is the result of the function: for the entry function of a port call, 
 
 `fail` ends the whole call (unless a `try` of a caller catches it): nothing is committed.
 
-- The value of `fail` is a **registered error code** of STD-ERR-002 (chapter 11). A Buk
+- The value of `fail` is a **registered error code** of STD-ERR-002 ([chapter 11](11-errors.md)). A Buk
   cannot invent a code: an unregistered one fails with `MODEL.INVALID_VALUE`
   ("unregistered error code").
 - `message` is a **constant text**: it is not an expression and cannot carry values.
@@ -367,20 +421,11 @@ BPA 1.0 does not check the parameters of a port call against their declarations:
 missing required parameter is `null`, a text where an integer is declared stays a text,
 an extra parameter is passed through. The constraints of the *fields* are checked when
 the commit is validated, but a parameter that is only compared or computed with is the
-business of the logic. Check what you depend on:
-
-```yaml
-- try:
-    - {let: span, value: 'params.end - params.start'}     # fails unless both are instants
-    - if: 'span is null'
-      then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot"}]
-  catch:
-    - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {fields: '["start", "end"]'}}
-```
-
-(from `buks/rooms/v1.0/logic/rooms.yaml`). BPA 1.0.1 changes this: the kernel will check
-the parameters of a port call against their declarations before the logic runs
-(`verify/drafts/bpa-1.0.1/`, finding 4). Logic written with its own checks stays correct.
+business of the logic: **check in the port function what the logic depends on, before
+anything else.** [P-3](12-pitfalls-and-limits.md#p-3) has the pattern (a `try` around the first computation, a
+`fail` with a named reason in its `catch`). BPA 1.0.1 changes this: the kernel will check
+the parameters before the logic runs (`verify/drafts/bpa-1.0.1/`, finding 4); logic
+written with its own checks stays correct.
 
 **Decimals** are exact and travel as text in JSON (`"9.50"`). A decimal field read from
 an object is a decimal. `decimal(x)` converts an integer, a decimal or a canonical decimal
@@ -436,30 +481,41 @@ The ten collection functions take a list and a lambda `name -> expression`:
   else has (`x`, `t`).
 - An item of a list is read with an index: `ladder[0]`.
 
+<a id="kw-expr-ctx"></a>
 ## 6.4 The context: `ctx`
 
-`ctx` is read-only (STD-CTX-001). The members a Buk uses:
+`ctx` is read-only (STD-CTX-001). A member is read as `ctx.<member>`: `ctx.principal`.
+It has twenty members; the first seven are those a Buk uses.
 
 | Member | Type | Value |
 |---|---|---|
-| `ctx.principal` | text | The DID of the caller. This, not a parameter, says who acts. |
-| `ctx.principal_kind` | text | `human` unless the host states another kind. |
-| `ctx.role` | text or null | The role the host states for the principal; `null` when it states none. A principal with several roles is decided on all of them by the kernel, but logic reads this one. |
-| `ctx.on_behalf_of` | list | The principals acted for; absent in a normal call. |
-| `ctx.auth_level` | text | The authentication level (`aal1` …). |
-| `ctx.branch` | text | The branch of the process (`main`). |
-| `ctx.asof` | date | The valid time of the process: the business date. `today()` gives it. |
-| `ctx.now` | instant | The instant of the process. `now()` gives it. It does not move during the process. |
-| `ctx.time_zone`, `ctx.locale` | text | `UTC`, `en-US` unless the host states others. |
-| `ctx.channel` | text | `api` for a call over UBTP or the REST facade. |
-| `ctx.process_id` | text | The identifier of the process. |
-| `ctx.profile` | text | The profile of the run. |
-| `ctx.tenant`, `ctx.vae` | text | The authority of the VAE. |
-| `ctx.trigger`, `ctx.input`, `ctx.time`, `ctx.budget_remaining`, `ctx.replay` | | Set by the kernel; rarely of use to a Buk. |
+| `principal` | text | The DID of the caller. This, not a parameter, says who acts. |
+| `role` | text or null | The role the host states for the principal; `null` when it states none. A principal with several roles is decided on all of them by the kernel, but logic reads this one ([P-23](12-pitfalls-and-limits.md#p-23)). |
+| `asof` | date | The valid time of the process: the business date. `today()` gives it. |
+| `now` | instant | The instant of the process. `now()` gives it. It does not move during the process. |
+| `branch` | text | The branch of the process (`main`). |
+| `on_behalf_of` | list of text | The principals acted for; absent in a normal call. |
+| `process_id` | text | The identifier of the process: the one a client sees with the answer and an administrator finds in the journal. Useful in the `details` of a refusal or as a correlation value. |
+| `principal_kind` | text | `human` unless the host states another kind (a service, an agent). |
+| `auth_level` | text | The authentication level of the caller; `aal1` unless the host states another. |
+| `locale` | text | The locale of the caller; `en-US` unless the host states another. |
+| `time_zone` | text | The time zone of the caller; `UTC` unless the host states another. Dates and instants of the kernel do not depend on it; logic may pass it to `to_zone`. |
+| `channel` | text | How the call arrived; `api` for a call over UBTP or the REST facade, and unless the host states another. |
+| `profile` | text | The profile of the run (`standard`). |
+| `tenant`, `vae` | text | The authority of the VAE (both have the same value). |
+| `time` | text | The transaction-time coordinate of the reads: always `head` in this implementation. |
+| `trigger` | map | What started the process, as the kernel recorded it: `{type: "user"}` for a call of a person or a client, `{type: "schedule", …}` for a schedule, `{type: "job", …}` for a job of the queue. For the kernel's records; a Buk should not branch on it. |
+| `input` | any | A value the host passes with the request; absent in a call of a port over the interfaces of [chapter 10](10-external-interfaces.md). |
+| `budget_remaining` | map | `{units, instruction_calls}`: the limits of the process **as it started** (6.9). The value is not counted down while the process runs, so it cannot be used to stop a loop in time. |
+| `replay` | boolean | `true` when the process is a replay of a recorded process (an administrator's tool); `false` in every call a Buk serves. |
 
-Checked by the probe `ctx` of `examples/b-logic`. The clock of `forge test` is fixed: a
-test of `kind: buk` with `clock:` runs at that instant.
+The host that receives a call — never the arguments of the call — states `principal`,
+`principal_kind`, `auth_level`, `asof`, `locale`, `time_zone`, `channel`, `profile`,
+`on_behalf_of`, `input` and `role`; the kernel sets the rest, and a request that states
+one of the rest is refused with `LOGIC.CONTEXT_IMMUTABLE`. Checked by the probe `ctx` of `examples/b-logic`. The clock of `forge test` is
+fixed: a test of `kind: buk` with `clock:` runs at that instant.
 
+<a id="kw-logic-capability"></a>
 ## 6.5 Capabilities
 
 An instruction is called with `do`. Its name is `<family>.<operation>`. Three things must
@@ -476,38 +532,62 @@ allow it:
 
 Then the **authorization** of the instruction is decided for the principal of the process
 (STD-ISA-005): each instruction names an action (`read`, `create`, `update` …) on a class.
-What a principal may do through the logic of a port is the subject of the access chapter;
-this chapter names the action of each instruction. A denied read answers as if the object
+What a principal may do through the logic of a port is the subject of
+[chapter 04](04-access.md) (and [P-21](12-pitfalls-and-limits.md#p-21)); this chapter names the action of each
+instruction. A denied read answers as if the object
 did not exist (`IAM.NOT_FOUND`); a denied write is `IAM.DENIED`.
 
-The families and what this implementation executes:
+The seven families a capability can name:
 
-| Family | Capability in `forge.toml` and in the asset | Instructions that run | In the catalogue but not implemented |
-|---|---|---|---|
-| `commit` | `commit` | `commit.create`, `commit.update`, `commit.end`, `commit.move`, `commit.link`, `commit.unlink`, `commit.transition`, `commit.append`, `commit.reverse`, `commit.adjust` | — |
-| `read` | `read` | `read.get`, `read.history`, `read.timeline`, `read.diff`, `read.effective`, `read.explain`, `read.actions`, `read.balance` | — |
-| `search` | `search` | `search.query` | `search.aggregate`, `search.traverse`, `search.text`, `search.vector` |
-| `run` | `run` | `run.port`, `run.super`, `run.logic`, `run.decision`, `run.validate`, `run.async`, `run.workflow` | — |
-| `emit` | `emit` | `emit.event` | `emit.notify` |
-| `call` | `call` and `connector:<uri>` | `call.connector` | — |
-| `ask` | `ask` | `ask.model` (only on a host with a model provider) | `ask.input` |
-| `sys` | none needed | `sys.uuid`, `sys.random_bytes` | — |
+| Family | For | Written in `capabilities` |
+|---|---|---|
+| `commit` | changes of objects and ledger entries | `commit` |
+| `read` | reads of one object, its history, its rules, a balance | `read` |
+| `search` | queries | `search` |
+| `run` | calls of ports, logic, decision tables, workflows | `run` |
+| `emit` | events | `emit` |
+| `call` | connectors to systems outside | `call`, and `connector:<uri>` for each connector |
+| `ask` | a model | `ask` |
 
-An instruction of the catalogue that is not implemented passes `forge check` and fails
-when it is called with `LOGIC.NOT_AVAILABLE` ("… is not claimed by this implementation";
-catchable). An instruction name outside the catalogue is the finding
-`unknown_instruction`.
+The system instructions (`sys.*`) need no capability.
+
+<a id="kw-logic-instruction"></a>
+**The instructions the kernel implements** — each is described in 6.6:
+
+| Family | Instructions |
+|---|---|
+| `commit` | `commit.create`, `commit.update`, `commit.end`, `commit.move`, `commit.link`, `commit.unlink`, `commit.transition`, `commit.append`, `commit.reverse`, `commit.adjust` |
+| `read` | `read.get`, `read.history`, `read.timeline`, `read.diff`, `read.effective`, `read.explain`, `read.actions`, `read.balance` |
+| `search` | `search.query` |
+| `run` | `run.port`, `run.super`, `run.logic`, `run.decision`, `run.validate`, `run.async`, `run.workflow` |
+| `emit` | `emit.event` |
+
+<a id="kw-logic-instruction-catalogue"></a>
+**The instructions of the catalogue the kernel does not implement itself:**
+
+| Instruction | What happens when logic calls it |
+|---|---|
+| `call.connector` | Executed by the host services of a Server (6.6.5); in `forge test`, by the mock a test states in `connectors:`. |
+| `ask.model` | Executed only on a host that has a model provider configured; `AI.PROVIDER_UNAVAILABLE` or `LOGIC.NOT_AVAILABLE` otherwise (6.6.5). |
+| `ask.input` | Not implemented: `LOGIC.NOT_AVAILABLE`. |
+| `emit.notify` | Not implemented: `LOGIC.NOT_AVAILABLE`. |
+| `search.aggregate`, `search.traverse`, `search.text`, `search.vector` | Not implemented: `LOGIC.NOT_AVAILABLE`. |
+
+An instruction that is not implemented passes `forge check` and fails when it is called
+with `LOGIC.NOT_AVAILABLE` ("… is not claimed by this implementation"; catchable). An
+instruction name outside the catalogue is the finding `unknown_instruction`.
 
 There is **no `ledger` family**, no `commit.raw` instruction and no `read.view`: the
 ledger is written with `commit.append`, `commit.reverse` and `commit.adjust` and read
 with `read.balance`; `commit.raw` is the name of a *permission* of protocol clients
-(chapter 10), not an instruction; a view payload is a request of a client, not of logic.
+([chapter 10](10-external-interfaces.md)), not an instruction; a view payload is a request of a client, not of logic.
 
 **In memory and on PostgreSQL.** The instructions are implemented once, in the kernel,
 above the store. Every instruction marked "checked" below is run by the tests of
 `examples/b-logic` and `examples/b-ledger`, which pass with `forge test` (in memory) and
 with `forge test --backend postgres`. No instruction is implemented on one store only.
 
+<a id="kw-logic-instruction-arg"></a>
 ## 6.6 The instructions
 
 For each instruction: its clause, the action that is authorized, the arguments (`?` marks
@@ -575,7 +655,7 @@ Result: `{version: null}`.
 **Read before you write.** Without `base`, the object must have been read by the process
 (`read.get`) or created by it; otherwise the update fails with
 `MODEL.DECLARATION_INCOMPLETE` ("the base is required when the object was not read").
-This is why every port function of the samples starts with
+This ([P-6](12-pitfalls-and-limits.md#p-6)) is why every port function of the samples starts with
 `{do: read.get, args: {target: 'self_id'}, as: …}`. The read also puts the object into
 the read set: if another commit changed it meanwhile, this commit fails with
 `TXN.HEAD_MOVED` (and runs again when the function is `retryable`).
@@ -650,7 +730,7 @@ Result: `{from, to}`: the state left and the state reached.
 
 A transition can only be made **by the logic of the port that names it**: the port
 declares `transition: lend`, and its function calls `commit.transition` with `"lend"` on
-`self_id`. From any other function it fails with `FLOW.TRANSITION_NOT_ALLOWED`
+`self_id` ([P-7](12-pitfalls-and-limits.md#p-7)). From any other function it fails with `FLOW.TRANSITION_NOT_ALLOWED`
 (details `{transition, message: "the port does not name the transition"}`). To move
 another object, call the port of that object with `run.port`.
 
@@ -723,7 +803,7 @@ STD-ISA-030 · action `read` · checked by `b-logic` (probe `get`).
 |---|---|---|
 | `target` | target | The object. |
 | `fields`? | list of text | Return only these fields. |
-| `schema_version`? | integer | Accepted and ignored: logic reads in the schema version of its Buk (chapter 9). |
+| `schema_version`? | integer | Accepted and ignored: logic reads in the schema version of its Buk ([chapter 09](09-upgrades.md)). |
 
 Result:
 
@@ -857,7 +937,7 @@ STD-ISA-080, STD-EXPR-010, -011 · action `read` on the class of `from` · check
 | `where`? | text | An L1 boolean expression over `this` — the object each row is tested on. An object whose `where` is `null` is excluded. |
 | `states`? | list of text | Only objects in these lifecycle states. |
 | `order_by`? | list | `[{path: "this.title", dir: "asc"}]`; `dir` is `asc` (default) or `desc`. The object identifier breaks ties. |
-| `limit`? | integer | Page size, 1 to 1000; default 100. |
+| `limit`? | integer | Page size, 1 to 1000; default 100 ([P-9](12-pitfalls-and-limits.md#p-9)). |
 | `cursor`? | text | The `cursor` of the previous page. |
 | `select`?, `group_by`?, `aggregates`? | | Accepted, but of no use through this instruction: see below. |
 
@@ -942,8 +1022,8 @@ A port called on an object the process has created or changed sees the staged st
 One exception to know: the *decisions* (approval rules) of a port are not evaluated when
 the target was created or changed earlier in the same process, so a governed port called
 by `run.port` on a fresh object runs without its approval. The rooms Buk therefore lets
-a workflow step call the governed port instead. BPA 1.0.1 states this exception in the
-clause (`verify/drafts/bpa-1.0.1/`, finding 5).
+a workflow step call the governed port instead ([P-11](12-pitfalls-and-limits.md#p-11)). BPA 1.0.1 states this
+exception in the clause (`verify/drafts/bpa-1.0.1/`, finding 5).
 
 #### `run.super`
 
@@ -1115,6 +1195,7 @@ STD-ISA-100, -101. `ask.model` runs only on a host that has a model provider con
 `ask.input` is not implemented for the host tier: `LOGIC.NOT_AVAILABLE`. Neither is
 exercised by the examples.
 
+<a id="kw-logic-system"></a>
 #### `sys.uuid` and `sys.random_bytes`
 
 System instructions: no capability, no authorization. Checked by `b-logic` (probes
@@ -1126,8 +1207,11 @@ System instructions: no capability, no authorization. Checked by `b-logic` (prob
 | `sys.random_bytes` | `n` (1 to 1024) | `n` bytes as lowercase hexadecimal text. |
 
 Both come from the recorded seed of the process, so a replay of the process gives the
-same values. (`adapter.observe` is a third system instruction, for conformance tests
-only.)
+same values.
+
+`adapter.observe` is a third system instruction. It exists for the conformance tests of
+the standard, which use it to observe the adapter of an implementation; it has no use in
+a Buk.
 
 ## 6.7 One process, one snapshot, one commit
 
@@ -1176,31 +1260,33 @@ twice). `tests/concurrency.yaml` of `examples/b-ledger` runs four calls at the s
 moment on 100 points, 40 each: two commit and two are refused with
 `RULE.INVARIANT_VIOLATED`.
 
+<a id="kw-logic-limit"></a>
 ## 6.9 Limits
 
 A process is metered: every statement costs 1 unit, every instruction its base cost (10
 for a read, 20 for a query, 30 to 50 for a change) plus a cost per item, every operator
-and function call of an expression at least 1 (STD-CTX-004, STD-EXPR-004). The limits of
-the `standard` profile:
+and function call of an expression at least 1 (STD-CTX-004, STD-EXPR-004). A profile has
+six limits (`profile_limits` of the catalogue):
 
-| Limit | `standard` |
-|---|---|
-| units | 10,000,000 |
-| instruction calls | 10,000 |
-| changes per commit | 100,000 |
-| nesting depth of calls | 32 |
-| connector calls | 50 |
-| model calls | 5 |
+| Limit | What it counts | `standard` | `strict` | `agent` | `batch` | `simulation` |
+|---|---|---|---|---|---|---|
+| `units` | the metered cost of the whole process | 10,000,000 | 1,000,000 | 20,000,000 | 500,000,000 | 1,000,000,000 |
+| `instruction_calls` | the `do` statements executed | 10,000 | 1,000 | 20,000 | 5,000,000 | 50,000,000 |
+| `changes` | the changes staged for the commit | 100,000 | 1,000 | 5,000 | 100,000 | 100,000 |
+| `depth` | the nesting of calls (`call`, `run.port`, `run.logic`) | 32 | 16 | 16 | 32 | 32 |
+| `connector_calls` | the calls of `call.connector` | 50 | 0 | 20 | 10,000 | 0 |
+| `model_calls` | the calls of `ask.model` | 5 | 0 | 50 | 1,000 | 0 |
 
-The other profiles of the catalogue are `strict` (1,000,000 units, 1,000 instruction
-calls, 1,000 changes, depth 16, no `call` and no `ask`), `agent`, `batch` and
-`simulation`; a Buk's asset states `standard`. A caller may lower a limit for its call,
-never raise it.
+`model_calls` is a limit of the catalogue that this implementation carries and does not
+count: no code compares it. The other five are enforced.
+
+A Buk's asset states `standard`, so the first column is what applies to it. A caller may
+lower a limit for its call, never raise it.
 
 Past a limit the call fails with `LOGIC.LIMIT_EXCEEDED`, which cannot be caught. The limit
-that a Buk meets first is the 10,000 instruction calls: a loop that does `read.get` for
-every item of a query of 1000 rows uses 1000 of them. Keep lists that logic walks small,
-and keep totals in a ledger instead of summing objects.
+that a Buk meets first is `instruction_calls`: a loop that does `read.get` for every item
+of a query of 1000 rows uses 1000 of the 10,000. Keep lists that logic walks small, and
+keep totals in a ledger instead of summing objects.
 
 ## 6.10 What `forge check` checks in logic, and what it does not
 
@@ -1234,19 +1320,21 @@ appears, look for: `/` (use `div`), a lambda variable with the name of another v
 an unbalanced quote, a single-quoted date literal inside a single-quoted YAML string.
 
 Because so much is found only at run time, **every function needs a test that runs it**
-(chapter 8): a shipped scenario that calls each port once catches all of the above.
+([chapter 08](08-tests.md)): a shipped scenario that calls each port once catches all of the above.
 
 ## 6.11 Changes with BPA 1.0.1 and 1.1
 
-This chapter describes BPA 1.0. The erratum BPA 1.0.1 is drafted in
-`verify/drafts/bpa-1.0.1/` and not applied; what it changes for logic:
+This chapter describes BPA 1.0. The erratum is drafted in `verify/drafts/bpa-1.0.1/` and
+not applied. Its findings 4, 5 and 7 are BPA 1.0.1; finding 2 adds a feature and is
+BPA 1.1 (DEC-143; [chapter 12](12-pitfalls-and-limits.md) states which version changes
+what). What they change for logic:
 
-| Finding | Change for logic |
-|---|---|
-| 4 | The parameters of a port call are checked against their declarations before the logic runs. Own checks of the form of a parameter become redundant, not wrong. |
-| 5 | The exception of 6.6.4 — no decision for `run.port` on an object changed in the same process — is stated in STD-ISA-050. |
-| 7 | `workflow.start` is decided per workflow (already so in the kernel, DEC-141); the rule for `run.workflow` from logic is stated (DEC-142). |
-| 2 | A command port may declare `on_end`: a port the kernel calls when a pending change of the call ends (approved, rejected, withdrawn, expired …). Until then a Buk learns the end of an approval only through its own ports and workflows. |
+| Finding | Version | Change for logic |
+|---|---|---|
+| 4 | 1.0.1 | The parameters of a port call are checked against their declarations before the logic runs. Own checks of the form of a parameter become redundant, not wrong. |
+| 5 | 1.0.1 | The exception of 6.6.4 — no decision for `run.port` on an object changed in the same process — is stated in STD-ISA-050. |
+| 7 | 1.0.1 | `workflow.start` is decided per workflow (already so in the kernel, DEC-141); the rule for `run.workflow` from logic is stated (DEC-142). |
+| 2 | 1.1 | A command port may declare `on_end`: a port the kernel calls when a pending change of the call ends (approved, rejected, withdrawn, expired …). Until then a Buk learns the end of an approval only through its own ports and workflows. |
 
 ## 6.12 Checklist
 

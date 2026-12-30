@@ -1,12 +1,18 @@
 // Call the example Buk b-logic with the TypeScript SDK (docs/buk-reference/10-external-interfaces.md).
 //
-// The Buk must be installed (see b-install.sh) and the SDK built once:
+// The Buk must be installed (b-build.sh builds the archive, `ubos-dev-install` installs
+// it) and the SDK built once:
 //
 //     (cd packages/sdk-ts && npm ci && npm run build)
 //     node docs/buk-reference/examples/b-client.ts [http://127.0.0.1:8080]
 //
 // Node.js 22.18 or later runs a .ts file as it is. The import below is the path of the
-// SDK in this repository; an application imports "@ubos/sdk".
+// SDK in this repository.
+//
+// NOT RUNNABLE FROM THE DEVELOPER KIT: the kit does not ship the TypeScript SDK, and
+// `@ubos/sdk` is not published to a package registry yet. Once it is, an application
+// runs `npm install @ubos/sdk` and imports "@ubos/sdk" instead of the path below. With
+// the kit alone, use b-client.py (standard library only), which makes the same calls.
 
 import { connect, FlowPortUnavailable, UbosError } from "../../../packages/sdk-ts/dist/index.js";
 

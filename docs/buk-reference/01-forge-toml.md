@@ -105,14 +105,14 @@ dependency (`buks/rooms` reads nothing of `buks/leave`).
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `name` | text | yes | name of the entry, once per manifest |
-| `type` | text | yes | value type of the entry (chapter 02, value types) |
+| `type` | text | yes | value type of the entry ([chapter 02](02-model.md), value types) |
 | `description` | text | yes | what the value means |
 | `required` | boolean | no | an installation needs a value (`PKG.CONFIGURATION_INCOMPLETE`) |
 | `constraints` | map | no | constraints of the value, as for a field |
 | `classes` | list of text | no | the classes the entry applies to |
 
 The manifest accepts the entries, and a test of `kind: buk` can set values with
-`configuration` (chapter 08). The configuration of an installed Buk is defined by
+`configuration` ([chapter 08](08-tests.md)). The configuration of an installed Buk is defined by
 STD-PKG-024, which belongs to the optional part `PackageAdministration` and **is not part
 of BPA 1.0**: do not build a Buk that depends on a configuration value. Keep settings in
 an object of the Buk instead (a "policy" object with ports that change it, as the one
@@ -144,13 +144,13 @@ Each file holds one map with a list under the key of its folder:
 
 | Key | Folder | Items |
 |---|---|---|
-| `classes` | `model/` | class declarations (chapter 02) |
-| `lenses` | `model/`, next to `classes` | lenses (chapter 09) |
+| `classes` | `model/` | class declarations ([chapter 02](02-model.md)) |
+| `lenses` | `model/`, next to `classes` | lenses ([chapter 09](09-upgrades.md)) |
 | `value_types` | `model/`, next to `classes` | custom value types. **Not for a Buk:** a custom value type is not an item of the archive `ubos.buk.v1`, and `forge pack` refuses a project that declares one |
-| `assets` | `logic/` | logic assets (chapter 06) |
-| `changes` | `seed/` | seed changes (chapter 07) |
-| `tests` | `tests/` | tests (chapter 08) |
-| `objects` | `sheets/`, `views/` | objects `{object_id, class, slug, body}` (chapter 07) |
+| `assets` | `logic/` | logic assets ([chapter 06](06-logic.md)) |
+| `changes` | `seed/` | seed changes ([chapter 07](07-seed.md)) |
+| `tests` | `tests/` | tests ([chapter 08](08-tests.md)) |
+| `objects` | `sheets/`, `views/` | objects `{object_id, class, slug, body}` ([chapter 07](07-seed.md)) |
 
 A file of `model/`, `logic/`, `seed/` or `tests/` may also be the bare list, or one item.
 Several files may feed one folder; split them as you like (`sheets/lifecycle.yaml`,
@@ -162,7 +162,7 @@ Several files may feed one folder; split them as you like (`sheets/lifecycle.yam
 |---|---|
 | `forge new <name>` | writes a new Buk project |
 | `forge check [dir]` | every static check in one run: parse, model, logic (type checks and static analysis), port implementations, lenses, then — for a project with `[buk]` — packs the archive and installs it in a clean in-memory VAE as an installation would. A finding names its file, rule and stage. Exit status 1 when a finding is an error |
-| `forge test [dir]` | runs every test of `tests/` (chapter 08) |
+| `forge test [dir]` | runs every test of `tests/` ([chapter 08](08-tests.md)) |
 | `forge types [dir]` | writes typed client code for the classes and ports |
 | `forge pack [dir] --out <file>` | writes the unsigned archive; the same sources give the same bytes |
 | `forge sign <archive> --key <file>` | signs the archive as the publisher |

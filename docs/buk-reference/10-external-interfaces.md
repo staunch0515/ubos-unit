@@ -180,7 +180,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/acme/Shelf/main/add_book \
 
 | Member | Meaning |
 |---|---|
-| `result` | what the function of the port returned (chapter 6, `return`) |
+| `result` | what the function of the port returned ([chapter 06](06-logic.md), `return`) |
 | `commits` | the commit the call made; empty for a call that changed nothing (a query port) |
 | `versions` | the new version of every object the call wrote |
 | `process_id` | the process: its record, journal and history are found under it |
@@ -211,7 +211,7 @@ change in a new process.
 ### Refusals
 
 A refusal is an RFC 9457 problem document with the HTTP status of the code
-(STD-ERR-002; chapter 11):
+(STD-ERR-002; [chapter 11](11-errors.md)):
 
 ```
 HTTP/1.1 422 Unprocessable Entity
@@ -224,7 +224,7 @@ content-type: application/problem+json
 
 A client decides on `code`. For a refusal of the logic of a Buk, the **business reason**
 is the text before the first colon of `explanation.message` (`title_required`), and
-`explanation.fields` names the parameters it is about (chapter 6, `fail`). `detail` is
+`explanation.fields` names the parameters it is about ([chapter 06](06-logic.md), `fail`). `detail` is
 usually empty: do not parse it.
 
 ### Not there
@@ -286,7 +286,7 @@ The body carries `branch` (default `main`), optionally `idempotency_key`, `base`
 | a port call | `port: {target, name, params}` | **what a client of a Buk uses** |
 | a raw commit | `commit: {changes: [...]}` | principals with the permission `commit.raw` only (import, Forge, administrators in `dev`); `validate_only: true` validates without committing |
 | a change set action | `change_set: {action: "submit" \| "approve" \| "merge", id}` | installing a Buk (10.6) |
-| a revert | `revert: {change_set}` (or `{process_id}`, `{commit}`) | taking an installation or upgrade back (chapter 9) |
+| a revert | `revert: {change_set}` (or `{process_id}`, `{commit}`) | taking an installation or upgrade back ([chapter 09](09-upgrades.md)) |
 | branches, merges, bulk, work, ledger and package requests | `create_branch`, `merge`, `bulk`, … | STD-PROTO-014 |
 
 ```json
@@ -316,8 +316,8 @@ The body carries the coordinates — `branch`, and optionally `asof` (valid time
 
 | Request | Body member | Answer (`body`) |
 |---|---|---|
-| read one object | `read: "<uri>"`; with `schema_version: n` the body in an earlier schema version (chapter 9) | `{items: [item], evaluated_at}` |
-| criteria query | `query: "<text>"` or `query: {from, where, order_by, limit, …}` (DAT-Query, chapter 6); `cursor` for the next page | `{items, cursor?, evaluated_at}` — items are whole objects here |
+| read one object | `read: "<uri>"`; with `schema_version: n` the body in an earlier schema version ([chapter 09](09-upgrades.md)) | `{items: [item], evaluated_at}` |
+| criteria query | `query: "<text>"` or `query: {from, where, order_by, limit, …}` (DAT-Query, [chapter 06](06-logic.md)); `cursor` for the next page | `{items, cursor?, evaluated_at}` — items are whole objects here |
 | history | `history: {target}` | the commits of the object |
 | timeline | `timeline: {target}` | its valid-time segments |
 | difference | `diff: {from: {branch, time}, to: {branch, time}}` | the changed objects |
@@ -348,6 +348,9 @@ binding for it.
 
 Both SDKs speak UBTP and have the same layers: transport (HTTP and WebSocket), session
 (handshake, sign-in, reconnection), operations, and a typed layer for generated types.
+
+Both live in this repository and neither is part of the developer kit (10.6 says what a
+kit user does today).
 
 | Operation | TypeScript (`packages/sdk-ts`, `@ubos/sdk`) | Rust (`crates/ubos-sdk`) |
 |---|---|---|
@@ -400,6 +403,11 @@ python3 docs/buk-reference/examples/b-client.py
 (cd packages/sdk-ts && npm ci && npm run build)
 node docs/buk-reference/examples/b-client.ts
 ```
+
+In the developer kit the examples are under `reference/examples/`: steps 1 to 3 and the
+Python client run there as they are (`bash reference/examples/b-build.sh`,
+`python3 reference/examples/b-client.py`). The last two lines need this repository,
+because the kit has no TypeScript SDK (see below).
 
 Each prints one line per check (`ok   …`) and exits with 1 when a check fails.
 
@@ -502,8 +510,12 @@ for await (const x of c.query<{ title: string }>('from Book where this.pages > 1
 await c.close();
 ```
 
-(In this repository the example imports the built SDK by its path,
-`../../../packages/sdk-ts/dist/index.js`.)
+**Where the SDK comes from.** In this repository the example imports the built SDK by
+its path, `../../../packages/sdk-ts/dist/index.js`. The developer kit does **not** ship
+the TypeScript SDK, and `@ubos/sdk` is not published to a package registry yet: with the
+kit alone, the TypeScript example does not run, and the Python example above — standard
+library only — is the one that works. Once the SDK is published, an application installs
+it with `npm install @ubos/sdk` and imports `"@ubos/sdk"` as the listing shows.
 
 ## 10.7 Installing a Buk
 
@@ -522,9 +534,12 @@ forge verify dist/<name>-<version>.buk --publishers dist/publisher.json \
 A key file holds an Ed25519 seed as 64 hexadecimal characters. `forge sign --publisher`
 and `forge verify --verifier` write the DID documents of the publisher and of the
 verifier; `--key` and `--did` of `forge verify` go together. For an **upgrade**,
-`forge verify` takes `--previous <installed archive>` (chapter 9).
+`forge verify` takes `--previous <installed archive>` ([chapter 09](09-upgrades.md)).
 
 ### With the helper
+
+`forge` has no `install` command ([L-3](12-pitfalls-and-limits.md#l-3)); the kit has a
+helper for development.
 
 On a development Server:
 
@@ -557,7 +572,7 @@ What the helper does, and what an operator or a deployment script does on any Se
 Then `GET /api/v1/admin/buks` lists the installed Buks and
 `GET /api/v1/admin/buks/item?buk=<name>` one of them with its items.
 `POST /api/v1/admin/buks/remove {buk}` stages a removal the same way, and
-`mutate {revert: {change_set}}` takes a merged installation or upgrade back (chapter 9).
+`mutate {revert: {change_set}}` takes a merged installation or upgrade back ([chapter 09](09-upgrades.md)).
 
 The **plan** of step 5 is what the administrator approves: the items added, changed and
 removed by category (classes, logic, sheets, seeds, views, …), the capabilities the logic

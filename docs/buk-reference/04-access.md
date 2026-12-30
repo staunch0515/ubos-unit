@@ -13,7 +13,7 @@ tested by [`examples/a-visits/tests/access.yaml`](examples/a-visits/tests/access
 |---|---|
 | a Server that restricts its principals (the production preset) | the policy set of the branch, for every request. A branch without an enabled policy permits **nothing** |
 | `forge dev` and other open presets | no policy is asked: every principal may do everything |
-| a test of `kind: buk` (chapter 08) | no policy is asked: the steps run without access control |
+| a test of `kind: buk` ([chapter 08](08-tests.md)) | no policy is asked: the steps run without access control ([P-18](12-pitfalls-and-limits.md#p-18)) |
 | a test of `kind: scenario` with `fixture: installed` | the policies the Buk ships are enforced for every operation that names a principal |
 
 So a Buk whose shipped tests pass can still be unusable on a real Server, where nobody
@@ -85,7 +85,7 @@ fields.
 Every object has the attributes `class`, `slug`, `branch` and — for a class with a
 lifecycle — `state`. Besides them, its **fields**, with these limits:
 
-- only fields classified `public` or `internal` (chapter 02); a `personal` field is
+- only fields classified `public` or `internal` ([chapter 02](02-model.md)); a `personal` field is
   invisible to policies;
 - only scalar fields. `integer` is a Cedar `Long`, `boolean` a `Bool`; `text`, `enum`,
   `reference`, `date`, `instant`, `time` and `decimal` are `String`; `money` is a record
@@ -117,7 +117,7 @@ The test fails, and its failure shows the schema as `actual`.
 
 An action is one of three things.
 
-**The `permission` of a port.** Every port names a permission (chapter 02); that name
+**The `permission` of a port.** Every port names a permission ([chapter 02](02-model.md)); that name
 is an action. Calling the port needs a policy that permits the action on the object.
 This is the main tool: give ports that belong together one permission and permit it to a
 role.
@@ -146,7 +146,7 @@ object:
 | `permission` | the catalogue's word for "the permission the port names": `run.port` needs the `permission` of the port it calls, not an action of this name |
 | `query` | a query of a host or a client |
 | `merge` | the merge of a branch |
-| `approve` | the decision on a pending change of the object (chapter 05) |
+| `approve` | the decision on a pending change of the object ([chapter 05](05-approvals-and-workflows.md)) |
 | `export` | an export of data |
 
 `commit.transition` needs no action of its own: the port that names the transition was
@@ -234,7 +234,7 @@ workflow, so that the grant does not cover others:
 The kernel limits a `workflow.start` grant that a Buk ships to the workflows of that
 Buk in any case (DEC-141).
 
-**4. Approvals,** when a governance sheet asks for one (chapter 05): the action
+**4. Approvals,** when a governance sheet asks for one ([chapter 05](05-approvals-and-workflows.md)): the action
 `approve` on the class whose port is governed. The policy says who may decide at all;
 the approval rule says who is the approver of one object.
 
@@ -261,12 +261,13 @@ of a class, or the rows a condition selects.
   reject" is a policy. A port without a guard is open to everyone the policy permits.
 - **A permission no role holds.** A port that only the logic of the Buk calls
   (`run.port`) gets a permission that no policy permits to a role (`visits.internal`,
-  `rooms.internal`); the logic policy covers the call from logic.
+  `rooms.internal`); the logic policy covers the call from logic. Where no policy is
+  asked the port is open, so it also checks itself ([P-22](12-pitfalls-and-limits.md#p-22)).
 - **The principal of a workflow step and of a schedule.** The steps of a workflow run
   as the principal who started the instance, so that person's role must hold the
   permissions of the ports the workflow calls (`visits.flow`). A schedule runs as the
   principal `run_as` names; give it a role of its own (`ref.visits.jobs`).
-- **`ui: {hidden: true}` is not an access rule** (chapter 02).
+- **`ui: {hidden: true}` is not an access rule** ([chapter 02](02-model.md)).
 
 > **Changes with BPA 1.0.1** (erratum findings 1, 6 and 7; DEC-134, DEC-140, DEC-142):
 > a missing object and one the caller may not see get one answer, word for word (today
@@ -278,8 +279,8 @@ of a class, or the rows a condition selects.
 ## 7. Testing policies
 
 A test of `kind: buk` cannot show that a policy is right — it runs without access
-control. Policies are tested by a test of `kind: scenario` on the installed fixture
-(chapter 08), in two ways:
+control ([P-18](12-pitfalls-and-limits.md#p-18)). Policies are tested by a test of `kind: scenario` on the installed
+fixture ([chapter 08](08-tests.md) §3), in two ways:
 
 - the operation `authorize` decides one request — a principal, a role, an action and a
   resource — and answers `{allow, policies}`;

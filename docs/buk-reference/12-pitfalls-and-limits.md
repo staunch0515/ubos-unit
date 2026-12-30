@@ -7,21 +7,36 @@ does) and **what to write instead**. Section 6 lists the current limits.
 
 The sources are named in brackets: `RB-n` is `verify/reports/ph4-3b/README.md`, `RM-n`
 `verify/reports/ph4-3a/README.md`, `W-n` `verify/reports/ph4-3d/README.md`, `X-n`
-`verify/reports/ph4-4/README.md`, `kit-n` `verify/reports/devkit-0.1.0/README.md`;
+`verify/reports/ph4-4/README.md`, `kit-n` `verify/reports/devkit-0.1.0/README.md` (the
+findings of the first kit; `verify/reports/devkit-0.2.0/README.md` is the kit that ships
+this reference);
 "recipe n" means the behaviour is shown by a test of that recipe. Where a later version of
 the standard is to change a behaviour, the entry says so (DEC-139); nothing of BPA 1.0.1
 or 1.1 is described as working.
 
 Most of these are not reported by `forge check`. A test per rule finds them.
 
+This chapter is the one place where each gap is stated in full. The other chapters name
+a gap where it matters and link here (`#p-<n>` for a pitfall, `#l-<n>` for a limit).
+
+**Which version changes what** (DEC-143). BPA 1.0.1 is an erratum: it holds the findings
+1 and 3 to 7 of its draft (`verify/drafts/bpa-1.0.1/`) — one answer for a missing and an
+invisible object, the label, description and default of a parameter as annotations, the
+check of port parameters, the `run.port` exception stated, several roles of a principal,
+`workflow.start` per workflow. BPA 1.1 holds the features: the notice to the package
+when a pending change ends (`on_end`, FR-FLOW-047; finding 2 of the draft) and an
+approval rule for one port. Neither is released; this reference describes BPA 1.0.
+
 ## 1. Logic and expressions
 
+<a id="p-1"></a>
 ### P-1 A guard of a port has no clock [RB-1]
 
 - **Symptom.** A port whose guard uses `now()` or `today()` always answers
   `FLOW.GUARD_FAILED`. `forge check` reports nothing.
-- **Cause.** A guard is evaluated without a clock: the function fails, and a guard that
-  fails counts as not passed.
+- **Cause.** A guard is evaluated without a clock: `today()` fails and `now()` gives
+  null, and a guard that fails or is null counts as not passed. The same holds for the
+  `set` effect of a lifecycle state.
 - **Instead.** Compare times in the logic of the port and refuse with `fail`:
 
   ```yaml
@@ -31,6 +46,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
   A guard may read `this`, `params` and `ctx` (`ctx.principal`).
 
+<a id="p-2"></a>
 ### P-2 A comparison with an absent value is null, and an `if` over null is not taken [RB-2]
 
 - **Symptom.** A check lets through what it should refuse. Example: with the optional
@@ -48,6 +64,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
   Write a test that calls the port without each optional parameter.
 
+<a id="p-3"></a>
 ### P-3 Port parameters reach the logic as they were sent [RM-3, RB-3; recipes 2 and 4]
 
 - **Symptom.** A call without a parameter declared `required: true` runs; a parameter
@@ -77,6 +94,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   refuse the rest. The check stands in the port function: the arguments of a `call` are
   untyped.
 
+<a id="p-4"></a>
 ### P-4 There is no minute, hour or day of an instant [RM-3]
 
 - **Symptom.** "A multiple of 15 minutes" or "start and end on the same day" cannot be
@@ -96,13 +114,17 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   The day is `date(substr(s, 0, 10))`. An instant without microseconds
   (`2027-03-01T10:00:00Z`) or with an offset is not in the canonical form; refuse it.
 
+<a id="p-5"></a>
 ### P-5 A decimal has one canonical text [recipes 3, 4 and 5]
 
 - **Symptom.** A test expects `amount: "500.00"` and fails: the stored value is `"500"`.
   `"0.10" + "0.20"` is `"0.3"`.
 - **Cause.** Decimals are exact and are stored and returned as text without trailing
-  zeros. An expectation compares texts.
-- **Instead.** Write expectations in the canonical form (`"500"`, `"125.5"`, `"0.3"`).
+  zeros — unless the field declares `scale: n`, which stores exactly `n` decimals
+  (`"0.2500"`, [chapter 02](02-model.md)). The recipes declare no scale. An expectation
+  compares texts.
+- **Instead.** Write expectations in the form the field stores (`"500"`, `"125.5"`,
+  `"0.3"` without a scale).
   Compare amounts in logic as decimals (`decimal(params.amount) > this.limit`), never as
   texts. Formatting with two places is a matter of the user interface.
 
@@ -110,6 +132,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   function arrives in the caller as its text, and `sum` or `+` over it answers
   `LOGIC.TYPE_ERROR`. Convert again where the value is used (`decimal(x.amount)`).
 
+<a id="p-6"></a>
 ### P-6 An object is read before it is updated [recipe 3]
 
 - **Symptom.** `commit.update` answers `MODEL.DECLARATION_INCOMPLETE`, "the base is
@@ -127,6 +150,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   In a test, a direct `update` names its base itself (`base: {"$step": "v/version_hash"}`
   after a labelled `read` step).
 
+<a id="p-7"></a>
 ### P-7 A state changes only through a port of the object that names the transition [recipes 3 and 7]
 
 - **Symptom.** `commit.transition` answers `FLOW.TRANSITION_NOT_ALLOWED` with the detail
@@ -140,6 +164,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   give that object a port of its own and call it with `run.port` (the port `remove` of an
   order line in recipe 7). Test the last step of every chain with a `read` of the state.
 
+<a id="p-8"></a>
 ### P-8 The members of a result arrive in alphabetical order [W-4]
 
 - **Symptom.** A table of a query result shows its columns in alphabetical order, not in
@@ -148,6 +173,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 - **Instead.** Declare the shape on the port: `ui: {result: {fields: [{name, label,
   type, widget}]}}` gives the columns, their order and their labels.
 
+<a id="p-9"></a>
 ### P-9 A query returns at most 1000 objects [RB-11]
 
 - **Symptom.** A list or a summary is cut without an error.
@@ -159,6 +185,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
 ## 2. Approvals and workflows
 
+<a id="p-10"></a>
 ### P-10 An approval rule selects objects, not one port [RM-2]
 
 - **Symptom.** With `Booking { approvals: 1; }` every command port of a booking needs
@@ -170,6 +197,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   one command port `grant`, the rule on that class, one object per decision. `grant`
   writes the outcome and calls a port of the business object (recipes 1 and 3).
 
+<a id="p-11"></a>
 ### P-11 Only a workflow step asks for an approval from inside the Buk [RM-4]
 
 - **Symptom.** The logic calls the governed port with `run.port`, and the change is
@@ -181,6 +209,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   calls `grant`, and the kernel stores a pending change. The step runs as the principal
   who started the instance — the requester.
 
+<a id="p-12"></a>
 ### P-12 The changes of a pending change are computed when the approval is asked for [RM-9]
 
 - **Symptom.** `grant` writes `decided_by: ctx.principal` and `decided_at: now()`; after
@@ -192,14 +221,15 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   approval — the next level, a deduction — is done by a workflow that `grant` starts with
   `run.workflow`: it starts when the changes are applied (the workflow `claims.decided`
   of recipe 3). (The notice that hands the decider and the time to the package is
-  FR-FLOW-047, BPA 1.0.1.)
+  FR-FLOW-047, BPA 1.1.)
 
+<a id="p-13"></a>
 ### P-13 A rejection or withdrawal of the pending change itself does not reach the object [RM-10]
 
 - **Symptom.** An approver rejects the pending change through the kernel; the business
   object stays in its waiting state.
 - **Cause.** The kernel records the rejection on the pending change. On BPA 1.0 the
-  package is not told (FR-FLOW-047, BPA 1.0.1).
+  package is not told (FR-FLOW-047, `on_end`, BPA 1.1).
 - **Instead.** Give the business object its own `reject` (and, where needed, `cancel`)
   port and name it in the annotation of the governed port, so that the inbox of the
   generated user interface offers that port in place of the kernel's rejection:
@@ -212,6 +242,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   <port>` names the port offered to the requester. The logic of `reject` ends the open
   step object (P-14).
 
+<a id="p-14"></a>
 ### P-14 Ending the step object is what invalidates an open approval [RM-11, RB-12]
 
 - **Symptom.** A request is rejected or changed, and its old pending change can still be
@@ -224,6 +255,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   change. Guard `grant` with `this.outcome == "open"`, and create a new step object for
   a decision that is asked for again. Test that the old pending change is refused.
 
+<a id="p-15"></a>
 ### P-15 The requester never approves, and the rule names who does
 
 - **Symptom.** An approval answers `IAM.DENIED`.
@@ -238,6 +270,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
 ## 3. Access
 
+<a id="p-16"></a>
 ### P-16 A failed guard of a port has no business name [RB-6]
 
 - **Symptom.** The refusal is `FLOW.GUARD_FAILED` with the text of the guard in its
@@ -248,6 +281,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   (`"not_allowed: a booking is cancelled by its requester …"`). Keep guards for the
   simple cases (`ctx.principal == this.requester`).
 
+<a id="p-18"></a>
 ### P-18 A shipped scenario runs without access control [recipes 1, 3 and 4]
 
 - **Symptom.** A test of `kind: buk` expects `IAM.DENIED` for a person without the role,
@@ -257,10 +291,23 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   step is what an approval rule on `roles` sees. Guards, approval rules, lifecycles and
   validations are in force.
 - **Instead.** Test who may call what in a test of `kind: scenario` with `fixture:
-  installed`, whose steps carry the principal and the role of the caller
-  (`ctx: {principal: …, role: …}`); it is not shipped. `tests/access.yaml` of the
-  recipes shows the form.
+  installed` ([chapter 08](08-tests.md) §3); it is not shipped. Two operations ask the
+  policies, as a Server would:
 
+  - `authorize` decides one request — `{principal, role, action, resource}` — and
+    answers `{allow, policies}`: use it for "this role may (not) do this", and for a
+    direct write of each class (`allow: false`);
+  - `execute` calls a port as a principal with a role (`ctx: {principal: …, role: …}`),
+    on a **feature branch** made with `create_branch` — logic that is not verified does
+    not run on `main` (`LOGIC.UNVERIFIED_ASSET`), and the policies of `main` govern the
+    feature branch.
+
+  `tests/access.yaml` of `examples/a-visits` and of every recipe shows the form;
+  [chapter 04](04-access.md) §7 explains it. Write at least one permitted call per role,
+  one refused call without the role, and expect `IAM.NOT_FOUND` where the caller may
+  not read the object (P-19).
+
+<a id="p-19"></a>
 ### P-19 A person who may not read the object gets `IAM.NOT_FOUND`, not `IAM.DENIED` [recipes 1 and 3]
 
 - **Symptom.** A call of a port by a person without any role of the Buk answers
@@ -271,6 +318,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 - **Instead.** Expect `IAM.NOT_FOUND` in such tests. Remember that a port needs both:
   the permission of the port and the right to read its object.
 
+<a id="p-20"></a>
 ### P-20 Once a Buk ships policies, `admin` sees nothing [kit-3]
 
 - **Symptom.** After the installation on a development Server the navigation of `admin`
@@ -281,6 +329,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 - **Instead.** Create a person with a role of the Buk and sign in as that person
   ([chapter 00](00-overview.md) §3.9). Use a fresh development Server per Buk.
 
+<a id="p-21"></a>
 ### P-21 What the logic reads and writes must be permitted too
 
 - **Symptom.** Where policies are asked — on a Server, and in a test of `kind: scenario`
@@ -299,6 +348,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   A role that submits also needs `workflow.start` when the logic starts a workflow. A
   policy a Buk ships permits the start of the workflows of that Buk only [X-1].
 
+<a id="p-22"></a>
 ### P-22 Ports only the logic calls need a permission no role holds [RB-8]
 
 - **Symptom.** A person calls an internal port (`confirm`, `approve`) directly.
@@ -308,6 +358,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   scenario and a Server without policies do not ask the policies, close the port by its
   own check as well (`not_granted` in recipe 1).
 
+<a id="p-23"></a>
 ### P-23 `ctx.role` is one role
 
 - **Symptom.** A guard or a condition on `ctx.role` refuses a person who holds the role.
@@ -321,6 +372,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
 ## 4. Tests
 
+<a id="p-17"></a>
 ### P-17 `forge test` leaves out a test file that does not parse [RB-4]
 
 - **Symptom.** `forge test` ends with "n of n tests passed" and exit status 0, but a
@@ -330,6 +382,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 - **Instead.** Run `forge check` before `forge test`, every time, and compare the number
   of tests with the number you wrote.
 
+<a id="p-24"></a>
 ### P-24 A scenario cannot name the pending change a workflow stored [RM-12]
 
 - **Symptom.** A test of `kind: buk` has no way to approve the approval the workflow of
@@ -347,6 +400,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   A test of `kind: scenario` lists the pending changes (`op: pending_changes`) and
   approves the one of the workflow.
 
+<a id="p-25"></a>
 ### P-25 A scenario that defers, decides or advances states a `clock`
 
 - **Symptom.** `forge check` or the kernel refuses the scenario: "a scenario that defers
@@ -358,6 +412,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   the canonical form). `now()` in the logic is then that instant, and results are
   reproducible.
 
+<a id="p-26"></a>
 ### P-26 How `expect` compares
 
 - **Symptom.** A test passes although a list has a wrong row, or fails on an extra row.
@@ -369,6 +424,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
 ## 5. Model, upgrades and the user interface
 
+<a id="p-27"></a>
 ### P-27 A `default`, a changed `label` or `description` of an existing parameter is a breaking change [RM-8]
 
 - **Symptom.** `forge verify --previous` reports `port_changed`
@@ -379,6 +435,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   {<parameter>: <value>}}`; `today` is the date of the Server's clock. Choose labels with
   care in the first version.
 
+<a id="p-28"></a>
 ### P-28 Creation goes through a port of an object the Buk ships [RB-10]
 
 - **Symptom.** People create objects with the **New** form of a class, and a rule that
@@ -391,6 +448,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
   (P-21). The requester is then the caller (`ctx.principal`) by construction: no port
   takes a requester as a parameter.
 
+<a id="p-29"></a>
 ### P-29 Hints of the user interface are for port parameters, not for fields [W-2]
 
 - **Symptom.** A field that holds a principal is shown by name but edited as text; a date
@@ -399,6 +457,7 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 - **Instead.** Let people enter such values through ports: `ui: {widgets: {<parameter>:
   principal}}`, `ui: {defaults: {<parameter>: today}}`.
 
+<a id="p-30"></a>
 ### P-30 A reference is for people, an identifier for queries
 
 - **Symptom.** Logic needs the lines of an order or the bookings of a room.
@@ -412,16 +471,16 @@ Most of these are not reported by `forge check`. A test per rule finds them.
 
 | # | Limit | Source |
 |---|---|---|
-| L-1 | **Times are shown in UTC**, in the 12-hour form; `today` is the UTC date of the Server's clock. An organisation or a person has no time zone or locale in the generated user interface. Store instants in UTC and say "UTC" in labels | W-6 |
-| L-2 | **1000 rows per query** (P-9). A result table shows all rows of the result on one page and is neither sorted nor filtered by the Server; the list of a class sorts and filters the rows it has loaded | RB-11, W-1, W-9 |
-| L-3 | **No `forge install`.** Installing needs about twelve HTTP calls; the kit has the helper `ubos-dev-install` for a `dev`-preset Server only | kit-2 |
-| L-4 | **The Windows kit holds `forge.exe` and the example only**: check, test, pack, sign and verify work there; the Server needs the Linux kit (WSL works) or the macOS kit | `QUICKSTART.md` |
-| L-5 | **The development Server keeps everything in memory**, accepts a fixed password and forgets everything when it stops | `QUICKSTART.md` |
-| L-6 | **The picker of people** offers everybody who may read the object of the port, at most 200, filtered by typing; a port cannot narrow it to a role or department, and the Server does not check that the value sent was one of the list — the logic decides what it accepts | W-5 |
-| L-7 | **One approval annotation per port**: `ui.approval` names one `reject` and one `withdraw` port. Where two roles reject through different ports, the inbox offers one of them and the other is an action of the object (recipe 3) | recipe 3 |
-| L-8 | **A failure inside a workflow step is not returned to the person whose action started the workflow.** Test the port a step calls directly as well (P-7) | recipe 3 |
-| L-9 | **A revert after use.** A merged installation is reverted by its change set; once objects it shipped have been changed, the revert is refused with `VER.MERGE_CONFLICT` | X-3 |
-| L-10 | **A class cannot be removed by an upgrade** | DEC-139 item 8 |
-| L-11 | **Not on BPA 1.0:** an approval rule for one port (BPA 1.1); the check of port parameters by the kernel, the notice of a decision to the package, defaults as annotations (BPA 1.0.1) | DEC-139 |
-| L-12 | **Policies need stack.** In a static (musl) build of `forge`, tests with policies failed with `MODEL.INVALID_VALUE … recursion limit reached`, because the policy engine refuses to evaluate when it sees too little stack left. `forge` therefore runs every command on a thread with a 64 MiB stack. Whether every path of the static `ubos-server` is free of this was not looked into | kit-1 |
-| L-13 | **`forge new` scaffolds one class without a port** and writes `licence = "Apache-2.0"` into the manifest; set the licence of your own Buk | kit-4 |
+| <a id="l-1"></a>L-1 | **Times are shown in UTC**, in the 12-hour form; `today` is the UTC date of the Server's clock. An organisation or a person has no time zone or locale in the generated user interface. Store instants in UTC and say "UTC" in labels | W-6 |
+| <a id="l-2"></a>L-2 | **1000 rows per query** (P-9). A result table shows all rows of the result on one page and is neither sorted nor filtered by the Server; the list of a class sorts and filters the rows it has loaded | RB-11, W-1, W-9 |
+| <a id="l-3"></a>L-3 | **No `forge install`.** Installing needs about twelve HTTP calls; the kit has the helper `ubos-dev-install` for a `dev`-preset Server only | kit-2 |
+| <a id="l-4"></a>L-4 | **The Windows kit holds `forge.exe`, the example and the reference only**: check, test, pack, sign and verify work there; the Server needs the Linux kit (WSL works) or the macOS kit | `QUICKSTART.md` |
+| <a id="l-5"></a>L-5 | **The development Server keeps everything in memory**, accepts a fixed password and forgets everything when it stops | `QUICKSTART.md` |
+| <a id="l-6"></a>L-6 | **The picker of people** offers everybody who may read the object of the port, at most 200, filtered by typing; a port cannot narrow it to a role or department, and the Server does not check that the value sent was one of the list — the logic decides what it accepts | W-5 |
+| <a id="l-7"></a>L-7 | **One approval annotation per port**: `ui.approval` names one `reject` and one `withdraw` port. Where two roles reject through different ports, the inbox offers one of them and the other is an action of the object (recipe 3) | recipe 3 |
+| <a id="l-8"></a>L-8 | **A failure inside a workflow step is not returned to the person whose action started the workflow.** Test the port a step calls directly as well (P-7) | recipe 3 |
+| <a id="l-9"></a>L-9 | **A revert after use.** A merged installation is reverted by its change set; once objects it shipped have been changed, the revert is refused with `VER.MERGE_CONFLICT` | X-3 |
+| <a id="l-10"></a>L-10 | **A class cannot be removed by an upgrade** | DEC-139 item 8 |
+| <a id="l-11"></a>L-11 | **Not on BPA 1.0:** an approval rule for one port (BPA 1.1); the notice of the end of a pending change to the package (`on_end`, BPA 1.1); the check of port parameters by the kernel, defaults as annotations (BPA 1.0.1) | DEC-139 |
+| <a id="l-12"></a>L-12 | **Policies need stack.** In a static (musl) build of `forge`, tests with policies failed with `MODEL.INVALID_VALUE … recursion limit reached`, because the policy engine refuses to evaluate when it sees too little stack left. `forge` therefore runs every command on a thread with a 64 MiB stack. Whether every path of the static `ubos-server` is free of this was not looked into | kit-1 |
+| <a id="l-13"></a>L-13 | **`forge new` scaffolds one class without a port** and writes `licence = "Apache-2.0"` into the manifest; set the licence of your own Buk | kit-4 |

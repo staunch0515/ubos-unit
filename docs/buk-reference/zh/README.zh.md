@@ -32,7 +32,7 @@ YAML 文件，放在一个 Forge 项目里。**内核**负责运行它。
 
 | 准备 | 说明 |
 |---|---|
-| 开发包（developer kit） | 解压即可。里面有 `bin/forge`、`bin/ubos-server`（开发用服务器）、`bin/ubos-dev-install`、`web/`、样例 `examples/rooms/`，以及这套参考 `reference/`。Windows 包只有 `forge.exe`，服务器要用 Linux（WSL 可以）或 macOS 包 |
+| 开发包（developer kit） | 解压即可。里面有 `bin/forge`、`bin/ubos-server`（开发用服务器）、`bin/ubos-dev-install`、`web/`、样例 `examples/rooms/`，以及这套参考 `reference/`。Windows 包只有 `forge.exe`、样例和这套参考，服务器要用 Linux（WSL 可以）或 macOS 包 |
 | 一个 AI 编程工具 | 能读文件、能在终端里运行命令即可（例如 Claude Code；其他读取 `AGENTS.md` 的工具也可以）。不需要联网 |
 | 工作约定 | 把 `reference/templates/CLAUDE.md` 复制到项目根目录（读取 `AGENTS.md` 的工具，原样改名即可），填好开头的三项：包名、开发包路径、需求文件 |
 | 一段需求 | 用平常的话写清楚，放在项目的 `docs/requirement.md`。不需要懂 UBOS 的术语 |
@@ -91,6 +91,15 @@ Buk。"**
 
 约定里最重要的一条是：**内核已经做的事，绝不再实现一遍**（审批、历史、权限判定、并发、界面）。
 
+另有两条容易出错，约定里也写明了：
+
+- **权限规则要单独测试。** 随包测试（`kind: buk`）运行时不做权限判定，所以"谁能调用、谁能看"要写在
+  `tests/access.yaml` 里：`kind: scenario`、`fixture: installed`，用 `authorize` 判定一次请求，用
+  `execute` 在一个 feature 分支上以某个角色调用端口（样例 `examples/a-visits`，
+  [第 4 章](../04-access.md)第 7 节，[第 12 章](../12-pitfalls-and-limits.md#p-18) P-18）。
+- **端口参数要在逻辑里检查。** BPA 1.0 的内核不按声明校验端口参数：必填参数可能缺失，类型可能不符
+  （[第 12 章](../12-pitfalls-and-limits.md#p-3) P-3）。逻辑要先检查它用到的参数，再做别的事。
+
 ## 3. 最后得到什么
 
 1. **一个 Forge 项目**，全部是 YAML：`forge.toml`、`model/`（类和端口）、`logic/`（端口背后的逻辑）、
@@ -121,7 +130,7 @@ Buk。"**
 | 3 | [`03-lifecycles.md`](../03-lifecycles.md) | 状态机：状态、流转、按状态锁定字段 |
 | 4 | [`04-access.md`](../04-access.md) | 权限：角色与策略 |
 | 5 | [`05-approvals-and-workflows.md`](../05-approvals-and-workflows.md) | 审批规则、工作流、定时任务 |
-| 6 | [`06-logic.md`](../06-logic.md) | 逻辑语言和全部能力（`commit.*`、`read.*`、`search.*`、`run.*`、`ledger.*`） |
+| 6 | [`06-logic.md`](../06-logic.md) | 逻辑语言和全部能力（`commit.*`、`read.*`、`search.*`、`run.*`、`emit.*` 等；台账用 `commit.append` 写、用 `read.balance` 读，没有 `ledger.*` 这一族） |
 | 7 | [`07-seed.md`](../07-seed.md) | 随包数据 |
 | 8 | [`08-tests.md`](../08-tests.md) | 测试：随包测试和开发测试 |
 | 9 | [`09-upgrades.md`](../09-upgrades.md) | 升级和透镜（lens） |
@@ -130,7 +139,7 @@ Buk。"**
 | 12 | [`12-pitfalls-and-limits.md`](../12-pitfalls-and-limits.md) | 陷阱与当前限制：现象、原因、应该怎样写 |
 | 13 | [`13-recipes.md`](../13-recipes.md) | 七个可运行的配方（见下表） |
 | 附录 A | [`appendix-a-ai-working-agreement.md`](../appendix-a-ai-working-agreement.md) | AI 工作约定的说明；模板是 [`templates/CLAUDE.md`](../templates/CLAUDE.md) |
-| 附录 B | 见 [`README.md`](../README.md) | 关键字索引 |
+| 附录 B | [`appendix-b-keyword-index.md`](../appendix-b-keyword-index.md) | 关键字索引：Forge 和内核接受的全部关键字，每个都链接到解释它的章节（由源码生成） |
 
 第 13 章的配方，每个都是 `examples/` 下一个完整、可运行的 Buk：
 

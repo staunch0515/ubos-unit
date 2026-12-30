@@ -38,12 +38,12 @@ classes:
 | `parent` | text | yes | — | the class it extends: `DataObject` for business data, or a class of the same Buk or of a Buk it depends on. The fields, ports and validations of the parent are inherited |
 | `label` | text | yes | — | the name shown to people |
 | `description` | text | yes | — | what an object of the class is |
-| `schema_version` | integer | yes | — | starts at 1; raised by one with every change of the declaration (chapter 09) |
+| `schema_version` | integer | yes | — | starts at 1; raised by one with every change of the declaration ([chapter 09](09-upgrades.md)) |
 | `fields` | list | yes | — | the field declarations (section 2); `[]` when the class adds none |
 | `keys` | list of lists | no | none | unique keys: each key is a list of field names. `keys: [[code]]` — no two objects of the class (and its subclasses) have the same `code`; `keys: [[employee, leave_type]]` — the pair is unique. A commit that breaks a key fails with `MODEL.KEY_CONFLICT`. Key fields are indexed |
 | `validations` | list | no | none | rules every version satisfies (section 4) |
 | `ports` | list | no | none | the ports (section 6) |
-| `lifecycle` | text | no | none | the canonical URI of a `Lifecycle` object (chapter 03): `ubos://acme/Lifecycle/ref-ticket`. A class with a lifecycle declares no field named `state` |
+| `lifecycle` | text | no | none | the canonical URI of a `Lifecycle` object ([chapter 03](03-lifecycles.md)): `ubos://acme/Lifecycle/ref-ticket`. A class with a lifecycle declares no field named `state` |
 | `abstract` | boolean | no | false | no object is created of the class itself, only of its subclasses (`MODEL.ABSTRACT_INSTANTIATION`) |
 | `write_policy` | text | no | see below | whether objects on a protected branch change by direct commits or by approved change sets |
 | `valid_time` | text | no | `date` | the granularity of the valid time of the objects |
@@ -114,7 +114,7 @@ The parameters of a port (section 6) are declared with the same members.
 In rising order: `public`, `internal`, `confidential`, `personal`, `sensitive_personal`.
 `forge check` prints how many fields have each level. Two effects in BPA 1.0:
 
-- an access policy (chapter 04) can read only fields classified `public` or `internal`;
+- an access policy ([chapter 04](04-access.md)) can read only fields classified `public` or `internal`;
 - a refinement of an inherited field may raise the level, never lower it.
 
 Classify names, addresses, e-mail addresses and the like `personal`.
@@ -248,7 +248,7 @@ Write `this.margin is not null and this.margin > 0` when the absence must fail.
 
 A validation sees one object. A rule over several objects (no two bookings overlap) is
 written in the logic of the port that makes the change, as a query and a `fail`
-(chapter 06), or as an invariant of a governance sheet (chapter 05).
+([chapter 06](06-logic.md)), or as an invariant of a governance sheet ([chapter 05](05-approvals-and-workflows.md)).
 
 ### The expression language (L1)
 
@@ -271,7 +271,7 @@ only when the expression is evaluated, and it does not show as an error of its o
 | a `set` effect that does not evaluate or names an undeclared field | the transition fails with `FLOW.EFFECT_FAILED` |
 
 So every validation, guard and effect needs a test that passes through it **and
-succeeds** at least once (chapter 08).
+succeeds** at least once ([chapter 08](08-tests.md)).
 
 <a id="kw-expr-root"></a>
 **Roots.**
@@ -281,7 +281,7 @@ succeeds** at least once (chapter 08).
 | `this` | the object: `this.stock`, `this.price` | validations, guards, effects, approvers, port logic |
 | `old` | the version a commit replaces | validations |
 | `params` | the parameters of a port: `params.pieces`; the variables of a workflow | guards, effects, logic, workflow steps |
-| `ctx` | the context: `ctx.principal` is the DID of the caller | guards, effects, logic (chapter 06 lists the members) |
+| `ctx` | the context: `ctx.principal` is the DID of the caller | guards, effects, logic ([chapter 06](06-logic.md) lists the members) |
 
 In a guard and in a `set` effect, `ctx` holds only who acts — `ctx.principal`,
 `ctx.principal_kind`, `ctx.role`, `ctx.channel`, `ctx.vae`, `ctx.branch_kind` — and **no
@@ -438,12 +438,12 @@ An unknown member is refused (`MODEL.INVALID_VALUE`, `unknown port member`).
 |---|---|---|---|---|
 | `name` | text | yes | — | the port name, snake_case, once per class |
 | `kind` | text | yes | — | `query` or `command` |
-| `permission` | text | yes | — | the action a policy permits to let a principal call the port (chapter 04): any name, by convention `<buk>.<verb>` — `catalog.read`, `rooms.book`. Several ports may share one permission. `none` declares no action |
+| `permission` | text | yes | — | the action a policy permits to let a principal call the port ([chapter 04](04-access.md)): any name, by convention `<buk>.<verb>` — `catalog.read`, `rooms.book`. Several ports may share one permission. `none` declares no action |
 | `description` | text | yes | — | what the port does, for the person who calls it |
-| `impl` | text | no | none | the logic that runs: `<asset>#<function>` — a function the logic asset exports (chapter 06). `forge check` reports `port_impl_missing` when no asset of `logic/` exports it. A port without `impl` cannot be called (`MODEL.PORT_NOT_IMPLEMENTED`) |
+| `impl` | text | no | none | the logic that runs: `<asset>#<function>` — a function the logic asset exports ([chapter 06](06-logic.md)). `forge check` reports `port_impl_missing` when no asset of `logic/` exports it. A port without `impl` cannot be called (`MODEL.PORT_NOT_IMPLEMENTED`) |
 | `params` | list | no | `[]` | the parameters, declared like fields (section 2). The logic reads them as `params.<name>` |
-| `states` | list of text | no | every state | the lifecycle states in which the port is available; elsewhere a call fails with `FLOW.PORT_UNAVAILABLE` (chapter 03) |
-| `transition` | text | no | none | the lifecycle transition the logic of the port may make with `commit.transition`. Only a command port names one. The port does not make the transition by itself (chapter 03) |
+| `states` | list of text | no | every state | the lifecycle states in which the port is available; elsewhere a call fails with `FLOW.PORT_UNAVAILABLE` ([chapter 03](03-lifecycles.md)) |
+| `transition` | text | no | none | the lifecycle transition the logic of the port may make with `commit.transition`. Only a command port names one. The port does not make the transition by itself ([chapter 03](03-lifecycles.md)) |
 | `guards` | list of text | no | none | expressions over `this`, `params` and `ctx` that must all be true; otherwise the call fails with `FLOW.GUARD_FAILED`. A guard whose result is `null` fails |
 | `result` | text | no | none | the name of the result type; documentation for the caller |
 | `errors` | list of text | no | none | the registered error codes the port may answer (`RULE.VALIDATION_FAILED`); documentation for the caller |
@@ -460,14 +460,15 @@ An unknown member is refused (`MODEL.INVALID_VALUE`, `unknown port member`).
 
 **What the kernel checks before the logic runs,** in this order: the object exists and
 the caller may see it; the lifecycle state (`states`); the permission; the approval
-rules and decisions of governance sheets (chapter 05); the guards. Then the logic.
+rules and decisions of governance sheets ([chapter 05](05-approvals-and-workflows.md)); the guards. Then the logic.
 
 **Parameters are not checked in BPA 1.0.** The kernel passes the parameters to the logic
 as they were sent: a missing `required` parameter arrives as `null`, a value that breaks
 a constraint (`pieces: 0` above) or has another type arrives unchanged, and undeclared
 parameters are ignored. The declaration still matters — forms, generated types and the
 type check of the logic use it — but the logic must check what it depends on, and what
-it writes into a field is checked by the constraints of that field.
+it writes into a field is checked by the constraints of that field. What to write
+instead is [P-3](12-pitfalls-and-limits.md#p-3).
 
 > **Changes with BPA 1.0.1** (erratum finding 4, DEC-143): the kernel checks the
 > parameters before guards and logic. A required parameter that is absent or null fails
@@ -478,8 +479,8 @@ it writes into a field is checked by the constraints of that field.
 
 > **Changes with BPA 1.0.1** (finding 3): the `label`, the `description` and the
 > `default` of a parameter become annotations — changing them is no longer a breaking
-> change of the port. Until then, changing the label of a parameter forces a major
-> version of the Buk (chapter 09).
+> change of the port. Until then such a change is refused as breaking, and defaults are
+> declared in `ui.defaults` ([P-27](12-pitfalls-and-limits.md#p-27), [chapter 09](09-upgrades.md)).
 
 ### `ui` annotations
 
@@ -527,7 +528,7 @@ the names of their members.
 ```
 
 <a id="kw-model-port-ui-approval"></a>
-**`ui.approval`.** Used on the port an approval rule governs (chapter 05, the `grant`
+**`ui.approval`.** Used on the port an approval rule governs ([chapter 05](05-approvals-and-workflows.md), the `grant`
 port of a decision object). `object` names the field of this object that holds the
 identifier of the business object (the visit, the booking); `reject` and `withdraw` name
 ports of that business object. The inbox then offers those ports in place of the plain
@@ -544,7 +545,7 @@ the outcome.
 A class of `kind: ledger` holds entries that are appended and never changed. Use one
 for anything that is counted and must add up — balances of days, stock movements, money.
 The logic appends with `commit.append` and reads totals with `read.balance`
-(chapter 06). `buks/leave/v2.1/model/leave.yaml` has a complete one:
+([chapter 06](06-logic.md)). `buks/leave/v2.1/model/leave.yaml` has a complete one:
 
 ```yaml
     kind: ledger

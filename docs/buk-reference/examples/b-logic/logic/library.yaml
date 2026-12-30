@@ -200,6 +200,10 @@ assets:
             - {return: '{"days": days, "fee": fee}'}
 
         # ---- probes: the raw result of an instruction ------------------------------------
+        # `probe` exists only for the documentation: chapter 06 quotes the raw results of
+        # the instructions, and tests/logic.yaml checks them through this port. It is not
+        # a pattern for a Buk: a real port does one thing and returns what its caller
+        # needs, not the result of whatever instruction a parameter names.
         probe:
           params: [what, book]
           body:

@@ -12,7 +12,8 @@ The codes are those of the registry of the standard, STD-ERR-002
 and the marks *retryable* and *catchable*. A Buk cannot add codes. The findings of
 `forge check` are derived from `crates/ubos-forge/src/check.rs` and the analyser of the
 verification gate (`crates/ubos-dvm/src/verification.rs`); the messages quoted in this
-chapter were produced by breaking the example Buks of chapters 6 and 9 on purpose.
+chapter were produced by breaking the example Buks of chapters [06](06-logic.md) and
+[09](09-upgrades.md) on purpose.
 
 ## 11.1 Reading a finding of `forge check`
 
@@ -58,7 +59,7 @@ the first finding of a file first.
 | `abi` | error | An asset states another `abi` than `[project]`. | `abi: "1.0"` **with quotes** in the asset (without quotes YAML reads the number 1.0). |
 | `type_error` | error | An expression of a `let`, `if`, `in`, `repeat` or `return` does not parse or type-check. The message names the function only. | See 11.3. |
 | `forbidden_construct` | error | A statement has no kind or more than one (`{return: …, let: …}`). | One of `let`, `do`, `call`, `if`, `each`, `repeat`, `try`, `return`, `fail` per statement. A list item that is a text instead of a map also gives this. |
-| `unknown_instruction` | error | A `do` names an instruction that is not in the catalogue (`commit.undo`). | Chapter 6.6 lists the instructions. |
+| `unknown_instruction` | error | A `do` names an instruction that is not in the catalogue (`commit.undo`). | [Chapter 06](06-logic.md) §6.6 lists the instructions. |
 | `undeclared_instruction` | error | A `do` uses an instruction whose family the asset does not list. | Add the family (`run`) or the full name to `capabilities` of the asset — and to `capabilities` of `[buk]`. |
 | `unknown_function` | error | A `call` names a function the asset does not have. | Spelling; the function must be in the same asset. |
 | `unbounded_recursion` | error | A function reaches itself through `call` (or `run.logic` on its own asset) without `max_depth`. | Add `max_depth: <n>` to the function, or remove the recursion. |
@@ -111,7 +112,7 @@ These pass `forge check` and fail later. Each was observed:
 | an unregistered code in `fail` | when it is reached: `MODEL.INVALID_VALUE`, "unregistered error code" |
 
 The remedy for all of them is the same: a shipped scenario that calls every port at
-least once and takes every refusal the Buk declares (chapter 8).
+least once and takes every refusal the Buk declares ([chapter 08](08-tests.md)).
 
 ## 11.3 `type_error`: the usual causes
 
@@ -161,6 +162,7 @@ means that the fixture could not be built: run `forge check`, which names the fi
 `IAM.NOT_FOUND: no logic asset <name>` in a test means that the file of `logic/` did not
 load — usually a YAML error in it; `forge check` shows the `parse` finding.
 
+<a id="kw-error-code"></a>
 ## 11.5 Run-time codes a Buk author meets
 
 For each code: what the kernel means by it, where a Buk meets it, and the usual fix.
@@ -181,9 +183,10 @@ cannot be caught by `try` are marked "not catchable".
 | `MODEL.ABSTRACT_INSTANTIATION` | 422 | `commit.create` of an abstract class. | Create a concrete subclass. |
 | `MODEL.PORT_NOT_IMPLEMENTED` | 501 | The class has no such port ("no port …"), or `run.super` outside a port or without a parent implementation. | The port name; the class of the target (a subclass?). |
 | `MODEL.CURRENCY_MISMATCH` | 422 | Money of two currencies added or compared; a rate for other currencies. | Convert first (`convert`). |
-| `MODEL.LENS_REQUIRED` | 422 | An upgrade changes a class in a way that needs a lens; a read backward through a one-way lens; the revert of an upgrade with a one-way lens. | Chapter 9. |
-| `MODEL.MIGRATION_REQUIRED` | 422 | An upgrade carries a breaking change, or its lens is not total for the stored data. | Chapter 9: keep the old port, add a new one. |
+| `MODEL.LENS_REQUIRED` | 422 | An upgrade changes a class in a way that needs a lens; a read backward through a one-way lens; the revert of an upgrade with a one-way lens. | [Chapter 09](09-upgrades.md). |
+| `MODEL.MIGRATION_REQUIRED` | 422 | An upgrade carries a breaking change, or its lens is not total for the stored data. | [Chapter 09](09-upgrades.md): keep the old port, add a new one. |
 | `MODEL.OBJECT_TOO_LARGE` | 413 | A body or an upload over the size limit. | |
+| `MODEL.UNKNOWN_TYPE`, `MODEL.INVALID_NAME`, `MODEL.KIND_MISMATCH`, `MODEL.NARROWING_VIOLATION`, `MODEL.PORT_SIGNATURE_INCOMPATIBLE`, `MODEL.LINEARIZATION_INCONSISTENT`, `MODEL.INHERITANCE_CYCLE` | 422 | Errors of a class declaration. A Buk meets them as findings of `forge check` (the table of 11.2), not when a port runs: a class that does not load is never installed. | 11.2. |
 
 ### `RULE.*` — a rule said no
 
@@ -196,14 +199,14 @@ cannot be caught by `try` are marked "not catchable".
 | `RULE.NO_MATCH` | 422 | `run.decision`: no row of the table matches. Buks also use it with `fail` ("no_decider"). | Add a catch-all row (`when: {x: "-"}`) or handle the case. |
 | `RULE.MULTIPLE_MATCH` | 422 | `run.decision`: several rows match under the hit policy `unique`. | Make the rows disjoint, or use `first` / `collect`. |
 | `RULE.PARSE_ERROR` | 422 | A governance sheet or policy does not parse (at installation). | |
-| `RULE.UNKNOWN_PROPERTY`, `RULE.AMBIGUOUS_CASCADE`, `RULE.LOCKED_OVERRIDE`, `RULE.DECLARATION_UNSATISFIED` | 422/409 | Problems of sheet declarations and their cascade. | The sheets chapter. |
+| `RULE.UNKNOWN_PROPERTY`, `RULE.AMBIGUOUS_CASCADE`, `RULE.LOCKED_OVERRIDE`, `RULE.DECLARATION_UNSATISFIED` | 422/409 | Problems of sheet declarations and their cascade. | [Chapter 05](05-approvals-and-workflows.md). |
 
 ### `FLOW.*` — lifecycle, ports, guards
 
 | Code | HTTP | Meaning for a Buk | Usual fix |
 |---|---|---|---|
 | `FLOW.PORT_UNAVAILABLE` | 409 | The port is not available in the lifecycle state of the object; details `{port, state}`. Checked by the kernel before anything else. Buks also `fail` with it ("not_cancellable: the slot has ended"). | For the caller: a business refusal ("already lent"). For the author: `states` of the port; a `transition` the lifecycle does not have makes a port unavailable always. |
-| `FLOW.GUARD_FAILED` | 409 | A guard of the port or of the transition is not `true` (a guard that is `null` fails); details `{port, failed: [{guard}]}` with the text of the guard. Buks also `fail` with it. | A guard has no name: a client can only show the code. Where the caller needs a reason, check in the logic and `fail` with a named reason instead of a guard. Guard on `null`: write `is not null and …`. |
+| `FLOW.GUARD_FAILED` | 409 | A guard of the port or of the transition is not `true` (a guard that is `null` fails); details `{port, failed: [{guard}]}` with the text of the guard. Buks also `fail` with it. | A guard has no name: a client can only show the code. Where the caller needs a reason, check in the logic and `fail` with a named reason instead of a guard ([P-16](12-pitfalls-and-limits.md#p-16); a guard has no clock, [P-1](12-pitfalls-and-limits.md#p-1)). Guard on `null`: write `is not null and …`. |
 | `FLOW.TRANSITION_NOT_ALLOWED` | 409 | `commit.transition` with a transition that does not leave the current state (details `{transition, from}`), or from a function whose port does not name it ("the port does not name the transition"). Also: a decision on a pending change that has ended. | The port declares `transition: <name>` and its own function makes it. |
 | `FLOW.STATE_DIRECT_WRITE` | 409 | The lifecycle state was written as a field. | `commit.transition`. |
 | `FLOW.FIELD_RULE_VIOLATED` | 422 | A field rule of the state: a `read_only` field was written, or a `required` field is empty on entering the state; details `{state, field, rule}`. | Write the field before the transition, in the same function; do not change read-only fields in that state. |
@@ -214,7 +217,7 @@ cannot be caught by `try` are marked "not catchable".
 | Code | HTTP | Meaning for a Buk | Usual fix |
 |---|---|---|---|
 | `TXN.HEAD_MOVED` (R) | 409 | An object the process read was changed by another commit before this one. | Mark the entry function `retryable`; the SDKs retry it for a client. |
-| `TXN.READ_SET_CHANGED` (R) | 409 | A `serializable` process: a query or a balance it read gives another result at its commit. | `retryable`, so that the call runs again (chapter 6.8). |
+| `TXN.READ_SET_CHANGED` (R) | 409 | A `serializable` process: a query or a balance it read gives another result at its commit. | `retryable`, so that the call runs again ([chapter 06](06-logic.md) §6.8). |
 | `TXN.ALREADY_EXISTS` | 409 | A create of an object that exists; a Buk staged twice. Buks `fail` with it for "already done". | |
 | `TXN.IDEMPOTENCY_MISMATCH` | 422 | The same idempotency key with another request. | A new key per distinct request. |
 
@@ -228,8 +231,8 @@ cannot be caught by `try` are marked "not catchable".
 | `LOGIC.FORBIDDEN_CAPABILITY` | 403 | Not catchable. An instruction whose family the asset does not list; a function that is not exported called from outside; `run.logic` of an asset that is not imported; a connector the asset does not list. | `capabilities` and `exports` of the asset. |
 | `LOGIC.PARAMETER_FORBIDDEN` | 400 | Not catchable. An argument named `tenant`, `vae`, `principal` or `on_behalf_of`; a member of the execution context in a request. | Identity comes from `ctx`. Rename a parameter of that name. |
 | `LOGIC.CONTEXT_IMMUTABLE` | 500 | Not catchable. `let` or `as` on `this`, `ctx`, `params` or `old`. | Another variable name. |
-| `LOGIC.LIMIT_EXCEEDED` | 429 | Not catchable. The process used more than its budget: units, instruction calls (10,000 in `standard`), changes, nesting depth. | Fewer reads in loops; smaller pages; keep totals in a ledger (chapter 6.9). |
-| `LOGIC.NOT_AVAILABLE` | 501 | An instruction of the catalogue that this implementation does not execute (`search.aggregate`, `search.traverse`, `search.text`, `search.vector`, `emit.notify`, `ask.input`); `coordinates` of `search.query`; an `l3` asset; the test clock outside the `dev` preset. | Chapter 6.5. |
+| `LOGIC.LIMIT_EXCEEDED` | 429 | Not catchable. The process used more than its budget: units, instruction calls (10,000 in `standard`), changes, nesting depth. | Fewer reads in loops; smaller pages; keep totals in a ledger ([chapter 06](06-logic.md) §6.9). |
+| `LOGIC.NOT_AVAILABLE` | 501 | An instruction of the catalogue that this implementation does not execute (`search.aggregate`, `search.traverse`, `search.text`, `search.vector`, `emit.notify`, `ask.input`); `coordinates` of `search.query`; an `l3` asset; the test clock outside the `dev` preset. | [Chapter 06](06-logic.md) §6.5. |
 | `LOGIC.UNVERIFIED_ASSET` | 403 | Not catchable. An asset that is not verified runs on `main`. | Install the Buk as a Buk (its installation verifies the logic); do not commit assets by hand. |
 | `LOGIC.ABI_UNSUPPORTED` | 501 | Not catchable. An asset states an ABI other than 1.0. | `abi: "1.0"`. |
 | `LOGIC.CONNECTOR_UNAVAILABLE`, `LOGIC.CONNECTOR_ERROR`, `LOGIC.EGRESS_NOT_ALLOWED`, `LOGIC.CLASSIFICATION_EGRESS_DENIED` | 503/502/403 | `call.connector`: no such connector or it does not answer; it answered an error; the host is not allowed; classified data would leave. | |
@@ -238,8 +241,8 @@ cannot be caught by `try` are marked "not catchable".
 
 | Code | HTTP | Meaning for a Buk | Usual fix |
 |---|---|---|---|
-| `IAM.NOT_FOUND` | 404 | The object does not exist **or the caller may not see it** — one answer for both, on purpose. Also: an unknown entry, decision table, workflow definition or logic asset ("no logic asset …"). | The identifier or URI; the read policies of the Buk; in a test, whether `logic/` loaded. |
-| `IAM.DENIED` | 403 | A write, a port or an approval the caller may not make; an invalid token or wrong credentials (`reason`); the approval rules of the kernel (the approver is not the one named, or is the requester). | The access policies of the Buk and the role of the principal (chapter on access). Never `fail` with it for a business rule. |
+| `IAM.NOT_FOUND` | 404 | The object does not exist **or the caller may not see it** — one answer for both, on purpose ([P-19](12-pitfalls-and-limits.md#p-19)). Also: an unknown entry, decision table, workflow definition or logic asset ("no logic asset …"). | The identifier or URI; the read policies of the Buk; in a test, whether `logic/` loaded. |
+| `IAM.DENIED` | 403 | A write, a port or an approval the caller may not make; an invalid token or wrong credentials (`reason`); the approval rules of the kernel (the approver is not the one named, or is the requester). | The access policies of the Buk and the role of the principal ([chapter 04](04-access.md)). Never `fail` with it for a business rule. |
 | `IAM.DELEGATION_EXPIRED` | 401 | Acting for somebody with a delegation that has ended. | |
 
 ### `QRY.*` and `LEDG.*`
@@ -260,7 +263,7 @@ cannot be caught by `try` are marked "not catchable".
 | Code | HTTP | Meaning for a Buk | Usual fix |
 |---|---|---|---|
 | `VER.CHANGE_SET_REQUIRED` | 409 | A direct commit to an object of a configuration class on `main` — a sheet, a policy, a decision table, a lifecycle, a workflow definition. | Ship such objects in `sheets/`; for a table the Buk's seed or the organisation changes freely, declare a subclass with `write_policy: direct` (as `PointsTable` of `examples/b-ledger`). |
-| `VER.MERGE_CONFLICT` | 409 | A merge or a **revert** meets a later change of the same object; details `{conflicts}`. | Chapter 9.7. |
+| `VER.MERGE_CONFLICT` | 409 | A merge or a **revert** meets a later change of the same object; details `{conflicts}`. | [Chapter 09](09-upgrades.md) §9.7. |
 | `PKG.NOT_VERIFIED` | 409 | An installation on `main` without a record of a trusted verifier, or with a record made over another installed version. | `forge verify` (with `--previous` for an upgrade); trust the verifier. |
 | `PKG.VALIDATION_FAILED` | 422 | The Buk does not install on this VAE: an item does not fit, a lens is not total, or **a shipped scenario fails on the data of the target**; `details.findings` lists them. | Scenarios that use their own objects and no fixed past dates. |
 | `PKG.SIGNATURE_INVALID`, `PKG.ARCHIVE_INVALID`, `PKG.MANIFEST_INVALID` | 422 | The archive: not signed by a trusted publisher, changed after signing, or not sound. | `forge sign` after the last `forge pack`; trust the publisher. |
@@ -270,9 +273,79 @@ cannot be caught by `try` are marked "not catchable".
 | `EVT.UNKNOWN_EVENT_TYPE` | 422 | `emit.event` with a type the class of the subject does not declare. | `events: [{name: …}]` in the class. |
 | `TIME.OVERLAPPING_VALIDITY` | 409 | A timeline change that overlaps an existing period. | |
 
+### Codes a Buk rarely or never meets
+
+The registry has 123 codes; the tables above explain those the kernel answers to the
+ports, the logic, the seed and the tests of a Buk. The rest are here, so that no code of
+the registry is a riddle when it shows in a log or in a `catch`. Each row says, from the
+code of this repository, who raises the code. A Buk does not `fail` with any of them.
+
+**Raised by this implementation, at the edge of what a Buk does:**
+
+| Code | HTTP | Who raises it, and when | For a Buk author |
+|---|---|---|---|
+| `LOGIC.FORBIDDEN_TARGET` | 403 | Not catchable. The kernel, for a generic write on an object that is not written that way: `commit.create` with a class of `kind: ledger`, or a create, update or end of an object of a class of kind `system`. | Entries of a ledger are written with `commit.append` ([chapter 06](06-logic.md) §6.6.1). Objects of the platform are not written by a Buk. |
+| `MODEL.KIND_IMMUTABLE` | 409 | The class registry, when an upgrade changes the `kind` of a class that has objects. | The `kind` of a class is fixed once objects exist; add a new class instead ([chapter 09](09-upgrades.md)). |
+| `PKG.CONFIGURATION_INCOMPLETE` | 409 | The kernel, when a port of a class of a Buk is called and a required entry of `[[buk.configuration]]` has no value on that VAE; details `{buk, missing}`. | The administrator sets the configuration after the installation; state in the README of the Buk what is required ([chapter 01](01-forge-toml.md)). |
+| `TEN.OVERRIDE_LOCKED` | 409 | The class registry, when an organisation refines a member of a class that the `overlay_policy` of the class declares `locked`, or changes one that accepts additive refinements only. | Met by the organisation that adapts the Buk, not by its logic; the author decides it with `overlay_policy` ([chapter 02](02-model.md)). |
+| `RULE.UNTYPED_ACCESS` | 422 | The sheet checker, for a selector with an attribute qualifier on a class of `kind: raw_document`. | Select raw documents by class only. |
+| `RULE.TESTS_FAILED` | 409 | The kernel, when the merge of a change set is blocked by rule tests attached to the sheets it changes; details `{run_id, branch, tests, passed, failed}`. | Met by whoever changes governance sheets on a Server through a change set, not by a call of a port. |
+| `PROOF.VERIFICATION_FAILED` | 422 | Forge and the Server, when a verification record does not belong to the archive it is presented with ("the record identifier differs", "the record binds another asset"); also a proof, an archive or an encrypted backup that does not verify. | Run `forge verify` again after the last `forge pack` ([chapter 00](00-overview.md) §3.7). |
+| `PROOF.SIGNATURE_INVALID` | 422 | Not catchable. The signature check: a signature that does not verify, or a signer without a DID document. | The signer of the archive or of the record; see `PKG.SIGNATURE_INVALID` for the archive of a Buk. |
+| `AI.PROVIDER_UNAVAILABLE` (R) | 503 | The host services, for `ask.model` on a Server without a model provider. | [Chapter 06](06-logic.md) §6.6.5. |
+| `FLOW.STEP_TIMED_OUT` | 409 | The saga engine, when the timeout of a step attempt passes before its process recorded an outcome; a pending change that step waits for ends `invalidated` with this code. | Not raised for the workflows of [chapter 05](05-approvals-and-workflows.md) as a Buk writes them; it shows in the record of a saga. |
+| `LOGIC.CANCELLED` | 499 | Not catchable. The interpreter, when the host cancels a process at its cancellation point, and the engine, when the calls of a process were compensated after its lease passed. | Nothing to do in the Buk: the process committed nothing. |
+| `VER.INVALID_BRANCH_NAME` | 422 | The name grammar: a branch is `main` or `<kind>/<slug>[/<slug>…]` with a branch kind of [chapter 07](07-seed.md). | A `branch` of a seed change or of a test (`feature/…`) that does not have this form. |
+| `VER.BRANCH_ARCHIVED` | 409 | The kernel, for a commit to or a merge into an archived branch. | A test or a client that keeps using a branch after it was archived. |
+
+**Raised by this implementation, for clients, administrators and operators** — not by
+anything a Buk declares:
+
+| Code | HTTP | Who raises it, and when |
+|---|---|---|
+| `ADDR.CONFLICTING_SELECTORS` | 400 | The URI parser and the read path: selectors that contradict each other — a commit or a tag that belongs to another branch than the one the request names. |
+| `ANL.PROJECTION_STALE` (R) | 409 | A read of a projection (a class with `projections`) that asks for a commit the projection does not reflect yet; details name the projection. A client retries. |
+| `INT.PROTOCOL_ERROR` | 400 | The Server: a UBTP frame that is no JSON envelope, a message before the handshake, a duplicate identifier, an unknown message type ([chapter 10](10-external-interfaces.md) §10.4). |
+| `INT.VERSION_UNSUPPORTED` | 426 | Not catchable. The handshake: client and Server share no protocol version; details `{supported}`. |
+| `INT.CURSOR_EXPIRED` | 410 | `subscribe` with a cursor older than the retention of the branch; details `{retention, head}`. The SDKs reset the subscription. |
+| `TIME.RESERVED_FIELD` | 422 | A commit request that carries `tx_time`: the transaction time is assigned by the implementation. |
+| `LEDG.CORRECTION_TARGET_MISSING` | 409 | A merge of a branch that holds a correction entry whose corrected entry is not on the target branch. |
+| `VER.MERGE_NOT_ALLOWED` | 409 | A merge between branch kinds that STD-VER-011 does not allow, between branches without a common history, or a change set whose source is not protected. |
+| `VER.INHERITANCE_CYCLE` | 422 | A branch whose parent line would lead back to itself. |
+| `VER.TAG_IMMUTABLE` | 409 | A tag name that was used before: tag names are never reused. |
+| `NOD.STORAGE_UNAVAILABLE` (R) | 503 | Not catchable. The store cannot be reached or answered an error (the database is down, a lock is lost). `forge test --backend postgres` shows it when PostgreSQL is not reachable. |
+| `NOD.BLOB_UNAVAILABLE` (R) | 503 | The file service: the content of a file is missing, or its bytes do not match its SHA-256 (`details.integrity`). |
+| `IAM.KEY_UNAVAILABLE` | 503 | Not catchable. The key service of the Server: a signing or encryption key is not available or was revoked. |
+| `LOGIC.REPLAY_INPUT_MISSING` | 500 | Not catchable. The replay of a recorded process: the journal has no record for a call the program makes. |
+| `LOGIC.UNKNOWN_FIELD`, `LOGIC.SCRIPT_TOO_COMPLEX` | 422 | The script tier (`tier: l2`) only: a script reads a field that does not exist, or is over the size or syntax-tree limits. A Buk of the host tier gets `LOGIC.TYPE_ERROR` and the findings `source_size` and `nesting_depth` instead. |
+
+**Registered by the standard, not raised by this implementation.** The code base maps
+these codes to an HTTP status and to an SDK exception and raises them nowhere: they are
+reserved for parts of the system that are not built (billing, quotas, legal holds,
+synchronisation between nodes, AI budgets, vector search). A Buk does not meet them and
+does not `fail` with them.
+
+| Code | HTTP | Meaning in the registry |
+|---|---|---|
+| `AI.BUDGET_EXHAUSTED` | 429 | the AI budget is used up |
+| `AI.CLASSIFICATION_BLOCKED` | 403 | data of a classification the model route does not allow |
+| `AI.OUTPUT_INVALID` (R) | 502 | the output of a model does not conform to the schema asked for |
+| `AUD.LEGAL_HOLD_ACTIVE` | 423 | an action is blocked by a legal hold |
+| `BILL.LICENCE_INACTIVE` | 402 | the licence has lapsed |
+| `BILL.NOT_ENTITLED` | 402 | the plan does not include the function |
+| `FLOW.DIALOGUE_EXPIRED` | 409 | a dialogue was continued after its request for input expired (`ask.input` is not implemented) |
+| `LOGIC.ASSET_QUARANTINED` (R) | 503 | not catchable; a logic asset is quarantined |
+| `OPS.QUOTA_EXCEEDED` | 429 | a quota is reached |
+| `PROOF.VALUE_ERASED` | 410 | a value was erased by destroying its key |
+| `QRY.CLASSIFICATION_NOT_EMBEDDABLE` | 422 | a vector index over sensitive data |
+| `SYNC.INTEGRITY_FAILURE` | 422 | not catchable; data received from another node is invalid |
+| `SYNC.UPSTREAM_UNAVAILABLE` (R) | 502 | the parent node cannot be reached |
+| `TEN.SUSPENDED` | 423 | the tenant is suspended |
+| `VER.SELECTION_NOT_CLOSED` | 422 | a partial acceptance of a change set that is not closed under references |
+
 ## 11.6 The refusals of a Buk: one convention
 
-A Buk refuses a call with `fail` (chapter 6.2). The convention used by every Buk of this
+A Buk refuses a call with `fail` ([chapter 06](06-logic.md) §6.2). The convention used by every Buk of this
 repository and expected by the generated web client:
 
 1. **A registered code** that says what kind of refusal it is. A client decides on it.

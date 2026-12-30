@@ -52,6 +52,7 @@ classes:
         params:
           - {name: books, label: Books, description: Object identifiers of the books, type: list, required: true, constraints: {item_type: {type: text}}}
           - {name: member, label: Member, description: Who borrows, type: text, required: true}
+      # exists only to show raw results for the documentation; not a pattern for a Buk
       - name: probe
         description: The raw result of one instruction, for the reference (06-logic.md)
         kind: query

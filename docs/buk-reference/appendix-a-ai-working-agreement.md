@@ -19,7 +19,7 @@ itself is the file [`templates/CLAUDE.md`](templates/CLAUDE.md).
 
 The file is plain Markdown without tool-specific syntax. Tools that read `CLAUDE.md` use
 it as it is; for tools that read `AGENTS.md`, copy it unchanged under that name (or keep
-both). Other tools take it as the first message or as a rules file.
+both) — the kit ships the same text as `reference/templates/AGENTS.md`. Other tools take it as the first message or as a rules file.
 
 The AI needs to be able to read the kit's `reference/` folder and to run `forge`. It
 needs no network and no access to anything else.
@@ -28,12 +28,14 @@ needs no network and no access to anything else.
 
 | Section of the template | Rule | Why |
 |---|---|---|
-| 1 Read before you write | read the overview, all pitfalls, the nearest recipes and the chapter of what is being written; use only keywords the reference shows | the formats are specific to UBOS; a keyword that looks plausible is usually wrong, and `forge check` does not catch every wrong one ([chapter 12](12-pitfalls-and-limits.md)) |
+| 1 Read before you write | read the overview, all pitfalls, the nearest recipes and the chapter of what is being written; use only keywords the reference shows — [appendix B](appendix-b-keyword-index.md) lists them all | the formats are specific to UBOS; a keyword that looks plausible is usually wrong, and `forge check` does not catch every wrong one ([chapter 12](12-pitfalls-and-limits.md)) |
 | 2 Restate and ask | write the requirement back as numbered rules and ask about the gaps, with a suggested default each | a requirement in plain words always leaves gaps; the rule numbers become the test names |
 | 3 Propose and wait | classes, ports, states, roles, policies, approvals and a test per rule, confirmed before files are written | the model is the expensive thing to change later: a changed field or port is an upgrade ([chapter 09](09-upgrades.md)) |
 | 4 Never implement what the kernel does | approvals, history, permission checks, concurrency, locks, the user interface | this is the most common mistake, and it produces a Buk that is larger, slower and less safe than one that declares ([chapter 00](00-overview.md) §1) |
+| 4 … and the one thing it does not do | every port function checks the parameters its logic depends on | BPA 1.0 does not validate port parameters against their declaration: a required one may be absent, a value may have another type ([P-3](12-pitfalls-and-limits.md#p-3)); BPA 1.0.1 adds the check |
 | 5 Check, test, fix | `forge check` and `forge test` after every change, until both are green | both run in seconds; the errors name the file and the step |
-| 6 A shipped test per rule | every rule a scenario of `kind: buk`, access rules in `tests/access.yaml`, a table of rule and test | the shipped tests run again at `forge verify` and at every installation: they are the proof the owner and the operator get |
+| 6 A shipped test per rule | every rule a scenario of `kind: buk`, a table of rule and test | the shipped tests run again at `forge verify` and at every installation: they are the proof the owner and the operator get |
+| 6 … access rules apart | who may call or read what is tested in `tests/access.yaml`: `kind: scenario`, `fixture: installed`, with `authorize` and with `execute` on a feature branch | shipped `kind: buk` tests do not enforce access control ([P-18](12-pitfalls-and-limits.md#p-18)); the form is that of `examples/a-visits/tests/access.yaml` and [chapter 04](04-access.md) §7 |
 | 7 Keys | demonstration keys for development only; never a real key | a signature is the publisher's word; it is the owner's step |
 | 8 Show the result | pack, sign, verify, start a development Server, install, create a person per role | the owner judges screens, not YAML |
 | 9 Boundaries | only this project; no other tools; say what UBOS does not do | keeps the result a plain Buk |

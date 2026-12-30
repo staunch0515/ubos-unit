@@ -91,8 +91,7 @@ It reads every file, checks the declarations against each other and against BPA 
 ends with a line such as `forge check: 3 classes, 1 assets, 1 seed changes, 3 tests; 0
 findings, 0 errors`. Every finding names its file, a rule and a message. Run it after
 every change and before `forge test`: a test file that does not parse is reported here,
-and `forge test` leaves it out without failing ([chapter 12](12-pitfalls-and-limits.md),
-P-17).
+and `forge test` leaves it out without failing ([P-17](12-pitfalls-and-limits.md#p-17)).
 
 ### 3.4 Test: `forge test`
 
@@ -232,6 +231,6 @@ failures and 2 on a usage error.
 |---|---|
 | build a first Buk by hand | `QUICKSTART.md` of the kit, then [chapter 13](13-recipes.md) |
 | have an AI build a Buk | [appendix A](appendix-a-ai-working-agreement.md) and `templates/CLAUDE.md` |
-| look up a keyword | appendix B, the keyword index (see the [README](README.md)) |
+| look up a keyword | [appendix B](appendix-b-keyword-index.md), the keyword index: every keyword with a link to the section that explains it |
 | understand an error code | [chapter 11](11-errors.md) |
 | know what does not work the way one would expect | [chapter 12](12-pitfalls-and-limits.md) |

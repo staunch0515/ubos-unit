@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Call the example Buk b-logic on a development Server (docs/buk-reference/10-external-interfaces.md).
 
-The Buk must be installed (see b-install.sh). Standard library only.
+The Buk must be installed (b-build.sh builds the archive, `ubos-dev-install` installs
+it). Standard library only: this example works with the developer kit as it is.
 
     python3 b-client.py [--server http://127.0.0.1:8080] [--user admin] [--password dev-password]
 

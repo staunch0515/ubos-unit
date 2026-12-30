@@ -1,0 +1,3 @@
+# build output of the examples (forge pack, b-build.sh) and of the TypeScript client
+dist/
+node_modules/

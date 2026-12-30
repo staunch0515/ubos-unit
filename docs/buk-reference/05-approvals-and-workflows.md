@@ -28,7 +28,7 @@ does the rest.
 4. Or the approver rejects it, the requester withdraws it, it expires, or it becomes
    invalid because an object it would change was changed meanwhile.
 
-**The rule selects objects, not a port.** An approval rule on class `C` governs every
+**The rule selects objects, not a port** ([P-10](12-pitfalls-and-limits.md#p-10)). An approval rule on class `C` governs every
 command port of `C`. A business class has several commands (`reject`, `cancel`, …) that
 must not all wait for an approval. So the approval is asked for on an object of its own
 small class with **one** command port — `VisitDecision.grant` here, `BookingDecision` in
@@ -53,8 +53,8 @@ All of it is the pending change; the approval applies it in one commit.
 > declare `on_end`, so that the business object is told when a pending change is
 > applied, rejected, withdrawn, expires, becomes invalid or is reassigned. Under BPA
 > 1.0 the package learns nothing of a rejection of the pending change itself: offer a
-> `reject` port on the business object (and name it in `ui.approval`, chapter 02), and
-> read who approved and when from the history of the object.
+> `reject` port on the business object (and name it in `ui.approval`, [chapter 02](02-model.md)), and
+> read who approved and when from the history of the object ([P-12](12-pitfalls-and-limits.md#p-12), [P-13](12-pitfalls-and-limits.md#p-13), [P-14](12-pitfalls-and-limits.md#p-14)).
 
 ## 2. Governance sheets
 
@@ -123,7 +123,7 @@ and `{key: value}` maps with unquoted keys. An expression that is a *value* — 
 <a id="kw-sheet-ctx"></a>
 The keys of a `:ctx(…)` qualifier: `branch_kind`, `channel`, `role`, `principal_kind`,
 `vae`, and — where a write is decided — `origin`, `origin_port` and `origin_asset`
-(the meanings are those of chapter 04, the context).
+(the meanings are those of [chapter 04](04-access.md), the context).
 
 <a id="kw-sheet-property"></a>
 ### Properties
@@ -136,12 +136,12 @@ and the clause, not more — check their effect with a test before you rely on o
 |---|---|---|
 | `approvals` | an integer, or a map (below) | a command port call on a matched object needs approvals |
 | `maker_checker` | boolean | the initiator cannot approve. For a pending change the kernel applies this rule in any case |
-| `validations` | list of `{name, rule, severity, message}` | further validations of the matched objects, as those of a class (chapter 02) |
+| `validations` | list of `{name, rule, severity, message}` | further validations of the matched objects, as those of a class ([chapter 02](02-model.md)) |
 | `invariants` | list (below) | rules checked for every written object of the scope classes |
 | `read_only` | boolean | a commit that changes a matched object fails with `RULE.DECLARATION_UNSATISFIED`. With a state selector: `Visit:approved { read_only: true; }` |
 | `field_required` | list of field names | further required fields (`RULE.DECLARATION_UNSATISFIED`) |
 | `field_default` | map field → value | fills the absent fields of a created object. This — not `default` of a field declaration — is how a default value is declared |
-| `write_policy` | `direct` or `change_set` | raises the write policy of the matched classes (chapter 02) |
+| `write_policy` | `direct` or `change_set` | raises the write policy of the matched classes ([chapter 02](02-model.md)) |
 | `classification` | map field → level | raises the classification of a field |
 | `audit_level` | `basic`, `standard`, `strict` | `strict` requires a message and a reason on every commit |
 | `require_signature` | boolean | command ports need a signature step |
@@ -207,7 +207,7 @@ Visit { invariants: [{name: "visitor_named", scope: ["Visit"], rule: "len(this.v
 
 The rule sees one object. A rule over several objects — no two bookings overlap — is
 written in the logic of the port, which queries and fails with `RULE.INVARIANT_VIOLATED`
-(chapter 06); mark that port `serializable` and `retryable` so that two calls at the
+([chapter 06](06-logic.md)); mark that port `serializable` and `retryable` so that two calls at the
 same moment cannot both pass.
 
 Standard: STD-LGS-001, -002 (grammar and sheet object), STD-LGS-011 (properties),
@@ -280,7 +280,7 @@ It is started by logic with `run.workflow`, one instance per visit:
 | `steps` | map | yes | the steps by name |
 
 <a id="kw-workflow-variable"></a>
-A variable has a `name`, a `type` (a value type of chapter 02) and optionally a
+A variable has a `name`, a `type` (a value type of [chapter 02](02-model.md)) and optionally a
 `default`, the value when the start gives none. A start that names an undeclared
 variable is refused. **In every expression of a step the variables are read as
 `params.<name>`** — `params.day`, not `day`.
@@ -355,11 +355,11 @@ variable is refused. **In every expression of a step the variables are read as
   a row with the same error the instance is suspended and waits for an operator
   (STD-TXN-093).
 - **An instance is pinned to the version of its definition.** Changing a workflow in a
-  new version of the Buk does not change running instances (chapter 09).
+  new version of the Buk does not change running instances ([chapter 09](09-upgrades.md)).
 - `forge check` checks the form: step types, that `start`, `next`, `default`,
   `on_error`, `join` and the branches name steps, that `result` names a variable. It
   does not check that the ports and the variables used in expressions exist; a test
-  that advances the clock past every timer does (chapter 08).
+  that advances the clock past every timer does ([chapter 08](08-tests.md)).
 
 Standard: STD-TXN-090 (definitions and instances), STD-TXN-091 (events, timers, tasks),
 STD-TXN-093 (failures), STD-ISA-056 (`run.workflow`).
@@ -399,7 +399,7 @@ An unknown member is refused (`MODEL.INVALID_VALUE`).
 | `window` | map | no | always | the dates between which it fires |
 | `misfire` | text | no | `fire_once` | what happens to slots missed while the node was down |
 | `target` | map | yes | — | what a firing does (below) |
-| `run_as` | text | yes | — | the DID of the principal a firing runs as. The organisation must register that principal and give it the role the Buk's policies permit (chapter 04); until then no slot fires |
+| `run_as` | text | yes | — | the DID of the principal a firing runs as. The organisation must register that principal and give it the role the Buk's policies permit ([chapter 04](04-access.md)); until then no slot fires |
 | `enabled` | boolean | no | true | `false`: the schedule does not fire |
 | `paused` | boolean | no | false | `true`: the schedule does not fire |
 | `branch` | text | no | the line of the schedule object | the branch the target runs on |

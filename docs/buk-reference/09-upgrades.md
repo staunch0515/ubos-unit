@@ -37,6 +37,7 @@ Each version of a Buk is a complete project. The convention of this repository i
 directory per version (`buks/leave/v1.0`, `v1.1` …), the later one a copy of the earlier
 one with the changes; `diff -ru` of two directories is the whole upgrade.
 
+<a id="kw-lens-change"></a>
 ## 9.2 What changed? The classification
 
 When an upgrade is staged, the kernel compares each class declaration of the new version
@@ -62,7 +63,8 @@ What this means in practice, each observed with `forge verify --previous`:
   `{"code": "MODEL.LENS_REQUIRED", "changes": [{"change": "field_removed", "classification": "lens_required", "field": "note"}]}`.
 - **A breaking change is refused whatever the Buk version is** — also in a major version:
   `{"code": "MODEL.MIGRATION_REQUIRED", "classification": "breaking", "changes": [{"change": "port_changed", "port": "escalate"}]}`.
-  BPA 1.0 has no way to retire a port. A Buk keeps the old port word for word and adds a
+  BPA 1.0 has no way to retire a port, and a changed `default`, `label` or `description`
+  of an existing parameter counts as a changed port ([P-27](12-pitfalls-and-limits.md#p-27)). A Buk keeps the old port word for word and adds a
   new one; the old function forwards to the new one (`run.port`), as `buks/leave/v2.0`
   does for the ports of 1.x.
 - **One schema step per class per upgrade.** 2.0.0 of the example (schema version 3) is
@@ -110,6 +112,7 @@ lenses:
 of the class `Lens` (`lenses/<class>-<to>`) and a `migration` item that names it
 (`migrations/<class>-<to>`).
 
+<a id="kw-lens-body"></a>
 ### Members of a lens
 
 | Member | Type | Meaning |
@@ -126,6 +129,7 @@ A malformed lens is a finding of `forge check` in the stage `model`
 (`MODEL.DECLARATION_INCOMPLETE` for a missing member or parameter, `MODEL.INVALID_VALUE`
 for a wrong step or an unknown operation).
 
+<a id="kw-lens-op"></a>
 ### The nine operations
 
 STD-CLS-060; the parameters are those the code requires
@@ -143,7 +147,24 @@ STD-CLS-060; the parameters are those the code requires
 | `unnest` | `from`, `fields` (a list) | flatten the composite `from` | nest |
 | `drop_with_archive` | `field` | move the value into the body member `_archived.<field>` | restore it |
 
-The expressions of `convert`, `split` and `join` are L1 expressions (chapter 6) that read
+<a id="kw-lens-op-member"></a>
+The parameters, one by one:
+
+| Parameter | Of | Meaning |
+|---|---|---|
+| `op` | every operation | The name of the operation. |
+| `from` | `rename`, `split`, `join`, `unnest` | The field (for `join`: the list of fields) the operation reads in the earlier version. |
+| `to` | `rename`, `split`, `join` | The field (for `split`: the list of fields) it writes in the later version. |
+| `field` | `default`, `map_enum`, `convert`, `drop_with_archive` | The one field the operation works on. |
+| `value` | `default` | The value an absent field receives. |
+| `mapping` | `map_enum` | A map from each old value to its new value. |
+| `from_type`, `to_type` | `convert` | The value type of the field before and after. |
+| `forward_expr`, `backward_expr` | `convert` | The expression that computes the new value from the old one, and the one for the way back. |
+| `forward`, `backward` | `split`, `join` | The expressions of the two directions: a list with one expression per part where parts are computed, one expression where they are combined. |
+| `fields` | `nest`, `unnest` | The list of fields moved into, or out of, the composite. |
+| `into` | `nest` | The composite field that receives them. |
+
+The expressions of `convert`, `split` and `join` are L1 expressions ([chapter 06](06-logic.md) §6.3) that read
 the body as `params`: `forward_expr: 'decimal(params.amount)'`.
 
 The example uses `rename`, `map_enum` and `default`; the other six are documented from
@@ -248,7 +269,7 @@ holds only a code (`MODEL.INVALID_VALUE`) without the message. The usual causes 
 
 ### Server
 
-An upgrade is installed exactly like a first installation (chapter 10, "Installing a
+An upgrade is installed exactly like a first installation ([chapter 10](10-external-interfaces.md) §10.7, "Installing a
 Buk"): `POST /api/v1/admin/buks/install` with the archive and its verification record
 stages it; the answer has `action: "upgrade"`, the open change set and the **plan**;
 the change set is then submitted, approved by a second administrator and merged.

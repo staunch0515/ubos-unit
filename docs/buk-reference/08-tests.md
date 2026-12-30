@@ -25,7 +25,7 @@ A test without `kind` is a `scenario`.
 
 **Write the behaviour of the Buk as `kind: buk` tests.** They run against the real
 thing — lifecycles, sheets, workflows, seeds installed — and they travel with the Buk.
-Use `scenario` with `fixture: installed` for access policies (chapter 04), and `unit` or
+Use `scenario` with `fixture: installed` for access policies ([chapter 04](04-access.md)), and `unit` or
 `property` for a calculation worth testing on its own.
 
 **The two fixtures.**
@@ -71,7 +71,7 @@ Every test gets a fresh fixture: tests do not see each other's data.
 | `kind` | all | no | `scenario` | the kind |
 | `steps` | `buk`, `scenario` | yes | — | the steps, in order. The first step that does not give what it expects fails the test |
 | `clock` | `buk`, `scenario` | no | — | the instant the clock starts at. For `kind: buk` it also makes the test run in an **isolated sandbox** (below). For `scenario` the default is `2026-01-01T00:00:00.000000Z` |
-| `configuration` | `buk` | no | none | values of configuration entries for the run (chapter 01; not part of BPA 1.0) |
+| `configuration` | `buk` | no | none | values of configuration entries for the run ([chapter 01](01-forge-toml.md); not part of BPA 1.0) |
 | `fixture` | `scenario` | no | model | `installed`: run on the installed Buk |
 | `connectors` | all | no | none | mocked answers of connectors, `{connector: {operation: response}}`; the operation `*` answers every operation |
 | `asset` | `unit`, `property` | yes | — | the name of the logic asset |
@@ -102,7 +102,7 @@ Every test gets a fresh fixture: tests do not see each other's data.
 **Give every `kind: buk` test a `clock`.** Without one the test depends on the date
 and the data of whatever VAE the Buk is installed in — it can pass in `forge test` and
 fail at a customer. A test that uses `defer`, a decision step or `advance` must have
-one.
+one ([P-25](12-pitfalls-and-limits.md#p-25)).
 
 <a id="kw-test-buk-step"></a>
 ### Members of a step
@@ -119,7 +119,7 @@ one.
 | `target` | `call` | the object: an identifier, a canonical URI, or a `$step` reference |
 | `port` | `call` | the port |
 | `params` | `call` | the parameters, as a map of values |
-| `defer` | `call` | `true`: a deferring request — a port that needs an approval stores a pending change (chapter 05) |
+| `defer` | `call` | `true`: a deferring request — a port that needs an approval stores a pending change ([chapter 05](05-approvals-and-workflows.md)) |
 | `object` | `read` | the object: an identifier, a canonical URI, or a `$step` reference |
 | `asof` | `read` | the valid date to read at |
 | `pending_change` | `approve`, `reject`, `reassign` | the pending change: `{"$step": "<label>/pending/pending_change_id"}` of the deferring call |
@@ -143,7 +143,7 @@ member of a scenario step").
 | `advance` | sets the clock to `to`; the timers of workflows that fall due fire | — (no `expect`, `error`, `label` or `as`) | — |
 
 **Changes of a `commit` step.** A change is `{op: create, class, object_id, slug, body}`
-as a seed change (chapter 07), `{op: update, object_id, base, body}` or `{op: end,
+as a seed change ([chapter 07](07-seed.md)), `{op: update, object_id, base, body}` or `{op: end,
 object_id, base}`. An update sets the fields its `body` gives and leaves the others;
 `base` is the version the change was made from — the `version_hash` of a labelled read
 or `versions/<object_id>` of a labelled commit. A `base` that is no longer the current
@@ -185,9 +185,9 @@ In YAML, quote the key: `{"$step": "a/result"}`.
 ### What a `kind: buk` test cannot do
 
 - **It does not check access.** The steps run without access control; `as` and `role`
-  only say who the caller is, for guards, rules and approvals. Test policies as chapter
-  04, section 7 shows.
-- **It cannot name a pending change a workflow stored.** A reference reaches the
+  only say who the caller is, for guards, rules and approvals ([P-18](12-pitfalls-and-limits.md#p-18)). Test
+  policies as [chapter 04](04-access.md), section 7 shows.
+- **It cannot name a pending change a workflow stored** ([P-24](12-pitfalls-and-limits.md#p-24)). A reference reaches the
   results of the test's own steps. When a workflow asks for the approval, the test asks
   again itself — a deferring `call` as the requester — and decides the pending change
   of its own call (the first example above).
@@ -321,7 +321,8 @@ installed Buk does — use `kind: buk`.
 "Subset": a map matches when each of its members matches; a list matches a list of
 **the same length**, item by item; a scalar must be equal. So `expect: []` says "an
 empty list", and a list of three maps says "exactly three rows, each containing these
-members". Decimals are strings (`"0.2500"`), money is `{amount, currency}`.
+members". Decimals are strings, compared as text: `"0.2500"` for a field with
+`scale: 4`, without trailing zeros otherwise ([P-5](12-pitfalls-and-limits.md#p-5)); money is `{amount, currency}`.
 
 ## 6. Running tests
 
@@ -336,7 +337,8 @@ One line per test (`ok` or `FAIL` with the failing step, what was expected and w
 came), then the count. The exit status is 1 when a test fails. A failure names the
 `step` (counted from 1), `expected` and `actual`; `step: 0` with "the installation of
 the Buk fails" means the Buk could not be installed at all — run `forge check` and fix
-that first.
+that first. A test file that does not parse is left out without a failure: run
+`forge check` first and compare the count ([P-17](12-pitfalls-and-limits.md#p-17)).
 
 **The time.** The clock is deterministic. It starts at `2026-01-01T00:00:00.000000Z`
 (the default valid date of seeds is that day) or at `clock`; it moves only by
@@ -355,7 +357,7 @@ its `name`, `configuration`, `clock` and `steps`. Nothing else of `tests/` is sh
 
 So a shipped scenario must pass **everywhere**: do not let it depend on the current
 date (state a `clock`), on data of the target (a `clock` isolates it), or on a behaviour
-the next erratum changes (chapter 02: do not expect an error for a missing parameter).
+the next erratum changes ([chapter 02](02-model.md): do not expect an error for a missing parameter).
 Put slow, numerous or exploratory tests in `scenario` tests, which are not shipped.
 
 **What to cover** in the shipped scenarios: every port at least once with success;

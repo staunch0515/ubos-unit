@@ -107,7 +107,7 @@ sets; an installation or upgrade of the Buk is such a change.
 
 ## 3. What a new version does with them
 
-Chapter 09 explains upgrades. In short (STD-PKG-030): an item of `sheets/`, `views/` or
+[Chapter 09](09-upgrades.md) explains upgrades. In short (STD-PKG-030): an item of `sheets/`, `views/` or
 `seed/` that the new version changes updates its object with the fields that differ
 between the two versions of the item — a field the organisation changed and the
 publisher did not stays as the organisation left it. An object of `sheets/` or `views/`
@@ -121,7 +121,7 @@ object.
 |---|---|
 | `kind: buk` without `clock` | the Buk installed on a sandbox branch: its seeds, and — at a real installation — the data of the target |
 | `kind: buk` with `clock` | an isolated sandbox: the Buk with its seeds of the branch kind `main`, and nothing else |
-| `kind: unit`, `port`, `property`, `scenario` | the model fixture: the classes and the seed committed on `main`; the objects of `sheets/` are **not** applied (chapter 08) |
+| `kind: unit`, `port`, `property`, `scenario` | the model fixture: the classes and the seed committed on `main`; the objects of `sheets/` are **not** applied ([chapter 08](08-tests.md)) |
 
 Standard: STD-PKG-003 (content items), STD-ADDR-001 (canonical URIs), STD-FND-015, -016
 (identifiers and slugs).
