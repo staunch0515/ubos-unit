@@ -1,0 +1,633 @@
+{
+ "label": "before",
+ "date": "2026-12-30",
+ "forge_sha256": "545692607eef467fa8f30025666dc21a8dc2bc42fa51f9c8f271a9f91a2d3e7b",
+ "buk": "verify/reports/buk-trial-expense/expense",
+ "original": {
+  "check": {
+   "exit": 0,
+   "errors": 0,
+   "findings": []
+  },
+  "test": {
+   "exit": 0,
+   "tests": 9,
+   "passed": 9,
+   "failed_tests": []
+  },
+  "caught_by": null
+ },
+ "totals": {
+  "mutations": 20,
+  "caught_by_check": 1,
+  "caught_by_test": 15,
+  "not_caught": 4
+ },
+ "results": [
+  {
+   "id": "M01",
+   "title": "typo in the field name of a validation rule",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 0,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 10, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"levels\": 2, \"department\": \"Sales\"}}}, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\"}}"
+     },
+     {
+      "name": "expense-submit",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"6915a5b7-3d39-4a31-ad82-1c0edce02cc0\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-submit\", \"step\": 3, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expected …"
+     },
+     {
+      "name": "expense-one-level",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"6915a5b7-3d39-4a31-ad82-1c0edce02cc0\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-one-level\", \"step\": 3, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expec …"
+     },
+     {
+      "name": "expense-two-levels",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"6915a5b7-3d39-4a31-ad82-1c0edce02cc0\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-two-levels\", \"step\": 3, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expe …"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"6915a5b7-3d39-4a31-ad82-1c0edce02cc0\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 3, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expect …"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 4, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"d56d73d8-012e-4cdc-a0b4-81c9743e4085\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 4, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expec …"
+     },
+     {
+      "name": "expense-paid-lock",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"6915a5b7-3d39-4a31-ad82-1c0edce02cc0\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-paid-lock\", \"step\": 3, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expec …"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 7, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"5f57f890-da84-4981-88bd-91f45498a746\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 7, \"got\": \"RULE.VALIDATION_FAILED\"}, \"expecte …"
+     },
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"error\": \"RULE.VALIDATION_FAILED\", \"message\": \"\", \"details\": {\"violations\": [{\"code\": \"RULE.VALIDATION_FAILED\", \"object_id\": \"a7cc5248-17e0-440b-a6a4-1219b1a50237\", \"name\": \"amount_positive\", \"severity\": \"error\", \"message\": \"invalid_amount: 金额必须大于 0 (the amount is positive)\"}]}}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 10, \"got\": \"RULE.VALIDATION_FAILED\"}, \"exp …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M02",
+   "title": "syntax error in a guard (`&&` of the policy language)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 6,
+    "failed_tests": [
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 8, \"actual\": {\"error\": \"FLOW.GUARD_FAILED\", \"message\": \"\", \"details\": {\"port\": \"reject\", \"failed\": [{\"guard\": \"this.level == 1 && ctx.principal == this.manager\"}]}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 8, \"got\": \"FLOW.GUARD_FAILED\", \"expected\": \"RULE.VALIDATION_FAILED\"}, \"expected\": {\"error\": \"RULE.VALIDATION_FAILED\", \"result\": null}}"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 16, \"actual\": {\"error\": \"FLOW.GUARD_FAILED\", \"message\": \"\", \"details\": {\"port\": \"reject\", \"failed\": [{\"guard\": \"this.level == 1 && ctx.principal == this.manager\"}]}}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 16, \"got\": \"FLOW.GUARD_FAILED\"}, \"expected\": {\"error\": null, \"result\": \"rejected\"}}"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 14, \"actual\": {\"error\": \"FLOW.GUARD_FAILED\", \"message\": \"\", \"details\": {\"port\": \"reject\", \"failed\": [{\"guard\": \"this.level == 1 && ctx.principal == this.manager\"}]}}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 14, \"got\": \"FLOW.GUARD_FAILED\"}, \"expected\": {\"error\": null, \"result\": \"rejected\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M03",
+   "title": "misspelt class key `validation:`",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null,
+   "probe": {
+    "mutated": {
+     "probe": "fail",
+     "failure": "{\"step\": 4, \"actual\": {\"cseq\": 5, \"versions\": {\"e0000001-0000-4000-8000-0000000000f2\": \"sha256:e80f814b396d87972c9d8754c71b576b232314ba6f364ef5f049a6e812fe709c\"}, \"entries\": {}, \"retroactive\": [], \"commit_id\": \"sha256:1879d64844a5238a2bdc6148a0cc9851ba7cf4e09fbe11e12e72862b509202bd\", \"tx_time\": \"2027-03-15T08:00:00.000004Z\"}, \"finding\": {\"scenario\": \"probe\", \"step\": 4, \"expected\": \"RULE.VALIDATION …",
+     "other_failed_tests": []
+    },
+    "original": {
+     "probe": "pass",
+     "failure": null,
+     "other_failed_tests": []
+    }
+   }
+  },
+  {
+   "id": "M04",
+   "title": "port `states` names a state the lifecycle does not have",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-paid-lock",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 15, \"actual\": {\"error\": \"FLOW.PORT_UNAVAILABLE\", \"message\": \"\", \"details\": {\"port\": \"amend\", \"state\": \"approved\"}}, \"finding\": {\"scenario\": \"expense-paid-lock\", \"step\": 15, \"got\": \"FLOW.PORT_UNAVAILABLE\"}, \"expected\": {\"error\": null, \"result\": \"amended\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M05",
+   "title": "port `transition` that the lifecycle does not have",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 7,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 61, \"expected\": {\"error_code\": \"IAM.DENIED\"}, \"actual\": {\"error\": \"FLOW.PORT_UNAVAILABLE\", \"message\": \"\"}}"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 6, \"actual\": {\"error\": \"FLOW.PORT_UNAVAILABLE\", \"message\": \"\", \"details\": {\"port\": \"reject_as_finance\", \"state\": \"submitted\"}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 6, \"got\": \"FLOW.PORT_UNAVAILABLE\", \"expected\": \"FLOW.GUARD_FAILED\"}, \"expected\": {\"error\": \"FLOW.GUARD_FAILED\", \"result\": null}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M06",
+   "title": "typo in the lifecycle URI (the name instead of the slug)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 0,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 10, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"levels\": 2, \"department\": \"Sales\"}}}, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\"}}"
+     },
+     {
+      "name": "expense-submit",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-submit\", \"step\": 3, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"department\": \"Sales\", \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-one-level",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-one-level\", \"step\": 3, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-two-levels",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-two-levels\", \"step\": 3, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 2, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 3, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 4, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 4, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-paid-lock",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-paid-lock\", \"step\": 3, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 7, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 7, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": null}}"
+     },
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"error\": \"MODEL.REFERENCE_INVALID\", \"message\": \"lifecycle ubos://acme/Lifecycle/expense.claim\", \"details\": null}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 10, \"got\": \"MODEL.REFERENCE_INVALID\"}, \"expected\": {\"error\": null, \"result\": {\"department\": \"Sales\"}}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M07",
+   "title": "`this.amout` in the logic",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 6,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 67, \"expected\": {\"result\": {\"state\": \"submitted\", \"level\": 2}}, \"actual\": {\"result\": {\"level\": 1, \"levels\": 2, \"state\": \"submitted\"}, \"attempts\": 1, \"metering\": {\"process_id\": \"00000000-0000-4000-8000-00000000001e\", \"asset\": \"sha256:90ca295a29c630b1ae9fbecf212addc86bd9d4e42a71f893fc4ceb29cab5f1c2\", \"units\": 21, \"cpu_us\": 0, \"peak_memory\": 0, \"wall_us\": 0, \"instructions\": {\"read\": 1}, \"con …"
+     },
+     {
+      "name": "expense-two-levels",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 6, \"actual\": {\"level\": 1, \"levels\": 2, \"state\": \"submitted\"}, \"finding\": {\"scenario\": \"expense-two-levels\", \"step\": 6, \"reason\": \"the result is not the expected one\"}, \"expected\": {\"error\": null, \"result\": {\"state\": \"submitted\", \"level\": 2, \"levels\": 2}}}"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 19, \"actual\": \"rejected\", \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 19, \"expected\": \"FLOW.GUARD_FAILED\", \"got\": \"ok\"}, \"expected\": {\"error\": \"FLOW.GUARD_FAILED\", \"result\": null}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M08",
+   "title": "`params.x` that the port does not declare",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 17, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 16, \"message\": \"unknown member new_manager\"}}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 17, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": \"changed\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M09",
+   "title": "expression error inside the args of a `do`",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 6,
+    "failed_tests": [
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 46, \"message\": \"expected )\"}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 10, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": \"rejected\"}}"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 16, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 46, \"message\": \"expected )\"}}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 16, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": \"rejected\"}}"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 14, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 46, \"message\": \"expected )\"}}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 14, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": \"rejected\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M10",
+   "title": "expression error inside the details of a `fail`",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 6, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 1, \"message\": \"unexpected character\"}}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 6, \"got\": \"LOGIC.TYPE_ERROR\", \"expected\": \"RULE.NO_MATCH\"}, \"expected\": {\"error\": \"RULE.NO_MATCH\", \"result\": null}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M11",
+   "title": "capability the logic uses is missing from `forge.toml`",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null,
+   "probe": {
+    "mutated": {
+     "verify_check": "capabilities",
+     "line": "FAIL capabilities: [{\"path\":\"logic/expense-logic\",\"missing\":[\"run\"]}]",
+     "probe": "fail"
+    },
+    "original": {
+     "verify_check": "capabilities",
+     "line": "ok capabilities",
+     "probe": "pass"
+    }
+   }
+  },
+  {
+   "id": "M12",
+   "title": "the policy for `workflow.start` is removed",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null
+  },
+  {
+   "id": "M13",
+   "title": "port policy without the row condition (the leak of the trial)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 31, \"expected\": {\"error_code\": \"IAM.NOT_FOUND\"}, \"actual\": {\"result\": {\"level\": 1, \"levels\": 2, \"state\": \"submitted\"}, \"attempts\": 1, \"metering\": {\"process_id\": \"00000000-0000-4000-8000-000000000012\", \"asset\": \"sha256:16bb289779e73c1475d6e58782b8608ac3925e2b9e213f71e947d7fffe796abd\", \"units\": 21, \"cpu_us\": 0, \"peak_memory\": 0, \"wall_us\": 0, \"instructions\": {\"read\": 1}, \"connector_calls\":  …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M14",
+   "title": "row condition on a port policy without the branch alternative (the denial of the trial)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 32, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"state\": \"submitted\", \"level\": 1}}}, \"actual\": {\"error\": \"IAM.NOT_FOUND\", \"message\": \"not visible\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M15",
+   "title": "test step names its person with `as:`, which `execute` ignores",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null,
+   "probe": {
+    "mutated": {
+     "probe": "fail",
+     "failure": "{\"step\": 5, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"state\": \"submitted\"}}}, \"actual\": {\"error\": \"IAM.NOT_FOUND\", \"message\": \"not visible\"}}",
+     "other_failed_tests": []
+    }
+   }
+  },
+  {
+   "id": "M16",
+   "title": "`sum` of an empty list used as a number",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 7,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 83, \"expected\": {\"result\": [{\"department\": \"Engineering\", \"claims\": 1, \"total\": \"300\", \"approved\": \"300\", \"paid\": \"0\"}, {\"department\": \"Sales\", \"claims\": 1, \"total\": \"900\", \"approved\": \"0\", \"paid\": \"900\"}, {\"department\": \"合计 TOTAL\", \"claims\": 2, \"total\": \"1200\", \"pending\": \"0\", \"approved\": \"300\", \"paid\": \"900\"}]}, \"actual\": {\"result\": [{\"approved\": \"300\", \"claims\": 1, \"department\": \"Engin …"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 25, \"actual\": [{\"approved\": \"200\", \"claims\": 2, \"department\": \"Engineering\", \"paid\": \"99.95\", \"pending\": \"0\", \"total\": \"299.95\"}, {\"approved\": \"0\", \"claims\": 2, \"department\": \"Sales\", \"paid\": null, \"pending\": \"900.1\", \"total\": \"900.1\"}, {\"approved\": \"200\", \"claims\": 4, \"department\": \"合计 TOTAL\", \"paid\": \"99.95\", \"pending\": \"900.1\", \"total\": \"1200.05\"}], \"finding\": {\"scenario\": \"expense-sum …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M17",
+   "title": "missing null check on an optional parameter (three-valued logic)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 9, \"actual\": \"rejected\", \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 9, \"expected\": \"RULE.VALIDATION_FAILED\", \"got\": \"ok\"}, \"expected\": {\"error\": \"RULE.VALIDATION_FAILED\", \"result\": null}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M18",
+   "title": "class key names a field the class does not have",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"cseq\": 11, \"versions\": {\"e0000001-0000-4000-8000-0000000000f1\": \"sha256:13eb5dd2db5c4ff6e74a6d439c185b55b1502935706636bd84eb445714e48f16\"}, \"entries\": {}, \"retroactive\": [], \"commit_id\": \"sha256:70ef650659682be223b1f307a2f02fc38eb85b8bf72d536dd8d7c6deb4175198\", \"tx_time\": \"2027-03-15T08:00:00.000010Z\"}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 10, \"expected\": \" …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M19",
+   "title": "misspelt port member `guard:`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "MODEL.INVALID_VALUE",
+      "severity": "error",
+      "message": "unknown port member guard",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M20",
+   "title": "typo of a field name inside a query string built at run time",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 0,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 10, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"levels\": 2, \"department\": \"Sales\"}}}, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\"}}"
+     },
+     {
+      "name": "expense-submit",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-submit\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"department\": \"Sales\", \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-one-level",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-one-level\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-two-levels",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-two-levels\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 2, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 4, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 4, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-paid-lock",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-paid-lock\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 7, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 7, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": null}}"
+     },
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 10, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"department\": \"Sales\"}}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  }
+ ]
+}
