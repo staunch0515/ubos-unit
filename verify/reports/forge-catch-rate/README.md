@@ -94,3 +94,20 @@ mutation.
   DEC-148 items 1 and 2 must turn into findings or failed tests.
 - **Not targeted:** M16, M17 and M20 are values at run time (P-37, P-2, a query text built
   at run time); only tests find them, before and after DEC-148.
+
+## After DEC-148 (2026-12-30)
+
+`run.py --forge target/debug/forge --out results-after.json --label after`, with the Forge of DEC-148 (FR-DEV-014, -015, -054, -055):
+
+| | before (DEC-147) | after (DEC-148) |
+|---|---|---|
+| caught by `forge check` | 1 | **13** |
+| caught by `forge test` only | 15 | 5 |
+| not caught | 4 | 2 |
+
+- **Newly caught by `forge check`:** M01–M11 and M18. Each finding names its file and item; a logic finding also names its function, step and expression (FR-DEV-015). M19 was already caught.
+- **Still found by tests only:** M13, M14, M16, M17, M20. M13 and M14 are the access rules of the trial; M16, M17 and M20 are faults of business logic, not targeted.
+- **M15 is no longer a defect.** The Forge of DEC-148 honours `as:` in an `execute` step (FR-DEV-055), so the mutated step runs as the person it names and passes for the right reason. Its probe, a step `as:` the claimant that expects the claim's state, now passes on the mutated Buk.
+- **M12 is not a run-time defect under BPA 1.0**, as far as the code shows. The expense Buk starts its workflow from logic with `run.workflow`, and BPA 1.0 authorises that as the port's `execute`, both on a Server and in the installed fixture. Only a direct `start_workflow` request needs `workflow.start`, and FR-DEV-054 makes an installed test catch a missing policy there (`crates/ubos-forge/tests/access.rs`). The symptom that pitfall P-21 of the Buk reference states for this case ("every submission is refused") is to be corrected. DEC-142 moves `run.workflow` from logic to the per-workflow grant in BPA 1.0.1, and from then on M12 becomes a defect that installed tests catch.
+
+So, of the 17 mutations that are defects under BPA 1.0 and are targeted or already caught, all are caught: 13 at `forge check` and 4 by tests.

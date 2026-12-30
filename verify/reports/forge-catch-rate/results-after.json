@@ -1,0 +1,475 @@
+{
+ "label": "after",
+ "date": "2026-12-30",
+ "forge_sha256": "2aa8e29252d68da8e008457dad20146ce7cc04606fc2d2ec06d13a260e4819f8",
+ "buk": "verify/reports/buk-trial-expense/expense",
+ "original": {
+  "check": {
+   "exit": 0,
+   "errors": 0,
+   "findings": []
+  },
+  "test": {
+   "exit": 0,
+   "tests": 9,
+   "passed": 9,
+   "failed_tests": []
+  },
+  "caught_by": null
+ },
+ "totals": {
+  "mutations": 20,
+  "caught_by_check": 13,
+  "caught_by_test": 5,
+  "not_caught": 2
+ },
+ "results": [
+  {
+   "id": "M01",
+   "title": "typo in the field name of a validation rule",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "rule_invalid",
+      "severity": "error",
+      "message": "class ExpenseClaim, validation \"amount_positive\": rule `this.amout > 0`: unknown member amout (position 4)",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M02",
+   "title": "syntax error in a guard (`&&` of the policy language)",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "guard_invalid",
+      "severity": "error",
+      "message": "class ExpenseClaim, port \"reject\", guard 1: `this.level == 1 && ctx.principal == this.manager`: unexpected character (position 16)",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M03",
+   "title": "misspelt class key `validation:`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "class_member_unknown",
+      "severity": "error",
+      "message": "class ExpenseClaim: unknown member \"validation\"; the kernel ignores it; did you mean \"validations\"?",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M04",
+   "title": "port `states` names a state the lifecycle does not have",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "port_state_unknown",
+      "severity": "error",
+      "message": "class ExpenseClaim, port \"amend\": state \"accepted\" is not a state of the lifecycle expense-claim (states: submitted, approved, rejected, paid)",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M05",
+   "title": "port `transition` that the lifecycle does not have",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "port_transition_unknown",
+      "severity": "error",
+      "message": "class ExpenseClaim, port \"reject_as_finance\": transition \"reject_finance\" is not a transition of the lifecycle expense-claim (transitions: approve, reject, pay); did you mean \"reject\"?; the port is never available",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M06",
+   "title": "typo in the lifecycle URI (the name instead of the slug)",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "lifecycle_unknown",
+      "severity": "error",
+      "message": "class ExpenseClaim: lifecycle \"ubos://acme/Lifecycle/expense.claim\" names no Lifecycle object of sheets/ or seed/ (shipped: ubos://acme/Lifecycle/expense-claim)",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M07",
+   "title": "`this.amout` in the logic",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "logic/expense.yaml",
+      "line": null,
+      "rule": "type_error",
+      "severity": "error",
+      "message": "asset expense.logic, function \"advance\", step 5.then.1 (call ask), args[4]: expression `this.amout`: unknown member amout (position 4)",
+      "stage": "scripts"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M08",
+   "title": "`params.x` that the port does not declare",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "logic/expense.yaml",
+      "line": null,
+      "rule": "type_error",
+      "severity": "error",
+      "message": "asset expense.logic, function \"set_manager\", step 3 (do commit.update), args.set.manager: expression `trim(text(params.new_manager))`: unknown member new_manager (position 16)",
+      "stage": "scripts"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M09",
+   "title": "expression error inside the args of a `do`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "logic/expense.yaml",
+      "line": null,
+      "rule": "type_error",
+      "severity": "error",
+      "message": "asset expense.logic, function \"reject\", step 5 (do commit.update), args.set.invoice_key: expression `concat(this.invoice_key, \"#rejected#\", self_id`: expected ) (position 46)",
+      "stage": "scripts"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M10",
+   "title": "expression error inside the details of a `fail`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "logic/expense.yaml",
+      "line": null,
+      "rule": "type_error",
+      "severity": "error",
+      "message": "asset expense.logic, function \"assign_staff\", step 6.then.1 (fail RULE.NO_MATCH), details.fields: expression `[\"department]`: unexpected character (position 1)",
+      "stage": "scripts"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M11",
+   "title": "capability the logic uses is missing from `forge.toml`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "logic/expense.yaml",
+      "line": null,
+      "rule": "capability_not_granted",
+      "severity": "error",
+      "message": "asset expense.logic: the asset lists the capabilities [\"run\"], which capabilities of [buk] in forge.toml ([\"commit\", \"read\", \"search\"]) does not grant; a verification of the Buk fails",
+      "stage": "package"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M12",
+   "title": "the policy for `workflow.start` is removed",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null
+  },
+  {
+   "id": "M13",
+   "title": "port policy without the row condition (the leak of the trial)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 31, \"expected\": {\"error_code\": \"IAM.NOT_FOUND\"}, \"actual\": {\"result\": {\"level\": 1, \"levels\": 2, \"state\": \"submitted\"}, \"attempts\": 1, \"metering\": {\"process_id\": \"00000000-0000-4000-8000-000000000012\", \"asset\": \"sha256:16bb289779e73c1475d6e58782b8608ac3925e2b9e213f71e947d7fffe796abd\", \"units\": 21, \"cpu_us\": 0, \"peak_memory\": 0, \"wall_us\": 0, \"instructions\": {\"read\": 1}, \"connector_calls\":  …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M14",
+   "title": "row condition on a port policy without the branch alternative (the denial of the trial)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 32, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"state\": \"submitted\", \"level\": 1}}}, \"actual\": {\"error\": \"IAM.NOT_FOUND\", \"message\": \"not visible\"}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M15",
+   "title": "test step names its person with `as:`, which `execute` ignores",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 0,
+    "tests": 9,
+    "passed": 9,
+    "failed_tests": []
+   },
+   "caught_by": null
+  },
+  {
+   "id": "M16",
+   "title": "`sum` of an empty list used as a number",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 7,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 83, \"expected\": {\"result\": [{\"department\": \"Engineering\", \"claims\": 1, \"total\": \"300\", \"approved\": \"300\", \"paid\": \"0\"}, {\"department\": \"Sales\", \"claims\": 1, \"total\": \"900\", \"approved\": \"0\", \"paid\": \"900\"}, {\"department\": \"合计 TOTAL\", \"claims\": 2, \"total\": \"1200\", \"pending\": \"0\", \"approved\": \"300\", \"paid\": \"900\"}]}, \"actual\": {\"result\": [{\"approved\": \"300\", \"claims\": 1, \"department\": \"Engin …"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 25, \"actual\": [{\"approved\": \"200\", \"claims\": 2, \"department\": \"Engineering\", \"paid\": \"99.95\", \"pending\": \"0\", \"total\": \"299.95\"}, {\"approved\": \"0\", \"claims\": 2, \"department\": \"Sales\", \"paid\": null, \"pending\": \"900.1\", \"total\": \"900.1\"}, {\"approved\": \"200\", \"claims\": 4, \"department\": \"合计 TOTAL\", \"paid\": \"99.95\", \"pending\": \"900.1\", \"total\": \"1200.05\"}], \"finding\": {\"scenario\": \"expense-sum …"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M17",
+   "title": "missing null check on an optional parameter (three-valued logic)",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 8,
+    "failed_tests": [
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 9, \"actual\": \"rejected\", \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 9, \"expected\": \"RULE.VALIDATION_FAILED\", \"got\": \"ok\"}, \"expected\": {\"error\": \"RULE.VALIDATION_FAILED\", \"result\": null}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  },
+  {
+   "id": "M18",
+   "title": "class key names a field the class does not have",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "key_field_unknown",
+      "severity": "error",
+      "message": "class ExpenseClaim, key [\"invoice_no\"]: \"invoice_no\" is not a field of the class; the key is never enforced",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M19",
+   "title": "misspelt port member `guard:`",
+   "check": {
+    "exit": 1,
+    "errors": 1,
+    "findings": [
+     {
+      "file": "model/expense.yaml",
+      "line": null,
+      "rule": "MODEL.INVALID_VALUE",
+      "severity": "error",
+      "message": "unknown port member guard",
+      "stage": "model"
+     }
+    ]
+   },
+   "test": null,
+   "caught_by": "check"
+  },
+  {
+   "id": "M20",
+   "title": "typo of a field name inside a query string built at run time",
+   "check": {
+    "exit": 0,
+    "errors": 0,
+    "findings": []
+   },
+   "test": {
+    "exit": 1,
+    "tests": 9,
+    "passed": 0,
+    "failed_tests": [
+     {
+      "name": "expense-access",
+      "file": "tests/access.yaml",
+      "failure": "{\"step\": 10, \"expected\": {\"match\": \"subset\", \"result\": {\"result\": {\"levels\": 2, \"department\": \"Sales\"}}}, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\"}}"
+     },
+     {
+      "name": "expense-submit",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-submit\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"department\": \"Sales\", \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-one-level",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-one-level\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-two-levels",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-two-levels\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 2, \"state\": \"submitted\"}}}"
+     },
+     {
+      "name": "expense-rejected",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-rejected\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-duplicate",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 4, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-duplicate\", \"step\": 4, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-paid-lock",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 3, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-paid-lock\", \"step\": 3, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"levels\": 1}}}"
+     },
+     {
+      "name": "expense-summary",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 7, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-summary\", \"step\": 7, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": null}}"
+     },
+     {
+      "name": "expense-directory",
+      "file": "tests/shipped.yaml",
+      "failure": "{\"step\": 10, \"actual\": {\"error\": \"LOGIC.TYPE_ERROR\", \"message\": \"\", \"details\": {\"position\": 4, \"message\": \"unknown member invoice_no\"}}, \"finding\": {\"scenario\": \"expense-directory\", \"step\": 10, \"got\": \"LOGIC.TYPE_ERROR\"}, \"expected\": {\"error\": null, \"result\": {\"department\": \"Sales\"}}}"
+     }
+    ]
+   },
+   "caught_by": "test"
+  }
+ ]
+}
