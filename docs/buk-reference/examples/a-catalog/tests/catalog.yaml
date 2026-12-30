@@ -1,0 +1,44 @@
+tests:
+  # A test of kind buk is shipped with the Buk and runs again at every installation.
+  - name: catalog-model
+    kind: buk
+    steps:
+      # the seed is installed
+      - {do: read, object: 5eed0000-0000-4000-8000-000000000002, expect: {sku: H-100, price: {amount: "12.50", currency: USD}, margin: "0.2500"}}
+      - {do: read, object: "ubos://acme/Supplier/acm-001", expect: {name: Acme Tools}}
+      # a constraint: the pattern of Supplier.code
+      - do: commit
+        changes:
+          - {op: create, class: Supplier, object_id: 7e570000-0000-4000-8000-000000000001, slug: bad, body: {code: acme, name: Bad code}}
+        error: MODEL.CONSTRAINT_VIOLATED
+      # a key: the code is unique
+      - do: commit
+        changes:
+          - {op: create, class: Supplier, object_id: 7e570000-0000-4000-8000-000000000002, slug: twice, body: {code: ACM-001, name: The same code}}
+        error: MODEL.KEY_CONFLICT
+      # a validation of severity error refuses the commit
+      - do: commit
+        changes:
+          - op: create
+            class: Product
+            object_id: 7e570000-0000-4000-8000-000000000003
+            slug: repair
+            body: {sku: S-1, title: Repair, category: service, price: {amount: "30.00", currency: EUR}, stock: 3}
+        error: RULE.VALIDATION_FAILED
+      # a validation of severity warning does not
+      - do: commit
+        label: repair
+        changes:
+          - op: create
+            class: Product
+            object_id: 7e570000-0000-4000-8000-000000000003
+            slug: repair
+            body: {sku: S-1, title: Repair, category: service, price: {amount: "30", currency: EUR}, stock: 0}
+      # money is stored in the minor unit of its currency
+      - {do: read, object: 7e570000-0000-4000-8000-000000000003, expect: {price: {amount: "30.00", currency: EUR}}}
+      # a query port and a command port
+      - {do: call, target: 5eed0000-0000-4000-8000-000000000002, port: summary, expect: {title: Hammer, stock: 40}}
+      - {do: call, label: more, target: 5eed0000-0000-4000-8000-000000000002, port: restock, params: {pieces: 10}, expect: 50}
+      - {do: read, object: 5eed0000-0000-4000-8000-000000000002, expect: {stock: {"$step": "more/result"}}}
+      # the guard of restock refuses a service
+      - {do: call, target: 7e570000-0000-4000-8000-000000000003, port: restock, params: {pieces: 1}, error: FLOW.GUARD_FAILED}

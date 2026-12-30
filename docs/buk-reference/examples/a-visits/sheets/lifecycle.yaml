@@ -1,0 +1,18 @@
+objects:
+  - object_id: 5e5e0000-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: ref-visit
+    body:
+      name: ref.visit
+      description: The states of a visit
+      states: [requested, approved, rejected, expired]
+      initial: requested
+      final: [approved, rejected, expired]
+      transitions:
+        - {name: approve, from: [requested], to: approved}
+        - {name: reject, from: [requested], to: rejected}
+        - {name: expire, from: [requested], to: expired}
+      field_rules:
+        approved: {read_only: [visitor, host, requester, day]}
+        rejected: {read_only: [visitor, host, requester, day], required: [reason]}
+        expired: {read_only: [visitor, host, requester, day]}

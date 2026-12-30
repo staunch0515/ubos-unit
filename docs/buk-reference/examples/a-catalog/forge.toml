@@ -1,0 +1,16 @@
+# Example of the Buk developer reference, chapters 01, 02, 07 and 08: a small product
+# catalogue. `forge check` and `forge test` pass on it as written.
+[project]
+name = "ref.catalog"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["ref.catalog"]
+capabilities = ["read", "commit"]
+licence = "Apache-2.0"
+description = "A product catalogue: suppliers and products, with every field type the reference explains"

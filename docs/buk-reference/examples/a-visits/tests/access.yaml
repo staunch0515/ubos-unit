@@ -1,0 +1,59 @@
+tests:
+  # The policies of sheets/access.yaml, asked directly. A test of kind buk runs without
+  # access control, so the policies are tested here: a test of kind scenario on the
+  # installed fixture, whose steps are operations of the kernel. `authorize` decides one
+  # request against the policy set of the branch.
+  - name: visits-policies
+    kind: scenario
+    fixture: installed
+    steps:
+      # the port announce needs its permission on the desk
+      - op: authorize
+        input: {branch: main, principal: "did:example:rita", role: ref.visits.user, action: visits.announce, resource: {object_id: 5e5e0000-0000-4000-8000-000000000002}}
+        expect: {match: subset, result: {allow: true}}
+      # a principal without the role is permitted nothing
+      - op: authorize
+        input: {branch: main, principal: "did:example:eve", role: other.role, action: visits.announce, resource: {object_id: 5e5e0000-0000-4000-8000-000000000002}}
+        expect: {match: subset, result: {allow: false}}
+      # no role may write a desk directly: only the logic of a port does
+      - op: authorize
+        input: {branch: main, principal: "did:example:rita", role: ref.visits.user, action: update, resource: {object_id: 5e5e0000-0000-4000-8000-000000000002}}
+        expect: {match: subset, result: {allow: false}}
+      # the job port is for the service principal of the schedule
+      - op: authorize
+        input: {branch: main, principal: "did:example:rita", role: ref.visits.user, action: visits.jobs, resource: {object_id: 5e5e0000-0000-4000-8000-000000000002}}
+        expect: {match: subset, result: {allow: false}}
+      - op: authorize
+        input: {branch: main, principal: "did:ubos:acme:5e5e0000-0000-4000-8000-0000000000f1", principal_kind: service, role: ref.visits.jobs, action: visits.jobs, resource: {object_id: 5e5e0000-0000-4000-8000-000000000002}}
+        expect: {match: subset, result: {allow: true}}
+      # With policies installed, the kernel enforces them on every operation that names
+      # a principal. Logic that is not verified yet does not run on `main`, so the calls
+      # are made on a feature branch; the policies of `main` govern it.
+      - {op: create_branch, input: {name: feature/access, from: main}}
+      # a port call as a person with the role passes: the port by its permission, what
+      # its logic does by the policy ref-visits-logic, the start of the workflow by
+      # ref-visits-start
+      - op: execute
+        label: a
+        input: {branch: feature/access, principal: "did:example:rita", ctx: {role: ref.visits.user}, target: 5e5e0000-0000-4000-8000-000000000002, port: announce, params: {visitor: Ada Lovelace, host: "did:example:hugo", day: "2027-03-03"}}
+      # without the role the call is refused, with the answer for an object that is not there
+      - op: execute
+        input: {branch: feature/access, principal: "did:example:eve", ctx: {role: other.role}, target: 5e5e0000-0000-4000-8000-000000000002, port: announce, params: {visitor: Mallory, host: "did:example:hugo", day: "2027-03-03"}}
+        expect: {error_code: IAM.NOT_FOUND}
+      # a row rule: a visit is read by its host and by the person who announced it
+      - op: authorize
+        input: {branch: feature/access, principal: "did:example:hugo", role: ref.visits.user, action: read, resource: {object_id: {"$ref": "a/result/visit"}}}
+        expect: {match: subset, result: {allow: true}}
+      - op: authorize
+        input: {branch: feature/access, principal: "did:example:sam", role: ref.visits.user, action: read, resource: {object_id: {"$ref": "a/result/visit"}}}
+        expect: {match: subset, result: {allow: false}}
+      # a direct write of a visit is refused, also for its host
+      - op: authorize
+        input: {branch: feature/access, principal: "did:example:hugo", role: ref.visits.user, action: update, resource: {object_id: {"$ref": "a/result/visit"}}}
+        expect: {match: subset, result: {allow: false}}
+      # but a query port answers whoever holds its permission: the row rule above does
+      # not reach what the logic of a port reads. Sam cannot read the visit, and the
+      # port status still tells him its state
+      - op: execute
+        input: {branch: feature/access, principal: "did:example:sam", ctx: {role: ref.visits.user}, target: {"$ref": "a/result/visit"}, port: status}
+        expect: {match: subset, result: {result: requested}}

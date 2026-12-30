@@ -1,0 +1,27 @@
+# The logic of the two ports (chapter 06 explains the logic language).
+assets:
+  - name: ref.catalog.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit]
+    exports: [summary, restock, line_total]
+    source:
+      functions:
+        summary:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {return: '{"title": this.title, "price": this.price, "stock": this.stock}'}
+        restock:
+          params: [pieces, counted_on]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {stock: 'this.stock + params.pieces'}}}
+            - {return: 'this.stock + params.pieces'}
+        # a function that is no port: called by tests of the kinds unit and property
+        line_total:
+          params: [pieces, unit_cents]
+          body:
+            - {return: 'params.pieces * params.unit_cents'}

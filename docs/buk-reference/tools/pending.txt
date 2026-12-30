@@ -1,0 +1,36 @@
+# What check_reference.py does not check yet (DEC-147): the chapters below are written by
+# other authors at the same time. The coordinator removes this file after the merge; the
+# checker reports an entry that is no longer needed.
+#
+#   group:<id>   the keywords of a group of keywords.json
+#   file:<name>  a chapter the table of contents links to
+
+group:expr.ctx                       # 06-logic.md, 20 keywords: Members of `ctx`
+group:logic.asset                    # 06-logic.md, 13 keywords: Members of a logic asset
+group:logic.tier                     # 06-logic.md, 3 keywords: Values of `tier`
+group:logic.profile                  # 06-logic.md, 5 keywords: Values of `profile`
+group:logic.state                    # 06-logic.md, 5 keywords: Values of `state`
+group:logic.source                   # 06-logic.md, 4 keywords: Members of `source` and of a function
+group:logic.statement                # 06-logic.md, 9 keywords: Statements
+group:logic.statement.member         # 06-logic.md, 19 keywords: Members of a statement
+group:logic.capability               # 06-logic.md, 7 keywords: Capabilities (instruction families)
+group:logic.instruction              # 06-logic.md, 27 keywords: Instructions the kernel implements
+group:logic.instruction.arg          # 06-logic.md, 55 keywords: Arguments of the implemented instructions
+group:logic.instruction.catalogue    # 06-logic.md, 8 keywords: Instructions of the catalogue that are not implemented
+group:logic.system                   # 06-logic.md, 3 keywords: System instructions
+group:logic.limit                    # 06-logic.md, 6 keywords: Limits of a profile
+group:lens.body                      # 09-upgrades.md, 8 keywords: Members of a lens
+group:lens.op                        # 09-upgrades.md, 9 keywords: Operations of a lens
+group:lens.op.member                 # 09-upgrades.md, 14 keywords: Parameters of the operations of a lens
+group:lens.change                    # 09-upgrades.md, 3 keywords: Classes of a schema change
+group:error.code                     # 11-errors.md, 123 keywords: Error codes of the registry
+
+file:00-overview.md
+file:06-logic.md
+file:09-upgrades.md
+file:10-external-interfaces.md
+file:11-errors.md
+file:12-pitfalls-and-limits.md
+file:13-recipes.md
+file:appendix-a-ai-working-agreement.md
+file:zh/README.zh.md

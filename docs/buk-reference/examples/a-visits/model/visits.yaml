@@ -1,0 +1,105 @@
+classes:
+  - name: VisitDesk
+    label: Visit desk
+    description: The one object of the reception; visits are announced by its port announce
+    namespace: ref.visits
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: last_check, label: Last check, description: Instant of the last morning check, type: instant}
+    ports:
+      - name: announce
+        description: Announce a visit; it waits for the approval of its host
+        kind: command
+        permission: visits.announce
+        impl: ref.visits.logic#announce
+        ui: {widgets: {host: principal}, defaults: {day: today}}
+        params:
+          - {name: visitor, label: Visitor, description: Name of the visitor, type: text, required: true}
+          - {name: host, label: Host, description: The principal (DID) of the person visited, type: text, required: true}
+          - {name: day, label: Day, description: Day of the visit, type: date, required: true}
+      - name: morning_check
+        description: Note that the morning check ran; called by the schedule ref-visits-morning
+        kind: command
+        permission: visits.jobs
+        impl: ref.visits.logic#morning_check
+        ui: {hidden: true}
+        params: []
+
+  - name: Visit
+    label: Visit
+    description: An announced visit, from its announcement to its end
+    namespace: ref.visits
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/ref-visit"
+    fields:
+      - {name: visitor, label: Visitor, description: Name of the visitor, type: text, required: true}
+      - {name: host, label: Host, description: The principal (DID) of the person visited, type: text, required: true}
+      - {name: requester, label: Announced by, description: The principal (DID) who announced the visit, type: text, required: true}
+      - {name: day, label: Day, description: Day of the visit, type: date, required: true}
+      - {name: decision, label: Open decision, description: Object identifier of the decision the visit waits for, type: text}
+      - {name: reason, label: Reason, description: Reason of a rejection, type: text}
+    ports:
+      - name: status
+        description: The state and the fields of the visit
+        kind: query
+        permission: visits.read
+        impl: ref.visits.logic#status
+        params: []
+      - name: confirm
+        description: Approve the visit; called by the granted decision only
+        kind: command
+        permission: visits.internal
+        impl: ref.visits.logic#confirm
+        ui: {hidden: true}
+        states: [requested]
+        transition: approve
+        params: []
+      - name: reject
+        description: Reject the visit as its host, with a reason
+        kind: command
+        permission: visits.announce
+        impl: ref.visits.logic#reject
+        states: [requested]
+        transition: reject
+        guards: ["ctx.principal == this.host"]
+        params:
+          - {name: reason, label: Reason, description: Why the visit is rejected, type: text, required: true}
+      - name: expire
+        description: End a visit nobody decided before its day was over; called by the workflow
+        kind: command
+        permission: visits.flow
+        impl: ref.visits.logic#expire
+        ui: {hidden: true}
+        states: [requested]
+        transition: expire
+        params: []
+
+  # An approval rule selects objects, not one port of them: the approval is asked for on
+  # an object of its own class with one command port.
+  - name: VisitDecision
+    label: Visit decision
+    description: The request for the host's approval of one visit
+    namespace: ref.visits
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: visit, label: Visit, description: Object identifier of the visit, type: text, required: true}
+      - {name: host, label: Host, description: The principal (DID) who decides, type: text, required: true}
+      - {name: asked_by, label: Asked by, description: The principal (DID) who announced the visit, type: text, required: true}
+      - {name: outcome, label: Outcome, description: "open, granted or ended", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the decision; the approval rule stores the call as a pending change for the host
+        kind: command
+        permission: visits.flow
+        impl: ref.visits.logic#grant
+        ui: {hidden: true, approval: {object: visit, reject: reject}}
+        guards: ['this.outcome == "open"', "ctx.principal == this.asked_by"]
+        params: []

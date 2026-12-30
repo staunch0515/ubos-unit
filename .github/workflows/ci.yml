@@ -156,6 +156,10 @@ jobs:
             --report scenarios-packages-memory.json
           python3 verify/scenarios/server/scn_packages.py --binary target/debug/ubos-server --forge target/debug/forge \
             --database "host=127.0.0.1 user=postgres dbname=bpa" --report scenarios-packages-postgres.json
+      - name: the Buk developer reference — keywords covered, quotes current, every example passes forge check and forge test (DEC-147)
+        run: |
+          python3 docs/buk-reference/tools/inventory.py --check
+          python3 docs/buk-reference/tools/check_reference.py --forge "$PWD/target/debug/forge"
       - name: the leave Buk, built and verified by Forge, versions 1.0, 1.1, 2.0 and 2.1 (EXIT-2-21, EXIT-3-19, EXIT-4-17)
         run: FORGE="$PWD/target/debug/forge" bash buks/leave/build.sh
       - name: the demonstration of the leave Buk, the year 2027 against the expected results, in memory and on PostgreSQL (VER-SCN-2300)

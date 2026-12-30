@@ -1,0 +1,39 @@
+# The logic of the ports (chapter 06 explains the logic language). A port that names a
+# `transition` only allows it: the logic makes it with commit.transition.
+assets:
+  - name: ref.tickets.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit]
+    exports: [start, resolve, reopen, close]
+    source:
+      functions:
+        start:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {assignee: 'ctx.principal'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"start"'}}
+            - {return: '"in_progress"'}
+        resolve:
+          params: [resolution]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {resolution: 'params.resolution'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"resolve"'}}
+            - {return: '"resolved"'}
+        reopen:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {resolution: 'null', reopened: '(this.reopened is null ? 0 : this.reopened) + 1'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reopen"'}}
+            - {return: '"in_progress"'}
+        close:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"close"'}}
+            - {return: '"closed"'}
