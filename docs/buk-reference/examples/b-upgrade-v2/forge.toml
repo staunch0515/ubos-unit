@@ -1,0 +1,16 @@
+[project]
+name = "b-upgrade"
+version = "1.1.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# Example of docs/buk-reference/09-upgrades.md: version 1.1.0 of the helpdesk Buk of b-upgrade-v1.
+# Ticket goes to schema version 2 with a two-way lens (model/tickets.yaml).
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["bupgrade"]
+capabilities = ["read", "commit"]
+licence = "Apache-2.0"
+description = "Reference example: versions of a Buk, schema versions and lenses (version 1.1.0)"

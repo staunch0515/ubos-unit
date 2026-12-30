@@ -1,0 +1,10 @@
+tests:
+  - name: tickets
+    kind: buk
+    steps:
+      - {do: read, object: b1009000-0000-4000-8000-000000000011, expect: {name: Main desk, hours: "9-17"}}
+      - do: commit
+        changes:
+          - {op: create, class: Ticket, object_id: b1009000-0000-4000-8000-0000000000a1, slug: scenario-a1, body: {subject: No sound, prio: low}}
+      - {do: call, target: b1009000-0000-4000-8000-0000000000a1, port: escalate, expect: high}
+      - {do: read, object: b1009000-0000-4000-8000-0000000000a1, expect: {prio: high}}

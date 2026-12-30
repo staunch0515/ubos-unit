@@ -1,0 +1,20 @@
+changes:
+  # Changed since 1.0.0: an upgrade updates the object with the fields that differ between
+  # the two versions of the item — `hours` — and leaves the others as the VAE has them, so
+  # a phone number the organisation changed stays (STD-PKG-030).
+  - op: create
+    class: Desk
+    object_id: b1009000-0000-4000-8000-000000000011
+    slug: main
+    body: {name: Main desk, hours: "8-18", phone: "100"}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]
+  # The night desk of 1.0.0 is no longer shipped: seed data an upgrade no longer ships
+  # stays in the VAE. New in 1.1.0 (unchanged in 2.0.0): created by the upgrade.
+  - op: create
+    class: Desk
+    object_id: b1009000-0000-4000-8000-000000000013
+    slug: weekend
+    body: {name: Weekend desk, hours: "10-14"}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]

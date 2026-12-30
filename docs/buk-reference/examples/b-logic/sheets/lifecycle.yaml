@@ -1,0 +1,14 @@
+objects:
+  - object_id: b1061c00-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: blogic-book
+    body:
+      name: blogic.book
+      description: The states of a book
+      states: [available, lent, withdrawn]
+      initial: available
+      final: [withdrawn]
+      transitions:
+        - {name: lend, from: [available], to: lent}
+        - {name: give_back, from: [lent], to: available}
+        - {name: withdraw, from: [available], to: withdrawn}

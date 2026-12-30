@@ -1,0 +1,15 @@
+changes:
+  - op: create
+    class: Desk
+    object_id: b1009000-0000-4000-8000-000000000011
+    slug: main
+    body: {name: Main desk, hours: "9-17", phone: "100"}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]
+  - op: create
+    class: Desk
+    object_id: b1009000-0000-4000-8000-000000000012
+    slug: night
+    body: {name: Night desk, hours: "22-6"}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]

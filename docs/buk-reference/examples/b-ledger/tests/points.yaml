@@ -1,0 +1,28 @@
+# The shipped scenario of the example (kind buk).
+tests:
+  - name: points
+    kind: buk
+    clock: "2026-03-02T09:00:00.000000Z"
+    steps:
+      # read.balance without entries: 0; run.decision: the row for less than 100 points
+      - {do: call, as: "did:example:ada", target: &m b1ed6e00-0000-4000-8000-000000000001, port: balance, expect: {member: m-100, points: 0, tier: basic, discount: 0}}
+      # commit.append
+      - {do: call, as: "did:example:ada", label: first, target: *m, port: earn, params: {points: 120, reason: purchase}}
+      - {do: call, as: "did:example:ada", label: second, target: *m, port: earn, params: {points: 30}}
+      - {do: call, as: "did:example:ada", target: *m, port: earn, params: {points: 0}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ada", target: *m, port: balance, expect: {points: 150, tier: silver, discount: 5}}
+      # a refusal with figures in its details
+      - {do: call, as: "did:example:ada", target: *m, port: spend, params: {points: 200}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:ada", target: *m, port: spend, params: {points: 100}, expect: {left: 50}}
+      # commit.reverse: the entry of 30 points is cancelled; a second reversal is refused
+      - {do: call, as: "did:example:ada", target: *m, port: undo, params: {entry: {"$step": "second/result"}}}
+      - {do: call, as: "did:example:ada", target: *m, port: undo, params: {entry: {"$step": "second/result"}}, error: LEDG.ALREADY_REVERSED}
+      - {do: call, as: "did:example:ada", target: *m, port: balance, expect: {points: 20}}
+      # commit.adjust: the entry of 120 points is corrected by 580 more
+      - {do: call, as: "did:example:ada", target: *m, port: correct, params: {entry: {"$step": "first/result"}, difference: 580}}
+      - {do: call, as: "did:example:ada", target: *m, port: balance, expect: {points: 600, tier: gold, discount: 10}}
+      # run.workflow: the instance runs after the commit of the port and calls stamp
+      - {do: call, as: "did:example:ada", target: *m, port: welcome, expect: {}}
+      - {do: read, object: *m, expect: {welcomed: true}}
+      - {do: call, as: "did:example:ada", target: *m, port: balance, expect: {points: 650}}
+      - {do: call, as: "did:example:ada", target: *m, port: welcome, error: TXN.ALREADY_EXISTS}

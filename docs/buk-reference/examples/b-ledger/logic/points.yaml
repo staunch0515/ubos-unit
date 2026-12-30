@@ -1,0 +1,121 @@
+assets:
+  - name: bledger.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports: [earn, spend, undo, correct, balance, welcome, stamp]
+    source:
+      functions:
+
+        # read.balance: the totals of a ledger key at the snapshot of the process. An
+        # entry appended by this process is not part of them.
+        total:
+          params: [code]
+          body:
+            - do: read.balance
+              args: {class: '"PointsEntry"', ledger_key: {member: 'params.code'}}
+              as: account
+            # a decimal amount totals to a decimal, "0" without entries
+            - {return: 'floor(decimal(account.totals.points))'}
+
+        # commit.append: one entry; the result names it.
+        earn:
+          params: [points, reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - if: 'params.points <= 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "points_not_positive: points are more than 0", details: {fields: '["points"]'}}]
+            - do: commit.append
+              args:
+                class: '"PointsEntry"'
+                ledger_key: {member: 'this.code'}
+                fields: {member: 'this.code', points: 'decimal(params.points)', reason: 'params.reason'}
+                valid_at: 'today()'
+              as: posted
+            - {return: 'posted.entry_id'}
+
+        # serializable + retryable: the total this function read is compared again at
+        # its commit. Of two calls at the same moment one commits; the other runs again
+        # on the new balance and is accepted or refused there.
+        spend:
+          params: [points]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - if: 'params.points <= 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "points_not_positive: points are more than 0", details: {fields: '["points"]'}}]
+            - {call: total, args: ['this.code'], as: available}
+            - if: 'params.points > available'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "insufficient_points: the balance is lower than the points to spend", details: {fields: '["points"]', requested: 'params.points', available: 'available'}}]
+            - do: commit.append
+              args:
+                class: '"PointsEntry"'
+                ledger_key: {member: 'this.code'}
+                fields: {member: 'this.code', points: 'decimal(0 - params.points)', reason: '"spent"'}
+                valid_at: 'today()'
+              as: posted
+            - {return: '{"entry": posted.entry_id, "left": available - params.points}'}
+
+        # commit.reverse: a new entry that cancels the entry; the entry stays.
+        undo:
+          params: [entry]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - {do: commit.reverse, args: {entry: 'params.entry', reason: '"undone"'}, as: r}
+            - {return: 'r.entry_id'}
+
+        # commit.adjust: a further entry that corrects the entry by a difference; the
+        # entry stays, and neither is reversed.
+        correct:
+          params: [entry, difference]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - do: commit.adjust
+              args:
+                corrects: ['params.entry']
+                fields: {member: 'this.code', points: 'decimal(params.difference)', reason: '"corrected"'}
+                reason: '"corrected"'
+              as: r
+            - {return: 'r.entry_id'}
+
+        # run.decision: the outputs of the row that matches.
+        balance:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - {call: total, args: ['this.code'], as: points}
+            - do: run.decision
+              args: {table: '"ubos://acme/PointsTable/bledger-tiers"', inputs: {points: 'points'}}
+              as: tier
+            - {return: '{"member": this.code, "points": points, "tier": tier.tier, "discount": tier.discount}'}
+
+        # run.workflow: the instance is created in the commit of this process and
+        # advanced after it.
+        welcome:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - if: 'this.welcomed is not null and this.welcomed'
+              then: [{fail: TXN.ALREADY_EXISTS, message: "already_welcomed: the member was welcomed"}]
+            - do: run.workflow
+              args:
+                definition: '"ubos://acme/WorkflowDefinition/bledger-welcome"'
+                variables: {member: 'self_id', points: 50}
+              as: started
+            - {return: '{"instance": started.instance_id}'}
+
+        stamp:
+          params: [points]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: m}
+            - {do: commit.update, args: {target: 'self_id', set: {welcomed: true}}}
+            - do: commit.append
+              args:
+                class: '"PointsEntry"'
+                ledger_key: {member: 'this.code'}
+                fields: {member: 'this.code', points: 'decimal(params.points)', reason: '"welcome"'}
+                valid_at: 'today()'
+            - {return: 'true'}

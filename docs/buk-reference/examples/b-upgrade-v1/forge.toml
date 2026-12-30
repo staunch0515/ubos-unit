@@ -1,0 +1,16 @@
+[project]
+name = "b-upgrade"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# Example of docs/buk-reference/09-upgrades.md: version 1.0.0 of a helpdesk Buk.
+# b-upgrade-v2 is 1.1.0 (a two-way lens), b-upgrade-v3 is 2.0.0 (a one-way lens).
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["bupgrade"]
+capabilities = ["read", "commit"]
+licence = "Apache-2.0"
+description = "Reference example: versions of a Buk, schema versions and lenses (version 1.0.0)"

@@ -1,0 +1,21 @@
+objects:
+  # Started by run.workflow in the port welcome; its one action calls the port stamp of
+  # the member as the principal who started the instance.
+  - object_id: b1ed6e00-0000-4000-8000-000000000041
+    class: WorkflowDefinition
+    slug: bledger-welcome
+    body:
+      name: bledger.welcome
+      description: Welcome a member with 50 points
+      variables:
+        - {name: member, type: text}
+        - {name: points, type: integer}
+      start: stamp
+      steps:
+        stamp:
+          type: action
+          target_expr: params.member
+          port: stamp
+          params: {points: params.points}
+          next: done
+        done: {type: end}

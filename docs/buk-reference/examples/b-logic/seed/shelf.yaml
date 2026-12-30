@@ -1,0 +1,8 @@
+changes:
+  - op: create
+    class: Shelf
+    object_id: b1061c00-0000-4000-8000-000000000001
+    slug: main
+    body: {name: Main shelf}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]

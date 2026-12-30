@@ -1,0 +1,17 @@
+# Calls of one port at the same moment (a test on the installed fixture; not shipped).
+# The member has 100 points and four calls spend 40 each: the port is serializable and
+# retryable, so two are accepted and two are refused on the balance they find when they
+# run again. Without `serializable` all four would pass the check on the same snapshot.
+tests:
+  - name: points-concurrent-spend
+    kind: scenario
+    fixture: installed
+    clock: "2026-03-02T09:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/race, from: main}}
+      - {op: execute, input: {ctx: {principal: "did:example:ada"}, branch: feature/race, target: b1ed6e00-0000-4000-8000-000000000001, port: earn, params: {points: 100}}}
+      - concurrent: 4
+        op: execute
+        input: {ctx: {principal: "did:example:ada"}, branch: feature/race, target: b1ed6e00-0000-4000-8000-000000000001, port: spend, params: {points: 40}}
+        expect: {match: subset, result: {ok: 2, errors: {RULE.INVARIANT_VIOLATED: 2}}}
+      - {op: execute, input: {ctx: {principal: "did:example:ada"}, branch: feature/race, target: b1ed6e00-0000-4000-8000-000000000001, port: balance, params: {}}, expect: {match: subset, result: {result: {points: 20}}}}

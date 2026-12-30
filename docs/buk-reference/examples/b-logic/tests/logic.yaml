@@ -1,0 +1,102 @@
+# The scenarios of the example (kind buk: shipped with the Buk and run at every
+# installation). Each step names the section of docs/buk-reference/06-logic.md it shows.
+tests:
+  - name: logic-statements
+    kind: buk
+    clock: "2026-03-02T09:00:00.000000Z"
+    steps:
+      # if/then/else, call, commit.create: the title is trimmed, the slug computed
+      - {do: call, as: "did:example:ada", label: dune, target: &shelf b1061c00-0000-4000-8000-000000000001, port: add_book, params: {title: " Dune ", pages: 612, price: "9.50"}, expect: {class: Book, shelf: Main shelf, uri: "ubos://acme/Book/dune"}}
+      - {do: call, as: "did:example:ada", label: emma, target: *shelf, port: add_book, params: {title: Emma, pages: 200}, expect: {class: Book}}
+      - {do: call, as: "did:example:ada", label: atlas, target: *shelf, port: add_book, params: {title: Old Atlas, pages: 80, price: "120", rare: true}, expect: {class: RareBook}}
+      - {do: read, object: {"$step": "dune/result/book"}, expect: {title: Dune, pages: 612, loans: 0, added_at: "2026-03-02T09:00:00.000000Z"}}
+      # fail: the code, and the business reason at the start of the message
+      - {do: call, as: "did:example:ada", target: *shelf, port: add_book, params: {title: "  ", pages: 3}, error: RULE.VALIDATION_FAILED}
+      # a refusal of the kernel: the constraint min of the field pages
+      - {do: call, as: "did:example:ada", target: *shelf, port: add_book, params: {title: Leaflet, pages: 0}, error: MODEL.CONSTRAINT_VIOLATED}
+      # search.query, each, read.get: ordered by title, descending
+      - do: call
+        as: "did:example:ada"
+        target: *shelf
+        port: books
+        expect:
+          - {title: Old Atlas, class: RareBook, state: available}
+          - {title: Emma, pages: 200}
+          - {title: Dune, pages: 612}
+      # collections, decimals, repeat
+      - do: call
+        as: "did:example:ada"
+        target: *shelf
+        port: statistics
+        expect: {books: 3, long: 1, pages: 892, longest: 612, value: "129.5", priced: 2, any_lent: false, titles: [Dune, Emma, Old Atlas], first_long: Dune, stars: "***"}
+
+  - name: logic-instructions
+    kind: buk
+    clock: "2026-03-02T09:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:ada", label: dune, target: *shelf, port: add_book, params: {title: Dune, pages: 612, price: "9.50"}, expect: {class: Book}}
+      - {do: call, as: "did:example:ada", label: atlas, target: *shelf, port: add_book, params: {title: Old Atlas, pages: 80, rare: true}, expect: {class: RareBook}}
+      # the guard of the port, before the logic runs
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: lend, params: {member: m1, days: 30}, error: FLOW.GUARD_FAILED}
+      # commit.update, commit.transition
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: lend, params: {member: m1, days: 10}, expect: {due_on: "2026-03-12", from: available, to: lent}}
+      - {do: read, object: {"$step": "dune/result/book"}, expect: {lent_to: m1, due_on: "2026-03-12", loans: 1}}
+      # the port is not available in the state lent
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: lend, params: {member: m2, days: 10}, error: FLOW.PORT_UNAVAILABLE}
+      # a pure calculation
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: overdue_fee, params: {"on": "2026-03-20"}, expect: {days: 8, fee: "2"}}
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: overdue_fee, params: {"on": "2026-06-01"}, expect: {days: 81, fee: "5"}}
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: give_back, expect: available}
+      # run.super: RareBook.lend refuses more than 7 days, then runs Book.lend
+      - {do: call, as: "did:example:bob", target: {"$step": "atlas/result/book"}, port: lend, params: {member: m1, days: 10}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:bob", target: {"$step": "atlas/result/book"}, port: lend, params: {member: m1, days: 5}, expect: {due_on: "2026-03-07", to: lent}}
+      - {do: call, as: "did:example:bob", target: {"$step": "atlas/result/book"}, port: give_back, expect: available}
+      # try/catch, run.port: one process lends Dune; the rare book refuses 14 days, and
+      # the second loan of Dune finds it lent by the same process
+      - do: call
+        as: "did:example:bob"
+        target: *shelf
+        port: lend_many
+        params: {books: [{"$step": "dune/result/book"}, {"$step": "atlas/result/book"}, {"$step": "dune/result/book"}], member: m2}
+        expect:
+          lent: [{"$step": "dune/result/book"}]
+          skipped:
+            - {book: {"$step": "atlas/result/book"}, code: RULE.VALIDATION_FAILED}
+            - {book: {"$step": "dune/result/book"}, code: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:bob", target: {"$step": "dune/result/book"}, port: give_back, expect: available}
+      # commit.link, commit.unlink: the relationship holds the URI of the book
+      - {do: call, as: "did:example:ada", target: *shelf, port: feature, params: {book: {"$step": "dune/result/book"}, "on": true}, expect: ["ubos://acme/Book/dune"]}
+      - {do: call, as: "did:example:ada", target: *shelf, port: feature, params: {book: {"$step": "dune/result/book"}, "on": false}, expect: []}
+      # commit.update, commit.move: a read in the same process gives the staged body
+      - {do: call, as: "did:example:ada", target: {"$step": "dune/result/book"}, port: rename, params: {title: Dune Messiah}, expect: {title: Dune Messiah, slug: dune-messiah, pending: true}}
+      # read.*: the raw results
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: get, book: {"$step": "dune/result/book"}}, expect: {class: Book, state: available, slug: dune-messiah, uri: "ubos://acme/Book/dune-messiah", fields: {title: Dune Messiah, price: "9.5"}, valid: {from: "2026-03-02", to: null}}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: actions, book: {"$step": "dune/result/book"}}, expect: {state: available}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: history, book: {"$step": "atlas/result/book"}}, expect: {commits: [{ops: [{kind: create, from: "2026-03-02"}]}, {}, {}]}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: timeline, book: {"$step": "atlas/result/book"}}, expect: {segments: [{from: "2026-03-02", to: null, fields: {title: Old Atlas, loans: 1}}]}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: diff, book: {"$step": "atlas/result/book"}}, expect: {entries: [{class: RareBook, op: added}]}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: cascade, book: {"$step": "atlas/result/book"}}, expect: {properties: {}, bindings: []}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: random}, expect: 8}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: class}, expect: {kind: definition, lifecycle: "ubos://acme/Lifecycle/blogic-book", linearization: [Book, DataObject, Object]}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: validation, book: {"$step": "dune/result/book"}}, expect: {violations: [], warnings: []}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: decision, book: {"$step": "dune/result/book"}}, expect: {outcome: allow}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: validate}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: q_page}, expect: {first: 1, second: 1, same: false, more: false}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: ctx}, expect: {principal: "did:example:ada", asof: "2026-03-02", now: "2026-03-02T09:00:00.000000Z", today: "2026-03-02", channel: api, time_zone: UTC, locale: en-US, profile: standard}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: exists}, expect: {shelf: true, none: false, name: Main shelf}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: uuid}, expect: 36}
+      # emit.event: declared by the class Book; an undeclared type is refused
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: event, book: {"$step": "dune/result/book"}}, expect: {}}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: bad_event, book: {"$step": "dune/result/book"}}, error: EVT.UNKNOWN_EVENT_TYPE}
+      # run.async gives a job identifier; the job is an effect of the commit
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: async, book: {"$step": "dune/result/book"}}, expect: 36}
+      # gaps of this implementation (06-logic.md, "What is not implemented")
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: aggregate}, error: LOGIC.NOT_AVAILABLE}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: notify, book: {"$step": "dune/result/book"}}, error: LOGIC.NOT_AVAILABLE}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: q_agg}, expect: {items: null}}
+      # identity never comes from arguments
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: identity}, error: LOGIC.PARAMETER_FORBIDDEN}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: missing}, error: IAM.NOT_FOUND}
+      # commit.transition, commit.end: the ended object is not read any more
+      - {do: call, as: "did:example:ada", target: {"$step": "dune/result/book"}, port: withdraw, params: {discard: true}, expect: withdrawn}
+      - {do: call, as: "did:example:ada", target: *shelf, port: probe, params: {what: get, book: {"$step": "dune/result/book"}}, error: QRY.NOT_FOUND_AT_TIME}

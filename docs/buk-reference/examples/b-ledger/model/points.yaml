@@ -1,0 +1,90 @@
+classes:
+  # A ledger class: its entries are appended, never updated (STD-KIND-020). The ledger
+  # key names the account; `amounts` are the fields read.balance totals.
+  - name: PointsEntry
+    label: Points entry
+    description: An entry of the points ledger of a member
+    namespace: bledger
+    parent: DataObject
+    kind: ledger
+    schema_version: 1
+    ledger: {key: [member], amounts: [points], double_entry: false}
+    fields:
+      - {name: member, label: Member, description: Code of the member, type: text, required: true}
+      - {name: points, label: Points, description: Signed number of points, type: decimal, required: true, constraints: {scale: 0}}
+      - {name: reason, label: Reason, description: Why the points were posted, type: text}
+
+  - name: Member
+    label: Member
+    description: A member who earns and spends points
+    namespace: bledger
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[code]]
+    fields:
+      - {name: code, label: Code, description: Code of the member, type: text, required: true}
+      - {name: welcomed, label: Welcomed, description: The welcome workflow has run, type: boolean}
+    ports:
+      - name: earn
+        description: Post points to the account of the member; the result is the entry
+        kind: command
+        permission: bledger.post
+        impl: bledger.logic#earn
+        params:
+          - {name: points, label: Points, description: Points earned (more than 0), type: integer, required: true}
+          - {name: reason, label: Reason, description: Why, type: text}
+      - name: spend
+        description: Take points from the account; refused when the balance is too low
+        kind: command
+        permission: bledger.post
+        impl: bledger.logic#spend
+        params:
+          - {name: points, label: Points, description: Points spent (more than 0), type: integer, required: true}
+      - name: undo
+        description: Reverse an entry of the account
+        kind: command
+        permission: bledger.correct
+        impl: bledger.logic#undo
+        params:
+          - {name: entry, label: Entry, description: Identifier of the entry, type: text, required: true}
+      - name: correct
+        description: Correct an entry by a difference of points
+        kind: command
+        permission: bledger.correct
+        impl: bledger.logic#correct
+        params:
+          - {name: entry, label: Entry, description: Identifier of the entry, type: text, required: true}
+          - {name: difference, label: Difference, description: Points to add to the entry (negative to take away), type: integer, required: true}
+      - name: balance
+        description: The balance of the account and the tier it gives
+        kind: query
+        permission: bledger.read
+        impl: bledger.logic#balance
+        params: []
+      - name: welcome
+        description: Start the welcome workflow of the member
+        kind: command
+        permission: bledger.post
+        impl: bledger.logic#welcome
+        params: []
+      - name: stamp
+        description: Mark the member as welcomed and post the welcome points (called by the workflow)
+        kind: command
+        permission: bledger.post
+        impl: bledger.logic#stamp
+        ui: {hidden: true}
+        params:
+          - {name: points, label: Points, description: Welcome points, type: integer, required: true}
+
+  # A decision table the Buk ships as seed: a subclass of the genesis class DecisionTable
+  # with the write policy `direct`, so that the seed needs no change set.
+  - name: PointsTable
+    label: Points table
+    description: A decision table of the points programme
+    namespace: bledger
+    parent: DecisionTable
+    kind: definition
+    schema_version: 1
+    write_policy: direct
+    fields: []
