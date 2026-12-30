@@ -528,4 +528,12 @@ follow.
      - The `dev` preset accepts requests without credentials.
      - Projects with `[[buk.dependencies]]` fail `forge check` and `forge test`.
      - There is no `forge install`.
+  8. **From the AI trial** (2026-12-30, `verify/reports/buk-trial-expense/`; the reference was revised, code not changed):
+     - **The web client shows a server refusal only briefly.** Live validation, debounced by 300 ms, overwrites the refusal, and it ignores displayed defaults, so it can say "… is required" wrongly. The defect is in `clients/web/src/screens/FieldsForm.tsx`.
+     - **The inbox lists approvals whose rule names only roles by the `approve` policy.** The decision is still refused, so this is a display defect, not an escalation.
+     - **The `installed` test fixture does not enforce named permissions.** A missing `workflow.start` policy shows only on a server running with `--access policy`.
+     - **Refusals say too little.** `IAM.NOT_FOUND` names no action, resource or policy, and a branch-level refusal looks like a missing object.
+     - **A row rule has no single place.** It is written for reads, for each object port and for each list port, and no tool reports a port that was missed.
+     - **In `execute`, a top-level `principal` or `as:` is silently ignored.**
+     - **Workflow ports answer an unrelated person with a guard or decision error**, which reveals that the object exists.
 - **Affects:** DEC-144, DEC-146, `CLAUDE.md` (path table)
