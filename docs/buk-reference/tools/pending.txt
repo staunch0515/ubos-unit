@@ -25,12 +25,7 @@ group:lens.op.member                 # 09-upgrades.md, 14 keywords: Parameters o
 group:lens.change                    # 09-upgrades.md, 3 keywords: Classes of a schema change
 group:error.code                     # 11-errors.md, 123 keywords: Error codes of the registry
 
-file:00-overview.md
 file:06-logic.md
 file:09-upgrades.md
 file:10-external-interfaces.md
 file:11-errors.md
-file:12-pitfalls-and-limits.md
-file:13-recipes.md
-file:appendix-a-ai-working-agreement.md
-file:zh/README.zh.md
