@@ -187,6 +187,80 @@ An approval is refused with `IAM.DENIED` when the approver
 - has already decided on it (`one_decision_per_principal`);
 - is not eligible (`approval: not_eligible`) or is out of sequence.
 
+<a id="inbox"></a>
+### Approvals in the inbox
+
+The inbox of the web client ([chapter 14](14-generated-ui.md) §7) shows a person the
+pending changes that wait for that person. Two things about it are decided by the Buk,
+and neither by the governance sheet alone.
+
+**Who sees an approval.** A pending change is listed for a person — who did not ask
+for it and has not decided it — when
+
+- a requirement **names that person** (`approvers: "this.approver"`, `principals`), or
+- a requirement names **no person** (`roles: […]`, or nothing) **and the policies
+  permit that person `approve` on the object of the requirement**.
+
+In the second case the roles of the requirement are not compared: the list follows the
+`approve` policy, not the sheet. The kernel compares them when the decision is made, so
+a person the rule does not admit gets `IAM.DENIED` on pressing Approve — but the card
+was there. The usual policy "everybody with a role of the Buk may `approve` step
+objects; the rule says who" therefore puts the approval of finance into the inbox of
+every employee ([P-35](12-pitfalls-and-limits.md#p-35)).
+
+**Narrow the `approve` policy to the designated approver.** For a rule on a role,
+permit the role for the objects that rule selects; for a rule on a person, permit where
+the object names the person:
+
+<!-- quote: examples/c-two-level/sheets/access.yaml -->
+```yaml
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::ClaimStep)
+        when { (principal in UBOS::Role::"claims.finance" && resource has level && resource.level == 2)
+        || (resource has approver && resource.approver == context.principal
+        && (principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance")) };
+```
+
+(`approve` is decided on the object only, so this policy needs no
+`resource is UBOS::Branch` — unlike the permission of a port,
+[chapter 04](04-access.md#port-twice).) `forge test` does not run the inbox. What a test
+can prove is the policy: an `authorize` for `approve` on the step object, `allow: false`
+for everybody who must not see the card.
+
+<!-- quote: examples/c-two-level/tests/access.yaml -->
+```yaml
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: claims.employee, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: claims.employee, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: claims.finance, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: true}}}
+```
+
+The people offered under **Reassign** are chosen the same way: those the policies
+permit `read` and `approve` on the object.
+
+**What the card shows.** A card shows **the object the governed port belongs to** — the
+step or decision object — with its fields, in the order of their declaration, as far
+as the approver may read them ([P-36](12-pitfalls-and-limits.md#p-36)). It does not
+show the business object: `ui.approval: {object: …}` makes the business object known
+to the inbox for its reject and withdraw ports, nothing more. An approver who sees
+"level 1, requested by Chen, outcome open" cannot decide. **Copy the fields the
+approver decides on onto the step object** when the logic creates it — the amount, a
+one-line summary:
+
+<!-- quote: examples/c-two-level/model/claims.yaml -->
+```yaml
+      - {name: amount, label: Amount, description: "Amount of the claim in USD, copied from the claim for the approver", type: decimal, required: true}
+      - {name: summary, label: Summary, description: "What the money was spent on, copied from the claim for the approver", type: text, required: true}
+```
+
+The copy is taken when the step is made; if the business object may change while the
+approval is open, either forbid the change of those fields (`field_rules`,
+[chapter 03](03-lifecycles.md)) or update the step in the same port. The approver must
+be permitted `read` on the step object, or the card has a heading and no fields.
+
+The order of the list, in the inbox and in the operation `pending_changes` of a test, is
+the order of creation, the oldest first. A pending change without `expires_in` is open
+for 30 days ("open until" on the card).
+
 <a id="kw-sheet-invariant"></a>
 ### `invariants`
 

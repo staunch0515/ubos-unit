@@ -227,7 +227,7 @@ vector-style expectations.
 |---|---|
 | `op` | the operation: `commit`, `read`, `execute` (call a port or a function), `query`, `create_branch`, `authorize`, `policy_schema`, … Default `read`. `released_effects` gives the effects released so far |
 | `input` | the input of the operation, a map. Operations that act on a branch take `branch` |
-| `as` | the principal of the step: set as `principal` of the input for `commit`, `execute`, `merge`, `read`, `read_ledger`, `query`, `bulk`, `revert` and `change_set`. Without it those operations run as the default principal of the fixture |
+| `as` | the principal of the step: set as `principal` of the input for `commit`, `execute`, `merge`, `read`, `read_ledger`, `query`, `bulk`, `revert` and `change_set`. Without it those operations run as the default principal of the fixture. **For `execute` this does not set the caller of the port**: the logic and the policies see `ctx.principal` — write `input: {ctx: {principal: …, role: …}, …}` ([P-32](12-pitfalls-and-limits.md#p-32)) |
 | `label` | keeps the result of the step for `$ref` and `same_as` |
 | `expect` | the expectation (below); without it the step must succeed |
 | `advance` | in place of `op`: moves the clock by `<n>d`, `<n>h`, `<n>m` or `<n>s` — `{advance: 30d}` |
@@ -255,7 +255,11 @@ form.
 | `subset` | every member of `result` is in the result with that value; lists are compared item by item and must have the same length |
 
 Port calls in a `scenario` test: `{op: execute, input: {branch, target, port, params}}`;
-the result of the port is the member `result` of the result. Function calls:
+the result of the port is the member `result` of the result. The caller is
+`ctx: {principal: <DID>, role: <role>}` in the input; without it the port runs as the
+default principal of the fixture. `{op: pending_changes, input: {state: pending}}` lists
+the pending changes in the order of their creation, the oldest first (100 unless `limit`
+says otherwise), so `items/0` is the one asked for first. Function calls:
 `{op: execute, input: {branch: feature/forge, asset, function, args}}` on the model
 fixture. With `fixture: installed`, logic that is not verified does not run on `main`
 (`LOGIC.UNVERIFIED_ASSET`): create a feature branch first, as

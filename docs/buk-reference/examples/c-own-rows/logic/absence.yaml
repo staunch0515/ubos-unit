@@ -1,0 +1,192 @@
+# The logic of recipes 8 and 9.
+#
+# The kernel does not check port parameters on BPA 1.0: every port function checks what
+# it uses first. A text that goes into a query is cleaned of quotes (`clean`).
+assets:
+  - name: absence.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit]
+    exports: [add_department, assign, set_manager, hand_over, report, my_records, team_records, all_records, details, amend]
+    source:
+      functions:
+
+        # The identifier of the department with a name, or null.
+        department_of:
+          params: [name]
+          body:
+            - do: search.query
+              args:
+                query:
+                  from: '"Department"'
+                  where: 'concat("this.name == \"", replace(text(params.name), "\"", ""), "\"")'
+                  limit: 1
+              as: found
+            - if: 'count(found.items, x -> true) == 0'
+              then: [{return: 'null'}]
+            - {return: 'found.items[0]'}
+
+        add_department:
+          params: [name, manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'params.name is null or params.manager is null or trim(text(params.name)) == "" or contains(text(params.name), "\"")'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: a department has a name without quotes and a manager", details: {fields: '["name", "manager"]'}}]
+            - {call: department_of, args: ['trim(text(params.name))'], as: existing}
+            - if: 'existing is not null'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "duplicate_department: a department of this name exists", details: {existing: 'existing', fields: '["name"]'}}]
+            - do: commit.create
+              args:
+                class: '"Department"'
+                fields: {name: 'trim(text(params.name))', manager: 'params.manager'}
+              as: d
+            - {return: '{"department": d.object_id, "name": trim(text(params.name))}'}
+
+        # A person is in one department: the staff record of the person is made once and
+        # changed afterwards (the key of the class is the guarantee).
+        assign:
+          params: [person, department]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'params.person is null or params.department is null'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: name the person and the department", details: {fields: '["person", "department"]'}}]
+            - {call: department_of, args: ['params.department'], as: dept}
+            - if: 'dept is null'
+              then: [{fail: RULE.NO_MATCH, message: "no_department: there is no department of this name", details: {fields: '["department"]'}}]
+            - do: search.query
+              args:
+                query:
+                  from: '"StaffMember"'
+                  where: 'concat("this.person == \"", replace(text(params.person), "\"", ""), "\"")'
+                  limit: 1
+              as: found
+            - if: 'count(found.items, x -> true) > 0'
+              then:
+                - {do: read.get, args: {target: 'found.items[0]'}, as: m}
+                - {do: commit.update, args: {target: 'found.items[0]', set: {department: 'params.department'}}}
+                - {return: '{"staff": found.items[0], "department": params.department}'}
+            - do: commit.create
+              args:
+                class: '"StaffMember"'
+                fields: {person: 'params.person', department: 'params.department'}
+              as: s
+            - {return: '{"staff": s.object_id, "department": params.department}'}
+
+        set_manager:
+          params: [manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - if: 'params.manager is null or params.manager == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: name the manager", details: {fields: '["manager"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {manager: 'params.manager'}}}
+            - {return: 'params.manager'}
+
+        # A policy cannot look up "the manager of the department of this record": it sees
+        # the record only. So a change of manager reaches the records when this port
+        # writes the new manager onto them. At most 1000 records per call (the limit of a
+        # query); the answer says how many were changed.
+        hand_over:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - do: search.query
+              args:
+                query:
+                  from: '"AbsenceRecord"'
+                  where: 'concat("this.department == \"", replace(this.name, "\"", ""), "\" and this.manager != \"", replace(this.manager, "\"", ""), "\"")'
+                  limit: 1000
+              as: found
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - {do: commit.update, args: {target: 'id', set: {manager: 'this.manager'}}}
+            - {return: '{"moved": count(found.items, x -> true), "manager": this.manager}'}
+
+        # The employee is the caller; department and manager come from the directory.
+        report:
+          params: [day, reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'params.day is null or params.reason is null or trim(text(params.reason)) == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: an absence states its day and its reason", details: {fields: '["day", "reason"]'}}]
+            - do: search.query
+              args:
+                query:
+                  from: '"StaffMember"'
+                  where: 'concat("this.person == \"", replace(ctx.principal, "\"", ""), "\"")'
+                  limit: 1
+              as: staff
+            - if: 'count(staff.items, x -> true) == 0'
+              then: [{fail: RULE.NO_MATCH, message: "no_department: you are in no department; ask the administrator"}]
+            - {do: read.get, args: {target: 'staff.items[0]'}, as: member}
+            - {call: department_of, args: ['member.fields.department'], as: dept_id}
+            - if: 'dept_id is null'
+              then: [{fail: RULE.NO_MATCH, message: "no_department: your department does not exist; ask the administrator"}]
+            - {do: read.get, args: {target: 'dept_id'}, as: dept}
+            - do: commit.create
+              args:
+                class: '"AbsenceRecord"'
+                fields: {day: 'date(text(params.day))', reason: 'trim(text(params.reason))', employee: 'ctx.principal', department: 'dept.fields.name', manager: 'dept.fields.manager'}
+              as: r
+            - {return: '{"record": r.object_id, "department": dept.fields.name, "manager": dept.fields.manager}'}
+
+        # The rows a query selects, as the three list ports show them. The logic reads
+        # under the logic policy, not under the caller's right to read: what a list port
+        # answers is decided by its `where` alone.
+        rows:
+          params: [where]
+          body:
+            - do: search.query
+              args:
+                query:
+                  from: '"AbsenceRecord"'
+                  where: 'params.where'
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - {let: rows, value: 'concat(rows, [{"record": id, "day": r.fields.day, "employee": r.fields.employee, "department": r.fields.department, "reason": r.fields.reason}])'}
+            - {return: 'sort_by(rows, x -> concat(text(x.day), " ", x.employee))'}
+
+        my_records:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - {call: rows, args: ['concat("this.employee == \"", replace(ctx.principal, "\"", ""), "\"")'], as: rows}
+            - {return: 'rows'}
+
+        team_records:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - {call: rows, args: ['concat("this.manager == \"", replace(ctx.principal, "\"", ""), "\"")'], as: rows}
+            - {return: 'rows'}
+
+        # The permission absence.audit decides who calls this; the logic selects nothing.
+        all_records:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - {call: rows, args: ['"this.day is not null"'], as: rows}
+            - {return: 'rows'}
+
+        details:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {return: '{"day": this.day, "reason": this.reason, "department": this.department}'}
+
+        amend:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - if: 'params.reason is null or trim(text(params.reason)) == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: state the reason", details: {fields: '["reason"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {reason: 'trim(text(params.reason))'}}}
+            - {return: '"amended"'}

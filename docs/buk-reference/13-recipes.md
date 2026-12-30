@@ -1,6 +1,6 @@
 # 13. Recipes
 
-Seven small patterns. Each is a complete Buk under `examples/c-<name>/` that passes
+Nine small patterns in eight Buks. Each is a complete Buk under `examples/c-<name>/` that passes
 `forge check` and `forge test` — in memory and on PostgreSQL — and `forge pack`,
 `forge sign` and `forge verify`. Copy the folder that is closest to the requirement and
 change it; do not start from an empty file.
@@ -14,6 +14,8 @@ change it; do not start from an empty file.
 | 5 | [A monthly summary query](#5-a-monthly-summary-query) | `examples/c-monthly-summary/` | query ports that group and sum exact decimals; a result shown as a table |
 | 6 | [A duplicate guard](#6-a-duplicate-guard) | `examples/c-duplicate-guard/` | `keys` as the guarantee, a query as the message |
 | 7 | [Header and lines](#7-header-and-lines) | `examples/c-header-and-lines/` | a reference to another class; totals on the header |
+| 8 | [Own rows, the department's rows, all rows](#8-own-rows-the-departments-rows-all-rows) | `examples/c-own-rows/` | a row condition on `read`, on the ports of the object and in the list ports; the negative tests that catch a leak |
+| 9 | [Departments and managers](#9-departments-and-managers) | `examples/c-own-rows/` | a directory kept by an administrator; the manager looked up and written onto the record; what a change of manager does |
 
 How to run one:
 
@@ -23,7 +25,7 @@ forge test examples/c-request
 forge test examples/c-request --backend postgres --database "host=127.0.0.1 user=u dbname=d"
 ```
 
-Conventions of all seven:
+Conventions of all of them:
 
 - The Buk is built for the VAE authority `acme` (`vae = "acme"` in `forge.toml`); the
   canonical URIs in the model name it (`ubos://acme/Lifecycle/…`).
@@ -261,7 +263,7 @@ advance:
     …
     - if: 'this.level < this.levels'
       then:
-        - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null'], as: step}
+        - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null', 'this.amount', 'this.title'], as: step}
         - {return: '"submitted"'}
     - {do: commit.update, args: {target: 'self_id', set: {step: 'null'}}}
     - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
@@ -285,7 +287,34 @@ guard compares persons and a role is a matter of the policies (P-23):
 ```
 
 Who reads what is one policy: finance reads the classes; an employee reads a claim whose
-`claimant` or `manager` is the caller (`resource.claimant == context.principal`).
+`claimant` or `manager` is the caller (`resource.claimant == context.principal`). The
+ports of a claim have guards that name the person (`reject`: the manager), so a
+colleague gets nothing through them; a query port added to `Claim` would need the row
+condition on its permission (recipe 8).
+
+Two things are for the inbox of the web client, which `forge test` does not run
+([chapter 05](05-approvals-and-workflows.md#inbox)).
+
+The inbox lists the approval of level 2 — whose rule names a role — for everybody the
+policies let `approve` the step. So the `approve` policy says what the rules say: finance
+for the steps of level 2, a person for the step that names that person. With `approve`
+open to every employee, the manager who had just decided level 1 found the approval of
+finance in the inbox (P-35):
+
+```yaml
+source: >-
+  permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::ClaimStep)
+  when { (principal in UBOS::Role::"claims.finance" && resource has level && resource.level == 2)
+  || (resource has approver && resource.approver == context.principal
+  && (principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance")) };
+```
+
+The card of an approval shows the step object, not the claim. So `ask` copies what the
+approver decides on — the amount and the title of the claim — onto every step (P-36):
+
+```yaml
+fields: {claim: 'params.claim', claimant: 'params.claimant', amount: 'decimal(text(params.amount))', summary: 'params.summary', level: 'params.level', approver: 'params.approver', outcome: '"open"'}
+```
 
 For more levels, or a level chosen by more than one condition, keep the shape — one step
 object per level, `advance` deciding what follows — and compute `levels` (or a list of
@@ -301,6 +330,8 @@ levels) at the submission.
 | T4 each level is decided by its approver only, never by the claimant | `claims-one-level`, `claims-two-levels`: four `approve` steps with `IAM.DENIED`; `claims-rejected`: the wrong port for the level is `FLOW.GUARD_FAILED`; `claims-access`: `reject_as_finance` by an employee is `IAM.DENIED` |
 | T5 an amount is positive; nobody is the own manager | `claims-rejected`: two `RULE.VALIDATION_FAILED` |
 | T6 the claimant, the manager and finance read a claim; another employee does not | `claims-access`: four `read` steps |
+| T7 the policies let `approve` a step only its approver: at level 1 the manager it names, at level 2 finance | `claims-access`: six `authorize` steps for `approve` — `allow: false` for another employee and for finance at level 1, for the manager and the claimant at level 2 |
+| T8 every step carries the amount and the summary of its claim | `claims-two-levels`: both steps read back with `amount: "500.01"`, `summary: Conference`; `claims-access`: the approver of each level reads them |
 
 ---
 
@@ -431,6 +462,14 @@ The logic groups the records itself:
 - {return: 'map(departments, d -> {"department": d, "records": count(items, x -> x.department == d), "total": sum(filter(items, x -> x.department == d), x -> decimal(x.amount))})'}
 ```
 
+The `sum` of an empty list is null, not 0 (P-37). The summary has a row only for a
+department with records, so its sums are never empty; the total of a month can be:
+
+```yaml
+- {let: total, value: 'sum(items, x -> decimal(x.amount))'}
+- {return: '{"month": …, "records": count(items, x -> true), "total": total is null ? decimal("0") : total}'}
+```
+
 `amount` is `type: decimal`, so the sums are exact; they are returned in the canonical
 form (`"1300.3"`, P-5). What a `call` returns is untyped — an amount arrives as its
 text — hence `decimal(x.amount)` before adding. The query reads at most 1000 records of a
@@ -443,7 +482,7 @@ month (P-9).
 | S1 the summary has one row per department, ordered by department | `spend-summary`: the `expect` of March lists `Engineering`, then `Sales` |
 | S2 it holds the records of the month only, its first and last day included | records on 1 and 31 March are counted, those of 28 February and 1 April are not; the summaries of February and April show them |
 | S3 totals are exact | `0.10 + 0.20` is `"0.3"`; `1200.00 + 99.95 + 0.05` is `"1300"`; `monthly_total` of March is `"1300.3"` with 5 records |
-| S4 a month without records has no rows; a day that is no date is refused | the summary and the total of May; `MODEL.CONSTRAINT_VIOLATED` for `"May"` |
+| S4 a month without records has no rows and the total `"0"`; a day that is no date is refused | the summary and the total of May (`records: 0, total: "0"`); `MODEL.CONSTRAINT_VIOLATED` for `"May"` |
 
 ---
 
@@ -590,18 +629,241 @@ and `field_rules` of the state `placed`, as in recipe 4. `add_line` and `remove_
 
 ---
 
+## 8. Own rows, the department's rows, all rows
+
+**Requirement.** Employees report their absences. An employee sees the own records, a
+manager those of the department, HR all of them. Nobody else sees a record — not through
+a list, not through a link, not through an action of the record. Only the employee
+corrects a record.
+
+**Files** (`examples/c-own-rows/`).
+
+| File | Content |
+|---|---|
+| `model/absence.yaml` | `AbsenceDesk` (ports `report`, `my_records`, `team_records`, `all_records`, and the directory ports of recipe 9), `AbsenceRecord` (ports `details`, `amend`), `Department`, `StaffMember` |
+| `logic/absence.yaml` | the asset `absence.logic` |
+| `sheets/access.yaml` | six policies; roles `absence.employee`, `absence.hr`, `absence.admin` |
+| `seed/desk.yaml` | the desk |
+| `tests/shipped.yaml` | 3 scenarios: the directory, the lists, a change of manager |
+| `tests/access.yaml` | the access rules, each with its negative test |
+
+**Key lines.**
+
+"Who sees a record" is not one rule. A record is reached in four ways, and each has
+its own place ([chapter 04](04-access.md) §6):
+
+**1. Reading the object** — the page of the record, its history, the list of the class,
+a query of a client. The `read` policy decides, row by row. A policy compares fields of
+the object with the caller, so the record carries its `employee` and its `manager`:
+
+```yaml
+|| (resource is UBOS::Model::AbsenceRecord && ((resource has employee && resource.employee == context.principal)
+|| (resource has manager && resource.manager == context.principal)))
+```
+
+`resource == UBOS::Class::"AbsenceRecord"` beside it is the class itself: it lets the
+employee open the list, which then holds the rows the condition admits. HR gets
+`resource in UBOS::Class::"AbsenceRecord"` — the class and every object.
+
+**2. A port of the record.** The `read` policy does not reach it: whoever holds the
+permission of a port is admitted, and its logic reads under the logic policy. So the
+permissions of `details` and `amend` carry the row condition again. The kernel decides
+the permission of a port on the object **and on the branch**, so the policy admits the
+branch beside the condition — without `resource is UBOS::Branch` every call answers
+`IAM.NOT_FOUND "not visible"`, also for the employee (P-31):
+
+```yaml
+source: >-
+  permit(principal, action in [UBOS::Action::"absence.view", UBOS::Action::"absence.amend"], resource)
+  when { (principal in UBOS::Role::"absence.employee" || principal in UBOS::Role::"absence.hr")
+  && (resource is UBOS::Branch
+  || (resource is UBOS::Model::AbsenceRecord && (principal in UBOS::Role::"absence.hr"
+  || (resource has employee && resource.employee == context.principal)
+  || (resource has manager && resource.manager == context.principal)))) };
+```
+
+The policy says who reaches the ports of a record; the guard of `amend`
+(`ctx.principal == this.employee`) says which of them may correct it. The ports of the
+desk (`report`, `my_records`) have no row to select: their policy has no condition on
+the resource and needs no branch member.
+
+**3. A list port.** `my_records` runs `search.query` under the logic policy: it would
+return every record. What it answers is decided by its `where` alone, so each list
+selects for its caller, and the list of everything is a port of its own with a
+permission only HR holds (a role is a matter of the policies, P-23):
+
+```yaml
+my_records:
+  body:
+    - {do: read.get, args: {target: 'self_id'}, as: desk}
+    - {call: rows, args: ['concat("this.employee == \"", replace(ctx.principal, "\"", ""), "\"")'], as: rows}
+    - {return: 'rows'}
+```
+
+```yaml
+- {name: my_records,   kind: query, permission: absence.list,  …}   # employee == caller
+- {name: team_records, kind: query, permission: absence.list,  …}   # manager == caller
+- {name: all_records,  kind: query, permission: absence.audit, …}   # HR only
+```
+
+**4. The tests.** Every "does not see" has a step that fails when the leak exists. The
+caller of an `execute` is `ctx.principal` (P-32):
+
+```yaml
+# reading: a colleague of the same department
+- {op: read, input: {principal: "did:example:dana", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+# a query of a client: the rows the caller may read, no others
+- {op: query, input: {principal: "did:example:dana", role: absence.employee, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "d/result/record"}]}}}
+# a port of the record
+- {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {error_code: IAM.NOT_FOUND}}
+# a list port: the whole list is expected, so one row too many fails
+- {op: execute, input: {ctx: *dana, branch: feature/t, target: *desk, port: my_records}, expect: {match: subset, result: {result: [{employee: "did:example:dana", reason: Flu}]}}}
+```
+
+Each of these was checked by breaking the Buk on purpose: without the row condition on
+the port policy the third step fails (the colleague gets day, reason and department);
+without `resource is UBOS::Branch` the employee's own `details` fails; with `my_records`
+selecting everything the fourth fails; with `in` in place of `==` for the class in the
+read policy the first fails.
+
+**Tests.**
+
+| Rule | Proved by |
+|---|---|
+| V1 a record is read by its employee, by the manager of its department and by HR | `absence-access`: three `read` steps; `authorize` for `read_history` |
+| V2 not by a colleague, by the manager of another department, by the administrator or by a stranger | `absence-access`: four `read` steps with `IAM.NOT_FOUND`; six `query` steps, each with the exact rows of its caller (none for the administrator) |
+| V3 the ports of a record are closed to whoever may not read it | `absence-access`: `details` and `amend` as a colleague, another manager and the administrator are `IAM.NOT_FOUND`; as the employee, the manager and HR `details` answers |
+| V4 a port call is decided on the object and on the branch | `absence-access`: two `authorize` steps for `absence.view`, with the record and without a resource, both `allow: true` |
+| V5 a list answers with the rows of its caller; the list of everything is for HR | `absence-lists` (shipped) and `absence-access`: `my_records`, `team_records` per person; `all_records` is `IAM.DENIED` for an employee, a manager and the administrator |
+| V6 only the employee corrects a record | `absence-directory`, `absence-access`: `amend` by the manager is `FLOW.GUARD_FAILED` |
+| V7 nobody writes directly | `absence-access`: five `authorize` steps with `allow: false` |
+
+On a development Server the same holds for the generated user interface: the list of
+`AbsenceRecord` shows each person the own rows, and the address of a record of somebody
+else answers as for a record that does not exist.
+
+---
+
+## 9. Departments and managers
+
+**Requirement.** "The manager of the department" approves, or sees, what the people of
+the department do. Nobody types the name of the own manager: an administrator keeps
+which departments exist, who manages each and who belongs to it.
+
+**Files.** The same Buk, `examples/c-own-rows/`: the classes `Department` (`name`,
+`manager`) and `StaffMember` (`person`, `department`), the ports `add_department` and
+`assign` of the desk and `set_manager` and `hand_over` of a department, all with the
+permission `absence.admin`.
+
+**Key lines.**
+
+The directory is data, kept through ports, so that every write runs the checks (P-28).
+The keys of the classes are the guarantee — one department per name, one staff record
+per person; the query before the create is the message (recipe 6):
+
+```yaml
+- name: Department
+  keys: [[name]]
+- name: StaffMember
+  keys: [[person]]
+```
+
+`assign` creates the staff record of a person once and changes it afterwards, so a
+person is in one department. People are picked, not typed (`ui: {widgets: {person:
+principal}}`).
+
+**The manager is looked up at the submission and written onto the record.** The port
+takes no manager and no department; the caller is the employee:
+
+```yaml
+report:
+  body:
+    - {do: read.get, args: {target: 'self_id'}, as: desk}
+    - do: search.query
+      args: {query: {from: '"StaffMember"', where: 'concat("this.person == \"", replace(ctx.principal, "\"", ""), "\"")', limit: 1}}
+      as: staff
+    - if: 'count(staff.items, x -> true) == 0'
+      then: [{fail: RULE.NO_MATCH, message: "no_department: you are in no department; ask the administrator"}]
+    - {do: read.get, args: {target: 'staff.items[0]'}, as: member}
+    - {call: department_of, args: ['member.fields.department'], as: dept_id}
+    …
+    - {do: read.get, args: {target: 'dept_id'}, as: dept}
+    - do: commit.create
+      args:
+        class: '"AbsenceRecord"'
+        fields: {day: 'date(text(params.day))', reason: 'trim(text(params.reason))', employee: 'ctx.principal', department: 'dept.fields.name', manager: 'dept.fields.manager'}
+```
+
+For an approval, the same lookup gives the approver of the step object
+(`approver: 'dept.fields.manager'` in the `ask` of recipe 3, in place of the `manager`
+parameter of `submit`); refuse the submission when the manager is the caller
+(`own_manager`), because nobody approves the own request.
+
+**The limit: a policy cannot join.** A policy sees one object and the caller. It cannot
+read "the department of this record" and then "its manager"; that is why the manager is
+a field of the record. The consequence: **a change of manager does not move the records
+made before.** After `set_manager`, the new manager reads the records made since, the
+former manager still reads the old ones (P-34). The usual remedies:
+
+| Remedy | When | In the example |
+|---|---|---|
+| **hand the records over**: a port of the administrator writes the manager of today onto the records of the department | the manager of today is responsible for everything of the department | `Department.hand_over`; at most 1000 records per call (P-9) — call it again while it answers `moved` > 0 |
+| **leave them**: the record names the manager at the time | the record is evidence of who was responsible then (a decided approval, a closed period) | the default: `set_manager` alone |
+| **a role that sees all** | HR, finance, audit — people who must not depend on the directory | `absence.hr` |
+| hand over only what is open | approvals in progress follow the new manager, decided ones stay | select by state in the `where` of the hand-over; for a step object of an approval, end the open step and ask again (P-14) |
+
+```yaml
+hand_over:
+  body:
+    - {do: read.get, args: {target: 'self_id'}, as: d}
+    - do: search.query
+      args:
+        query:
+          from: '"AbsenceRecord"'
+          where: 'concat("this.department == \"", replace(this.name, "\"", ""), "\" and this.manager != \"", replace(this.manager, "\"", ""), "\"")'
+          limit: 1000
+      as: found
+    - each: id
+      in: 'found.items'
+      body:
+        - {do: read.get, args: {target: 'id'}, as: r}
+        - {do: commit.update, args: {target: 'id', set: {manager: 'this.manager'}}}
+    - {return: '{"moved": count(found.items, x -> true), "manager": this.manager}'}
+```
+
+The same limit holds for a person who moves to another department: the old records keep
+the old department. And a department is named by its name on the staff record and on
+the record, so the example has no port that renames a department.
+
+**Tests.**
+
+| Rule | Proved by |
+|---|---|
+| D1 the administrator keeps departments and staff; a department exists once; a person is in one department | `absence-directory`: `RULE.INVARIANT_VIOLATED` for a second Sales, `RULE.NO_MATCH` for an unknown department, the second `assign` answers the same staff record. `absence-access`: `add_department` and `set_manager` by an employee are `IAM.DENIED` |
+| D2 a report names the department of the caller and its manager as they are now | `absence-directory`: `department: Sales, manager: ines`; after the move `Engineering, mark` |
+| D3 a person in no department reports nothing | `absence-directory`: `RULE.NO_MATCH` |
+| M1 a change of manager does not move the records made before | `absence-manager-change`: the old record keeps `ines`, a new one gets `nora`. `absence-access`: `read` as the new manager is `IAM.NOT_FOUND`, as the former one it answers |
+| M2 `hand_over` moves them | `absence-manager-change`: `moved: 1`, then `moved: 0`. `absence-access`: after it the new manager reads the record and calls `details`; the former manager gets `IAM.NOT_FOUND` for both |
+
+---
+
 ## Combining recipes
 
-The expense example of the [Chinese introduction](zh/README.zh.md) is recipes 3, 4, 5
-and 6 in one Buk:
+The expense example of the [Chinese introduction](zh/README.zh.md) is recipes 3, 4, 5,
+6, 8 and 9 in one Buk:
 
 | Requirement | Recipe |
 |---|---|
 | employees submit; up to USD 500 the manager approves, above it the manager and then finance | 3 |
-| employees see their own, managers those of their people, finance all | 3 (`sheets/access.yaml`, `tests/access.yaml`) |
+| the manager is the manager of the employee's department, not a name the employee types | 9 |
+| employees see their own, managers those of their department, finance all — also through the ports of a claim and through lists | 8 (`sheets/access.yaml`, `tests/access.yaml`) |
+| the approver sees the amount in the inbox, and only the own approvals | 3 (the `approve` policy; `amount` and `summary` on the step) |
 | the same invoice twice is refused | 6 |
 | finance marks an approved expense paid; a paid expense is locked | 4 |
 | a monthly summary per department | 5 |
 
 Build it in that order, one rule and its test at a time
-([appendix A](appendix-a-ai-working-agreement.md)).
+([appendix A](appendix-a-ai-working-agreement.md)), and walk it in a browser at the end
+([chapter 14](14-generated-ui.md) §10): the inbox and the refusals are not seen by
+`forge test`. `verify/reports/buk-trial-expense/` is such a Buk, built by an AI from the
+developer kit alone, with the log of what went wrong.

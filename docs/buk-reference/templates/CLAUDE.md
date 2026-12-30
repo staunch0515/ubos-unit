@@ -22,7 +22,8 @@ Before the first change in a session, read from the reference of the kit, `$KIT/
 4. the chapter of whatever you are about to write: `01-forge-toml.md`, `02-model.md`,
    `03-lifecycles.md`, `04-access.md`, `05-approvals-and-workflows.md`, `06-logic.md`,
    `07-seed.md`, `08-tests.md`, `09-upgrades.md`, `10-external-interfaces.md`,
-   `11-errors.md`;
+   `11-errors.md`; and `14-generated-ui.md` before you choose labels, design an approval
+   or show the result — it says what people will see;
 5. `appendix-b-keyword-index.md` whenever you are unsure of a keyword: it lists every
    keyword Forge and the kernel accept, with the section that explains it.
 
@@ -30,6 +31,11 @@ Use only keywords, functions, capabilities and error codes that the reference or
 example shows. A keyword that is not in `appendix-b-keyword-index.md` is not accepted.
 If you need something you cannot find there, it does not exist: say so and propose
 another way. Never guess a keyword.
+
+`forge new` wrote a sample: one class `<Name>Item` in `model/`, `seed/sample.yaml` and a
+test in `tests/`. They are not part of this Buk. Replace the model, delete the sample
+seed and the sample test, and set `version`, `description`, `licence` and `capabilities`
+in `forge.toml` (`00-overview.md`, section 3.1) before the first rule.
 
 ## 2. Restate the requirement and ask about gaps
 
@@ -43,7 +49,8 @@ answers. Typical gaps:
 - **Limits.** Is "up to 500" including 500? Which currency? May an amount be zero or
   negative?
 - **Who sees what.** Own records only? Those of a department — how is the department of a
-  person known? Do approvers still see a record after they decided?
+  person known, and who keeps that list? When a department gets another manager, does the
+  new one see the old records? Do approvers still see a record after they decided?
 - **States.** What can be changed after submission, after approval, after payment? Can a
   request be withdrawn, and until when? What happens to a rejected one?
 - **Refusals.** What is "the same" (same number and same vendor? ignoring case and
@@ -62,8 +69,11 @@ Then propose, in one message, and wait for the owner's confirmation before writi
 - the **ports** of each class: name, command or query, parameters, permission;
 - the **states** and transitions of each lifecycle, and the fields that are read-only in
   each state;
-- the **roles**, and the **policies** in words: who may call which port, who reads what;
-- the **approvals**: on which step object, approved by whom;
+- the **roles**, and the **policies** in words: who may call which port, who reads what —
+  and for every "sees only …" rule, each way the rows are reached: reading, every port
+  of the object, every list port (`04-access.md`, section 6, "Rows");
+- the **approvals**: on which step object, approved by whom, and which fields of the
+  step object the approver sees in the inbox;
 - the **table of rules and tests** (section 6): for every rule `Rn` the test that will
   prove it;
 - which recipes you start from, and anything the requirement asks for that UBOS does not
@@ -132,9 +142,22 @@ Work in small steps: one rule, its test, green, then the next.
     a feature branch made with `create_branch` (unverified logic does not run on
     `main`).
 
-  Copy the form from `examples/a-visits/tests/access.yaml`; `04-access.md`, section 7,
+  Copy the form from `examples/c-own-rows/tests/access.yaml`; `04-access.md`, section 7,
   explains it. Write at least one permitted call per role and one refused call without
   the role; a caller who may not read the object gets `IAM.NOT_FOUND`, not `IAM.DENIED`.
+- **For every access rule, write the negative test that would catch a leak through a
+  port or a query.** "X does not see Y" is not proved by a refused `read` alone. As a
+  person who must not see the object, also (a) `execute` **every port of the object**
+  and expect `IAM.NOT_FOUND`, (b) `execute` every list port and expect the exact list
+  without the row, (c) `query` the class and expect the exact rows. A row rule on `read`
+  does not close a port: the port's permission needs the same condition, together with
+  `resource is UBOS::Branch ||` (P-31), and a list port selects for its caller in its
+  logic. For an approval by a role, `authorize` the action `approve` on the step object
+  with `allow: false` for everybody who must not find it in the inbox (P-35). Check
+  each negative test once by breaking the rule on purpose and seeing it fail.
+- In an `execute` step the caller is `ctx: {principal: …, role: …}`. A `principal`
+  beside `ctx`, or `as:`, does not set the caller (P-32). `authorize` alone does not
+  prove that a port can be called: call it.
 - Put the rule number in a comment above the steps that prove it.
 - Keep this table in `docs/rules.md` up to date with every change, and show it to the
   owner at the end:
@@ -175,9 +198,21 @@ ubos-dev-install dist/<name>-<version>.buk
 ```
 
 The Buk ships policies, so `admin` sees no class. Create one person per role and give the
-owner their user names (`$KIT/reference/00-overview.md`, section 3.9, has the three
-`curl` commands). Then tell the owner: open `http://127.0.0.1:8080/app/`, sign in as each
-person, and what to try for each rule. Stop the Server when the owner is done.
+owner their user names (`$KIT/reference/14-generated-ui.md`, section 1, has the
+commands).
+
+**Walk the main path in a browser before you declare the Buk done. `forge test` cannot
+see problems of the user interface**: an approval in the inbox of the wrong person, a
+card that does not show what the approver decides on, an action nobody can reach, a
+refusal a user cannot read. Follow `$KIT/reference/14-generated-ui.md`, section 10 —
+every step of the requirement as the person who does it, each approval also as a person
+who must not see it. If you can drive a browser, do the walk yourself and report what
+each screen showed; if you cannot, say so plainly and give the owner the list of steps
+to walk — do not report the Buk as done on green tests alone. Mind the known defect of
+the web client (P-38: a refusal can vanish from a form).
+
+Then tell the owner: open `http://127.0.0.1:8080/app/`, sign in as each person, and what
+to try for each rule. Stop the Server when the owner is done.
 
 A changed Buk is installed again as a new version: raise `version` in `forge.toml` first.
 

@@ -54,6 +54,7 @@ behaviour, a paragraph marked **Changes with BPA 1.0.1** (or **1.1**) says so.
 | [11 Errors](11-errors.md) | the error codes and what causes them |
 | [12 Pitfalls and limits](12-pitfalls-and-limits.md) | what goes wrong most often, and what BPA 1.0 cannot do |
 | [13 Recipes](13-recipes.md) | complete answers to common tasks |
+| [14 The generated user interface](14-generated-ui.md) | what people see in the web client: addresses, navigation, lists, object pages, port forms and results, the inbox, how refusals are shown; walking a Buk in a browser |
 | [Appendix A](appendix-a-ai-working-agreement.md) | a working agreement for AI: a `CLAUDE.md` template for a Buk project |
 | [Appendix B](appendix-b-keyword-index.md) | the keyword index, generated from the source code |
 | [中文导读](zh/README.zh.md) | an introduction in Chinese |
@@ -68,7 +69,8 @@ behaviour, a paragraph marked **Changes with BPA 1.0.1** (or **1.1**) says so.
 | [`examples/b-logic`](examples/b-logic/) | every statement, the expressions, the instructions on objects (its port `probe` exists only to show raw results for the documentation) | 06, 10, 11 |
 | [`examples/b-ledger`](examples/b-ledger/) | the instructions on ledger entries, a decision table, a workflow started by logic, `serializable` and `retryable` | 06 |
 | [`examples/b-upgrade-v1`](examples/b-upgrade-v1/), [`-v2`](examples/b-upgrade-v2/), [`-v3`](examples/b-upgrade-v3/) | one Buk in the versions 1.0.0, 1.1.0 and 2.0.0: a two-way lens, then a one-way lens | 09 |
-| [`examples/c-request`](examples/c-request/) … [`c-header-and-lines`](examples/c-header-and-lines/) | the seven recipes, each a complete Buk | 13 |
+| [`examples/c-request`](examples/c-request/) … [`c-header-and-lines`](examples/c-header-and-lines/) | the recipes 1 to 7, each a complete Buk | 13 |
+| [`examples/c-own-rows`](examples/c-own-rows/) | recipes 8 and 9: employees see their own records, managers their department's, a role all — on reads, on the ports of the object and in list ports, with the negative tests; a directory of departments and managers | 04, 13 |
 
 Four files at the top of `examples/` are not Buks and are not checked as examples:
 `b-build.sh` (builds, signs and verifies the archives of the `b-` examples),
@@ -88,7 +90,8 @@ Both run in `docs/tools/regen_all.sh` and in CI. `keywords.json` and appendix B 
 generated: change the tools, never the files.
 
 The developer kit (0.2.0 and later) ships this folder as `reference/` — the chapters,
-`zh/`, `templates/` (with the working agreement also as `AGENTS.md`) and `examples/`;
+`zh/`, `templates/` (with the working agreement also as `AGENTS.md`), `examples/` and
+`img/` (the pictures of chapter 14; kits made before chapter 14 existed have neither);
 the tools stay in the repository. Read in the kit, paths that begin with `crates/`,
 `standard/`, `verify/`, `buks/`, `packages/` or `docs/` name files of the UBOS
 repository, which the kit does not hold: they say where a statement comes from, and

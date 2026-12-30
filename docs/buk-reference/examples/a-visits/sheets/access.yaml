@@ -58,5 +58,8 @@ objects:
     body:
       name: ref-visits-jobs
       description: The service principal of the schedule calls the morning check
+      # no condition on the resource: the permission of a port is decided on the object
+      # and on the branch, and a policy that names the class of the object refuses the
+      # second decision (chapter 04, section 6)
       source: >-
-        permit(principal in UBOS::Role::"ref.visits.jobs", action == UBOS::Action::"visits.jobs", resource in UBOS::Class::"VisitDesk");
+        permit(principal in UBOS::Role::"ref.visits.jobs", action == UBOS::Action::"visits.jobs", resource);

@@ -29,5 +29,5 @@ tests:
       - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "2027-04-30"}, expect: [{department: Support, records: 1, total: "30"}]}
       # S4
       - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "2027-05-01"}, expect: []}
-      - {do: call, as: "did:example:chen", target: *book, port: monthly_total, params: {day: "2027-05-01"}, expect: {month: "2027-05", records: 0}}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_total, params: {day: "2027-05-01"}, expect: {month: "2027-05", records: 0, total: "0"}}
       - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "May"}, error: MODEL.CONSTRAINT_VIOLATED}

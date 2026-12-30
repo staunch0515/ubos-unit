@@ -159,21 +159,26 @@ mkdir -p docs
 $EDITOR docs/requirement.md                      # 需求，一条规则一行
 ```
 
-填好复制过来的文件开头的三项（包名、套件路径、需求文件）。然后在这个目录里启动 AI 工具，对它说：
+填好复制过来的文件开头的三项（包名、套件路径、需求文件）。`forge new` 写出的是一份样例：`model/` 里的
+样例类、`seed/sample.yaml` 里的样例对象和 `tests/` 里的样例测试；助手会把它们换掉，并改好 `forge.toml`
+里的 `version`、`licence` 和 `capabilities`（`reference/00-overview.md` 第 3.1 节列出了哪些要删、哪些要换）。
+然后在这个目录里启动 AI 工具，对它说：
 
 > 先读 `$KIT/reference/README.md`，再按 `CLAUDE.md` 的约定，根据 `docs/requirement.md` 开发这个 Buk。
 
 这份约定要求助手：先读参考；复述需求并把没说清的地方一次问完；提出设计并等待确认；每次修改后运行
 `forge check` 和 `forge test`；每条业务规则都用一条随包测试证明。`reference/README.md` 是入口：第 00 至
-13 章、附录 A（约定的说明）和附录 B（全部关键字，各自链接到解释它的章节）。助手只需要能读
+14 章、附录 A（约定的说明）和附录 B（全部关键字，各自链接到解释它的章节）。助手只需要能读
 `reference/`、能运行 `forge`，不需要联网。
 
 **中文导读在 `reference/zh/README.zh.md`**：怎样描述需求、AI 会怎样工作、最后能得到什么、各章在哪里。
 
 ## 接下来
 
-- `reference/13-recipes.md` 有七个常见任务的完整 Buk（一级审批的申请单、带冲突检查的预订、两级审批……），
-  都在 `reference/examples/` 下；`reference/12-pitfalls-and-limits.md` 说明哪些地方和直觉不一样。
+- `reference/13-recipes.md` 有九个配方、八个完整的 Buk（一级审批的申请单、带冲突检查的预订、两级审批、
+  谁能看到哪些数据、部门与经理……），都在 `reference/examples/` 下；
+  `reference/12-pitfalls-and-limits.md` 说明哪些地方和直觉不一样；`reference/14-generated-ui.md`
+  说明生成的界面是什么样，以及交付前怎样在浏览器里走一遍。
 
 - `examples/rooms/` 是一个完整的 Buk：带逻辑的端口、生命周期、审批流程、角色和测试。
   命令见其中的 `README.md`。它自带访问策略：一旦安装，Server 就不再对 `admin` 开放一切，

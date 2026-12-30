@@ -1,0 +1,98 @@
+# Who reads and calls what (sheets/access.yaml): a test of `kind: scenario` on the
+# installed fixture, where the policies are asked; not shipped. Port calls run on a
+# feature branch; the policies of main govern it.
+#
+# People: chen, dana — Sales (manager ines); eve — Engineering (manager mark); the two
+# managers hold absence.employee like everybody; hana — absence.hr; adam — absence.admin;
+# zed holds no role of the Buk.
+#
+# Every rule "X does not see Y" has a step here that fails when the leak exists — through
+# a read, through a query, through a port of the record and through a list port.
+tests:
+  - name: absence-access
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # the directory is kept by the administrator alone
+      - {op: execute, input: {ctx: &chen {principal: "did:example:chen", role: absence.employee}, branch: feature/t, target: &desk c0000008-0000-4000-8000-000000000002, port: add_department, params: {name: Sales, manager: "did:example:chen"}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, label: sales, input: {ctx: &adam {principal: "did:example:adam", role: absence.admin}, branch: feature/t, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:ines"}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign, params: {person: "did:example:chen", department: Sales}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign, params: {person: "did:example:dana", department: Sales}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign, params: {person: "did:example:eve", department: Engineering}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "sales/result/department"}, port: set_manager, params: {manager: "did:example:chen"}}, expect: {error_code: IAM.DENIED}}
+      # reports: an employee; not the administrator, not a stranger (who cannot even read the desk)
+      - {op: execute, label: c, input: {ctx: *chen, branch: feature/t, target: *desk, port: report, params: {day: "2027-03-02", reason: Dentist}}, expect: {match: subset, result: {result: {department: Sales, manager: "did:example:ines"}}}}
+      - {op: execute, label: d, input: {ctx: &dana {principal: "did:example:dana", role: absence.employee}, branch: feature/t, target: *desk, port: report, params: {day: "2027-03-03", reason: Flu}}}
+      - {op: execute, label: e, input: {ctx: &eve {principal: "did:example:eve", role: absence.employee}, branch: feature/t, target: *desk, port: report, params: {day: "2027-03-04", reason: Moving}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: report, params: {day: "2027-03-02", reason: X}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: &zed {principal: "did:example:zed", role: other.user}, branch: feature/t, target: *desk, port: report, params: {day: "2027-03-02", reason: X}}, expect: {error_code: IAM.NOT_FOUND}}
+
+      # ---- 1. reading the object: chen's record (Sales) ----
+      # the employee, the manager of the department, HR
+      - {op: read, input: {principal: "did:example:chen", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {match: subset, result: {body: {reason: Dentist}}}}
+      - {op: read, input: {principal: "did:example:ines", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {match: subset, result: {body: {reason: Dentist}}}}
+      - {op: read, input: {principal: "did:example:hana", role: absence.hr, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {match: subset, result: {body: {reason: Dentist}}}}
+      # not a colleague of the same department, the manager of another department, the administrator, a stranger
+      - {op: read, input: {principal: "did:example:dana", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:mark", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:adam", role: absence.admin, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:zed", role: other.user, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # the history of the record follows the same rule
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: absence.employee, action: read_history, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:dana", role: absence.employee, action: read_history, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: false}}}
+      # the staff record of another person is not read either
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: read, resource: {class: StaffMember}}, expect: {match: subset, result: {allow: true}}}
+
+      # ---- 2. a query of a client: the rows the caller may read, no others ----
+      - {op: query, input: {principal: "did:example:chen", role: absence.employee, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "c/result/record"}]}}}
+      - {op: query, input: {principal: "did:example:dana", role: absence.employee, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "d/result/record"}]}}}
+      - {op: query, input: {principal: "did:example:ines", role: absence.employee, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "c/result/record"}, {"$ref": "d/result/record"}]}}}
+      - {op: query, input: {principal: "did:example:mark", role: absence.employee, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "e/result/record"}]}}}
+      - {op: query, input: {principal: "did:example:hana", role: absence.hr, branch: feature/t, from: AbsenceRecord, where: "this.day is not null", order_by: [{path: this.day}]}, expect: {match: subset, result: {objects: [{"$ref": "c/result/record"}, {"$ref": "d/result/record"}, {"$ref": "e/result/record"}]}}}
+      - {op: query, input: {principal: "did:example:adam", role: absence.admin, branch: feature/t, from: AbsenceRecord, where: "this.day is not null"}, expect: {match: subset, result: {objects: []}}}
+
+      # ---- 3. a port of the record: closed to whoever may not read the record ----
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {match: subset, result: {result: {reason: Dentist}}}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: absence.employee}, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {match: subset, result: {result: {reason: Dentist}}}}
+      - {op: execute, input: {ctx: {principal: "did:example:hana", role: absence.hr}, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {match: subset, result: {result: {reason: Dentist}}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: {principal: "did:example:mark", role: absence.employee}, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "c/result/record"}, port: amend, params: {reason: Leaked}}, expect: {error_code: IAM.NOT_FOUND}}
+      # the manager reads the record and holds the permission of amend: the guard refuses
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: absence.employee}, branch: feature/t, target: {"$ref": "c/result/record"}, port: amend, params: {reason: Changed}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      # the two decisions of a port call, asked one by one: on the object and on the branch
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: absence.view, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: absence.view}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:dana", role: absence.employee, action: absence.view, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: false}}}
+
+      # ---- 4. the list ports: what the logic selects for the caller ----
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *desk, port: my_records}, expect: {match: subset, result: {result: [{employee: "did:example:dana", reason: Flu}]}}}
+      - {op: execute, input: {ctx: *dana, branch: feature/t, target: *desk, port: team_records}, expect: {match: subset, result: {result: []}}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: absence.employee}, branch: feature/t, target: *desk, port: team_records}, expect: {match: subset, result: {result: [{employee: "did:example:chen"}, {employee: "did:example:dana"}]}}}
+      - {op: execute, input: {ctx: {principal: "did:example:mark", role: absence.employee}, branch: feature/t, target: *desk, port: team_records}, expect: {match: subset, result: {result: [{employee: "did:example:eve"}]}}}
+      # the list of everything is for HR: not for an employee, a manager or the administrator
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *desk, port: all_records}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: absence.employee}, branch: feature/t, target: *desk, port: all_records}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: all_records}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:hana", role: absence.hr}, branch: feature/t, target: *desk, port: all_records}, expect: {match: subset, result: {result: [{employee: "did:example:chen"}, {employee: "did:example:dana"}, {employee: "did:example:eve"}]}}}
+
+      # ---- 5. nobody writes directly ----
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: update, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:hana", role: absence.hr, action: update, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: create, resource: {class: AbsenceRecord}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: absence.admin, action: update, resource: {object_id: {"$ref": "sales/result/department"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: absence.admin, action: create, resource: {class: StaffMember}}, expect: {match: subset, result: {allow: false}}}
+
+      # ---- 6. a change of manager: the records follow at the hand-over, not before ----
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: {"$ref": "sales/result/department"}, port: set_manager, params: {manager: "did:example:nora"}}}
+      - {op: read, input: {principal: "did:example:nora", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:ines", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {match: subset, result: {body: {manager: "did:example:ines"}}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: {"$ref": "sales/result/department"}, port: hand_over}, expect: {match: subset, result: {result: {moved: 2}}}}
+      - {op: read, input: {principal: "did:example:nora", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {match: subset, result: {body: {manager: "did:example:nora"}}}}
+      - {op: read, input: {principal: "did:example:ines", role: absence.employee, branch: feature/t, object_id: {"$ref": "c/result/record"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: absence.employee}, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: {principal: "did:example:nora", role: absence.employee}, branch: feature/t, target: {"$ref": "c/result/record"}, port: details}, expect: {match: subset, result: {result: {reason: Dentist}}}}

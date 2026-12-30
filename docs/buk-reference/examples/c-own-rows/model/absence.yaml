@@ -1,0 +1,147 @@
+# Recipes 8 and 9 — who sees which rows, and a directory of departments and managers
+# (docs/buk-reference/13-recipes.md).
+#
+# An employee reads the own absence records, a manager those of the department, a person
+# of HR all of them. A policy compares fields of the object with the caller and nothing
+# else, so the record carries what the policies need: its employee and the manager of the
+# department, looked up in the directory when the record is made.
+classes:
+  # The one object of the Buk (seed/desk.yaml).
+  - name: AbsenceDesk
+    label: Absence desk
+    description: The one object of the absence records; it keeps the directory of departments and staff and takes new records
+    namespace: absence
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+    ports:
+      - name: add_department
+        description: Add a department and name its manager
+        kind: command
+        permission: absence.admin
+        impl: absence.logic#add_department
+        ui: {widgets: {manager: principal}}
+        params:
+          - {name: name, label: Department, description: Name of the department, type: text, required: true}
+          - {name: manager, label: Manager, description: The principal (DID) of the manager of the department, type: text, required: true}
+      - name: assign
+        description: Put a person into a department; a person is in one department, so a second call moves the person
+        kind: command
+        permission: absence.admin
+        impl: absence.logic#assign
+        ui: {widgets: {person: principal}}
+        params:
+          - {name: person, label: Person, description: The principal (DID) of the person, type: text, required: true}
+          - {name: department, label: Department, description: Name of the department, type: text, required: true}
+      - name: report
+        description: Report an absence in your own name; the record names your department and its manager as they are now
+        kind: command
+        permission: absence.report
+        impl: absence.logic#report
+        ui: {defaults: {day: today}}
+        params:
+          - {name: day, label: Day, description: The day of the absence, type: date, required: true}
+          - {name: reason, label: Reason, description: Why you are absent, type: text, required: true}
+      # A list port answers with what its logic selects — not with what the caller may
+      # read. Each of the three selects for its caller, and the third has a permission
+      # only HR holds.
+      - name: my_records
+        description: The absence records of the signed-in person, by day
+        kind: query
+        permission: absence.list
+        impl: absence.logic#my_records
+        ui: &rows
+          result:
+            fields:
+              - {name: day, label: Day, type: date}
+              - {name: employee, label: Employee, type: text, widget: principal}
+              - {name: department, label: Department, type: text}
+              - {name: reason, label: Reason, type: text}
+        params: []
+      - name: team_records
+        description: The absence records the signed-in person is the manager of, by day
+        kind: query
+        permission: absence.list
+        impl: absence.logic#team_records
+        ui: *rows
+        params: []
+      - name: all_records
+        description: Every absence record, by day; for HR
+        kind: query
+        permission: absence.audit
+        impl: absence.logic#all_records
+        ui: *rows
+        params: []
+
+  - name: Department
+    label: Department
+    description: A department and its manager; created by the port add_department of the desk
+    namespace: absence
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Department, description: Name of the department, type: text, required: true}
+      - {name: manager, label: Manager, description: The principal (DID) of the manager, type: text, required: true}
+    ports:
+      - name: set_manager
+        description: Name another manager for the department. Records made before keep the manager they were made with, until hand_over
+        kind: command
+        permission: absence.admin
+        impl: absence.logic#set_manager
+        ui: {widgets: {manager: principal}}
+        params:
+          - {name: manager, label: Manager, description: The principal (DID) of the new manager, type: text, required: true}
+      - name: hand_over
+        description: Write the manager of the department onto its absence records, so that the manager of today reads them and the former manager no longer does
+        kind: command
+        permission: absence.admin
+        impl: absence.logic#hand_over
+        params: []
+
+  - name: StaffMember
+    label: Staff member
+    description: The department of one person; created by the port assign of the desk
+    namespace: absence
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[person]]
+    fields:
+      - {name: person, label: Person, description: The principal (DID) of the person, type: text, required: true}
+      - {name: department, label: Department, description: Name of the department, type: text, required: true}
+
+  - name: AbsenceRecord
+    label: Absence record
+    description: One absence of one person; created by the port report of the desk
+    namespace: absence
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: day, label: Day, description: The day of the absence, type: date, required: true}
+      - {name: reason, label: Reason, description: Why the person is absent, type: text, required: true}
+      - {name: employee, label: Employee, description: The principal (DID) who is absent — the caller of report, type: text, required: true}
+      - {name: department, label: Department, description: Name of the department of the employee when the record was made, type: text, required: true}
+      - {name: manager, label: Manager, description: "The principal (DID) who reads the record as the manager: the manager of the department when the record was made, or at the last hand_over", type: text, required: true}
+    ports:
+      # The permissions of these two ports carry the row condition of the read
+      # (sheets/access.yaml): a port of a record one may not read is not there either.
+      - name: details
+        description: The day, the reason and the department of the record
+        kind: query
+        permission: absence.view
+        impl: absence.logic#details
+        params: []
+      - name: amend
+        description: Correct the reason, as the employee of the record
+        kind: command
+        permission: absence.amend
+        impl: absence.logic#amend
+        guards: ["ctx.principal == this.employee"]
+        params:
+          - {name: reason, label: Reason, description: Why the person is absent, type: text, required: true}

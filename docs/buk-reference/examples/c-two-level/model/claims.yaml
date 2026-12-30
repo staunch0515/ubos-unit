@@ -84,6 +84,8 @@ classes:
           - {name: reason, label: Reason, description: Why the claim is rejected, type: text, required: true}
 
   # One object per level of a claim: an approval rule selects objects, not one port.
+  # The inbox of the web client shows the approver this object and nothing else, so it
+  # carries what the approver decides on: the amount and what the money was spent on.
   - name: ClaimStep
     label: Claim step
     description: The request for the approval of one level of a claim; its port grant needs the approval the rule of its level names (sheets/approval.yaml)
@@ -94,6 +96,8 @@ classes:
     fields:
       - {name: claim, label: Claim, description: Object identifier of the claim, type: text, required: true}
       - {name: claimant, label: Claimant, description: The principal (DID) of the claimant, type: text, required: true}
+      - {name: amount, label: Amount, description: "Amount of the claim in USD, copied from the claim for the approver", type: decimal, required: true}
+      - {name: summary, label: Summary, description: "What the money was spent on, copied from the claim for the approver", type: text, required: true}
       - {name: level, label: Level, description: "1: the manager; 2: finance", type: integer, required: true}
       - {name: approver, label: Assigned to, description: "The principal (DID) who decides level 1; empty at level 2, which a role decides", type: text}
       - {name: outcome, label: Outcome, description: "open, granted, or ended when the claim was rejected", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}

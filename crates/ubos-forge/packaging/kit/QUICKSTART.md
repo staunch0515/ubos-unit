@@ -169,7 +169,10 @@ $EDITOR docs/requirement.md                      # the requirement, one rule per
 ```
 
 Fill in the three values at the top of the copied file (the name of the Buk, the path of
-the kit, the requirement file). Then start the AI tool in this folder and tell it:
+the kit, the requirement file). `forge new` wrote a sample class (`model/`), a sample
+object (`seed/sample.yaml`) and a sample test (`tests/`): the assistant replaces them
+and sets `version`, `licence` and `capabilities` in `forge.toml`
+(`reference/00-overview.md`, section 3.1, lists what to delete and what to replace). Then start the AI tool in this folder and tell it:
 
 > Read `$KIT/reference/README.md` and follow `CLAUDE.md`: build this Buk from
 > `docs/requirement.md`.
@@ -177,7 +180,7 @@ the kit, the requirement file). Then start the AI tool in this folder and tell i
 The agreement makes the assistant read the reference first, restate the requirement and
 ask about its gaps, propose a design and wait, run `forge check` and `forge test` after
 every change, and prove every rule with a shipped test. `reference/README.md` is the
-entry: chapters 00 to 13, appendix A (the agreement explained) and appendix B (every
+entry: chapters 00 to 14, appendix A (the agreement explained) and appendix B (every
 keyword, with a link to its section). The assistant needs to read `reference/` and to run
 `forge`; it needs no network.
 
@@ -185,10 +188,12 @@ keyword, with a link to its section). The assistant needs to read `reference/` a
 
 ## Next
 
-- `reference/13-recipes.md` has seven complete Buks for common tasks (a request with an
-  approval, a booking with a conflict check, two-level approval, …) under
-  `reference/examples/`; `reference/12-pitfalls-and-limits.md` says what does not work the
-  way one would expect.
+- `reference/13-recipes.md` has nine recipes in eight complete Buks for common tasks (a
+  request with an approval, a booking with a conflict check, two-level approval, who
+  sees which rows, departments and managers, …) under `reference/examples/`;
+  `reference/12-pitfalls-and-limits.md` says what does not work the way one would
+  expect; `reference/14-generated-ui.md` describes the generated user interface and how
+  to walk a Buk in a browser before it is handed over.
 
 - `examples/rooms/` is a complete Buk: ports with logic, lifecycles, an approval workflow,
   roles and tests. Its `README.md` has the commands. It ships access policies: once it is

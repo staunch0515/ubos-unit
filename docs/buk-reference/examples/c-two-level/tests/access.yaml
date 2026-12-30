@@ -16,6 +16,15 @@ tests:
       - {op: read, input: {principal: "did:example:dana", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
       # a person without a role of the Buk submits nothing
       - {op: execute, input: {ctx: {principal: "did:example:eve", role: other.user}, branch: feature/t, target: *office, port: submit, params: {title: X, amount: "1", manager: "did:example:ines"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # T7: the inbox of the web client lists a pending change for whoever the policies
+      # let `approve` its step, when the rule names a role and not a person. So the
+      # policy admits the approver of the step only: at level 1 the manager it names —
+      # not another employee, not finance
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: claims.employee, action: approve, resource: {object_id: {"$ref": "c/result/step"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:dana", role: claims.employee, action: approve, resource: {object_id: {"$ref": "c/result/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: claims.finance, action: approve, resource: {object_id: {"$ref": "c/result/step"}}}, expect: {match: subset, result: {allow: false}}}
+      # T8: the step carries what the approver decides on (the inbox shows the step, not the claim)
+      - {op: read, input: {principal: "did:example:ines", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/step"}}, expect: {match: subset, result: {body: {amount: "1800", summary: Laptop, level: 1}}}}
       # the pending change of level 1 is for the manager; finance is refused there
       - {op: pending_changes, label: p1, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, principals: ["did:example:ines"]}]}]}}}
       - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:fay", roles: [claims.finance]}, expect: {error_code: IAM.DENIED}}
@@ -24,6 +33,13 @@ tests:
       - {op: execute, input: {ctx: {principal: "did:example:ines", role: claims.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: reject_as_finance, params: {reason: No}}, expect: {error_code: IAM.DENIED}}
       # T2: the workflow asked for level 2 — a pending change for the role claims.finance
       - {op: pending_changes, label: p2, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, roles: [claims.finance]}]}]}}}
+      # T7: at level 2 the policy admits finance — not the manager who decided level 1
+      # (with `approve` open to every employee, the manager's inbox showed this approval)
+      - {op: read, label: l2, input: {principal: "did:example:fay", role: claims.finance, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {level: 2}}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: claims.employee, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: claims.employee, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: claims.finance, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: read, input: {principal: "did:example:fay", role: claims.finance, branch: feature/t, object_id: {"$ref": "l2/body/step"}}, expect: {match: subset, result: {body: {amount: "1800", summary: Laptop, level: 2}}}}
       - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [claims.employee]}, expect: {error_code: IAM.DENIED}}
       - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:fay", roles: [claims.finance]}, expect: {match: subset, result: {state: applied}}}
       - {op: read, input: {principal: "did:example:chen", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {state: approved, body: {level: 2}}}}

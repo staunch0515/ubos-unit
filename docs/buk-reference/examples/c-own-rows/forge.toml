@@ -1,0 +1,14 @@
+[project]
+name = "absence"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["absence"]
+capabilities = ["read", "search", "commit"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipes 8 and 9: own rows, the department's rows, all rows; a directory of departments and managers"

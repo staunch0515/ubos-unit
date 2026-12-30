@@ -241,7 +241,7 @@ cannot be caught by `try` are marked "not catchable".
 
 | Code | HTTP | Meaning for a Buk | Usual fix |
 |---|---|---|---|
-| `IAM.NOT_FOUND` | 404 | The object does not exist **or the caller may not see it** — one answer for both, on purpose ([P-19](12-pitfalls-and-limits.md#p-19)). Also: an unknown entry, decision table, workflow definition or logic asset ("no logic asset …"). | The identifier or URI; the read policies of the Buk; in a test, whether `logic/` loaded. |
+| `IAM.NOT_FOUND` | 404 | The object does not exist **or the caller may not see it** — one answer for both, on purpose ([P-19](12-pitfalls-and-limits.md#p-19)). With the message `not visible` for every caller of a port, also its owner: the policy of the port's action has a condition on the resource and does not admit the branch ([P-31](12-pitfalls-and-limits.md#p-31)). Also: an unknown entry, decision table, workflow definition or logic asset ("no logic asset …"). | The identifier or URI; the read policies of the Buk; in a test, whether `logic/` loaded. |
 | `IAM.DENIED` | 403 | A write, a port or an approval the caller may not make; an invalid token or wrong credentials (`reason`); the approval rules of the kernel (the approver is not the one named, or is the requester). | The access policies of the Buk and the role of the principal ([chapter 04](04-access.md)). Never `fail` with it for a business rule. |
 | `IAM.DELEGATION_EXPIRED` | 401 | Acting for somebody with a delegation that has ended. | |
 

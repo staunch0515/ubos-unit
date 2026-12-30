@@ -75,6 +75,20 @@ class in `model/`, one object in `seed/`, one test of `kind: buk` in `tests/` an
 `docs/README.md`. The scaffold has no port, no logic and no sheet; the recipes of
 [chapter 13](13-recipes.md) are complete starting points with them.
 
+The scaffold is a sample that passes `forge check` and `forge test`, not a part of your
+Buk. Before the first rule, replace it:
+
+| File of the scaffold | Do |
+|---|---|
+| `model/<name>.yaml` | **replace**: it holds one sample class `<Name>Item` (`title`, `quantity`, one validation). Delete the class and write yours |
+| `seed/sample.yaml` | **delete**, or replace by the seed of your Buk (the "desk" object of the recipes). It creates one `<Name>Item` |
+| `tests/<name>.yaml` | **delete**, and write `tests/shipped.yaml` (`kind: buk`) and `tests/access.yaml`. The sample test reads and creates `<Name>Item` objects, so it fails as soon as the class is gone |
+| `forge.toml` | **edit**: `version` (the scaffold says `0.1.0`), `publisher`, `description`, `licence` (the scaffold says `Apache-2.0`; set your own), and `capabilities` — the scaffold says `[]`, and logic needs what it uses (`["read", "search", "commit", "run"]` in most recipes; `forge verify` reports a list that is too narrow) |
+| `docs/README.md` | **replace** by what the Buk is, its roles and its ports |
+
+`logic/` and `sheets/` do not exist yet: create them. Copying the files of the nearest
+recipe over the scaffold does all of this at once.
+
 ### 3.2 Edit
 
 Write the model first, then the lifecycles and the access policies, then the logic, and a
@@ -180,6 +194,8 @@ The Server serves the web client at `/app`. Nothing of it is written for a Buk: 
 navigation lists the classes a person may read, a list shows the objects the person may
 read, the screen of an object offers its ports as actions, a form is drawn from the
 parameters of a port, and the inbox shows the approvals waiting for the person.
+[Chapter 14](14-generated-ui.md) describes every screen, its address and what a
+declaration of the Buk changes in it.
 
 What a person sees depends on the roles of that person. Once a Buk that ships `Policy`
 objects is installed, the Server grants what the policies grant and nothing else — the
@@ -234,3 +250,5 @@ failures and 2 on a usage error.
 | look up a keyword | [appendix B](appendix-b-keyword-index.md), the keyword index: every keyword with a link to the section that explains it |
 | understand an error code | [chapter 11](11-errors.md) |
 | know what does not work the way one would expect | [chapter 12](12-pitfalls-and-limits.md) |
+| know what people will see in the browser | [chapter 14](14-generated-ui.md) |
+| restrict who sees which rows | [chapter 04](04-access.md) §6 and recipe 8 of [chapter 13](13-recipes.md) |

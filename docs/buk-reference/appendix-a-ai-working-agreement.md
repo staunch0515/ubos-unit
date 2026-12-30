@@ -35,9 +35,11 @@ needs no network and no access to anything else.
 | 4 … and the one thing it does not do | every port function checks the parameters its logic depends on | BPA 1.0 does not validate port parameters against their declaration: a required one may be absent, a value may have another type ([P-3](12-pitfalls-and-limits.md#p-3)); BPA 1.0.1 adds the check |
 | 5 Check, test, fix | `forge check` and `forge test` after every change, until both are green | both run in seconds; the errors name the file and the step |
 | 6 A shipped test per rule | every rule a scenario of `kind: buk`, a table of rule and test | the shipped tests run again at `forge verify` and at every installation: they are the proof the owner and the operator get |
-| 6 … access rules apart | who may call or read what is tested in `tests/access.yaml`: `kind: scenario`, `fixture: installed`, with `authorize` and with `execute` on a feature branch | shipped `kind: buk` tests do not enforce access control ([P-18](12-pitfalls-and-limits.md#p-18)); the form is that of `examples/a-visits/tests/access.yaml` and [chapter 04](04-access.md) §7 |
+| 6 … access rules apart | who may call or read what is tested in `tests/access.yaml`: `kind: scenario`, `fixture: installed`, with `authorize` and with `execute` on a feature branch | shipped `kind: buk` tests do not enforce access control ([P-18](12-pitfalls-and-limits.md#p-18)); the form is that of `examples/c-own-rows/tests/access.yaml` and [chapter 04](04-access.md) §7 |
+| 6 … the negative test of every access rule | for every access rule write the negative test that would catch a leak through a port or a query: as a person who must not see an object, call every port of it, every list port and a query — and break the rule once to see the test fail | a row rule on `read` closes no port and no list ([P-31](12-pitfalls-and-limits.md#p-31)). In the trial of this reference the first policies let every employee read the state of every claim through a query port, with all other tests green; only the negative test found it. `authorize` alone proves nothing about a port ([P-32](12-pitfalls-and-limits.md#p-32)) |
 | 7 Keys | demonstration keys for development only; never a real key | a signature is the publisher's word; it is the owner's step |
 | 8 Show the result | pack, sign, verify, start a development Server, install, create a person per role | the owner judges screens, not YAML |
+| 8 … walk it first | walk the main path in a browser before declaring done — every step as the person who does it, each approval also as a person who must not see it ([chapter 14](14-generated-ui.md) §10); an AI that cannot drive a browser says so and hands over the steps | `forge test` cannot see problems of the user interface: the inbox lists by the `approve` policy ([P-35](12-pitfalls-and-limits.md#p-35)), a card shows the step object only ([P-36](12-pitfalls-and-limits.md#p-36)), a refusal may vanish ([P-38](12-pitfalls-and-limits.md#p-38)). In the trial all three were found in the browser, none by a test |
 | 9 Boundaries | only this project; no other tools; say what UBOS does not do | keeps the result a plain Buk |
 
 ## 3. Good questions
@@ -49,8 +51,8 @@ requirement of [the Chinese introduction](zh/README.zh.md):
 | Gap | A good question |
 |---|---|
 | the threshold | "Is exactly USD 500.00 approved by the manager alone? Suggested: yes — above 500.00 means 500.01 and more." |
-| who the manager is | "How do I know the manager of an employee? Suggested: the employee picks the manager when submitting, and nobody may pick themselves. Alternative: a list of employees with their manager, kept by finance." |
-| the department | "Managers see their department: is the department a field of the expense that the employee fills in, or does it follow from the manager? Suggested: the manager named on the expense sees it." |
+| who the manager is | "How do I know the manager of an employee? Suggested: an administrator keeps the departments, their managers and their people; the employee does not choose (recipe 9). Simpler alternative: the employee picks the manager when submitting, and nobody may pick themselves." |
+| the department | "Managers see their department. When a department gets another manager, does the new one see the claims made before? Suggested: yes for claims that are still open, after the administrator hands them over; decided claims stay with the manager who decided." |
 | the duplicate | "Is 'the same invoice' the same invoice number of the same vendor, ignoring upper and lower case and blanks? Does a rejected expense block its invoice number? Suggested: yes, and yes." |
 | payment | "Who marks an expense paid — anybody of finance? Is a payment reference required? Suggested: finance, required." |
 | the lock | "After payment nothing changes. Before payment, may the employee still correct an approved expense? Suggested: no — only until the first approval." |
@@ -68,12 +70,18 @@ the kernel decides ("should I add an audit log?" — it exists).
   steps of two or three tests against the rule they claim to prove.
 - No class or field that rebuilds the kernel: search the model for "history", "log",
   "approved_by", "locked", "version".
+- `tests/access.yaml`: every "does not see" and "may not" has a step that expects the
+  refusal — for a read, for every port of the object and for every list. Ask the AI
+  which test fails when the row condition is removed from a policy.
 - On the development Server, as a person of each role: the rule works, and the refusal
-  reads well.
+  reads well. As an approver: the inbox shows the own approvals, with what is needed to
+  decide; as a colleague: it does not show them ([chapter 14](14-generated-ui.md) §10).
 
 ## 5. Limits of this agreement
 
 The agreement is instructions, not enforcement. What is enforced is what `forge` checks
 and what the shipped tests prove — which is why the agreement puts every rule into a
-test. A rule nobody wrote down is not tested; the restatement of step 2 is where the
+test. Two things no test of `forge` enforces: that a negative access test exists for
+every way an object is reached, and that the user interface shows the right thing to
+the right person. The agreement asks for both; the owner checks both (section 4). A rule nobody wrote down is not tested; the restatement of step 2 is where the
 owner sees whether the AI understood.

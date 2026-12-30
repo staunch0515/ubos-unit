@@ -64,4 +64,6 @@ assets:
           body:
             - {do: read.get, args: {target: 'self_id'}, as: book}
             - {call: of_month, args: ['params.day'], as: items}
-            - {return: '{"month": substr(text(start_of_month(date(text(params.day)))), 0, 7), "records": count(items, x -> true), "total": sum(items, x -> decimal(x.amount))}'}
+            # the sum of an empty list is null, not 0: a month without records says 0
+            - {let: total, value: 'sum(items, x -> decimal(x.amount))'}
+            - {return: '{"month": substr(text(start_of_month(date(text(params.day)))), 0, 7), "records": count(items, x -> true), "total": total is null ? decimal("0") : total}'}

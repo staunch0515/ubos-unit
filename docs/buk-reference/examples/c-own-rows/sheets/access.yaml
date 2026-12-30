@@ -1,0 +1,75 @@
+# Roles of the Buk (who holds which role is set in the identity directory):
+#   absence.employee  reports absences; reads the own records and — as the manager a
+#                     department names — those of the department
+#   absence.hr        the same, and reads every record
+#   absence.admin     keeps departments, managers and staff; reads no record
+# Nobody writes an object of the Buk directly: only the logic of a port does.
+objects:
+  - object_id: c0000008-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: absence-desk-ports
+    body:
+      name: absence-desk-ports
+      description: Employees and HR report absences and read their lists at the desk
+      source: >-
+        permit(principal, action in [UBOS::Action::"absence.report", UBOS::Action::"absence.list"], resource)
+        when { principal in UBOS::Role::"absence.employee" || principal in UBOS::Role::"absence.hr" };
+  # The ports of a record carry the row condition of its read. The kernel decides the
+  # permission of a port twice — on the object and on the branch of the call — and both
+  # must be permitted: so the condition on the object stands beside
+  # `resource is UBOS::Branch`. Without that member every call of the ports answers
+  # IAM.NOT_FOUND "not visible", also for the employee of the record.
+  - object_id: c0000008-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: absence-record-ports
+    body:
+      name: absence-record-ports
+      description: The ports of a record are for its employee, for its manager and for HR; the guard of amend names the employee
+      source: >-
+        permit(principal, action in [UBOS::Action::"absence.view", UBOS::Action::"absence.amend"], resource)
+        when { (principal in UBOS::Role::"absence.employee" || principal in UBOS::Role::"absence.hr")
+        && (resource is UBOS::Branch
+        || (resource is UBOS::Model::AbsenceRecord && (principal in UBOS::Role::"absence.hr"
+        || (resource has employee && resource.employee == context.principal)
+        || (resource has manager && resource.manager == context.principal)))) };
+  - object_id: c0000008-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: absence-audit
+    body:
+      name: absence-audit
+      description: HR reads the list of every record
+      source: >-
+        permit(principal in UBOS::Role::"absence.hr", action == UBOS::Action::"absence.audit", resource);
+  - object_id: c0000008-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: absence-admin
+    body:
+      name: absence-admin
+      description: The administrator keeps departments, managers and staff
+      source: >-
+        permit(principal in UBOS::Role::"absence.admin", action == UBOS::Action::"absence.admin", resource);
+  - object_id: c0000008-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: absence-logic
+    body:
+      name: absence-logic
+      description: What the logic of a port of the Buk reads and writes is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "absence.logic" };
+  # Reads: the row condition. `resource == UBOS::Class::"…"` is the class itself (its
+  # list in a user interface); `resource is UBOS::Model::…` an object, whose fields decide.
+  - object_id: c0000008-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: absence-reads
+    body:
+      name: absence-reads
+      description: HR reads everything; an employee reads the desk, the departments, the own staff record, the own records and the records the employee is the manager of; the administrator reads the desk, the departments and the staff
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"absence.hr" && (resource in UBOS::Class::"AbsenceDesk" || resource in UBOS::Class::"Department" || resource in UBOS::Class::"StaffMember" || resource in UBOS::Class::"AbsenceRecord"))
+        || (principal in UBOS::Role::"absence.admin" && (resource in UBOS::Class::"AbsenceDesk" || resource in UBOS::Class::"Department" || resource in UBOS::Class::"StaffMember"))
+        || (principal in UBOS::Role::"absence.employee" && (resource in UBOS::Class::"AbsenceDesk" || resource in UBOS::Class::"Department"
+        || resource == UBOS::Class::"StaffMember" || resource == UBOS::Class::"AbsenceRecord"
+        || (resource is UBOS::Model::StaffMember && resource has person && resource.person == context.principal)
+        || (resource is UBOS::Model::AbsenceRecord && ((resource has employee && resource.employee == context.principal) || (resource has manager && resource.manager == context.principal))))) };

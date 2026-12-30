@@ -42,10 +42,12 @@ objects:
     slug: claims-decisions
     body:
       name: claims-decisions
-      description: Employees and finance decide the pending changes of claim steps; who is admitted for a step is decided by the approval rule of the kernel
+      description: The manager a claim step names decides it, and finance decides the steps of level 2. The approval rule of the kernel admits the same people; the policy says it again because the inbox of the web client lists a pending change whose rule names a role for everybody this policy permits
       source: >-
         permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::ClaimStep)
-        when { principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance" };
+        when { (principal in UBOS::Role::"claims.finance" && resource has level && resource.level == 2)
+        || (resource has approver && resource.approver == context.principal
+        && (principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance")) };
   - object_id: c0000003-0000-4000-8000-0000000000a5
     class: Policy
     slug: claims-reads

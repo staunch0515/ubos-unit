@@ -14,7 +14,7 @@ tested by [`examples/a-visits/tests/access.yaml`](examples/a-visits/tests/access
 | a Server that restricts its principals (the production preset) | the policy set of the branch, for every request. A branch without an enabled policy permits **nothing** |
 | `forge dev` and other open presets | no policy is asked: every principal may do everything |
 | a test of `kind: buk` ([chapter 08](08-tests.md)) | no policy is asked: the steps run without access control ([P-18](12-pitfalls-and-limits.md#p-18)) |
-| a test of `kind: scenario` with `fixture: installed` | the policies the Buk ships are enforced for every operation that names a principal |
+| a test of `kind: scenario` with `fixture: installed` | the policies the Buk ships are enforced for every operation that names a principal — ports, reads and writes. The named permissions of section 4 (`workflow.start`, …) are **not** asked there: the fixture behaves like a Server with `access: open` ([chapter 12](12-pitfalls-and-limits.md#p-33)) |
 
 So a Buk whose shipped tests pass can still be unusable on a real Server, where nobody
 holds a permission. **A Buk ships the policies that make it usable**, and tests them
@@ -118,9 +118,11 @@ The test fails, and its failure shows the schema as `actual`.
 An action is one of three things.
 
 **The `permission` of a port.** Every port names a permission ([chapter 02](02-model.md)); that name
-is an action. Calling the port needs a policy that permits the action on the object.
-This is the main tool: give ports that belong together one permission and permit it to a
-role.
+is an action. Calling the port needs a policy that permits the action **on the object
+and on the branch of the call** — the kernel decides it twice, and both decisions must
+permit (section 6, "A port permission is decided twice"). A policy without a condition
+on the resource (`permit(principal in …, action == …, resource);`) passes both. This is
+the main tool: give ports that belong together one permission and permit it to a role.
 
 <a id="kw-access-action"></a>
 **The actions of the kernel** — what an instruction or a host operation does to an
@@ -153,8 +155,12 @@ object:
 permitted.
 
 A denied `read`, `read_history`, `reflect` or `explain` answers as if the object did not
-exist (`IAM.NOT_FOUND`), every other denied action with `IAM.DENIED`. A port call on an
-object by a principal who is permitted nothing on it also answers `IAM.NOT_FOUND`.
+exist (`IAM.NOT_FOUND`). Every other denied action answers `IAM.DENIED` when the
+principal may `read` the resource the decision was about, and `IAM.NOT_FOUND` with the
+message `not visible` when not — the refusal must not tell that the object exists.
+`IAM.DENIED` names the action in its details; `IAM.NOT_FOUND` names nothing — not the
+action, not the resource, not a policy. Section 6 says how to find out which decision
+refused.
 
 <a id="kw-access-permission"></a>
 **The named permissions of the kernel's operations.** They are decided on the branch
@@ -236,7 +242,12 @@ Buk in any case (DEC-141).
 
 **4. Approvals,** when a governance sheet asks for one ([chapter 05](05-approvals-and-workflows.md)): the action
 `approve` on the class whose port is governed. The policy says who may decide at all;
-the approval rule says who is the approver of one object.
+the approval rule says who is the approver of one object. Where the rule names a
+**role**, write the policy as narrow as the rule: the inbox of the web client lists such
+an approval for everybody the policy permits
+([chapter 05](05-approvals-and-workflows.md#inbox), [P-35](12-pitfalls-and-limits.md#p-35)).
+The example's rule names a person (`approvers: "this.host"`), so its policy may stay on
+the role:
 
 <!-- quote: examples/a-visits/sheets/access.yaml -->
 ```yaml
@@ -249,13 +260,12 @@ of a class, or the rows a condition selects.
 
 ### Things that surprise
 
-- **A row rule on `read` does not reach what a port returns.** The logic of a query
-  port reads under the logic policy, not under the caller's `read` permission. In the
-  example, a person who may not read a visit still gets its state from the port
-  `status`, because the role holds `visits.read`. To restrict what a port tells, put the
-  condition on the port's action (`action == UBOS::Action::"visits.read" … when {
-  resource has host && resource.host == context.principal }`), in a guard of the port,
-  or in its logic.
+- **A row rule on `read` does not reach what a port returns.** The logic of a port
+  reads under the logic policy, not under the caller's `read` permission. In
+  `examples/a-visits`, a person who may not read a visit still gets its state from the
+  port `status`, because the role holds `visits.read` (the last step of
+  `tests/access.yaml` shows it). Every port of an object whose rows are restricted
+  needs the restriction again — see the next section.
 - **A guard is not a policy, and both are needed.** "Only the host rejects" is a guard
   (`ctx.principal == this.host`): data decides it. "People with the role may call
   reject" is a policy. A port without a guard is open to everyone the policy permits.
@@ -268,6 +278,96 @@ of a class, or the rows a condition selects.
   permissions of the ports the workflow calls (`visits.flow`). A schedule runs as the
   principal `run_as` names; give it a role of its own (`ref.visits.jobs`).
 - **`ui: {hidden: true}` is not an access rule** ([chapter 02](02-model.md)).
+
+<a id="port-twice"></a>
+### A port permission is decided twice: on the object and on the branch
+
+When a port is called, the kernel asks the policy set for the permission of the port
+**two times**: with the object as the resource, then with the branch of the call as the
+resource (`UBOS::Branch`). The call is admitted only when both decisions permit. The
+same holds for every instruction of logic and for every change of a direct commit; for
+those the logic policy and a plain `permit(…, resource)` pass both without anybody
+noticing. (The code: `EngineHost::permit` in `crates/ubos-dvm/src/execution.rs`; the
+design names it "on the resource and on the branch", `DSN-DVM-807`: it is how a
+permission can be given or withheld per branch, FR-VER-026.)
+
+It matters as soon as the policy of a port action has **a condition on the resource** —
+a class, or a field of the object. The branch is not an object of the class and has no
+field, so the second decision finds no policy:
+
+| Policy of the port action `absence.view` | On the object | On the branch | The call |
+|---|---|---|---|
+| `permit(principal in …, action == …, resource);` | permit | permit | admitted |
+| `… resource in UBOS::Class::"AbsenceRecord");` | permit | **no policy** | refused for everybody |
+| `… resource) when { resource has employee && resource.employee == context.principal };` | permit for the employee | **no policy** | refused for everybody |
+| `… resource) when { resource is UBOS::Branch \|\| (resource is UBOS::Model::AbsenceRecord && resource has employee && resource.employee == context.principal) };` | permit for the employee | permit | admitted for the employee, refused for the others |
+
+**The rule: a policy that puts a condition on the resource of a port action must also
+admit the branch — write `resource is UBOS::Branch || (<the condition on the
+object>)`.** Put the role outside the `||`, so that the branch member opens nothing to
+people without the role:
+
+<!-- quote: examples/c-own-rows/sheets/access.yaml -->
+```yaml
+      source: >-
+        permit(principal, action in [UBOS::Action::"absence.view", UBOS::Action::"absence.amend"], resource)
+        when { (principal in UBOS::Role::"absence.employee" || principal in UBOS::Role::"absence.hr")
+        && (resource is UBOS::Branch
+        || (resource is UBOS::Model::AbsenceRecord && (principal in UBOS::Role::"absence.hr"
+        || (resource has employee && resource.employee == context.principal)
+        || (resource has manager && resource.manager == context.principal)))) };
+```
+
+The branch member permits the action "on the branch" to the role, which admits nothing
+by itself: a call is always on an object, and the decision on the object still has to
+permit. `if resource is UBOS::Model::AbsenceRecord then <condition> else true` works
+too: it admits the branch — and every other resource that is not a record.
+
+**What the refusal looks like.** A refused port call answers
+
+- `IAM.NOT_FOUND`, message `not visible`, when the caller may not `read` the resource
+  of the decision that refused. A read policy that lists classes does not permit `read`
+  on the branch, so a missing branch member shows as `IAM.NOT_FOUND "not visible"` **for
+  every caller, also the owner of the object** — the sign of this mistake;
+- `IAM.DENIED` when the caller may read that resource.
+
+On a Server the answer to such an `IAM.NOT_FOUND` is, word for word, the answer for an
+identifier that names no object (404, `no object at ubos://…`). It names neither the
+action nor the policy; `IAM.DENIED` (403) names the action.
+
+**Why `authorize` says allow and `execute` refuses.** `authorize` takes **one** decision,
+on the resource its input names; a port call takes two. Ask both, and the one that
+answers `allow: false` is the cause:
+
+<!-- quote: examples/c-own-rows/tests/access.yaml -->
+```yaml
+      # the two decisions of a port call, asked one by one: on the object and on the branch
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: absence.view, resource: {object_id: {"$ref": "c/result/record"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: absence.employee, action: absence.view}, expect: {match: subset, result: {allow: true}}}
+```
+
+An `authorize` without `resource` decides on the branch. `authorize` proves that a
+policy permits or refuses one request; only `execute` proves that a port can be called.
+Test every port permission that has a condition with an `execute` — as the person who
+may, and as a person who may not.
+
+### Rows: who sees which objects
+
+"Employees see their own records, managers those of their department, a role sees all"
+is four rules, not one, because an object is reached in four ways:
+
+| Way | What decides | Write |
+|---|---|---|
+| reading the object, its history, the list of its class in the user interface, a query of a client | the `read` policy, row by row | the condition on `read` and `read_history` (kind 5 above) |
+| a port **of the object** (a query that tells something, a command) | the permission of the port — not `read` | the same condition on the port's action, with `resource is UBOS::Branch \|\|` (above) |
+| a list port of another object (a "desk") whose logic runs `search.query` | nothing: the logic reads under the logic policy | select for the caller in the logic (`where` with `ctx.principal`), and give the list of everything a permission only that role holds |
+| an inbox card of an approval | the `approve` and the `read` policy of the step object | [chapter 05](05-approvals-and-workflows.md#inbox) |
+
+A policy compares fields of the object with the principal and with constants. It
+**cannot look anything up** — not "the department this person manages", not another
+object. What a rule needs must be a field of the object: the owner, and the manager
+copied onto it when it is made ([chapter 13](13-recipes.md), recipes 8 and 9, the
+complete example `examples/c-own-rows`).
 
 > **Changes with BPA 1.0.1** (erratum findings 1, 6 and 7; DEC-134, DEC-140, DEC-142):
 > a missing object and one the caller may not see get one answer, word for word (today
@@ -285,7 +385,8 @@ fixture ([chapter 08](08-tests.md) §3), in two ways:
 - the operation `authorize` decides one request — a principal, a role, an action and a
   resource — and answers `{allow, policies}`;
 - the operation `execute` calls a port as a principal with a role; the kernel enforces
-  the policies as a Server would.
+  the policies as a Server would — the permission of the port on the object and on the
+  branch, then everything its logic does.
 
 <!-- quote: examples/a-visits/tests/access.yaml -->
 ```yaml
@@ -304,20 +405,51 @@ fixture ([chapter 08](08-tests.md) §3), in two ways:
       - {op: create_branch, input: {name: feature/access, from: main}}
       # a port call as a person with the role passes: the port by its permission, what
       # its logic does by the policy ref-visits-logic, the start of the workflow by
-      # ref-visits-start
+      # ref-visits-start. The caller is `ctx.principal`; `ctx.role` is the role
       - op: execute
         label: a
-        input: {branch: feature/access, principal: "did:example:rita", ctx: {role: ref.visits.user}, target: 5e5e0000-0000-4000-8000-000000000002, port: announce, params: {visitor: Ada Lovelace, host: "did:example:hugo", day: "2027-03-03"}}
+        input: {branch: feature/access, ctx: {principal: "did:example:rita", role: ref.visits.user}, target: 5e5e0000-0000-4000-8000-000000000002, port: announce, params: {visitor: Ada Lovelace, host: "did:example:hugo", day: "2027-03-03"}}
 ```
 
-In `authorize` the role is the member `role` (or `roles`, a list) of the input and the
-resource is `{object_id: …}`, `{class: …}` or absent (the branch). In `execute` the role
-is `ctx: {role: …}`. Port calls are made on a feature branch because logic that is not
-verified yet does not run on `main` (`LOGIC.UNVERIFIED_ASSET`); the policies of `main`
-govern the feature branch.
+**Who the caller is, operation by operation.** The two operations name the principal
+in different places, and a step that names it in the wrong place still runs — as
+somebody else:
 
-Write at least: one permitted call per role, one refused call without the role, and one
-`authorize` with `allow: false` for a direct write of each class.
+| Operation | The principal | The role |
+|---|---|---|
+| `authorize`, `read`, `query`, `commit` | `principal` of the input | `role` (or `roles`, a list) of the input |
+| `execute` | **`ctx: {principal: …}`** | `ctx: {role: …}` |
+| `approve` | `approver` | `roles`, a list |
+
+In `execute`, a `principal` beside `ctx` (and `as:` on the step) does **not** set the
+caller: the port then runs as the default principal of the fixture with the role of
+`ctx`. A policy on the role alone still permits it, which hides the mistake; a policy or
+a guard that compares `context.principal` or `ctx.principal` with a field does not
+match, and a port that stores the caller stores the wrong one. Write `ctx: {principal:
+…, role: …}` in every `execute` step.
+
+In `authorize` the resource is `{object_id: …}`, `{class: …}` or absent (the branch).
+Port calls are made on a feature branch because logic that is not verified yet does not
+run on `main` (`LOGIC.UNVERIFIED_ASSET`); the policies of `main` govern the feature
+branch.
+
+**What to write.** For every role one permitted call. And **for every access rule the
+negative test that would catch a leak**:
+
+- "X may not do this": an `execute` as X that expects `IAM.DENIED` (X reads the object)
+  or `IAM.NOT_FOUND` (X does not);
+- "X does not see this object": a `read` as X that expects `IAM.NOT_FOUND`, **and an
+  `execute` of every port of the object as X** — the port is the way a row rule is
+  forgotten;
+- "a list shows X only …": an `execute` of the list port as X whose expected result is
+  the whole list (a list is compared item by item and by its length);
+- nobody writes directly: one `authorize` with `allow: false` for `update` and `create`
+  of each class.
+
+`examples/c-own-rows/tests/access.yaml` has each of them. Check a negative test once by
+breaking the rule on purpose — remove the condition from the policy and see the test
+fail; a negative test that passes for the wrong reason (the wrong caller, above) proves
+nothing.
 
 Standard: STD-ISA-005 (authorization at every instruction), STD-LGS-020 (the origin of
 an instruction). Design: `DSN-DVM-801…807` (policy engine, entity model, policy set).

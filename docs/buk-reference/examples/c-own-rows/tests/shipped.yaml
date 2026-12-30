@@ -1,0 +1,66 @@
+# The scenarios the Buk ships (kind: buk). They run without access control: what they
+# prove is the directory, the lookup of the manager and what the list ports select. Who
+# may read and call what is proved by tests/access.yaml.
+tests:
+  # D1 the administrator keeps departments and staff; D2 a report names the department
+  # of the caller and its manager; D3 a person in no department reports nothing
+  - name: absence-directory
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:adam", role: absence.admin, label: sales, target: &desk c0000008-0000-4000-8000-000000000002, port: add_department, params: {name: Sales, manager: "did:example:ines"}, expect: {name: Sales}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:mark"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: assign, params: {person: "did:example:chen", department: Nowhere}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:adam", role: absence.admin, label: s, target: *desk, port: assign, params: {person: "did:example:chen", department: Sales}, expect: {department: Sales}}
+      - {do: call, as: "did:example:chen", role: absence.employee, label: r, target: *desk, port: report, params: {day: "2027-03-02", reason: Dentist}, expect: {department: Sales, manager: "did:example:ines"}}
+      - {do: read, object: {"$step": "r/result/record"}, expect: {employee: "did:example:chen", department: Sales, manager: "did:example:ines", day: "2027-03-02"}}
+      - {do: call, as: "did:example:dana", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-02", reason: Flu}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-03", reason: " "}, error: RULE.VALIDATION_FAILED}
+      # a person is in one department: the second assignment moves the staff record
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}}
+      - {do: call, as: "did:example:adam", role: absence.admin, label: s2, target: *desk, port: assign, params: {person: "did:example:chen", department: Engineering}, expect: {staff: {"$step": "s/result/staff"}}}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-04", reason: Training}, expect: {department: Engineering, manager: "did:example:mark"}}
+      # only the employee of a record amends it
+      - {do: call, as: "did:example:ines", role: absence.employee, target: {"$step": "r/result/record"}, port: amend, params: {reason: Changed}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: {"$step": "r/result/record"}, port: amend, params: {reason: Dentist (morning)}, expect: amended}
+
+  # L1 each list port answers with the rows its logic selects for the caller
+  - name: absence-lists
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:ines"}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: assign, params: {person: "did:example:chen", department: Sales}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: assign, params: {person: "did:example:dana", department: Sales}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: assign, params: {person: "did:example:eve", department: Engineering}}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-02", reason: Dentist}}
+      - {do: call, as: "did:example:dana", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-03", reason: Flu}}
+      - {do: call, as: "did:example:eve", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-04", reason: Moving}}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: my_records, expect: [{employee: "did:example:chen", reason: Dentist}]}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: team_records, expect: []}
+      - {do: call, as: "did:example:ines", role: absence.employee, target: *desk, port: my_records, expect: []}
+      - {do: call, as: "did:example:ines", role: absence.employee, target: *desk, port: team_records, expect: [{employee: "did:example:chen", reason: Dentist}, {employee: "did:example:dana", reason: Flu}]}
+      - {do: call, as: "did:example:mark", role: absence.employee, target: *desk, port: team_records, expect: [{employee: "did:example:eve", reason: Moving}]}
+      - {do: call, as: "did:example:hana", role: absence.hr, target: *desk, port: all_records, expect: [{employee: "did:example:chen"}, {employee: "did:example:dana"}, {employee: "did:example:eve"}]}
+
+  # M1 a change of manager does not move the records made before; M2 hand_over does
+  - name: absence-manager-change
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:adam", role: absence.admin, label: d, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:ines"}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: *desk, port: assign, params: {person: "did:example:chen", department: Sales}}
+      - {do: call, as: "did:example:chen", role: absence.employee, label: old, target: *desk, port: report, params: {day: "2027-03-02", reason: Dentist}, expect: {manager: "did:example:ines"}}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: {"$step": "d/result/department"}, port: set_manager, params: {manager: "did:example:nora"}, expect: "did:example:nora"}
+      # M1: the old record keeps its manager; a new record gets the new one
+      - {do: read, object: {"$step": "old/result/record"}, expect: {manager: "did:example:ines"}}
+      - {do: call, as: "did:example:chen", role: absence.employee, target: *desk, port: report, params: {day: "2027-03-09", reason: Training}, expect: {manager: "did:example:nora"}}
+      - {do: call, as: "did:example:nora", role: absence.employee, target: *desk, port: team_records, expect: [{day: "2027-03-09"}]}
+      - {do: call, as: "did:example:ines", role: absence.employee, target: *desk, port: team_records, expect: [{day: "2027-03-02"}]}
+      # M2: the hand-over writes the manager of today onto the records of the department
+      - {do: call, as: "did:example:adam", role: absence.admin, target: {"$step": "d/result/department"}, port: hand_over, expect: {moved: 1, manager: "did:example:nora"}}
+      - {do: read, object: {"$step": "old/result/record"}, expect: {manager: "did:example:nora"}}
+      - {do: call, as: "did:example:nora", role: absence.employee, target: *desk, port: team_records, expect: [{day: "2027-03-02"}, {day: "2027-03-09"}]}
+      - {do: call, as: "did:example:ines", role: absence.employee, target: *desk, port: team_records, expect: []}
+      - {do: call, as: "did:example:adam", role: absence.admin, target: {"$step": "d/result/department"}, port: hand_over, expect: {moved: 0}}

@@ -407,7 +407,15 @@ A parameter the caller left out, and a field that was never set, are `null`. So:
 ```
 
 Aggregates skip `null` items and give `null` when nothing is left: `sum(books, x -> x.price)`
-over books without a price is `null`, not 0.
+over books without a price is `null`, not 0 — **and so is the `sum`, `min` or `max` of an
+empty list.** A total over a month or a department without rows is null unless the
+logic says what it is ([P-37](12-pitfalls-and-limits.md#p-37)):
+
+<!-- quote: examples/c-monthly-summary/logic/spend.yaml -->
+```yaml
+            - {let: total, value: 'sum(items, x -> decimal(x.amount))'}
+            - {return: '{"month": substr(text(start_of_month(date(text(params.day)))), 0, 7), "records": count(items, x -> true), "total": total is null ? decimal("0") : total}'}
+```
 
 ### Types of the values logic handles
 
@@ -473,7 +481,8 @@ The ten collection functions take a list and a lambda `name -> expression`:
 
 - `count(xs, x -> true)` is the length of a list (`len` is for text).
 - `first(xs, x -> cond)` is the first item that satisfies the condition, or `null`.
-- `sum`, `min`, `max` take the lambda that gives the value of an item.
+- `sum`, `min`, `max` take the lambda that gives the value of an item. Over an empty
+  list — or one whose values are all null — each gives `null`; `count` gives 0.
 - A lambda variable **must not have the name of a root or of a variable of the
   function** — including variables assigned by `as` or `each` anywhere in the function.
   `count(books, b -> …)` in a function that also has `as: b` is refused; `forge check`

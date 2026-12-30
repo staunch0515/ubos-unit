@@ -22,12 +22,14 @@ assets:
 
         # A new step for a level of the claim, and the workflow that asks for its approval.
         ask:
-          params: [claim, claimant, level, approver]
+          params: [claim, claimant, level, approver, amount, summary]
           body:
             - do: commit.create
               args:
                 class: '"ClaimStep"'
-                fields: {claim: 'params.claim', claimant: 'params.claimant', level: 'params.level', approver: 'params.approver', outcome: '"open"'}
+                # the approver sees the step, not the claim: amount and summary are copied.
+                # What a call hands over is untyped, so the amount is made a decimal again
+                fields: {claim: 'params.claim', claimant: 'params.claimant', amount: 'decimal(text(params.amount))', summary: 'params.summary', level: 'params.level', approver: 'params.approver', outcome: '"open"'}
               as: s
             - {do: commit.update, args: {target: 'params.claim', set: {level: 'params.level', step: 's.object_id'}}}
             - do: run.workflow
@@ -52,7 +54,7 @@ assets:
                 class: '"Claim"'
                 fields: {title: 'params.title', amount: 'decimal(params.amount)', claimant: 'ctx.principal', manager: 'params.manager', levels: 'levels', level: '1'}
               as: c
-            - {call: ask, args: ['c.object_id', 'ctx.principal', '1', 'params.manager'], as: step}
+            - {call: ask, args: ['c.object_id', 'ctx.principal', '1', 'params.manager', 'decimal(params.amount)', 'params.title'], as: step}
             - {return: '{"claim": c.object_id, "step": step, "levels": levels, "state": "submitted"}'}
 
         # Runs when an approval was applied, as the claimant (the workflow claims.decided).
@@ -65,7 +67,7 @@ assets:
               then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: the step of the claim is completed by its approval"}]
             - if: 'this.level < this.levels'
               then:
-                - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null'], as: step}
+                - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null', 'this.amount', 'this.title'], as: step}
                 - {return: '"submitted"'}
             - {do: commit.update, args: {target: 'self_id', set: {step: 'null'}}}
             - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}

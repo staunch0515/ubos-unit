@@ -1,0 +1,9 @@
+# The one desk object the Buk ships. Departments, managers and staff are data of the
+# organisation: the administrator keeps them through the ports of the desk.
+changes:
+  - op: create
+    class: AbsenceDesk
+    object_id: c0000008-0000-4000-8000-000000000002
+    slug: absence-desk
+    valid: {from: "2000-01-01"}
+    body: {name: Absence desk}

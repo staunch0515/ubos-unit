@@ -113,7 +113,16 @@ Two consequences for a Buk author:
 - **Test with `--access policy`.** In the `dev` preset everything is permitted, so a Buk
   without access policies seems to work. Start the development Server with
   `--preset dev --access policy` to see what a real installation permits
-  (`/readyz` answers `"access":"policy"`).
+  (`/readyz` answers `"access":"policy"`); `ubos-dev-install` works there as well.
+- **`"access":"open"` in `/readyz` does not mean that the policies of a Buk are off.**
+  It says what holds where nothing restricts: with `open`, a branch **without any
+  policy** permits everything. As soon as one enabled `Policy` object exists — the first
+  Buk that ships policies — ports, reads and writes are decided by the policy set, with
+  `open` exactly as with `policy`. What stays different with `open`: the named
+  permissions of kernel operations (`workflow.start`, `commit.raw`, `branch.create`, …)
+  are not asked, so a missing `workflow.start` policy shows only with `policy`
+  ([P-33](12-pitfalls-and-limits.md#p-33)). The session of the web client reports the
+  same word (`access` of `GET /api/v1/ui/{vae}/session`).
 - The sign-in, the token and every request are the same in all presets; only the first
   administrator and the defaults differ. A client written against `dev` runs against
   `production` unchanged — over HTTPS.

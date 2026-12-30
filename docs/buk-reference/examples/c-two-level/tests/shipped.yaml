@@ -28,7 +28,9 @@ tests:
       - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
       # the claim waits at level 2 with a new step
       - {do: read, label: r, object: {"$step": "c/result/claim"}, expect: {level: 2, levels: 2}}
-      - {do: read, object: {"$step": "r/body/step"}, expect: {level: 2, outcome: open, approver: null}}
+      # T8: the step of each level carries the amount and the summary of the claim
+      - {do: read, object: {"$step": "c/result/step"}, expect: {level: 1, amount: "500.01", summary: Conference}}
+      - {do: read, object: {"$step": "r/body/step"}, expect: {level: 2, outcome: open, approver: null, amount: "500.01", summary: Conference}}
       - {do: call, as: "did:example:chen", role: claims.employee, label: g2, defer: true, target: {"$step": "r/body/step"}, port: grant}
       # T4: level 2 is not decided by the manager, by an employee or by the claimant
       - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "g2/pending/pending_change_id"}, error: IAM.DENIED}

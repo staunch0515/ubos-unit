@@ -126,6 +126,8 @@ ref="$root/docs/buk-reference"
 mkdir -p "$kit/reference"
 cp "$ref"/*.md "$kit/reference/"
 cp -R "$ref/zh" "$ref/templates" "$ref/examples" "$kit/reference/"
+# the pictures of chapter 14 (the links of the chapters are relative: img/…)
+if [ -d "$ref/img" ]; then cp -R "$ref/img" "$kit/reference/"; fi
 cp "$ref/templates/CLAUDE.md" "$kit/reference/templates/AGENTS.md"
 # no build output and no dot files of the repository
 find "$kit/reference" \( -name dist -o -name generated -o -name node_modules \) -type d -prune -exec rm -rf {} +
