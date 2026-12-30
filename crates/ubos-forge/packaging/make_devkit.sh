@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the Forge developer kit: a preview for private hand-out, for evaluation only and
-# not for redistribution. It holds binaries and the example Buk — no source of the kernel,
-# the Server or Forge — and a placeholder licence (kit/LICENSE.txt) until the licence
+# not for redistribution. It holds binaries, the example Buk and the Buk developer
+# reference — no source of the kernel, the Server or Forge — and a placeholder licence (kit/LICENSE.txt) until the licence
 # terms are settled:
 #
 #   ubos-devkit-<version>-<target>.tar.gz   (.zip for a Windows target)
@@ -14,6 +14,10 @@
 #   web/                  the built web client, served by the Server at /app
 #   examples/rooms/       the sources and tests of the `rooms` Buk 1.0 with its
 #                         demonstration keys (published on purpose; not secrets)
+#   reference/            the Buk developer reference (docs/buk-reference, DEC-147): the
+#                         chapters and appendices, zh/, templates/ (the working agreement
+#                         for AI as CLAUDE.md and, the same text, AGENTS.md) and
+#                         examples/ (the example Buks and their scripts); not its tools/
 #   QUICKSTART.md, QUICKSTART.zh.md, LICENSE.txt (evaluation only, all rights reserved),
 #   VERSION (the kit version, the commit and the target) and SHA256SUMS (every file)
 #
@@ -34,7 +38,7 @@
 # the commit, no owner, `gzip -n`). GNU tar is needed (on macOS: gtar of `brew install
 # gnu-tar`). The zip of a Windows target is not claimed to be reproducible.
 set -euo pipefail
-KIT_VERSION="0.1.0"
+KIT_VERSION="0.2.0"
 STANDARD="BPA 1.0"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
@@ -116,6 +120,18 @@ cp "$root/buks/rooms/keys/demo-publisher.key" "$root/buks/rooms/keys/demo-verifi
 cp "$here/kit/examples-rooms-keys.md" "$kit/examples/rooms/keys/README.md"
 cp "$here/kit/examples-rooms.md" "$kit/examples/rooms/README.md"
 cp "$here/kit/LICENSE.txt" "$here/kit/QUICKSTART.md" "$here/kit/QUICKSTART.zh.md" "$kit/"
+# the Buk developer reference: the chapters, zh/, templates/ and examples/; its tools read
+# the source of Forge and the kernel and stay in the repository
+ref="$root/docs/buk-reference"
+mkdir -p "$kit/reference"
+cp "$ref"/*.md "$kit/reference/"
+cp -R "$ref/zh" "$ref/templates" "$ref/examples" "$kit/reference/"
+cp "$ref/templates/CLAUDE.md" "$kit/reference/templates/AGENTS.md"
+# no build output and no dot files of the repository
+find "$kit/reference" \( -name dist -o -name generated -o -name node_modules \) -type d -prune -exec rm -rf {} +
+find "$kit/reference" -name '.gitignore' -type f -delete
+[ -f "$kit/reference/README.md" ] && [ -f "$kit/reference/templates/AGENTS.md" ] || {
+  echo "the reference was not staged" >&2; exit 1; }
 
 commit="$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)"
 epoch="${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct 2>/dev/null || date +%s)}"

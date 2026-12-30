@@ -1,9 +1,9 @@
-# UBOS 开发者套件 0.1.0（预览版）— 快速上手
+# UBOS 开发者套件 0.2.0（预览版）— 快速上手
 
 大约五分钟：从零开始写出你自己的业务包（*Buk*），装到本机的 UBOS Server 上，并在浏览器里看到自动生成的界面。
 
 > **预览版——仅供评估使用，不得再分发。** 保留所有权利；许可条款随后提供（见 `LICENSE.txt`）。
-> 套件只包含二进制程序和一个示例 Buk，不包含 UBOS 的源代码。本套件基于 BPA 1.0，接口——`forge` 的命令、
+> 套件只包含二进制程序、一个示例 Buk 和 Buk 开发参考，不包含 UBOS 的源代码。本套件基于 BPA 1.0，接口——`forge` 的命令、
 > Server 的选项、HTTP 路由——都可能变化。下面的开发用 Server 把所有数据放在内存里，并使用固定口令：
 > 绝不要把它暴露到网络上。
 
@@ -16,10 +16,11 @@
 | `bin/ubos-dev-install` | 辅助脚本：把已签名、已验证的 Buk 装到开发用 Server 上（需要 `curl`） |
 | `web/` | Web 客户端，由 Server 在 `/app` 提供：所有页面都根据已安装的 Buk 生成 |
 | `examples/rooms/` | 一个完整的 Buk（会议室预订 1.0）：模型、逻辑、生命周期、审批、角色、测试；以及两把演示密钥 |
+| `reference/` | Buk 开发参考（正文为英文）：Forge 接受的每一种文件、关键字和能力，可运行的示例 Buk（`reference/examples/`）、配方、陷阱与限制，以及给 AI 的工作约定（`reference/templates/CLAUDE.md`，同一内容另存为 `AGENTS.md`）。入口是 `reference/README.md`；中文导读是 `reference/zh/README.zh.md` |
 | `LICENSE.txt` | 仅供评估使用，不得再分发；保留所有权利；许可条款随后提供 |
 | `VERSION`、`SHA256SUMS` | 套件的构建信息；每个文件的校验和 |
 
-Windows 套件只含 `forge.exe` 和示例：第 1 至 4 步可以在 Windows 上完成（Git Bash 或 PowerShell）；
+Windows 套件只含 `forge.exe`、示例和开发参考：第 1 至 4 步可以在 Windows 上完成（Git Bash 或 PowerShell）；
 第 5 至 7 步请使用 Linux 套件（WSL 可以）或 macOS 套件。
 
 ## 0. 解包
@@ -27,8 +28,8 @@ Windows 套件只含 `forge.exe` 和示例：第 1 至 4 步可以在 Windows �
 （Windows 套件是 `.zip`：用资源管理器或 `tar -xf` 解开，然后在 Git Bash 里同样设置 `KIT` 和 `PATH`。）
 
 ```
-tar -xzf ubos-devkit-0.1.0-*.tar.gz
-cd ubos-devkit-0.1.0-*/
+tar -xzf ubos-devkit-0.2.0-*.tar.gz
+cd ubos-devkit-0.2.0-*/
 export KIT="$PWD"
 export PATH="$KIT/bin:$PATH"
 ```
@@ -144,7 +145,35 @@ curl -s http://127.0.0.1:8080/api/v1/acme/NotesItem/sample -H "Authorization: Be
 把数量填成 0，可以看到类的校验规则拒绝它。这些界面没有一行是为这个 Buk 写的：
 Web 客户端根据已安装的模型把它们画出来。
 
+## 和 AI 一起开发
+
+Buk 很小，全部是声明，并且由 `forge` 完整检查，很适合交给 AI 编程助手来写——前提是它先读参考，而不是
+猜。让 AI 根据一段用平常话写的需求开发一个 Buk：
+
+```
+cd "$HOME/ubos-quickstart"
+forge new acme.expense
+cd acme.expense
+cp "$KIT/reference/templates/CLAUDE.md" .        # 读取 AGENTS.md 的工具：复制 templates/AGENTS.md
+mkdir -p docs
+$EDITOR docs/requirement.md                      # 需求，一条规则一行
+```
+
+填好复制过来的文件开头的三项（包名、套件路径、需求文件）。然后在这个目录里启动 AI 工具，对它说：
+
+> 先读 `$KIT/reference/README.md`，再按 `CLAUDE.md` 的约定，根据 `docs/requirement.md` 开发这个 Buk。
+
+这份约定要求助手：先读参考；复述需求并把没说清的地方一次问完；提出设计并等待确认；每次修改后运行
+`forge check` 和 `forge test`；每条业务规则都用一条随包测试证明。`reference/README.md` 是入口：第 00 至
+13 章、附录 A（约定的说明）和附录 B（全部关键字，各自链接到解释它的章节）。助手只需要能读
+`reference/`、能运行 `forge`，不需要联网。
+
+**中文导读在 `reference/zh/README.zh.md`**：怎样描述需求、AI 会怎样工作、最后能得到什么、各章在哪里。
+
 ## 接下来
+
+- `reference/13-recipes.md` 有七个常见任务的完整 Buk（一级审批的申请单、带冲突检查的预订、两级审批……），
+  都在 `reference/examples/` 下；`reference/12-pitfalls-and-limits.md` 说明哪些地方和直觉不一样。
 
 - `examples/rooms/` 是一个完整的 Buk：带逻辑的端口、生命周期、审批流程、角色和测试。
   命令见其中的 `README.md`。它自带访问策略：一旦安装，Server 就不再对 `admin` 开放一切，

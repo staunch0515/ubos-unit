@@ -1,11 +1,11 @@
-# UBOS developer kit 0.1.0 (preview) — quickstart
+# UBOS developer kit 0.2.0 (preview) — quickstart
 
 From nothing to your own business package (a *Buk*) running on a local UBOS Server with a
 generated user interface, in about five minutes.
 
 > **Preview — evaluation use only, not for redistribution.** All rights reserved; licence
-> terms will follow (`LICENSE.txt`). The kit holds binaries and one example Buk; the source
-> of UBOS is not part of it. It is based on BPA 1.0, and interfaces — the commands of
+> terms will follow (`LICENSE.txt`). The kit holds binaries, one example Buk and the Buk
+> developer reference; the source of UBOS is not part of it. It is based on BPA 1.0, and interfaces — the commands of
 > `forge`, the options of the Server, the routes — may change. The development Server
 > below keeps everything in memory and accepts a fixed password: never expose it.
 
@@ -18,10 +18,11 @@ generated user interface, in about five minutes.
 | `bin/ubos-dev-install` | a helper: installs a signed and verified Buk on a development Server (needs `curl`) |
 | `web/` | the web client the Server serves at `/app`: it draws every screen from the installed Buks |
 | `examples/rooms/` | a complete Buk (meeting-room booking 1.0): model, logic, lifecycles, approval, roles, tests; and two demonstration keys |
+| `reference/` | the Buk developer reference: every file kind, keyword and capability Forge accepts, with runnable example Buks (`reference/examples/`), recipes, pitfalls, and a working agreement for AI (`reference/templates/CLAUDE.md`, the same text as `AGENTS.md`). Start at `reference/README.md`; 中文导读: `reference/zh/README.zh.md` |
 | `LICENSE.txt` | evaluation use only, not for redistribution; all rights reserved; licence terms will follow |
 | `VERSION`, `SHA256SUMS` | the build the kit comes from; the checksum of every file |
 
-The Windows kit holds `forge.exe` and the example only: steps 1 to 4 work there (in Git
+The Windows kit holds `forge.exe`, the example and the reference only: steps 1 to 4 work there (in Git
 Bash or PowerShell); for steps 5 to 7 use the Linux kit (WSL works) or the macOS kit.
 
 ## 0. Unpack
@@ -30,8 +31,8 @@ Bash or PowerShell); for steps 5 to 7 use the Linux kit (WSL works) or the macOS
 `PATH` the same way in Git Bash.)
 
 ```
-tar -xzf ubos-devkit-0.1.0-*.tar.gz
-cd ubos-devkit-0.1.0-*/
+tar -xzf ubos-devkit-0.2.0-*.tar.gz
+cd ubos-devkit-0.2.0-*/
 export KIT="$PWD"
 export PATH="$KIT/bin:$PATH"
 ```
@@ -152,7 +153,42 @@ shipped object with your `Note` column; **New** opens a form generated from the 
 try a quantity of 0 to see the validation of the class refuse it. Nothing of this user
 interface was written for the Buk: the web client draws it from the installed model.
 
+## Working with AI
+
+A Buk is small, declarative and fully checked by `forge`, which suits an AI coding
+assistant — provided it reads the reference instead of guessing. To let an AI build a
+Buk from a requirement written in plain words:
+
+```
+cd "$HOME/ubos-quickstart"
+forge new acme.expense
+cd acme.expense
+cp "$KIT/reference/templates/CLAUDE.md" .        # for tools that read AGENTS.md: templates/AGENTS.md
+mkdir -p docs
+$EDITOR docs/requirement.md                      # the requirement, one rule per line
+```
+
+Fill in the three values at the top of the copied file (the name of the Buk, the path of
+the kit, the requirement file). Then start the AI tool in this folder and tell it:
+
+> Read `$KIT/reference/README.md` and follow `CLAUDE.md`: build this Buk from
+> `docs/requirement.md`.
+
+The agreement makes the assistant read the reference first, restate the requirement and
+ask about its gaps, propose a design and wait, run `forge check` and `forge test` after
+every change, and prove every rule with a shipped test. `reference/README.md` is the
+entry: chapters 00 to 13, appendix A (the agreement explained) and appendix B (every
+keyword, with a link to its section). The assistant needs to read `reference/` and to run
+`forge`; it needs no network.
+
+中文说明（怎样描述需求、AI 会怎样工作、最后得到什么）：`reference/zh/README.zh.md`。
+
 ## Next
+
+- `reference/13-recipes.md` has seven complete Buks for common tasks (a request with an
+  approval, a booking with a conflict check, two-level approval, …) under
+  `reference/examples/`; `reference/12-pitfalls-and-limits.md` says what does not work the
+  way one would expect.
 
 - `examples/rooms/` is a complete Buk: ports with logic, lifecycles, an approval workflow,
   roles and tests. Its `README.md` has the commands. It ships access policies: once it is

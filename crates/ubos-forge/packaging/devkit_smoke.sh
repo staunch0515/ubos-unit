@@ -2,7 +2,8 @@
 # The quickstart smoke test of the Forge developer kit: unpack a kit into a fresh
 # directory and follow its QUICKSTART.md step by step, with a clean environment — only
 # the kit's bin/ and the system directories on the PATH, a HOME of its own, no repository,
-# no cargo.
+# no cargo. It also checks that the kit holds the Buk developer reference and runs
+# `forge check` and `forge test` on one of its example Buks.
 #
 # Usage: crates/ubos-forge/packaging/devkit_smoke.sh <kit archive> [--out <dir>]
 #          [--port <port>] [--screenshot] [--keep]
@@ -93,17 +94,24 @@ run "$kit" "if command -v sha256sum >/dev/null 2>&1; then sha256sum -c SHA256SUM
 ok "the kit unpacks and its SHA256SUMS hold" "$rc"
 rc=0
 for f in QUICKSTART.md QUICKSTART.zh.md LICENSE.txt VERSION examples/rooms/v1.0/forge.toml \
-         examples/rooms/keys/demo-publisher.key examples/rooms/keys/demo-verifier.key; do
+         examples/rooms/keys/demo-publisher.key examples/rooms/keys/demo-verifier.key \
+         reference/README.md reference/templates/CLAUDE.md reference/templates/AGENTS.md \
+         reference/zh/README.zh.md reference/appendix-b-keyword-index.md \
+         reference/examples/c-request/forge.toml; do
   [ -f "$kit/$f" ] || { note "missing: $f"; rc=1; }
 done
 # binaries and the example only: no source of the kernel, the Server or Forge, and no
 # licence text other than the placeholder
 if [ -n "$(find "$kit" -name '*.rs' -o -name 'Cargo.toml' -o -name 'LICENSE' -o -name 'LICENSE-*' | head -n 1)" ] \
-   || grep -rqiE "AGPL|Affero|open edition" "$kit/LICENSE.txt" "$kit/QUICKSTART.md" "$kit/QUICKSTART.zh.md" "$kit/VERSION" "$kit/examples"; then
+   || grep -rqiE "AGPL|Affero|open edition" "$kit/LICENSE.txt" "$kit/QUICKSTART.md" "$kit/QUICKSTART.zh.md" "$kit/VERSION" "$kit/examples" "$kit/reference"; then
   note "the kit holds source or licence wording it must not hold"; rc=1
 fi
 grep -q "evaluation use only, not for redistribution; all" "$kit/LICENSE.txt" || rc=1
-ok "the documents, the placeholder licence and the example are there; no kernel or Server source, no open-licence wording" "$rc"
+# the working agreement is shipped under both names, with the same text; the tools of the
+# reference are not shipped
+cmp -s "$kit/reference/templates/CLAUDE.md" "$kit/reference/templates/AGENTS.md" || { note "CLAUDE.md and AGENTS.md differ"; rc=1; }
+if [ -e "$kit/reference/tools" ]; then note "the kit holds reference/tools"; rc=1; fi
+ok "the documents, the placeholder licence, the example and the reference (README, the working agreement as CLAUDE.md and AGENTS.md) are there; no kernel or Server source, no open-licence wording" "$rc"
 full=yes
 if [ ! -f "$kit/bin/ubos-server" ]; then full=no; fi
 if [ "$full" = yes ] && command -v file >/dev/null 2>&1 && grep -q "linux-musl" "$kit/VERSION"; then
@@ -166,6 +174,13 @@ ok "the command for a key of one's own writes 64 hexadecimal characters" "$([ "$
 note "== the example =="
 run "$kit/examples/rooms" "forge check v1.0 && forge test v1.0"
 ok "examples/rooms: forge check and forge test (11 of 11)" "$(both "11 of 11 tests passed on memory")"
+
+note "== the reference =="
+# an example Buk of the reference, in the clean environment of the kit: a recipe with
+# access policies, an approval and a workflow (reference/13-recipes.md, recipe 1)
+run "$kit/reference/examples/c-request" "forge check && forge test"
+ok "reference/examples/c-request: forge check (0 findings, 0 errors) and forge test (3 of 3)" \
+  "$([ "$rc" = 0 ] && has "0 findings, 0 errors" && has "3 of 3 tests passed on memory" && echo 0 || echo 1)"
 
 if [ "$full" = yes ]; then
   base="http://127.0.0.1:$port"

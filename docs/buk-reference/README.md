@@ -89,4 +89,8 @@ generated: change the tools, never the files.
 
 The developer kit (0.2.0 and later) ships this folder as `reference/` — the chapters,
 `zh/`, `templates/` (with the working agreement also as `AGENTS.md`) and `examples/`;
-the tools stay in the repository.
+the tools stay in the repository. Read in the kit, paths that begin with `crates/`,
+`standard/`, `verify/`, `buks/`, `packages/` or `docs/` name files of the UBOS
+repository, which the kit does not hold: they say where a statement comes from, and
+nothing in the reference requires opening them. `buks/rooms/v1.0` is
+`examples/rooms/v1.0` of the kit, and `docs/buk-reference/` is `reference/`.
