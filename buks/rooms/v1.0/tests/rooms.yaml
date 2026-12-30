@@ -103,10 +103,10 @@ tests:
       - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "atlas/result/object_id"}, port: retire, params: {}}, expect: {error_code: IAM.DENIED}}
       - {advance: 30m}
       # FR-ROOMS-032: neither a third person nor the requester approves
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:grace"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:jonas"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana", roles: [rooms.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:grace", roles: [rooms.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:jonas", roles: [rooms.admin]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
       - {op: execute, input: {ctx: *grace, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {decider: "did:example:ines"}}}}}
       # the timer of the workflow comes due at the start of the slot and changes nothing
       - {advance: 1800m}
@@ -115,8 +115,8 @@ tests:
       # the room manager books the own room: the rooms administrator decides
       - {op: execute, label: m, input: {ctx: *ines, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-04T09:00:00.000000Z", end: "2027-03-04T12:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, decider: "did:example:jonas"}}}}
       - {op: pending_changes, label: pm, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:ines", requirements: [{port: grant, principals: ["did:example:jonas"]}]}]}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:jonas"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pm/items/0/pending_change_id"}, approver: "did:example:jonas", roles: [rooms.admin]}, expect: {match: subset, result: {state: applied}}}
       - {op: execute, input: {ctx: *ines, branch: feature/t, target: {"$ref": "m/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
       # rejected by the port of the booking: who, when and why are on the booking, the
       # slot is free, and the pending change is invalidated — nobody approves it later
@@ -125,7 +125,7 @@ tests:
       - {op: execute, input: {ctx: *ines, branch: feature/t, target: {"$ref": "r/result/booking"}, port: reject, params: {reason: Board meeting}}, expect: {match: subset, result: {result: rejected}}}
       - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "r/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: rejected, fields: {reason: Board meeting, decided_by: "did:example:ines", decided_at: "2027-03-02T14:30:00.000000Z"}}}}}
       - {op: pending_change, input: {pending_change_id: {"$ref": "pr/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated, invalid_reason: TXN.HEAD_MOVED}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pr/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pr/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Review, start: "2027-03-05T10:00:00.000000Z", end: "2027-03-05T11:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
 
   # nobody can be asked: the room manager books the own room and the organisation names
@@ -151,7 +151,7 @@ tests:
       - *boardroom
       - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: {"$ref": "boardroom/result/object_id"}, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
       - {op: pending_changes, label: p1, input: {state: pending}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {match: subset, result: {state: applied}}}
       # the confirmed booking returns to pending and is asked for again
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: move, params: {start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending, start: "2027-03-01T13:00:00.000000Z", decider: "did:example:ines"}}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
@@ -159,13 +159,13 @@ tests:
       # moved again while it waits: the decision asked for before is ended, a new one asked for
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: move, params: {start: "2027-03-01T15:00:00.000000Z", end: "2027-03-01T16:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: pending}}}}
       - {op: pending_change, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated, invalid_reason: TXN.HEAD_MOVED}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
       - {op: pending_changes, label: p3, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending}]}}}
       # the workflows of the earlier decisions come due at 10:00 and 13:00 and leave the booking alone
       - {advance: 301m}
       - {op: timers_run, input: {}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {start: "2027-03-01T15:00:00.000000Z"}}}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {match: subset, result: {state: applied}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
       - {advance: 120m}
       - {op: timers_run, input: {}}
@@ -185,7 +185,7 @@ tests:
       - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "w/result/booking"}, port: move, params: {start: "2027-03-02T11:00:00.000000Z", end: "2027-03-02T12:00:00.000000Z"}}, expect: {match: subset, result: {result: {state: confirmed, decider: null}}}}
       - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "w/result/booking"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed, fields: {start: "2027-03-02T11:00:00.000000Z"}}}}}
       - {op: pending_change, input: {pending_change_id: {"$ref": "p4/items/0/pending_change_id"}}, expect: {match: subset, result: {state: invalidated}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p4/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p4/items/0/pending_change_id"}, approver: "did:example:ines", roles: [rooms.user]}, expect: {error_code: FLOW.TRANSITION_NOT_ALLOWED}}
 
   # ---- the expiry at the start of the slot ---------------------------------------------
   - name: rooms-expiry

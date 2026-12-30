@@ -27,6 +27,6 @@ tests:
       - {op: read, input: {principal: "did:example:jonas", role: request.admin, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {error_code: IAM.NOT_FOUND}}
       - {op: read, input: {principal: "did:example:dana", role: request.user, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {error_code: IAM.NOT_FOUND}}
       # the approver approves the pending change of the workflow; the request is approved
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen", roles: [request.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", roles: [request.user]}, expect: {match: subset, result: {state: applied}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: *desk, port: my_requests, params: {}}, expect: {match: subset, result: {result: [{item: Laptop, state: approved}]}}}

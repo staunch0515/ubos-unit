@@ -25,8 +25,8 @@ tests:
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {}}, expect: {match: subset, result: {result: confirmed}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {ask: true}}, expect: {error_code: RULE.DECISION_REQUIRES}}
       - {op: execute, label: c, input: {ctx: *chen, branch: feature/t, target: *pc, port: confirm, params: {ask: true}, defer: true}, expect: {match: subset, result: {pending: {state: pending, requirements: [{step: approval, port: confirm, count: 1, order: any}]}}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:dana"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:chen", roles: [roomstrial.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "c/pending/pending_change_id"}, approver: "did:example:dana", roles: [roomstrial.user]}, expect: {match: subset, result: {state: applied}}}
       # D — an attribute qualifier: the rule applies to the objects it selects, and
       # there again to every command port
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: 700b5000-0000-4000-8000-000000000205, port: confirm, params: {}}, expect: {match: subset, result: {result: confirmed}}}
@@ -77,9 +77,9 @@ tests:
       - {op: pending_changes, label: pc, input: {}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:chen", requirements: [{step: approval, port: grant, principals: ["did:example:ines"], approvers: this.decider}]}]}}}
       - {advance: 30m}
       # FR-ROOMS-032: neither a third person nor the requester approves
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:dana", roles: [roomstrial.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen", roles: [roomstrial.user]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", roles: [roomstrial.user]}, expect: {match: subset, result: {state: applied, approvals: [{approver: "did:example:ines", decision: approve, at: "2027-03-01T08:30:00.000000Z"}]}}}
       # the booking is confirmed in the commit that applies the change — but the changes
       # were computed when the approval was asked for (RM-9): the booking names the
       # requester and the time of the submission, not the decider and the time of the decision
@@ -128,7 +128,7 @@ tests:
       # told — it stays pending and holds its slot, in nobody's inbox (DEC-136 item 1,
       # FR-FLOW-047) ...
       - {op: pending_changes, label: pc, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:dana"}]}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", decision: reject}, expect: {match: subset, result: {state: rejected}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines", roles: [roomstrial.user], decision: reject}, expect: {match: subset, result: {state: rejected}}}
       - {op: execute, input: {ctx: *dana, branch: feature/t, target: {"$ref": "d/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Three, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
       # ... until the timer of the workflow expires it at the start of its slot
@@ -150,7 +150,7 @@ tests:
       - {op: create_branch, input: {name: feature/t, from: main}}
       - {op: execute, label: b, input: {ctx: *chen, branch: feature/t, target: *board, port: book, params: {title: Board, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}}
       - {op: pending_changes, label: p1, input: {state: pending}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines", roles: [roomstrial.user]}, expect: {match: subset, result: {state: applied}}}
       # FR-ROOMS-025: the confirmed booking returns to pending and is asked for again
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: move, params: {start: "2027-03-01T13:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z"}}, expect: {match: subset, result: {result: {fields: {start: "2027-03-01T13:00:00.000000Z", decider: "did:example:ines"}}}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending}}}}
@@ -163,7 +163,7 @@ tests:
       - {advance: 301m}
       - {op: timers_run, input: {}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: pending, fields: {start: "2027-03-01T15:00:00.000000Z"}}}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p3/items/0/pending_change_id"}, approver: "did:example:ines", roles: [roomstrial.user]}, expect: {match: subset, result: {state: applied}}}
       - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/object_id"}, port: status, params: {}}, expect: {match: subset, result: {result: {state: confirmed}}}}
       - {advance: 120m}
       - {op: timers_run, input: {}}

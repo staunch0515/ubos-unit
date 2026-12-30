@@ -40,6 +40,8 @@ tests:
       - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: claims.employee, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: false}}}
       - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: claims.finance, action: approve, resource: {object_id: {"$ref": "l2/body/step"}}}, expect: {match: subset, result: {allow: true}}}
       - {op: read, input: {principal: "did:example:fay", role: claims.finance, branch: feature/t, object_id: {"$ref": "l2/body/step"}}, expect: {match: subset, result: {body: {amount: "1800", summary: Laptop, level: 2}}}}
-      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [claims.employee]}, expect: {error_code: IAM.DENIED}}
+      # the manager does not read the step of level 2, so is not even shown its change
+      # (IAM.NOT_FOUND, as on a Server)
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [claims.employee]}, expect: {error_code: IAM.NOT_FOUND}}
       - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:fay", roles: [claims.finance]}, expect: {match: subset, result: {state: applied}}}
       - {op: read, input: {principal: "did:example:chen", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {state: approved, body: {level: 2}}}}

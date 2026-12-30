@@ -20,3 +20,13 @@ A fresh AI session that had never used UBOS got only the Linux developer kit 0.2
   7. `sum` of an empty list is null.
 
 The password in the log is the kit's development preset password, not a secret.
+
+## Note after DEC-148 (developer kit 0.3.0 and later)
+
+The Buk `expense/` is kept as the AI wrote it with kit 0.2.0. Since the installed fixture
+of `forge test` decides the `approve` and `reassign_pending_change` steps as a Server does
+(the decider must read the pending change, else `IAM.NOT_FOUND`, and hold `approve` on its
+subjects), one step of `expense-access` (step 64: an approval by a principal who does not
+read the step) answers `IAM.NOT_FOUND` where the test expects `IAM.DENIED`; `forge test`
+reports 8 of 9 tests passed. This is the answer a Server gives; the Buk itself is not at
+fault. `forge check` still reports 0 findings on it.

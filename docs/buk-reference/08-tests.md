@@ -273,7 +273,8 @@ fixture. With `fixture: installed`, logic that is not verified does not run on `
 **With `fixture: installed` the policies decide, as on a Server with `--access policy`**
 (FR-DEV-054): a step a principal makes needs the policy that permits it — the port, what
 its logic does, and the named permission of a request such as `start_workflow`
-(`workflow.start`) or a raw `commit` (`commit.raw`). A missing policy fails the step with
+(`workflow.start`) or a raw `commit` (`commit.raw`), and `approve` on what a pending change
+asks for, for an `approve` step (name the approver's `roles`). A missing policy fails the step with
 the refusal of the Server. A Buk that ships no policy permits nothing but to the role
 `admin`. A step that nobody makes (`create_branch` without a principal, `principal:
 null`) is set-up and is not decided. [Chapter 04](04-access.md) §7 has the table.

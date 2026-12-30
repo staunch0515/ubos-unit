@@ -404,6 +404,66 @@ fn principal_member(op: &str) -> Option<&'static str> {
     }
 }
 
+/// The decisions on a pending change, as the route of a Server takes them
+/// (`ubos-node`, `pending.rs`): the decider must be able to read the change (its
+/// requester, or `read` on its subjects; else `IAM.NOT_FOUND`) and hold `approve` on every
+/// object its requirements name, or on its target branch when it names none. The
+/// installed fixture asks the same before an `approve` or `reassign_pending_change` step
+/// (FR-DEV-054).
+fn pending_admitted(vae: &mut Vae, op: &str, who: &Value, input: &Value) -> Result<(), BpaError> {
+    if !matches!(op, "approve" | "reassign_pending_change") {
+        return Ok(());
+    }
+    let Some(id) = input.get("pending_change_id").filter(|v| !v.is_null()) else {
+        return Ok(());
+    };
+    // an unknown change is refused by the operation itself, with its own error
+    let Ok(view) = vae.call("pending_change", &json!({"pending_change_id": id})) else {
+        return Ok(());
+    };
+    let branch = view["target_branch"].as_str().unwrap_or("main").to_string();
+    let mut subjects: Vec<String> = Vec::new();
+    for r in view["requirements"].as_array().into_iter().flatten() {
+        if let Some(oid) = r["object_id"].as_str()
+            && !subjects.iter().any(|x| x == oid)
+        {
+            subjects.push(oid.to_string());
+        }
+    }
+    // the refusing decision, or `None` when every resource permits the action
+    let refused = |vae: &mut Vae, action: &str| -> Result<Option<Value>, BpaError> {
+        let resources: Vec<Value> = if subjects.is_empty() {
+            vec![json!({})]
+        } else {
+            subjects.iter().map(|o| json!({"object_id": o})).collect()
+        };
+        for resource in resources {
+            let mut i = json!({"branch": branch, "action": action, "resource": resource});
+            for k in ["principal", "principal_kind", "role", "roles", "auth_level"] {
+                if let Some(v) = who.get(k).filter(|v| !v.is_null()) {
+                    i[k] = v.clone();
+                }
+            }
+            let d = vae.call("authorize", &i)?;
+            if d["allow"] != json!(true) {
+                return Ok(Some(d));
+            }
+        }
+        Ok(None)
+    };
+    let requester = view["initiator"].as_str().is_some() && view["initiator"] == who["principal"];
+    if !requester && refused(vae, "read")?.is_some() {
+        return Err(BpaError::new("IAM.NOT_FOUND", "unknown pending change"));
+    }
+    if let Some(d) = refused(vae, "approve")? {
+        return Err(BpaError::with_details(
+            "IAM.DENIED",
+            json!({"action": "approve", "policies": d["policies"]}),
+        ));
+    }
+    Ok(())
+}
+
 /// The role every principal of a VAE without any policy may act in: the one the
 /// administrators policy of a Server names (`ubos-server`, presets `dev` and `server`).
 const ADMIN_ROLE: &str = "admin";
@@ -750,6 +810,7 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                         Some(w) if installed && by_named_permission(op) => {
                             vae.engine_mut().request_admitted(op, w, &input)
                         }
+                        Some(w) if installed => pending_admitted(&mut vae, op, w, &input),
                         _ => Ok(()),
                     };
                     let out = if let Err(e) = admitted {
