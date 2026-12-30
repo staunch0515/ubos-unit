@@ -496,4 +496,36 @@ follow.
      
      Time, iterations and the places it got stuck are recorded, and the reference is revised from them.
 - **Not changed:** `standard/`, Forge and kernel behaviour, the finance requirements. Missing features found on the way (for example `forge install`, clearer errors) are recorded for a later decision.
+- **Found while writing the reference** (2026-12-30; stated in the reference, chapter 12 is canonical; nothing fixed; for a later decision):
+  1. **`forge check` misses errors that fail only at run time.** It does not report:
+     - syntax errors in validation `rule`s and port `guards`;
+     - a class `lifecycle` URI that names nothing;
+     - port `states` and `transition`s that the lifecycle does not have;
+     - unknown fields in `field_rules`, `set` effects, keys and logic expressions;
+     - unknown members of a class (a misspelt key is ignored);
+     - expressions in `do` and `call` arguments and in `fail` details;
+     - `capabilities` narrower than the logic uses (only `forge verify` finds it).
+     
+     `type_error` names no position. Suggested first, because an AI fixes only what it is told.
+  2. **Shipped `kind: buk` tests do not enforce access control.** Access rules need `kind: scenario` with `fixture: installed`, which does not ship. Those tests also cannot assert states, pending changes or schedules.
+  3. **A failure inside a workflow step is invisible to the caller.** For example `commit.transition` from a port that does not declare the transition: the object stays in its state.
+  4. **Port parameters are not validated in BPA 1.0** (finding 4 of BPA 1.0.1). Field and parameter `default`s are not filled. Read policies do not govern port results.
+  5. **Upgrades:**
+     - **Suspected kernel defect:** an upgrade fails with `MODEL.INVALID_VALUE` when a lens renames or drops a field and the class's seed changes in the same upgrade.
+     - Lens findings often carry no message.
+     - A breaking port change is refused even at a major version.
+     - One schema step per class per upgrade.
+     - A fresh install of a later version records no schema steps.
+     - `forge verify --previous` accepts a downgrade.
+  6. **Logic:**
+     - `search.query` with `group_by`/`aggregates` returns no items.
+     - `try` does not undo staged changes.
+     - Several instruction arguments are accepted and ignored.
+     - `run.logic` needs a version hash Forge cannot give.
+     - `emit.event` depends on a class member `events` that the standard's class declaration lacks.
+  7. **Server and Forge:**
+     - The REST facade differs from IF-NOD-020…022: the route shape, no OpenAPI, no REST create/update or history.
+     - The `dev` preset accepts requests without credentials.
+     - Projects with `[[buk.dependencies]]` fail `forge check` and `forge test`.
+     - There is no `forge install`.
 - **Affects:** DEC-144, DEC-146, `CLAUDE.md` (path table)
