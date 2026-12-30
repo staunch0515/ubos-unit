@@ -1,4 +1,4 @@
-# UBOS developer kit 0.2.0 (preview) — quickstart
+# UBOS developer kit 0.3.0 (preview) — quickstart
 
 From nothing to your own business package (a *Buk*) running on a local UBOS Server with a
 generated user interface, in about five minutes.
@@ -31,8 +31,8 @@ Bash or PowerShell); for steps 5 to 7 use the Linux kit (WSL works) or the macOS
 `PATH` the same way in Git Bash.)
 
 ```
-tar -xzf ubos-devkit-0.2.0-*.tar.gz
-cd ubos-devkit-0.2.0-*/
+tar -xzf ubos-devkit-0.3.0-*.tar.gz
+cd ubos-devkit-0.3.0-*/
 export KIT="$PWD"
 export PATH="$KIT/bin:$PATH"
 ```

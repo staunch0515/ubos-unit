@@ -38,7 +38,7 @@
 # the commit, no owner, `gzip -n`). GNU tar is needed (on macOS: gtar of `brew install
 # gnu-tar`). The zip of a Windows target is not claimed to be reproducible.
 set -euo pipefail
-KIT_VERSION="0.2.0"
+KIT_VERSION="0.3.0"
 STANDARD="BPA 1.0"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"

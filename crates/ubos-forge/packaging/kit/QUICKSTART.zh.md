@@ -1,4 +1,4 @@
-# UBOS 开发者套件 0.2.0（预览版）— 快速上手
+# UBOS 开发者套件 0.3.0（预览版）— 快速上手
 
 大约五分钟：从零开始写出你自己的业务包（*Buk*），装到本机的 UBOS Server 上，并在浏览器里看到自动生成的界面。
 
@@ -28,8 +28,8 @@ Windows 套件只含 `forge.exe`、示例和开发参考：第 1 至 4 步可以
 （Windows 套件是 `.zip`：用资源管理器或 `tar -xf` 解开，然后在 Git Bash 里同样设置 `KIT` 和 `PATH`。）
 
 ```
-tar -xzf ubos-devkit-0.2.0-*.tar.gz
-cd ubos-devkit-0.2.0-*/
+tar -xzf ubos-devkit-0.3.0-*.tar.gz
+cd ubos-devkit-0.3.0-*/
 export KIT="$PWD"
 export PATH="$KIT/bin:$PATH"
 ```
