@@ -1,0 +1,7 @@
+changes:
+  - op: create
+    class: OrderBook
+    object_id: c0000007-0000-4000-8000-000000000002
+    slug: order-book
+    valid: {from: "2000-01-01"}
+    body: {name: Order book}

@@ -1,0 +1,7 @@
+changes:
+  - op: create
+    class: ClaimOffice
+    object_id: c0000003-0000-4000-8000-000000000002
+    slug: claim-office
+    valid: {from: "2000-01-01"}
+    body: {name: Claim office, limit: "500.00"}

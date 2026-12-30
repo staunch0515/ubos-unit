@@ -1,0 +1,14 @@
+[project]
+name = "invoices"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["invoices"]
+capabilities = ["read", "search", "commit"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 6: a duplicate guard — the same invoice number of a vendor is refused"

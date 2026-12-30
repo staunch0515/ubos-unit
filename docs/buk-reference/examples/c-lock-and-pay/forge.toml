@@ -1,0 +1,14 @@
+[project]
+name = "bills"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["bills"]
+capabilities = ["read", "commit"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 4: fields locked by state, and a paid step by a role"

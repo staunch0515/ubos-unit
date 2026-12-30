@@ -1,0 +1,9 @@
+# The one desk object the Buk ships. Who the approver is, is data of the organisation
+# (port set_approver).
+changes:
+  - op: create
+    class: RequestDesk
+    object_id: c0000001-0000-4000-8000-000000000002
+    slug: request-desk
+    valid: {from: "2000-01-01"}
+    body: {name: Request desk}

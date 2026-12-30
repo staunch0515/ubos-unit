@@ -1,0 +1,67 @@
+# The logic of recipe 5.
+assets:
+  - name: spend.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit]
+    exports: [record, monthly_summary, monthly_total]
+    source:
+      functions:
+
+        record:
+          params: [department, amount, spent_on, title]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: book}
+            - do: commit.create
+              args:
+                class: '"SpendRecord"'
+                fields: {department: 'params.department', amount: 'decimal(params.amount)', spent_on: 'date(text(params.spent_on))', title: 'params.title', recorded_by: 'ctx.principal'}
+              as: r
+            - {return: '{"record": r.object_id}'}
+
+        # The records of the month of `day`, as {department, amount}. The month is the
+        # range [first day, last day]; the query selects by it. Not exported: the two
+        # query ports call it, so the summary and the total are about the same records.
+        of_month:
+          params: [day]
+          body:
+            - try:
+                - {let: first, value: 'start_of_month(date(text(params.day)))'}
+                - {let: last, value: 'end_of_month(date(text(params.day)))'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_day: the day is a date", details: {fields: '["day"]'}}
+            - do: search.query
+              args:
+                query:
+                  from: '"SpendRecord"'
+                  where: >-
+                    concat("this.spent_on >= d'", text(first), "' and this.spent_on <= d'", text(last), "'")
+                  limit: 1000
+              as: found
+            - {let: items, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - {let: items, value: 'concat(items, [{"department": r.fields.department, "amount": r.fields.amount}])'}
+            - {return: 'items'}
+
+        # One row per department, ordered by department. Amounts are decimals: the sums
+        # are exact. What a `call` returns is untyped — an amount arrives as its text — so
+        # the amounts are made decimals again (`decimal(x.amount)`) before they are added.
+        monthly_summary:
+          params: [day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: book}
+            - {call: of_month, args: ['params.day'], as: items}
+            - {let: departments, value: 'sort_by(distinct(map(items, x -> x.department)), d -> d)'}
+            - {return: 'map(departments, d -> {"department": d, "records": count(items, x -> x.department == d), "total": sum(filter(items, x -> x.department == d), x -> decimal(x.amount))})'}
+
+        monthly_total:
+          params: [day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: book}
+            - {call: of_month, args: ['params.day'], as: items}
+            - {return: '{"month": substr(text(start_of_month(date(text(params.day)))), 0, 7), "records": count(items, x -> true), "total": sum(items, x -> decimal(x.amount))}'}

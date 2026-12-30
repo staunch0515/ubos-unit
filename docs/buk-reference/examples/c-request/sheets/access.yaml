@@ -1,0 +1,63 @@
+# The access policies: objects of the class Policy, one Cedar policy each.
+#
+#   request.user    submit, read the own list, reject as the approver and, by the pending
+#                   change of a request decision, approve
+#   request.admin   the same, and name the approver
+objects:
+  - object_id: c0000001-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: request-ports
+    body:
+      name: request-ports
+      description: People submit requests, read their list and reject as the approver; the approval workflow acts as the requester
+      source: >-
+        permit(principal, action in [UBOS::Action::"request.read", UBOS::Action::"request.submit", UBOS::Action::"request.flow"], resource)
+        when { principal in UBOS::Role::"request.user" || principal in UBOS::Role::"request.admin" };
+  - object_id: c0000001-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: request-admin
+    body:
+      name: request-admin
+      description: The administrator names the approver
+      source: >-
+        permit(principal in UBOS::Role::"request.admin", action == UBOS::Action::"request.administer", resource);
+  - object_id: c0000001-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: request-logic
+    body:
+      name: request-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "request.logic" };
+  - object_id: c0000001-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: request-approval-start
+    body:
+      name: request-approval-start
+      description: A submission starts the approval workflow (run.workflow in the logic)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"request.user" || principal in UBOS::Role::"request.admin" };
+  - object_id: c0000001-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: request-decisions
+    body:
+      name: request-decisions
+      description: People decide the pending changes of request decisions; whether a principal is the approver of one is decided by the approval rule of the kernel
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::RequestDecision)
+        when { principal in UBOS::Role::"request.user" || principal in UBOS::Role::"request.admin" };
+  - object_id: c0000001-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: request-reads
+    body:
+      name: request-reads
+      description: People read the desk, the requests they made or decide, and the decisions of those
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"request.user" || principal in UBOS::Role::"request.admin")
+        && (resource in UBOS::Class::"RequestDesk"
+        || resource == UBOS::Class::"EquipmentRequest" || resource == UBOS::Class::"RequestDecision"
+        || ((resource is UBOS::Model::EquipmentRequest || resource is UBOS::Model::RequestDecision)
+        && ((resource has requester && resource.requester == context.principal) || (resource has approver && resource.approver == context.principal)))) };

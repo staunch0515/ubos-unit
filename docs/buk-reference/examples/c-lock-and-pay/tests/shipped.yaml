@@ -1,0 +1,38 @@
+tests:
+  # L1 an open bill is amended by the person who recorded it; L2 a released bill keeps
+  # its vendor and amount; L3 a paid bill keeps everything; L4 the order of the states
+  - name: bills-lock
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", label: b, target: &book c0000004-0000-4000-8000-000000000002, port: record, params: {vendor: Northwind, amount: "120.50", note: March}, expect: {state: open}}
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {vendor: Northwind, amount: "0"}, error: RULE.VALIDATION_FAILED}
+      # L1
+      - {do: call, as: "did:example:dana", target: {"$step": "b/result/bill"}, port: amend, params: {amount: "1"}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/bill"}, port: amend, params: {amount: "125.50", note: March rent}, expect: amended}
+      # L4: an open bill is not paid
+      - {do: call, as: "did:example:fay", target: {"$step": "b/result/bill"}, port: pay, params: {reference: TR-1}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/bill"}, port: release, expect: released}
+      # L2: the port amend is not available any more; a direct write of the amount is
+      # refused by the field rule; the note still changes
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/bill"}, port: amend, params: {amount: "1"}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: read, label: v1, object: {"$step": "b/result/bill"}, expect: {amount: "125.5"}}
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "b/result/bill"}, base: {"$step": "v1/version_hash"}, body: {amount: "1"}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      - {do: call, as: "did:example:dana", target: {"$step": "b/result/bill"}, port: remark, params: {note: Checked}, expect: remarked}
+      - {do: advance, to: "2027-03-02T09:30:00.000000Z"}
+      - {do: call, as: "did:example:fay", target: {"$step": "b/result/bill"}, port: pay, params: {reference: ""}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:fay", target: {"$step": "b/result/bill"}, port: pay, params: {}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:fay", target: {"$step": "b/result/bill"}, port: pay, params: {reference: TR-2027-0301}, expect: paid}
+      - {do: read, object: {"$step": "b/result/bill"}, expect: {amount: "125.5", note: Checked, paid_by: "did:example:fay", paid_at: "2027-03-02T09:30:00.000000Z", payment_reference: TR-2027-0301}}
+      # L3: no port is available, and a direct write is refused
+      - {do: call, as: "did:example:fay", target: {"$step": "b/result/bill"}, port: pay, params: {reference: TR-2}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:dana", target: {"$step": "b/result/bill"}, port: remark, params: {note: Later}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: read, label: v2, object: {"$step": "b/result/bill"}, expect: {note: Checked}}
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "b/result/bill"}, base: {"$step": "v2/version_hash"}, body: {note: Changed}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      - {do: read, object: {"$step": "b/result/bill"}, expect: {note: Checked}}

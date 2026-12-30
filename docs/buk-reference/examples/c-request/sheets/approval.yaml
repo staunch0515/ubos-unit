@@ -1,0 +1,31 @@
+objects:
+  # The approval rule: one approval for a request decision, by the approver it names.
+  # The kernel never lets the requester of a pending change approve it.
+  - object_id: c0000001-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: request-approvals
+    body:
+      name: request.approvals
+      layer: vendor
+      description: One approval for the port grant of a request decision, by the approver it names
+      source: 'RequestDecision { approvals: {count: 1, approvers: "this.approver"}; }'
+  # The workflow that asks: a deferring call of grant, so the kernel stores a pending
+  # change for the approver. Its step runs as the principal who started the instance,
+  # the requester.
+  - object_id: c0000001-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: request-approval
+    body:
+      name: request.approval
+      description: Ask for the approval of one request decision
+      variables:
+        - {name: decision, type: text}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.decision
+          port: grant
+          defer: true
+          next: done
+        done: {type: end}

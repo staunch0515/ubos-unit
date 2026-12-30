@@ -1,0 +1,59 @@
+# The logic of recipe 4. Nothing here checks a state or locks a field: a port is available
+# in the states it names (`states`), and the lifecycle makes fields read-only per state
+# (`field_rules`) — for the ports of the Buk and for every other write.
+assets:
+  - name: bills.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit]
+    exports: [record, amend, remark, release, pay]
+    source:
+      functions:
+
+        record:
+          params: [vendor, amount, note]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: book}
+            - do: commit.create
+              args:
+                class: '"Bill"'
+                fields: {vendor: 'params.vendor', amount: 'decimal(params.amount)', note: 'params.note', recorded_by: 'ctx.principal'}
+              as: b
+            - {return: '{"bill": b.object_id, "state": "open"}'}
+
+        amend:
+          params: [amount, note]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.update, args: {target: 'self_id', set: {amount: 'decimal(params.amount)', note: 'params.note'}}}
+            - {return: '"amended"'}
+
+        remark:
+          params: [note]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.update, args: {target: 'self_id', set: {note: 'params.note'}}}
+            - {return: '"remarked"'}
+
+        release:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"release"'}}
+            - {return: '"released"'}
+
+        # Who paid and when are written with the transition: after it the fields are
+        # read-only.
+        pay:
+          params: [reference]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            # `required` and `constraints` of a port parameter describe the form; the
+            # kernel does not refuse a call without the parameter, so the logic checks
+            - if: 'params.reference is null or params.reference == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "reference_required: a payment states the reference of its transfer", details: {fields: '["reference"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {paid_by: 'ctx.principal', paid_at: 'now()', payment_reference: 'params.reference'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"pay"'}}
+            - {return: '"paid"'}

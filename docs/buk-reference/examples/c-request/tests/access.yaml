@@ -1,0 +1,32 @@
+# Who may do what (sheets/access.yaml). A shipped scenario runs without access control, so
+# these are tests of `kind: scenario` on the installed fixture: their steps are operations
+# on a VAE with the Buk installed, each with the principal and the role of the caller
+# (`ctx`), on a feature branch. They are not shipped with the Buk.
+tests:
+  - name: request-access
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # R7: only the administrator names the approver
+      - {op: execute, input: {ctx: &chen {principal: "did:example:chen", role: request.user}, branch: feature/t, target: &desk c0000001-0000-4000-8000-000000000002, port: set_approver, params: {principal: "did:example:chen"}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:jonas", role: request.admin}, branch: feature/t, target: *desk, port: set_approver, params: {principal: "did:example:ines"}}}
+      # a person without a role of the Buk may not even read the desk: the answer is
+      # IAM.NOT_FOUND, as for an object that does not exist
+      - {op: execute, input: {ctx: {principal: "did:example:eve", role: other.user}, branch: feature/t, target: *desk, port: submit, params: {item: Laptop}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, label: s, input: {ctx: *chen, branch: feature/t, target: *desk, port: submit, params: {item: Laptop}}, expect: {match: subset, result: {result: {state: submitted}}}}
+      # the submission stored exactly one pending change, for the approver
+      - {op: pending_changes, label: pc, input: {state: pending}, expect: {match: subset, result: {items: [{state: pending, initiator: "did:example:chen", requirements: [{port: grant, count: 1, principals: ["did:example:ines"]}]}]}}}
+      # the port approve is the logic's: no role holds request.internal
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: request.user}, branch: feature/t, target: {"$ref": "s/result/request"}, port: approve, params: {}}, expect: {error_code: IAM.DENIED}}
+      # R8: the administrator is neither the requester nor the approver and does not read the request
+      - {op: execute, input: {ctx: {principal: "did:example:jonas", role: request.admin}, branch: feature/t, target: {"$ref": "s/result/request"}, port: approve, params: {}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:chen", role: request.user, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {match: subset, result: {body: {item: Laptop}}}}
+      - {op: read, input: {principal: "did:example:ines", role: request.user, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {match: subset, result: {body: {item: Laptop}}}}
+      - {op: read, input: {principal: "did:example:jonas", role: request.admin, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:dana", role: request.user, branch: feature/t, object_id: {"$ref": "s/result/request"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # the approver approves the pending change of the workflow; the request is approved
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:chen"}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "pc/items/0/pending_change_id"}, approver: "did:example:ines"}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *desk, port: my_requests, params: {}}, expect: {match: subset, result: {result: [{item: Laptop, state: approved}]}}}

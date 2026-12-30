@@ -1,0 +1,39 @@
+# Roles: bills.clerk records, amends and releases bills; bills.finance the same, and marks
+# released bills paid. Both read every bill.
+objects:
+  - object_id: c0000004-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: bills-record
+    body:
+      name: bills-record
+      description: Clerks and finance record, amend and release bills
+      source: >-
+        permit(principal, action == UBOS::Action::"bills.record", resource)
+        when { principal in UBOS::Role::"bills.clerk" || principal in UBOS::Role::"bills.finance" };
+  - object_id: c0000004-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: bills-pay
+    body:
+      name: bills-pay
+      description: Finance marks bills paid
+      source: >-
+        permit(principal in UBOS::Role::"bills.finance", action == UBOS::Action::"bills.pay", resource);
+  - object_id: c0000004-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: bills-logic
+    body:
+      name: bills-logic
+      description: What the logic of a port of the Buk reads and writes is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "bills.logic" };
+  - object_id: c0000004-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: bills-reads
+    body:
+      name: bills-reads
+      description: Clerks and finance read the book and every bill with its history
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"bills.clerk" || principal in UBOS::Role::"bills.finance")
+        && (resource in UBOS::Class::"BillBook" || resource in UBOS::Class::"Bill") };

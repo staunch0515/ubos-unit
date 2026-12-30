@@ -1,0 +1,16 @@
+# B6: of several submissions of one slot at the same moment exactly one is accepted. A test
+# of `kind: scenario` on the installed fixture (a `concurrent` step is not a step of a
+# shipped scenario); not shipped. On PostgreSQL the submissions run at once, in memory one
+# after the other.
+tests:
+  - name: carpool-concurrent
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - concurrent: 8
+        op: execute
+        input: {ctx: {principal: "did:example:chen"}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: book, params: {purpose: Race, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}}
+        expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 7}}}
+      - {op: execute, input: {ctx: {principal: "did:example:chen"}, branch: feature/t, target: c0000002-0000-4000-8000-000000000011, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}}, expect: {match: subset, result: {result: [{purpose: Race}]}}}

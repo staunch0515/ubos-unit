@@ -1,0 +1,15 @@
+[project]
+name = "request"
+version = "1.0.0"
+# The authority of the VAE the Buk is built for: the canonical URIs in the model name it.
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["request"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 1: an equipment request with one approval"

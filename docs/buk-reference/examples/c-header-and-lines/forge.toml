@@ -1,0 +1,14 @@
+[project]
+name = "orders"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["orders"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 7: a reference to another class — an order (header) and its lines"

@@ -1,0 +1,15 @@
+# Two cars the Buk ships, so that the example runs as it is. In a real Buk the cars are
+# data of the organisation: created by people (or by a port), not shipped.
+changes:
+  - op: create
+    class: Car
+    object_id: c0000002-0000-4000-8000-000000000011
+    slug: car-ab-123
+    valid: {from: "2000-01-01"}
+    body: {plate: AB-123, seats: 5}
+  - op: create
+    class: Car
+    object_id: c0000002-0000-4000-8000-000000000012
+    slug: car-cd-456
+    valid: {from: "2000-01-01"}
+    body: {plate: CD-456, seats: 2}

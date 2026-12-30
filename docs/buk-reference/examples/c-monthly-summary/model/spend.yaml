@@ -1,0 +1,67 @@
+# Recipe 5 — a monthly summary query (docs/buk-reference/13-recipes.md).
+classes:
+  - name: SpendBook
+    label: Spend book
+    description: The one object of the spend records; it takes new records and answers the monthly summary and the monthly total
+    namespace: spend
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the book, type: text, required: true}
+    ports:
+      - name: record
+        description: Record an amount spent by a department on a day
+        kind: command
+        permission: spend.record
+        impl: spend.logic#record
+        ui: {defaults: {spent_on: today}}
+        params:
+          - {name: department, label: Department, description: The department that spent, type: text, required: true}
+          - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+          - {name: spent_on, label: Spent on, description: The day of the spending, type: date, required: true}
+          - {name: title, label: Title, description: What the money was spent on, type: text}
+      - name: monthly_summary
+        description: The number and the total of the records of one month per department, ordered by department
+        kind: query
+        permission: spend.read
+        impl: spend.logic#monthly_summary
+        # a generated user interface starts the form from today and shows the result — a
+        # list of records of one shape — as a table with these columns
+        ui:
+          defaults: {day: today}
+          result:
+            fields:
+              - {name: department, label: Department, type: text}
+              - {name: records, label: Records, type: integer}
+              - {name: total, label: Total, type: decimal}
+        params:
+          - {name: day, label: Month of, description: Any day of the month, type: date, required: true}
+      - name: monthly_total
+        description: The number and the total of all records of one month
+        kind: query
+        permission: spend.read
+        impl: spend.logic#monthly_total
+        ui: {defaults: {day: today}}
+        params:
+          - {name: day, label: Month of, description: Any day of the month, type: date, required: true}
+
+  - name: SpendRecord
+    label: Spend record
+    description: An amount a department spent on a day; created by the port record of the book
+    namespace: spend
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: department, label: Department, description: The department that spent, type: text, required: true, constraints: {min_length: 1}}
+      - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+      - {name: spent_on, label: Spent on, description: The day of the spending, type: date, required: true}
+      - {name: title, label: Title, description: What the money was spent on, type: text}
+      - {name: recorded_by, label: Recorded by, description: The principal (DID) who recorded it, type: text, required: true}
+    validations:
+      - name: amount_positive
+        rule: "this.amount > 0"
+        severity: error
+        message: "invalid_amount: the amount is positive"

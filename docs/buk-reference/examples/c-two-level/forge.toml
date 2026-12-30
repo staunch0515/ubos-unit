@@ -1,0 +1,14 @@
+[project]
+name = "claims"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["claims"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 3: two-level approval by an amount threshold"

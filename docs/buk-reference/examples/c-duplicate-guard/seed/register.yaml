@@ -1,0 +1,7 @@
+changes:
+  - op: create
+    class: InvoiceRegister
+    object_id: c0000006-0000-4000-8000-000000000002
+    slug: invoice-register
+    valid: {from: "2000-01-01"}
+    body: {name: Invoice register}

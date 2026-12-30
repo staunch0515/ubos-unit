@@ -1,0 +1,108 @@
+# The logic of recipe 7. The header carries what is derived from its lines (line_count,
+# total): every port that changes a line updates the header in the same commit, so the two
+# never disagree. The ports are serializable and retryable: two lines added at the same
+# moment both count.
+assets:
+  - name: orders.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports: [open_order, add_line, remove_line, lines, place, remove]
+    source:
+      functions:
+
+        open_order:
+          params: [customer]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: book}
+            - do: commit.create
+              args:
+                class: '"PurchaseOrder"'
+                fields: {customer: 'params.customer', line_count: '0', next_position: '1', total: 'decimal("0")'}
+              as: o
+            - {return: '{"order": o.object_id, "state": "draft"}'}
+
+        add_line:
+          params: [product, quantity, unit_price]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: order}
+            - if: 'params.quantity is null or params.unit_price is null'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: a line states its quantity and its unit price", details: {fields: '["quantity", "unit_price"]'}}]
+            - {let: amount, value: 'params.quantity * decimal(params.unit_price)'}
+            - do: commit.create
+              args:
+                class: '"OrderLine"'
+                fields:
+                  order: 'order.uri'
+                  order_id: 'self_id'
+                  position: 'this.next_position'
+                  product: 'params.product'
+                  quantity: 'params.quantity'
+                  unit_price: 'decimal(params.unit_price)'
+                  amount: 'amount'
+              as: l
+            - {do: commit.update, args: {target: 'self_id', set: {line_count: 'this.line_count + 1', next_position: 'this.next_position + 1', total: 'this.total + amount'}}}
+            - {return: '{"line": l.object_id, "position": this.next_position, "amount": amount, "total": this.total + amount}'}
+
+        remove_line:
+          params: [line]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: order}
+            - try:
+                - {do: read.get, args: {target: 'params.line'}, as: l}
+              catch:
+                - {fail: RULE.NO_MATCH, message: "no_such_line: the order has no such line"}
+            # the line belongs to this order and is still one of its lines
+            - if: 'l.class != "OrderLine" or l.fields.order_id != self_id or l.state != "active"'
+              then: [{fail: RULE.NO_MATCH, message: "no_such_line: the order has no such line"}]
+            - {do: run.port, args: {target: 'params.line', port: '"remove"', params: {}}}
+            - {do: commit.update, args: {target: 'self_id', set: {line_count: 'this.line_count - 1', total: 'this.total - l.fields.amount'}}}
+            - {return: '{"total": this.total - l.fields.amount}'}
+
+        # OrderLine.remove: only a line of a draft is removed.
+        remove:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: l}
+            - {do: read.get, args: {target: 'this.order_id'}, as: order}
+            - if: 'order.state != "draft"'
+              then: [{fail: FLOW.GUARD_FAILED, message: "order_placed: the lines of a placed order do not change"}]
+            - {do: commit.transition, args: {target: 'self_id', transition: '"remove"'}}
+            - {return: '"removed"'}
+
+        # From the header to its lines: a query on the identifier the lines hold.
+        lines:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: order}
+            - do: search.query
+              args:
+                query:
+                  from: '"OrderLine"'
+                  where: 'concat("this.order_id == \"", self_id, "\"")'
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: l}
+                - if: 'l.state == "active"'
+                  then:
+                    - {let: rows, value: 'concat(rows, [{"line": id, "position": l.fields.position, "product": l.fields.product, "quantity": l.fields.quantity, "unit_price": l.fields.unit_price, "amount": l.fields.amount}])'}
+            - {return: 'sort_by(rows, x -> x.position)'}
+
+        place:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: order}
+            - if: 'this.line_count < 1'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "empty_order: an order has at least one line"}]
+            - {do: commit.transition, args: {target: 'self_id', transition: '"place"'}}
+            - {return: '"placed"'}

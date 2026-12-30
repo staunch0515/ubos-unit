@@ -1,0 +1,43 @@
+tests:
+  # H1 a line belongs to one order and has the next position; H2 the header follows its
+  # lines; H3 a line of another order is not removed; H4 a placed order does not change;
+  # H5 an order without lines is not placed
+  - name: orders-lines
+    kind: buk
+    steps:
+      - {do: call, as: "did:example:chen", label: o, target: &book c0000007-0000-4000-8000-000000000002, port: open_order, params: {customer: Northwind}, expect: {state: draft}}
+      - {do: call, as: "did:example:chen", label: p, target: *book, port: open_order, params: {customer: Contoso}, expect: {state: draft}}
+      # H5
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: place, error: RULE.VALIDATION_FAILED}
+      # H1, H2
+      - {do: call, as: "did:example:chen", label: l1, target: {"$step": "o/result/order"}, port: add_line, params: {product: Desk, quantity: 2, unit_price: "199.90"}, expect: {position: 1, amount: "399.8", total: "399.8"}}
+      - {do: call, as: "did:example:chen", label: l2, target: {"$step": "o/result/order"}, port: add_line, params: {product: Chair, quantity: 3, unit_price: "49.50"}, expect: {position: 2, amount: "148.5", total: "548.3"}}
+      - {do: call, as: "did:example:chen", label: m1, target: {"$step": "p/result/order"}, port: add_line, params: {product: Lamp, quantity: 1, unit_price: "20"}, expect: {position: 1, total: "20"}}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: add_line, params: {product: Nothing, quantity: 0, unit_price: "1"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: add_line, params: {product: Refund, quantity: 1, unit_price: "-1"}, error: RULE.VALIDATION_FAILED}
+      - {do: read, object: {"$step": "l1/result/line"}, expect: {order_id: {"$step": "o/result/order"}, position: 1, product: Desk}}
+      - {do: read, object: {"$step": "o/result/order"}, expect: {customer: Northwind, line_count: 2, total: "548.3"}}
+      - do: call
+        as: "did:example:chen"
+        target: {"$step": "o/result/order"}
+        port: lines
+        expect:
+          - {position: 1, product: Desk, quantity: 2, unit_price: "199.9", amount: "399.8"}
+          - {position: 2, product: Chair, quantity: 3, unit_price: "49.5", amount: "148.5"}
+      - {do: call, as: "did:example:chen", target: {"$step": "p/result/order"}, port: lines, expect: [{product: Lamp}]}
+      # H3: a line of another order, and something that is no line
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: remove_line, params: {line: {"$step": "m1/result/line"}}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: remove_line, params: {line: {"$step": "p/result/order"}}, error: RULE.NO_MATCH}
+      # H2: a removed line leaves the total and the list; its position is not used again
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: remove_line, params: {line: {"$step": "l1/result/line"}}, expect: {total: "148.5"}}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: remove_line, params: {line: {"$step": "l1/result/line"}}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: add_line, params: {product: Shelf, quantity: 1, unit_price: "80"}, expect: {position: 3, total: "228.5"}}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: lines, expect: [{position: 2, product: Chair}, {position: 3, product: Shelf}]}
+      # H4
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: place, expect: placed}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: add_line, params: {product: Late, quantity: 1, unit_price: "1"}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: remove_line, params: {line: {"$step": "l2/result/line"}}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: read, object: {"$step": "o/result/order"}, expect: {line_count: 2, total: "228.5"}}
+      # the port of the line itself refuses once the order is placed
+      - {do: call, as: "did:example:chen", target: {"$step": "l2/result/line"}, port: remove, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", target: {"$step": "o/result/order"}, port: lines, expect: [{product: Chair}, {product: Shelf}]}

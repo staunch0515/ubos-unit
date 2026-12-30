@@ -1,0 +1,82 @@
+# Recipe 4 — lock after a final state, and a "paid" step by a role
+# (docs/buk-reference/13-recipes.md).
+classes:
+  - name: BillBook
+    label: Bill book
+    description: The one object of the bills; it takes new bills
+    namespace: bills
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the book, type: text, required: true}
+    ports:
+      - name: record
+        description: Record a bill; the result is the bill, in the state open
+        kind: command
+        permission: bills.record
+        impl: bills.logic#record
+        params:
+          - {name: vendor, label: Vendor, description: Who is paid, type: text, required: true, constraints: {min_length: 1}}
+          - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+          - {name: note, label: Note, description: A remark, type: text}
+
+  - name: Bill
+    label: Bill
+    description: A bill from its recording to its payment; open it can be amended, released its amount is fixed, paid nothing of it changes
+    namespace: bills
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/bills-bill"
+    fields:
+      - {name: vendor, label: Vendor, description: Who is paid, type: text, required: true}
+      - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+      - {name: note, label: Note, description: A remark, type: text}
+      - {name: recorded_by, label: Recorded by, description: The principal (DID) who recorded the bill, type: text, required: true}
+      - {name: paid_by, label: Paid by, description: The principal (DID) who marked the bill paid, type: text}
+      - {name: paid_at, label: Paid at, description: The instant the bill was marked paid, type: instant}
+      - {name: payment_reference, label: Payment reference, description: Reference of the bank transfer, type: text}
+    validations:
+      - name: amount_positive
+        rule: "this.amount > 0"
+        severity: error
+        message: "invalid_amount: the amount is positive"
+    ports:
+      - name: amend
+        description: Change the amount and the note of an open bill as the person who recorded it
+        kind: command
+        permission: bills.record
+        impl: bills.logic#amend
+        states: [open]
+        guards: ["ctx.principal == this.recorded_by"]
+        params:
+          - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+          - {name: note, label: Note, description: A remark, type: text}
+      - name: remark
+        description: Change the note of a bill that is not paid yet
+        kind: command
+        permission: bills.record
+        impl: bills.logic#remark
+        states: [open, released]
+        params:
+          - {name: note, label: Note, description: A remark, type: text, required: true}
+      - name: release
+        description: Release the bill for payment as the person who recorded it; its vendor and amount are fixed from then on
+        kind: command
+        permission: bills.record
+        impl: bills.logic#release
+        states: [open]
+        transition: release
+        guards: ["ctx.principal == this.recorded_by"]
+        params: []
+      - name: pay
+        description: Mark a released bill paid, with the reference of the transfer; for people with the role bills.finance
+        kind: command
+        permission: bills.pay
+        impl: bills.logic#pay
+        states: [released]
+        transition: pay
+        params:
+          - {name: reference, label: Payment reference, description: Reference of the bank transfer, type: text, required: true, constraints: {min_length: 1}}

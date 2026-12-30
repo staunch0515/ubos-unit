@@ -1,0 +1,14 @@
+[project]
+name = "carpool"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:recipes.ubos.example"
+abi = "^1.0"
+namespaces = ["carpool"]
+capabilities = ["read", "search", "commit"]
+licence = "LicenseRef-UBOS-Example"
+description = "Recipe 2: a booking with a conflict check shared by the check and a calendar query"

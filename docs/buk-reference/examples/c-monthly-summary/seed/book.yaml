@@ -1,0 +1,7 @@
+changes:
+  - op: create
+    class: SpendBook
+    object_id: c0000005-0000-4000-8000-000000000002
+    slug: spend-book
+    valid: {from: "2000-01-01"}
+    body: {name: Spend book}

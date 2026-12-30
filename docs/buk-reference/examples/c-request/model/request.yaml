@@ -1,0 +1,102 @@
+# Recipe 1 — a request form with one approval (docs/buk-reference/13-recipes.md).
+#
+# People are principals: the requester and the approver are DIDs held as text.
+classes:
+  # The one object of the Buk (seed/desk.yaml): it names the approver and takes requests.
+  - name: RequestDesk
+    label: Request desk
+    description: The one object of the equipment requests; it names the approver and takes new requests
+    namespace: request
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: approver, label: Approver, description: The principal (DID) who decides the requests, type: text}
+    ports:
+      - name: set_approver
+        description: Name the approver of the requests
+        kind: command
+        permission: request.administer
+        impl: request.logic#set_approver
+        ui: {widgets: {principal: principal}}
+        params:
+          - {name: principal, label: Approver, description: The principal (DID) of the approver, type: text, required: true}
+      - name: submit
+        description: Ask for a piece of equipment; the request waits for the decision of the approver
+        kind: command
+        permission: request.submit
+        impl: request.logic#submit
+        params:
+          - {name: item, label: Item, description: What is asked for, type: text, required: true, constraints: {min_length: 1}}
+          - {name: reason, label: Reason, description: Why it is needed, type: text}
+      - name: my_requests
+        description: The requests of the signed-in person in every state, newest first
+        kind: query
+        permission: request.read
+        impl: request.logic#my_requests
+        params: []
+
+  - name: EquipmentRequest
+    label: Equipment request
+    description: A request for a piece of equipment, from its submission to its decision; created by the port submit of the desk
+    namespace: request
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/request-request"
+    fields:
+      - {name: item, label: Item, description: What is asked for, type: text, required: true}
+      - {name: reason, label: Reason, description: Why it is needed, type: text}
+      - {name: requester, label: Requester, description: The principal (DID) who asked, type: text, required: true}
+      - {name: submitted_at, label: Submitted at, description: The instant of the submission, type: instant, required: true}
+      - {name: approver, label: Assigned to, description: The principal (DID) the decision is assigned to, type: text, required: true}
+      - {name: decision, label: Decision, description: Object identifier of the request decision, type: text}
+      - {name: rejected_because, label: Reason of the rejection, description: Why the request was rejected, type: text}
+    ports:
+      # called by the logic of the port grant only: no role holds request.internal
+      - name: approve
+        description: Mark the request approved; called by the granted decision — a request whose decision is not granted is refused (not_granted)
+        kind: command
+        permission: request.internal
+        impl: request.logic#approve
+        ui: {hidden: true}
+        states: [submitted]
+        transition: approve
+        params: []
+      - name: reject
+        description: Reject the request as its approver, with a reason; the guard refuses everyone else
+        kind: command
+        permission: request.submit
+        impl: request.logic#reject
+        states: [submitted]
+        transition: reject
+        guards: ["ctx.principal == this.approver"]
+        params:
+          - {name: reason, label: Reason, description: Why the request is rejected, type: text, required: true}
+
+  # An approval rule selects objects, not one port of them: the approval is asked for on
+  # an object of its own class with one command port.
+  - name: RequestDecision
+    label: Request decision
+    description: The request for the decision of one equipment request; its port grant needs the approval of the approver it names (sheets/approval.yaml)
+    namespace: request
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: request, label: Request, description: Object identifier of the equipment request, type: text, required: true}
+      - {name: requester, label: Requester, description: The principal (DID) of the requester, type: text, required: true}
+      - {name: approver, label: Assigned to, description: The principal (DID) who decides, type: text, required: true}
+      - {name: outcome, label: Outcome, description: "open, granted, or ended when the request was rejected", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the decision; the approval rule stores the call as a pending change for the approver, and the approved change marks the request approved. Called by the approval workflow as the requester
+        kind: command
+        permission: request.flow
+        impl: request.logic#grant
+        # the inbox offers the port reject of the request in place of the rejection of the pending change
+        ui: {hidden: true, approval: {object: request, reject: reject}}
+        guards: ['this.outcome == "open"', "ctx.principal == this.requester"]
+        params: []

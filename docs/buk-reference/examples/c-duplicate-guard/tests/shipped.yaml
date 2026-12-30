@@ -1,0 +1,21 @@
+tests:
+  # D1 the same number of the same vendor is refused; D2 spelling does not get round it;
+  # D3 another vendor or another number is accepted; D4 the key holds for a direct write
+  - name: invoices-duplicate
+    kind: buk
+    steps:
+      - {do: call, as: "did:example:chen", label: a, target: &register c0000006-0000-4000-8000-000000000002, port: register, params: {vendor: Northwind, number: INV-7, amount: "250.00"}, expect: {vendor: Northwind, number: INV-7}}
+      # D1
+      - {do: call, as: "did:example:dana", target: *register, port: register, params: {vendor: Northwind, number: INV-7, amount: "250.00"}, error: RULE.INVARIANT_VIOLATED}
+      # D2: another amount, lower case, blanks
+      - {do: call, as: "did:example:dana", target: *register, port: register, params: {vendor: "northwind ", number: " inv-7", amount: "99"}, error: RULE.INVARIANT_VIOLATED}
+      # D3
+      - {do: call, as: "did:example:dana", target: *register, port: register, params: {vendor: Contoso, number: INV-7, amount: "250.00"}, expect: {vendor: Contoso}}
+      - {do: call, as: "did:example:dana", target: *register, port: register, params: {vendor: Northwind, number: INV-8, amount: "250.00"}, expect: {number: INV-8}}
+      - {do: call, as: "did:example:dana", target: *register, port: register, params: {number: INV-9, amount: "1"}, error: RULE.VALIDATION_FAILED}
+      # D4: a write that does not pass the port meets the key
+      - do: commit
+        changes:
+          - {op: create, class: VendorInvoice, object_id: c0000006-0000-4000-8000-0000000000f1, slug: direct-duplicate, body: {vendor: Northwind, number: INV-7, vendor_key: northwind, number_key: INV-7, amount: "1", registered_by: "did:example:eve"}}
+        error: MODEL.KEY_CONFLICT
+      - {do: read, object: {"$step": "a/result/invoice"}, expect: {vendor: Northwind, number: INV-7, amount: "250", registered_by: "did:example:chen"}}

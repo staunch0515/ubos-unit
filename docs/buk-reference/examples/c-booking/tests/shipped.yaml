@@ -1,0 +1,61 @@
+tests:
+  # B1 every kind of overlap is refused; B2 touching slots and another car are not in the
+  # way; B3 the calendar lists what the rule sees; B4 a cancelled booking frees its slot
+  - name: carpool-overlap
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", target: &ab c0000002-0000-4000-8000-000000000011, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: []}
+      - {do: call, as: "did:example:chen", label: b, target: *ab, port: book, params: {purpose: Client visit, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, expect: {car: AB-123, driver: "did:example:chen"}}
+      # B1: overlapping at the end, at the start, inside, covering
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: X, start: "2027-03-01T11:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: X, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:30:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: X, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: X, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T13:00:00.000000Z"}, error: RULE.INVARIANT_VIOLATED}
+      # B2: a slot that starts when the other ends, one that ends when it starts, another car
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: Airport, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z"}, expect: {driver: "did:example:dana"}}
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: Post office, start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z"}, expect: {car: AB-123}}
+      - {do: call, as: "did:example:dana", target: c0000002-0000-4000-8000-000000000012, port: book, params: {purpose: Site visit, start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, expect: {car: CD-456}}
+      # B3: the calendar of the car, ordered by start; a refused submission left nothing
+      - do: call
+        as: "did:example:chen"
+        target: *ab
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01"}
+        expect:
+          - {start: "2027-03-01T09:00:00.000000Z", end: "2027-03-01T10:00:00.000000Z", purpose: Post office, driver: "did:example:dana"}
+          - {start: "2027-03-01T10:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z", purpose: Client visit, driver: "did:example:chen"}
+          - {start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T14:00:00.000000Z", purpose: Airport}
+      - {do: call, as: "did:example:chen", target: *ab, port: calendar, params: {from_day: "2027-03-02", to_day: "2027-03-03"}, expect: []}
+      # B4: only the driver cancels; the slot is free again and the calendar agrees
+      - {do: call, as: "did:example:dana", target: {"$step": "b/result/booking"}, port: cancel, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/booking"}, port: cancel, expect: cancelled}
+      - {do: call, as: "did:example:chen", target: {"$step": "b/result/booking"}, port: cancel, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:dana", target: *ab, port: book, params: {purpose: Workshop, start: "2027-03-01T10:30:00.000000Z", end: "2027-03-01T11:30:00.000000Z"}, expect: {car: AB-123}}
+      - do: call
+        as: "did:example:chen"
+        target: *ab
+        port: calendar
+        params: {from_day: "2027-03-01", to_day: "2027-03-01"}
+        expect:
+          - {purpose: Post office}
+          - {purpose: Workshop}
+          - {purpose: Airport}
+
+  # B5 a slot is two instants in the canonical form, the start before the end and later
+  # than the time of submission
+  - name: carpool-slots
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", target: &ab2 c0000002-0000-4000-8000-000000000011, port: book, params: {purpose: X, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T12:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: X, start: "2027-03-01T12:00:00.000000Z", end: "2027-03-01T11:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: X, start: "2027-03-01T12:00:00Z", end: "2027-03-01T13:00:00Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: X, start: "tomorrow", end: "2027-03-01T13:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: X, start: "2027-03-01T12:00:00.000000Z"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: X, start: "2027-03-01T08:00:00.000000Z", end: "2027-03-01T09:00:00.000000Z"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: calendar, params: {from_day: "soon", to_day: "2027-03-01"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", target: *ab2, port: calendar, params: {from_day: "2027-03-01", to_day: "2027-03-01"}, expect: []}
+      # a booking over midnight is listed on both days
+      - {do: call, as: "did:example:chen", target: *ab2, port: book, params: {purpose: Night drive, start: "2027-03-01T22:00:00.000000Z", end: "2027-03-02T06:00:00.000000Z"}, expect: {car: AB-123}}
+      - {do: call, as: "did:example:chen", target: *ab2, port: calendar, params: {from_day: "2027-03-02", to_day: "2027-03-02"}, expect: [{purpose: Night drive}]}

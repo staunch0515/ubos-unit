@@ -1,0 +1,73 @@
+# Recipe 2 — a booking with a conflict check (docs/buk-reference/13-recipes.md).
+#
+# A slot is two instants in UTC, `start` and `end`; the end does not belong to it.
+classes:
+  - name: Car
+    label: Car
+    description: A pool car; it is booked for slots that never overlap
+    namespace: carpool
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[plate]]
+    fields:
+      - {name: plate, label: Plate, description: Number plate, type: text, required: true, constraints: {min_length: 1}}
+      - {name: seats, label: Seats, description: Seats, type: integer, required: true, constraints: {min: 1}}
+    ports:
+      - name: book
+        description: Book the car for a slot; a slot that overlaps a booking of the car is refused (car_taken)
+        kind: command
+        permission: carpool.book
+        impl: carpool.logic#book
+        params:
+          - {name: purpose, label: Purpose, description: What the car is needed for, type: text, required: true}
+          - {name: start, label: Start, description: Start of the slot (UTC), type: instant, required: true}
+          - {name: end, label: End, description: "End of the slot (UTC); the end does not belong to the slot", type: instant, required: true}
+      - name: calendar
+        description: The bookings of the car that hold a slot in a range of days, ordered by start
+        kind: query
+        permission: carpool.read
+        impl: carpool.logic#calendar
+        ui:
+          defaults: {from_day: today, to_day: today}
+          result:
+            fields:
+              - {name: start, label: Start, type: instant}
+              - {name: end, label: End, type: instant}
+              - {name: purpose, label: Purpose, type: text}
+              - {name: driver, label: Driver, type: text, widget: principal}
+              - {name: booking, label: Booking, type: reference}
+        params:
+          - {name: from_day, label: From, description: First day, type: date, required: true}
+          - {name: to_day, label: To, description: Last day (included), type: date, required: true}
+
+  - name: CarBooking
+    label: Car booking
+    description: A booking of a pool car for a slot; created by the port book of its car
+    namespace: carpool
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/carpool-booking"
+    fields:
+      - {name: car, label: Car, description: The car, type: reference, required: true, constraints: {target_class: Car}}
+      - {name: car_id, label: Car (identifier), description: Object identifier of the car, type: text, required: true}
+      - {name: driver, label: Driver, description: The principal (DID) who booked, type: text, required: true}
+      - {name: purpose, label: Purpose, description: What the car is needed for, type: text, required: true}
+      - {name: start, label: Start, description: Start of the slot (UTC), type: instant, required: true}
+      - {name: end, label: End, description: "End of the slot (UTC): the instant after its last one", type: instant, required: true}
+    validations:
+      - name: slot_order
+        rule: "this.start < this.end"
+        severity: error
+        message: "invalid_slot: the start is before the end"
+    ports:
+      - name: cancel
+        description: Cancel the booking as its driver; its slot is free again
+        kind: command
+        permission: carpool.book
+        impl: carpool.logic#cancel
+        states: [booked]
+        transition: cancel
+        guards: ["ctx.principal == this.driver"]
+        params: []

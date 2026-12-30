@@ -1,0 +1,47 @@
+objects:
+  # Two rules on one class, selected by a field of the object (`[…]`): level 1 is decided
+  # by the person the step names, level 2 by any person with the role claims.finance. The
+  # kernel never lets the requester of a pending change — the claimant — approve it.
+  - object_id: c0000003-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: claims-approvals
+    body:
+      name: claims.approvals
+      layer: vendor
+      description: One approval per claim step — by the manager it names at level 1, by a person of finance at level 2
+      source: >-
+        ClaimStep[this.level == 1] { approvals: {count: 1, approvers: "this.approver"}; }
+        ClaimStep[this.level == 2] { approvals: {count: 1, roles: ["claims.finance"]}; }
+  - object_id: c0000003-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: claims-approval
+    body:
+      name: claims.approval
+      description: Ask for the approval of one claim step (a deferring call of grant)
+      variables:
+        - {name: step, type: text}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.step
+          port: grant
+          defer: true
+          next: done
+        done: {type: end}
+  - object_id: c0000003-0000-4000-8000-000000000043
+    class: WorkflowDefinition
+    slug: claims-decided
+    body:
+      name: claims.decided
+      description: What follows an approval — started by the applied pending change of a claim step, it completes the step of the claim
+      variables:
+        - {name: claim, type: text}
+      start: complete
+      steps:
+        complete:
+          type: action
+          target_expr: params.claim
+          port: advance
+          next: done
+        done: {type: end}

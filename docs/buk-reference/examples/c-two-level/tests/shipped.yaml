@@ -1,0 +1,63 @@
+# An approval in a shipped scenario: the scenario asks itself (a deferring call of grant as
+# the claimant) and decides the pending change of its own call, because a step cannot name
+# the pending change a workflow stored. The steps run without access control; `role` is
+# what the approval rule on roles reads.
+tests:
+  # T1 a claim up to the limit needs the manager only
+  - name: claims-one-level
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", role: claims.employee, label: c, target: &office c0000003-0000-4000-8000-000000000002, port: submit, params: {title: Taxi, amount: "500.00", manager: "did:example:ines"}, expect: {levels: 1, state: submitted}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {claimant: "did:example:chen", amount: "500", level: 1, levels: 1}}
+      - {do: call, as: "did:example:chen", role: claims.employee, label: g, defer: true, target: {"$step": "c/result/step"}, port: grant}
+      # T4: neither the claimant nor a person of finance decides level 1
+      - {do: approve, as: "did:example:chen", role: claims.employee, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:fay", role: claims.finance, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {level: 1, step: null}}
+      - {do: call, as: "did:example:ines", role: claims.employee, target: {"$step": "c/result/claim"}, port: reject, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+
+  # T2 a claim above the limit needs the manager, then finance; T4 who decides which level
+  - name: claims-two-levels
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", role: claims.employee, label: c, target: *office, port: submit, params: {title: Conference, amount: "500.01", manager: "did:example:ines"}, expect: {levels: 2, state: submitted}}
+      - {do: call, as: "did:example:chen", role: claims.employee, label: g, defer: true, target: {"$step": "c/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      # the claim waits at level 2 with a new step
+      - {do: read, label: r, object: {"$step": "c/result/claim"}, expect: {level: 2, levels: 2}}
+      - {do: read, object: {"$step": "r/body/step"}, expect: {level: 2, outcome: open, approver: null}}
+      - {do: call, as: "did:example:chen", role: claims.employee, label: g2, defer: true, target: {"$step": "r/body/step"}, port: grant}
+      # T4: level 2 is not decided by the manager, by an employee or by the claimant
+      - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "g2/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:chen", role: claims.finance, pending_change: {"$step": "g2/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:fay", role: claims.finance, pending_change: {"$step": "g2/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {level: 2, step: null}}
+      - {do: call, as: "did:example:fay", role: claims.finance, target: {"$step": "c/result/claim"}, port: reject, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+
+  # T3 a rejection at either level ends the claim; T5 the refusals of a submission
+  - name: claims-rejected
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      # T5
+      - {do: call, as: "did:example:chen", role: claims.employee, target: *office, port: submit, params: {title: X, amount: "0", manager: "did:example:ines"}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", role: claims.employee, target: *office, port: submit, params: {title: X, amount: "10", manager: "did:example:chen"}, error: RULE.VALIDATION_FAILED}
+      # rejected by the manager at level 1: finance is not admitted there
+      - {do: call, as: "did:example:chen", role: claims.employee, label: a, target: *office, port: submit, params: {title: Dinner, amount: "80", manager: "did:example:ines"}, expect: {levels: 1}}
+      - {do: call, as: "did:example:chen", role: claims.employee, label: ga, defer: true, target: {"$step": "a/result/step"}, port: grant}
+      - {do: call, as: "did:example:fay", role: claims.finance, target: {"$step": "a/result/claim"}, port: reject, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:fay", role: claims.finance, target: {"$step": "a/result/claim"}, port: reject_as_finance, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:ines", role: claims.employee, target: {"$step": "a/result/claim"}, port: reject, params: {reason: Private dinner}, expect: rejected}
+      - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "ga/pending/pending_change_id"}, error: FLOW.TRANSITION_NOT_ALLOWED}
+      # rejected by finance at level 2: the manager is not admitted there
+      - {do: call, as: "did:example:chen", role: claims.employee, label: b, target: *office, port: submit, params: {title: Laptop, amount: "1800", manager: "did:example:ines"}, expect: {levels: 2}}
+      - {do: call, as: "did:example:chen", role: claims.employee, label: gb, defer: true, target: {"$step": "b/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: claims.employee, pending_change: {"$step": "gb/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:ines", role: claims.employee, target: {"$step": "b/result/claim"}, port: reject, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: claims.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: Mine}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:fay", role: claims.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: ""}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:fay", role: claims.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: Not in the budget}, expect: rejected}
+      - {do: read, object: {"$step": "b/result/claim"}, expect: {rejected_because: Not in the budget, level: 2}}

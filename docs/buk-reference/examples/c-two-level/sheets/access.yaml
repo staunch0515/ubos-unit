@@ -1,0 +1,61 @@
+# Roles: claims.employee submits and decides as a manager; claims.finance the same, and
+# decides level 2 (the approval rule of level 2 names the role; the port reject_as_finance
+# has a permission only this role holds).
+objects:
+  - object_id: c0000003-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: claims-ports
+    body:
+      name: claims-ports
+      description: Employees and finance submit claims and reject as an approver; the workflows act as the claimant
+      source: >-
+        permit(principal, action in [UBOS::Action::"claims.submit", UBOS::Action::"claims.decide", UBOS::Action::"claims.flow"], resource)
+        when { principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance" };
+  - object_id: c0000003-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: claims-finance
+    body:
+      name: claims-finance
+      description: Finance rejects claims at level 2
+      source: >-
+        permit(principal in UBOS::Role::"claims.finance", action == UBOS::Action::"claims.finance", resource);
+  - object_id: c0000003-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: claims-logic
+    body:
+      name: claims-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "claims.logic" };
+  - object_id: c0000003-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: claims-workflow-start
+    body:
+      name: claims-workflow-start
+      description: A submission and an applied approval start the workflows of the Buk (run.workflow in the logic)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance" };
+  - object_id: c0000003-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: claims-decisions
+    body:
+      name: claims-decisions
+      description: Employees and finance decide the pending changes of claim steps; who is admitted for a step is decided by the approval rule of the kernel
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::ClaimStep)
+        when { principal in UBOS::Role::"claims.employee" || principal in UBOS::Role::"claims.finance" };
+  - object_id: c0000003-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: claims-reads
+    body:
+      name: claims-reads
+      description: People read the office, their own claims and those they manage, with the steps; finance reads every claim and step
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"claims.finance" && (resource in UBOS::Class::"ClaimOffice" || resource in UBOS::Class::"Claim" || resource in UBOS::Class::"ClaimStep"))
+        || (principal in UBOS::Role::"claims.employee" && (resource in UBOS::Class::"ClaimOffice"
+        || resource == UBOS::Class::"Claim" || resource == UBOS::Class::"ClaimStep"
+        || (resource is UBOS::Model::Claim && ((resource has claimant && resource.claimant == context.principal) || (resource has manager && resource.manager == context.principal)))
+        || (resource is UBOS::Model::ClaimStep && ((resource has claimant && resource.claimant == context.principal) || (resource has approver && resource.approver == context.principal))))) };

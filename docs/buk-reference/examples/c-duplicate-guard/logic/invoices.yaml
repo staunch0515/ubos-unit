@@ -1,0 +1,47 @@
+# The logic of recipe 6. Two layers:
+#
+#   * the key of the class (model: `keys`) is the guarantee — the kernel refuses a second
+#     object with the same key values (MODEL.KEY_CONFLICT), whoever writes it and however
+#     many submissions arrive at the same moment;
+#   * the query before the create is the message — it finds the invoice that is in the way
+#     and refuses with the business name of the reason and that invoice in the details.
+assets:
+  - name: invoices.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit]
+    exports: [register]
+    source:
+      functions:
+
+        register:
+          params: [vendor, number, amount]
+          # what the function read is compared again at its commit, and a submission that
+          # another one overtook runs again: it then finds the invoice and gets the message
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: register}
+            - if: 'params.vendor is null or params.number is null'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "incomplete: an invoice names its vendor and its number", details: {fields: '["vendor", "number"]'}}]
+            # what is compared: " inv-7 " and "INV-7" are the same number, "Northwind" and
+            # "northwind " the same vendor
+            - {let: vk, value: 'lower(trim(text(params.vendor)))'}
+            - {let: nk, value: 'upper(trim(text(params.number)))'}
+            - do: search.query
+              args:
+                query:
+                  from: '"VendorInvoice"'
+                  where: 'concat("this.vendor_key == \"", replace(vk, "\"", ""), "\" and this.number_key == \"", replace(nk, "\"", ""), "\"")'
+                  limit: 1
+              as: found
+            - if: 'count(found.items, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "duplicate_invoice: this invoice number of the vendor is registered already", details: {existing: 'found.items[0]', fields: '["number"]'}}]
+            - do: commit.create
+              args:
+                class: '"VendorInvoice"'
+                fields: {vendor: 'trim(text(params.vendor))', number: 'trim(text(params.number))', vendor_key: 'vk', number_key: 'nk', amount: 'decimal(params.amount)', registered_by: 'ctx.principal'}
+              as: i
+            - {return: '{"invoice": i.object_id, "vendor": trim(text(params.vendor)), "number": trim(text(params.number))}'}

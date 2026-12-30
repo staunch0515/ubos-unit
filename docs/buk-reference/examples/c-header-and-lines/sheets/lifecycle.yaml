@@ -1,0 +1,29 @@
+objects:
+  - object_id: c0000007-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: orders-order
+    body:
+      name: orders.order
+      description: The states of an order
+      states: [draft, placed]
+      initial: draft
+      final: [placed]
+      transitions:
+        - {name: place, from: [draft], to: placed}
+      field_rules:
+        placed: {read_only: [customer, line_count, next_position, total]}
+  # A removed line stays an object with its history; it is no line of the order any more.
+  - object_id: c0000007-0000-4000-8000-000000000032
+    class: Lifecycle
+    slug: orders-line
+    body:
+      name: orders.line
+      description: The states of an order line
+      states: [active, removed]
+      initial: active
+      final: [removed]
+      transitions:
+        - {name: remove, from: [active], to: removed}
+      field_rules:
+        active: {read_only: [order, order_id, position]}
+        removed: {read_only: [order, order_id, position, product, quantity, unit_price, amount]}

@@ -1,0 +1,55 @@
+# The scenarios the Buk ships (`kind: buk`): `forge test` runs them, `forge pack` ships
+# them, and `forge verify` and every installation run them again.
+#
+# An approval in a scenario: the workflow of the Buk asks for it, but a step of a scenario
+# cannot name the pending change a workflow stored. So the scenario asks again itself — a
+# deferring call of the port grant as the requester — and decides the pending change of
+# its own call.
+#
+# The steps of a shipped scenario run without access control: the policies of
+# sheets/access.yaml are not asked, and `role` is what guards and approval rules on roles
+# read. Who may call which port is tested in tests/access.yaml.
+tests:
+  # R1 a request is submitted in the name of the caller and waits; R2 only the approver
+  # named approves, never the requester; R3 an approved request is final
+  - name: request-approved
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      # R6: without an approver nobody can be asked
+      - {do: call, as: "did:example:chen", role: request.user, target: &desk c0000001-0000-4000-8000-000000000002, port: submit, params: {item: Laptop}, error: RULE.NO_MATCH}
+      - &approver {do: call, as: "did:example:jonas", role: request.admin, target: *desk, port: set_approver, params: {principal: "did:example:ines"}, expect: "did:example:ines"}
+      - {do: call, as: "did:example:chen", role: request.user, label: s, target: *desk, port: submit, params: {item: Laptop, reason: New starter}, expect: {item: Laptop, state: submitted, approver: "did:example:ines"}}
+      - {do: read, object: {"$step": "s/result/request"}, expect: {item: Laptop, requester: "did:example:chen", submitted_at: "2027-03-01T08:00:00.000000Z"}}
+      - {do: call, as: "did:example:chen", role: request.user, target: *desk, port: my_requests, expect: [{item: Laptop, state: submitted}]}
+      # a third person cannot ask for the approval, the requester can
+      - {do: call, as: "did:example:dana", role: request.user, defer: true, target: {"$step": "s/result/decision"}, port: grant, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: request.user, label: g, defer: true, target: {"$step": "s/result/decision"}, port: grant}
+      # R2: neither the requester nor a third person approves
+      - {do: approve, as: "did:example:chen", role: request.user, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:dana", role: request.user, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: call, as: "did:example:chen", role: request.user, target: *desk, port: my_requests, expect: [{state: submitted}]}
+      - {do: advance, to: "2027-03-01T09:00:00.000000Z"}
+      - {do: approve, as: "did:example:ines", role: request.user, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied, approvals: [{approver: "did:example:ines", decision: approve}]}}
+      - {do: call, as: "did:example:chen", role: request.user, target: *desk, port: my_requests, expect: [{item: Laptop, state: approved}]}
+      # R3: an approved request is final — it cannot be rejected any more
+      - {do: call, as: "did:example:ines", role: request.user, target: {"$step": "s/result/request"}, port: reject, params: {reason: Too late}, error: FLOW.PORT_UNAVAILABLE}
+
+  # R4 the approver rejects with a reason; R5 a rejected request cannot be approved
+  - name: request-rejected
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - *approver
+      - {do: call, as: "did:example:chen", role: request.user, label: s, target: *desk, port: submit, params: {item: Monitor}, expect: {state: submitted}}
+      - {do: call, as: "did:example:chen", role: request.user, label: g, defer: true, target: {"$step": "s/result/decision"}, port: grant}
+      # R4: the requester and a third person are refused by the guard; a reason is required
+      - {do: call, as: "did:example:chen", role: request.user, target: {"$step": "s/result/request"}, port: reject, params: {reason: Changed my mind}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:ines", role: request.user, target: {"$step": "s/result/request"}, port: reject, params: {reason: ""}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ines", role: request.user, target: {"$step": "s/result/request"}, port: reject, params: {reason: No budget}, expect: rejected}
+      - {do: read, object: {"$step": "s/result/request"}, expect: {rejected_because: No budget}}
+      # R5: the pending change of the ended decision cannot be approved
+      - {do: approve, as: "did:example:ines", role: request.user, pending_change: {"$step": "g/pending/pending_change_id"}, error: FLOW.TRANSITION_NOT_ALLOWED}
+      - {do: call, as: "did:example:chen", role: request.user, target: *desk, port: my_requests, expect: [{item: Monitor, state: rejected}]}
+      # the approver submits nothing
+      - {do: call, as: "did:example:ines", role: request.user, target: *desk, port: submit, params: {item: Chair}, error: RULE.VALIDATION_FAILED}

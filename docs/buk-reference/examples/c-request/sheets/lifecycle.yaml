@@ -1,0 +1,17 @@
+objects:
+  - object_id: c0000001-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: request-request
+    body:
+      name: request.request
+      description: The states of an equipment request
+      states: [submitted, approved, rejected]
+      initial: submitted
+      final: [approved, rejected]
+      transitions:
+        - {name: approve, from: [submitted], to: approved}
+        - {name: reject, from: [submitted], to: rejected}
+      field_rules:
+        submitted: {read_only: [item, requester, submitted_at]}
+        approved: {read_only: [item, reason, requester, submitted_at, approver]}
+        rejected: {read_only: [item, reason, requester, submitted_at, approver]}

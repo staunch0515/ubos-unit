@@ -1,0 +1,103 @@
+# The logic of recipe 1. The kernel does the approval: the governance sheet
+# request.approvals requires one approval for the port grant of a request decision, by the
+# approver it names; the workflow request.approval asks for it as a deferring request, so
+# the kernel stores a pending change; the approver approves it, the kernel checks that the
+# approver is the one named and is not the requester, and applies the change.
+assets:
+  - name: request.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports: [set_approver, submit, my_requests, approve, reject, grant]
+    source:
+      functions:
+
+        set_approver:
+          params: [principal]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - {do: commit.update, args: {target: 'self_id', set: {approver: 'params.principal'}}}
+            - {return: 'params.principal'}
+
+        # The request, its decision object, and the workflow that asks for the approval.
+        # The requester is the caller: the port takes no requester.
+        submit:
+          params: [item, reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'this.approver is null'
+              then: [{fail: RULE.NO_MATCH, message: "no_approver: the desk names no approver"}]
+            - if: 'this.approver == ctx.principal'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "own_request: the approver does not submit requests"}]
+            - do: commit.create
+              args:
+                class: '"EquipmentRequest"'
+                fields: {item: 'params.item', reason: 'params.reason', requester: 'ctx.principal', submitted_at: 'now()', approver: 'this.approver'}
+              as: r
+            - do: commit.create
+              args:
+                class: '"RequestDecision"'
+                fields: {request: 'r.object_id', requester: 'ctx.principal', approver: 'this.approver', outcome: '"open"'}
+              as: d
+            - {do: commit.update, args: {target: 'r.object_id', set: {decision: 'd.object_id'}}}
+            - do: run.workflow
+              args:
+                definition: '"c0000001-0000-4000-8000-000000000042"'
+                variables: {decision: 'd.object_id'}
+            - {return: '{"request": r.object_id, "decision": d.object_id, "item": params.item, "state": "submitted", "approver": this.approver}'}
+
+        my_requests:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - do: search.query
+              args:
+                query:
+                  from: '"EquipmentRequest"'
+                  where: 'concat("this.requester == \"", ctx.principal, "\"")'
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - {let: rows, value: 'concat(rows, [{"request": id, "item": r.fields.item, "submitted_at": r.fields.submitted_at, "state": r.state}])'}
+            - {return: 'sort_by(rows, x -> text(x.submitted_at))'}
+
+        # Called by grant only. The check stands here because the port is also reachable
+        # where no policy set is in force.
+        approve:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - {do: read.get, args: {target: 'this.decision'}, as: d}
+            - if: 'd.fields.outcome != "granted"'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: a request is approved by the approval of its decision"}]
+            - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
+            - {return: '"approved"'}
+
+        # The open decision is ended, which invalidates its pending change: nobody can
+        # approve a request that was rejected.
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: r}
+            - if: 'params.reason is null or params.reason == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "reason_required: a rejection states its reason", details: {fields: '["reason"]'}}]
+            - {do: read.get, args: {target: 'this.decision'}, as: d}
+            - {do: commit.update, args: {target: 'this.decision', set: {outcome: '"ended"'}}}
+            - {do: commit.update, args: {target: 'self_id', set: {rejected_because: 'params.reason'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+
+        # These changes are a pending change until the approver approved.
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - {do: run.port, args: {target: 'this.request', port: '"approve"', params: {}}}
+            - {return: '"granted"'}

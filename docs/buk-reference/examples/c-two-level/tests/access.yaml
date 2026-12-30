@@ -1,0 +1,29 @@
+# Who reads and decides what (sheets/access.yaml): tests of `kind: scenario` on the
+# installed fixture, where the policies are asked; not shipped. Here the approvals are
+# those the workflow of the Buk stored (`pending_changes` lists them).
+tests:
+  - name: claims-access
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: c, input: {ctx: &chen {principal: "did:example:chen", role: claims.employee}, branch: feature/t, target: &office c0000003-0000-4000-8000-000000000002, port: submit, params: {title: Laptop, amount: "1800", manager: "did:example:ines"}}, expect: {match: subset, result: {result: {levels: 2}}}}
+      # T6: the claimant, the manager and finance read the claim; another employee does not
+      - {op: read, input: {principal: "did:example:chen", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {title: Laptop}}}}
+      - {op: read, input: {principal: "did:example:ines", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {title: Laptop}}}}
+      - {op: read, input: {principal: "did:example:fay", role: claims.finance, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {title: Laptop}}}}
+      - {op: read, input: {principal: "did:example:dana", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # a person without a role of the Buk submits nothing
+      - {op: execute, input: {ctx: {principal: "did:example:eve", role: other.user}, branch: feature/t, target: *office, port: submit, params: {title: X, amount: "1", manager: "did:example:ines"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # the pending change of level 1 is for the manager; finance is refused there
+      - {op: pending_changes, label: p1, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, principals: ["did:example:ines"]}]}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:fay", roles: [claims.finance]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines", roles: [claims.employee]}, expect: {match: subset, result: {state: applied}}}
+      # T4: at level 2 an employee — the manager too — has no permission to reject
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: claims.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: reject_as_finance, params: {reason: No}}, expect: {error_code: IAM.DENIED}}
+      # T2: the workflow asked for level 2 — a pending change for the role claims.finance
+      - {op: pending_changes, label: p2, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, roles: [claims.finance]}]}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [claims.employee]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:fay", roles: [claims.finance]}, expect: {match: subset, result: {state: applied}}}
+      - {op: read, input: {principal: "did:example:chen", role: claims.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {state: approved, body: {level: 2}}}}

@@ -1,0 +1,121 @@
+# Recipe 7 — a reference to another class: header and lines
+# (docs/buk-reference/13-recipes.md).
+#
+# A line points to its order twice: `order` is a reference (type `reference`,
+# `target_class`), which a generated user interface shows as a link; `order_id` is the
+# object identifier as text, which the queries of the logic compare.
+classes:
+  - name: OrderBook
+    label: Order book
+    description: The one object of the orders; it opens new orders
+    namespace: orders
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the book, type: text, required: true}
+    ports:
+      - name: open_order
+        description: Open an order for a customer; the result is the order, a draft without lines
+        kind: command
+        permission: orders.write
+        impl: orders.logic#open_order
+        params:
+          - {name: customer, label: Customer, description: Who orders, type: text, required: true}
+
+  - name: PurchaseOrder
+    label: Order
+    description: An order (the header) — its customer, the number of its lines and their total; a draft takes lines, a placed order does not change
+    namespace: orders
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/orders-order"
+    fields:
+      - {name: customer, label: Customer, description: Who orders, type: text, required: true, constraints: {min_length: 1}}
+      - {name: line_count, label: Lines, description: Number of lines, type: integer, required: true}
+      - {name: next_position, label: Next position, description: The position the next line gets, type: integer, required: true}
+      - {name: total, label: Total, description: Sum of the amounts of the lines in USD, type: decimal, required: true}
+    ports:
+      - name: add_line
+        description: Add a line to the draft; the total of the order follows
+        kind: command
+        permission: orders.write
+        impl: orders.logic#add_line
+        states: [draft]
+        params:
+          - {name: product, label: Product, description: What is ordered, type: text, required: true}
+          - {name: quantity, label: Quantity, description: How many, type: integer, required: true}
+          - {name: unit_price, label: Unit price, description: Price of one in USD, type: decimal, required: true}
+      - name: remove_line
+        description: Remove a line of the draft; the total of the order follows
+        kind: command
+        permission: orders.write
+        impl: orders.logic#remove_line
+        states: [draft]
+        params:
+          - {name: line, label: Line, description: Object identifier of the line, type: text, required: true}
+      - name: lines
+        description: The lines of the order, ordered by position
+        kind: query
+        permission: orders.read
+        impl: orders.logic#lines
+        ui:
+          result:
+            fields:
+              - {name: position, label: "#", type: integer}
+              - {name: product, label: Product, type: text}
+              - {name: quantity, label: Quantity, type: integer}
+              - {name: unit_price, label: Unit price, type: decimal}
+              - {name: amount, label: Amount, type: decimal}
+        params: []
+      - name: place
+        description: Place the order; an order without lines is refused (empty_order)
+        kind: command
+        permission: orders.write
+        impl: orders.logic#place
+        states: [draft]
+        transition: place
+        params: []
+
+  - name: OrderLine
+    label: Order line
+    description: A line of an order; created by the port add_line of its order
+    namespace: orders
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/orders-line"
+    # a position is used once per order
+    keys: [[order_id, position]]
+    fields:
+      - {name: order, label: Order, description: The order, type: reference, required: true, constraints: {target_class: PurchaseOrder}}
+      - {name: order_id, label: Order (identifier), description: Object identifier of the order, type: text, required: true}
+      - {name: position, label: Position, description: Position of the line in its order, type: integer, required: true}
+      - {name: product, label: Product, description: What is ordered, type: text, required: true, constraints: {min_length: 1}}
+      - {name: quantity, label: Quantity, description: How many, type: integer, required: true, constraints: {min: 1}}
+      - {name: unit_price, label: Unit price, description: Price of one in USD, type: decimal, required: true}
+      - {name: amount, label: Amount, description: Quantity times unit price, type: decimal, required: true}
+    validations:
+      - name: amount_is_product
+        rule: "this.amount == this.quantity * this.unit_price"
+        severity: error
+        message: "invalid_amount: the amount of a line is its quantity times its unit price"
+      - name: price_not_negative
+        rule: "this.unit_price >= 0"
+        severity: error
+        message: "invalid_price: the unit price is not negative"
+    ports:
+      # An object changes its state by a port of its own that names the transition, so the
+      # order removes a line through this port (`run.port`). No role holds orders.internal;
+      # where no policy set is in force the logic of the port keeps it to drafts.
+      - name: remove
+        description: Mark the line removed; called by the port remove_line of its order
+        kind: command
+        permission: orders.internal
+        impl: orders.logic#remove
+        ui: {hidden: true}
+        states: [active]
+        transition: remove
+        params: []

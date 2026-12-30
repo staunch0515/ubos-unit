@@ -1,0 +1,97 @@
+# The logic of recipe 2.
+#
+# The overlap rule holds under submissions at the same moment because the port function
+# book is `serializable` and `retryable`: what it read — the query of `held` and the
+# bookings it found — is compared again at its commit, and a submission another one
+# overtook runs again and is refused. No lock object, no counter on the car.
+assets:
+  - name: carpool.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit]
+    # held and days are not exported: the port functions call them (`call`)
+    exports: [book, calendar, cancel]
+    source:
+      functions:
+
+        # The bookings of the car `car` that hold a slot overlapping [lo, hi), ordered by
+        # start. Two slots overlap when each starts before the other ends. The rule of
+        # book and the calendar both read this, so a slot the calendar shows as free is
+        # one the rule accepts.
+        held:
+          params: [car, lo, hi]
+          body:
+            - do: search.query
+              args:
+                query:
+                  from: '"CarBooking"'
+                  where: >-
+                    concat("this.car_id == \"", params.car, "\" and this.start < t'", text(params.hi), "' and this.end > t'", text(params.lo), "'")
+                  limit: 1000
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: b}
+                # a cancelled booking holds no slot
+                - if: 'b.state == "booked"'
+                  then:
+                    - {let: rows, value: 'concat(rows, [{"booking": id, "start": b.fields.start, "end": b.fields.end, "purpose": b.fields.purpose, "driver": b.fields.driver}])'}
+            - {return: 'sort_by(rows, x -> text(x.start))'}
+
+        # A range of days as the half-open range of instants [lo, hi).
+        days:
+          params: [from_day, to_day]
+          body:
+            - try:
+                - {let: lo, value: 'concat(text(date(text(params.from_day))), "T00:00:00.000000Z")'}
+                - {let: hi, value: 'concat(text(add_days(date(text(params.to_day)), 1)), "T00:00:00.000000Z")'}
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_range: the first and the last day are dates", details: {fields: '["from_day", "to_day"]'}}
+            - {return: '[lo, hi]'}
+
+        book:
+          params: [purpose, start, end]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: car}
+            # the parameters reach the logic as they were sent: check that both are
+            # instants in the canonical form before comparing them
+            - try:
+                - {let: span, value: 'params.end - params.start'}
+                - if: 'span is null'
+                  then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot"}]
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start and the end are instants in the canonical form", details: {fields: '["start", "end"]'}}
+            - if: 'not (text(params.start) < text(params.end))'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_slot: the start is before the end", details: {fields: '["start", "end"]'}}]
+            - if: 'text(params.start) <= text(now())'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "slot_in_past: the start is later than the time of submission", details: {fields: '["start"]'}}]
+            - {call: held, args: ['self_id', 'params.start', 'params.end'], as: taken}
+            - if: 'count(taken, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "car_taken: a booking of the car is in the way", details: {slots: 'map(taken, x -> {"start": x.start, "end": x.end})', fields: '["start", "end"]'}}]
+            - do: commit.create
+              args:
+                class: '"CarBooking"'
+                fields: {car: 'car.uri', car_id: 'self_id', driver: 'ctx.principal', purpose: 'params.purpose', start: 'params.start', end: 'params.end'}
+              as: b
+            - {return: '{"booking": b.object_id, "car": this.plate, "start": params.start, "end": params.end, "driver": ctx.principal}'}
+
+        calendar:
+          params: [from_day, to_day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: car}
+            - {call: days, args: ['params.from_day', 'params.to_day'], as: range}
+            - {call: held, args: ['self_id', 'range[0]', 'range[1]'], as: rows}
+            - {return: 'rows'}
+
+        cancel:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"cancel"'}}
+            - {return: '"cancelled"'}

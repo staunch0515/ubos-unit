@@ -1,0 +1,33 @@
+tests:
+  # S1 the summary groups by department; S2 it holds the records of the month only, the
+  # first and the last day included; S3 totals are exact; S4 a month without records
+  - name: spend-summary
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:chen", target: &book c0000005-0000-4000-8000-000000000002, port: monthly_summary, params: {day: "2027-03-15"}, expect: []}
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {department: Sales, amount: "0.10", spent_on: "2027-03-01", title: Stamps}}
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {department: Sales, amount: "0.20", spent_on: "2027-03-31"}}
+      - {do: call, as: "did:example:dana", target: *book, port: record, params: {department: Engineering, amount: "1200.00", spent_on: "2027-03-10", title: Laptop}}
+      - {do: call, as: "did:example:dana", target: *book, port: record, params: {department: Engineering, amount: "99.95", spent_on: "2027-03-11"}}
+      - {do: call, as: "did:example:dana", target: *book, port: record, params: {department: Engineering, amount: "0.05", spent_on: "2027-03-12"}}
+      # the days before and after the month
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {department: Sales, amount: "70", spent_on: "2027-02-28"}}
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {department: Support, amount: "30", spent_on: "2027-04-01"}}
+      - {do: call, as: "did:example:chen", target: *book, port: record, params: {department: Sales, amount: "-5", spent_on: "2027-03-02"}, error: RULE.VALIDATION_FAILED}
+      # S1, S2, S3: 0.10 + 0.20 is 0.3, not 0.30000000000000004
+      - do: call
+        as: "did:example:chen"
+        target: *book
+        port: monthly_summary
+        params: {day: "2027-03-31"}
+        expect:
+          - {department: Engineering, records: 3, total: "1300"}
+          - {department: Sales, records: 2, total: "0.3"}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_total, params: {day: "2027-03-01"}, expect: {month: "2027-03", records: 5, total: "1300.3"}}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "2027-02-01"}, expect: [{department: Sales, records: 1, total: "70"}]}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "2027-04-30"}, expect: [{department: Support, records: 1, total: "30"}]}
+      # S4
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "2027-05-01"}, expect: []}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_total, params: {day: "2027-05-01"}, expect: {month: "2027-05", records: 0}}
+      - {do: call, as: "did:example:chen", target: *book, port: monthly_summary, params: {day: "May"}, error: MODEL.CONSTRAINT_VIOLATED}

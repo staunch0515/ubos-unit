@@ -1,0 +1,108 @@
+# Recipe 3 — two-level approval by amount threshold (docs/buk-reference/13-recipes.md).
+#
+# Up to the limit the manager approves; above it the manager, then a person with the role
+# claims.finance. The manager is a person (a DID the claim names); finance is a role.
+classes:
+  - name: ClaimOffice
+    label: Claim office
+    description: The one object of the claims; it holds the limit above which finance approves as well, and takes new claims
+    namespace: claims
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the office, type: text, required: true}
+      - {name: limit, label: Limit, description: "Claims above this amount need the approval of finance after that of the manager", type: decimal, required: true, constraints: {min: "0"}}
+    ports:
+      - name: submit
+        description: Submit a claim; the manager named decides it, and above the limit finance decides it after the manager
+        kind: command
+        permission: claims.submit
+        impl: claims.logic#submit
+        ui: {widgets: {manager: principal}}
+        params:
+          - {name: title, label: Title, description: What the money was spent on, type: text, required: true, constraints: {min_length: 1}}
+          - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+          - {name: manager, label: Manager, description: The principal (DID) of the manager of the claimant, type: text, required: true}
+
+  - name: Claim
+    label: Claim
+    description: A claim, from its submission to its last decision; created by the port submit of the office
+    namespace: claims
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/claims-claim"
+    fields:
+      - {name: title, label: Title, description: What the money was spent on, type: text, required: true}
+      - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+      - {name: claimant, label: Claimant, description: The principal (DID) who submitted, type: text, required: true}
+      - {name: manager, label: Manager, description: The principal (DID) of the manager, type: text, required: true}
+      - {name: levels, label: Levels, description: "How many approvals the claim needs: 1 (manager) or 2 (manager, then finance)", type: integer, required: true}
+      - {name: level, label: Current level, description: The level the claim waits for, type: integer, required: true}
+      - {name: step, label: Open step, description: Object identifier of the claim step the claim waits for, type: text}
+      - {name: rejected_because, label: Reason of the rejection, description: Why the claim was rejected, type: text}
+    validations:
+      - name: amount_positive
+        rule: "this.amount > 0"
+        severity: error
+        message: "invalid_amount: the amount is positive"
+    ports:
+      - name: advance
+        description: Complete the granted step of the claim — the next level is asked for, or the claim is approved; called by the workflow an applied approval starts
+        kind: command
+        permission: claims.flow
+        impl: claims.logic#advance
+        ui: {hidden: true}
+        states: [submitted]
+        # the transition the logic of the port makes at the last level
+        transition: approve
+        params: []
+      # Who rejects depends on the level. A person is compared in a guard
+      # (`ctx.principal`); a role is a matter of the policies, so the rejection by finance
+      # is a port of its own with a permission only finance holds.
+      - name: reject
+        description: Reject the claim at level 1 as its manager, with a reason
+        kind: command
+        permission: claims.decide
+        impl: claims.logic#reject
+        states: [submitted]
+        transition: reject
+        guards: ["this.level == 1", "ctx.principal == this.manager"]
+        params:
+          - {name: reason, label: Reason, description: Why the claim is rejected, type: text, required: true}
+      - name: reject_as_finance
+        description: Reject the claim at level 2 as a person of finance, with a reason
+        kind: command
+        permission: claims.finance
+        impl: claims.logic#reject
+        states: [submitted]
+        transition: reject
+        guards: ["this.level == 2", "ctx.principal != this.claimant"]
+        params:
+          - {name: reason, label: Reason, description: Why the claim is rejected, type: text, required: true}
+
+  # One object per level of a claim: an approval rule selects objects, not one port.
+  - name: ClaimStep
+    label: Claim step
+    description: The request for the approval of one level of a claim; its port grant needs the approval the rule of its level names (sheets/approval.yaml)
+    namespace: claims
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: claim, label: Claim, description: Object identifier of the claim, type: text, required: true}
+      - {name: claimant, label: Claimant, description: The principal (DID) of the claimant, type: text, required: true}
+      - {name: level, label: Level, description: "1: the manager; 2: finance", type: integer, required: true}
+      - {name: approver, label: Assigned to, description: "The principal (DID) who decides level 1; empty at level 2, which a role decides", type: text}
+      - {name: outcome, label: Outcome, description: "open, granted, or ended when the claim was rejected", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the step; the approval rule stores the call as a pending change, and the approved change starts the workflow that completes the step. Called by the approval workflow as the claimant
+        kind: command
+        permission: claims.flow
+        impl: claims.logic#grant
+        ui: {hidden: true, approval: {object: claim, reject: reject}}
+        guards: ['this.outcome == "open"', "ctx.principal == this.claimant"]
+        params: []

@@ -1,0 +1,40 @@
+# Recipe 6 — a duplicate guard (docs/buk-reference/13-recipes.md).
+classes:
+  - name: InvoiceRegister
+    label: Invoice register
+    description: The one object of the vendor invoices; it takes new invoices
+    namespace: invoices
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the register, type: text, required: true}
+    ports:
+      - name: register
+        description: Register an invoice of a vendor; the same invoice number of the same vendor is refused (duplicate_invoice)
+        kind: command
+        permission: invoices.register
+        impl: invoices.logic#register
+        params:
+          - {name: vendor, label: Vendor, description: Who sent the invoice, type: text, required: true}
+          - {name: number, label: Invoice number, description: The number the vendor gave the invoice, type: text, required: true}
+          - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+
+  - name: VendorInvoice
+    label: Vendor invoice
+    description: An invoice of a vendor; the vendor and the invoice number together identify it
+    namespace: invoices
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    # the business key: the kernel keeps it unique among the objects of the class, for
+    # every write and under submissions at the same moment
+    keys: [[vendor_key, number_key]]
+    fields:
+      - {name: vendor, label: Vendor, description: Who sent the invoice, type: text, required: true}
+      - {name: number, label: Invoice number, description: The number the vendor gave the invoice, type: text, required: true}
+      - {name: vendor_key, label: Vendor (key), description: "The vendor as it is compared: trimmed, in lower case", type: text, required: true, constraints: {min_length: 1}}
+      - {name: number_key, label: Invoice number (key), description: "The invoice number as it is compared: trimmed, in upper case", type: text, required: true, constraints: {min_length: 1}}
+      - {name: amount, label: Amount, description: Amount in USD, type: decimal, required: true}
+      - {name: registered_by, label: Registered by, description: The principal (DID) who registered it, type: text, required: true}

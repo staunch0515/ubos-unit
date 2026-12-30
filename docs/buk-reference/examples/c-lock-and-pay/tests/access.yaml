@@ -1,0 +1,20 @@
+# L5: only finance marks a bill paid (sheets/access.yaml). A shipped scenario runs without
+# access control, so this is a test of `kind: scenario` on the installed fixture; not
+# shipped.
+tests:
+  - name: bills-access
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      - {op: execute, label: b, input: {ctx: &chen {principal: "did:example:chen", role: bills.clerk}, branch: feature/t, target: c0000004-0000-4000-8000-000000000002, port: record, params: {vendor: Northwind, amount: "120.50"}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/bill"}, port: release, params: {}}, expect: {match: subset, result: {result: released}}}
+      # a clerk does not pay — not even the own bill
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "b/result/bill"}, port: pay, params: {reference: TR-1}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:dana", role: bills.clerk}, branch: feature/t, target: {"$ref": "b/result/bill"}, port: pay, params: {reference: TR-1}}, expect: {error_code: IAM.DENIED}}
+      # nobody writes a bill directly: only the logic of the ports may
+      - {op: read, label: v, input: {principal: "did:example:fay", role: bills.finance, branch: feature/t, object_id: {"$ref": "b/result/bill"}}}
+      - {op: commit, input: {principal: "did:example:fay", role: bills.finance, branch: feature/t, changes: [{op: update, object_id: {"$ref": "b/result/bill"}, base: {"$ref": "v/version_hash"}, body: {note: Direct}}]}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:fay", role: bills.finance}, branch: feature/t, target: {"$ref": "b/result/bill"}, port: pay, params: {reference: TR-1}}, expect: {match: subset, result: {result: paid}}}
+      - {op: read, input: {principal: "did:example:chen", role: bills.clerk, branch: feature/t, object_id: {"$ref": "b/result/bill"}}, expect: {match: subset, result: {state: paid, body: {paid_by: "did:example:fay", payment_reference: TR-1}}}}

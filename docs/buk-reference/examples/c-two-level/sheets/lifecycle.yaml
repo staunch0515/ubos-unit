@@ -1,0 +1,17 @@
+objects:
+  - object_id: c0000003-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: claims-claim
+    body:
+      name: claims.claim
+      description: The states of a claim
+      states: [submitted, approved, rejected]
+      initial: submitted
+      final: [approved, rejected]
+      transitions:
+        - {name: approve, from: [submitted], to: approved}
+        - {name: reject, from: [submitted], to: rejected}
+      field_rules:
+        submitted: {read_only: [title, amount, claimant, manager, levels]}
+        approved: {read_only: [title, amount, claimant, manager, levels, level]}
+        rejected: {read_only: [title, amount, claimant, manager, levels, level]}

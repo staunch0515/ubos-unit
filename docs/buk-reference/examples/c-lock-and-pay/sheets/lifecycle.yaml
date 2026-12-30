@@ -1,0 +1,19 @@
+objects:
+  - object_id: c0000004-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: bills-bill
+    body:
+      name: bills.bill
+      description: The states of a bill
+      states: [open, released, paid]
+      initial: open
+      final: [paid]
+      transitions:
+        - {name: release, from: [open], to: released}
+        - {name: pay, from: [released], to: paid}
+      # the fields nobody changes while the bill is in the state — neither a port of the
+      # Buk nor a direct write
+      field_rules:
+        open: {read_only: [recorded_by]}
+        released: {read_only: [recorded_by, vendor, amount]}
+        paid: {read_only: [recorded_by, vendor, amount, note, paid_by, paid_at, payment_reference]}

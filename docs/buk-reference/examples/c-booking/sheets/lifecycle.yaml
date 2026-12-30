@@ -1,0 +1,15 @@
+objects:
+  - object_id: c0000002-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: carpool-booking
+    body:
+      name: carpool.booking
+      description: The states of a car booking; booked holds the slot
+      states: [booked, cancelled]
+      initial: booked
+      final: [cancelled]
+      transitions:
+        - {name: cancel, from: [booked], to: cancelled}
+      field_rules:
+        booked: {read_only: [car, car_id, driver, start, end]}
+        cancelled: {read_only: [car, car_id, driver, purpose, start, end]}

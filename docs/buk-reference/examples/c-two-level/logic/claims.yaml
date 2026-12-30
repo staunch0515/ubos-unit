@@ -1,0 +1,98 @@
+# The logic of recipe 3.
+#
+# The chain: submit creates the claim and the step of level 1 and starts the workflow
+# claims.approval, which asks for the approval of the step (a deferring call of grant, so
+# the kernel stores a pending change). When the approver approves, the kernel applies the
+# changes of grant: the step is granted and the workflow claims.decided starts. It calls
+# the port advance of the claim, which creates the step of level 2 and asks again, or
+# approves the claim.
+#
+# grant cannot do the work of advance itself: the changes of a deferring call are computed
+# when the approval is asked for, not when it is given.
+assets:
+  - name: claims.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports: [submit, advance, reject, grant]
+    source:
+      functions:
+
+        # A new step for a level of the claim, and the workflow that asks for its approval.
+        ask:
+          params: [claim, claimant, level, approver]
+          body:
+            - do: commit.create
+              args:
+                class: '"ClaimStep"'
+                fields: {claim: 'params.claim', claimant: 'params.claimant', level: 'params.level', approver: 'params.approver', outcome: '"open"'}
+              as: s
+            - {do: commit.update, args: {target: 'params.claim', set: {level: 'params.level', step: 's.object_id'}}}
+            - do: run.workflow
+              args:
+                definition: '"c0000003-0000-4000-8000-000000000042"'
+                variables: {step: 's.object_id'}
+            - {return: 's.object_id'}
+
+        submit:
+          params: [title, amount, manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: office}
+            - if: 'params.manager is null or params.manager == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "manager_required: a claim names the manager of the claimant", details: {fields: '["manager"]'}}]
+            - if: 'params.manager == ctx.principal'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "own_manager: nobody is the own manager", details: {fields: '["manager"]'}}]
+            # the threshold: read from the office, so the organisation changes it without a
+            # new version of the Buk
+            - {let: levels, value: 'decimal(params.amount) > this.limit ? 2 : 1'}
+            - do: commit.create
+              args:
+                class: '"Claim"'
+                fields: {title: 'params.title', amount: 'decimal(params.amount)', claimant: 'ctx.principal', manager: 'params.manager', levels: 'levels', level: '1'}
+              as: c
+            - {call: ask, args: ['c.object_id', 'ctx.principal', '1', 'params.manager'], as: step}
+            - {return: '{"claim": c.object_id, "step": step, "levels": levels, "state": "submitted"}'}
+
+        # Runs when an approval was applied, as the claimant (the workflow claims.decided).
+        advance:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - {do: read.get, args: {target: 'this.step'}, as: s}
+            - if: 's.fields.outcome != "granted"'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: the step of the claim is completed by its approval"}]
+            - if: 'this.level < this.levels'
+              then:
+                - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null'], as: step}
+                - {return: '"submitted"'}
+            - {do: commit.update, args: {target: 'self_id', set: {step: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
+            - {return: '"approved"'}
+
+        # The function of both rejection ports (reject, reject_as_finance): who may call
+        # which is decided by their guards and permissions.
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - if: 'params.reason is null or params.reason == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "reason_required: a rejection states its reason", details: {fields: '["reason"]'}}]
+            # an object is read before it is updated
+            - {do: read.get, args: {target: 'this.step'}, as: s}
+            - {do: commit.update, args: {target: 'this.step', set: {outcome: '"ended"'}}}
+            - {do: commit.update, args: {target: 'self_id', set: {rejected_because: 'params.reason', step: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: s}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - do: run.workflow
+              args:
+                definition: '"c0000003-0000-4000-8000-000000000043"'
+                variables: {claim: 'this.claim'}
+            - {return: '"granted"'}
