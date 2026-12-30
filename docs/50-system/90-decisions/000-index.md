@@ -40,6 +40,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-144 | A Forge developer kit 0.1.0 preview (forge, a dev server, the web client, the `rooms` example, a quickstart), handed out privately before the legal review of DEC-019, with a CI workflow that drafts a release for Linux, macOS and Windows; a OneDesk connector becomes a PH-5 candidate | Accepted |
 | DEC-145 | The UBOS source code is not public: the repository is public only for the time being; the open-edition licence model (AGPL) is withdrawn pending the legal review; the developer kit ships binaries under an evaluation notice | Accepted |
 | DEC-146 | Business model: UBOS is sold like a digital chip — one simple, reliable runtime, one low price per server bound to its hardware, perpetual, no counting of users or companies; revenue comes from volume and services; the BPA standard is published while the implementation stays closed; the target market is high-reliability financial systems built with AI | Accepted |
+| DEC-147 | A Buk developer reference `docs/buk-reference/` (English, with a Chinese introduction): every file kind, keyword and capability Forge accepts, runnable examples checked by Forge in CI, a coverage check against Forge's keywords, a working agreement for AI; shipped in developer kit 0.2.0; validated by an AI building an expense Buk from the requirement alone | Accepted |
 
 ---
 
@@ -467,3 +468,32 @@ follow.
   - **The legal review (DEC-019)** settles the licence terms, including non-commercial free use and the licence of the published standard.
 - **Not features:** nothing in this record introduces tokens, cryptocurrencies or other topics excluded by CST-008.
 - **Affects:** DEC-019, DEC-028, DEC-144, DEC-145, PH-5 planning
+
+### DEC-147 — The Buk developer reference
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Context:** The standard (`standard/spec/`), the interfaces of the node, Forge and the SDK, and the installation guide exist. How to write a Buk does not exist as a document: the model, logic, sheets, seed and test formats are known only from Forge's source, decisions and the two sample Buks. People can learn from the samples; AI writes wrong Buks. DEC-146 makes AI-built systems the target market. The owner confirmed the plan with the suggested defaults.
+- **Decision:**
+  1. **Location and language.** A new folder `docs/buk-reference/` holds the reference in English, with a Chinese introduction. It is a guide, not a specification volume: it carries no requirement IDs and cites the standard and the interfaces where they apply.
+  2. **Contents.** The reference has these chapters:
+     - an overview;
+     - `forge.toml`; the model (classes, fields, keys, validations, relations, ports, `ui` annotations);
+     - lifecycles; access policies; governance sheets, workflows and schedules;
+     - the logic language and every capability (`commit.*`, `read.*`, `search.*`, `run.*`, `ledger.*`);
+     - seed; shipped tests; upgrades and lenses; the external interfaces; error codes; pitfalls and limits;
+     - recipes.
+     
+     Appendices: a working agreement for AI (a `CLAUDE.md` template for a Buk project) and a keyword index.
+     
+     The reference covers only what is implemented and checked by Forge under BPA 1.0; changes of BPA 1.0.1 and 1.1 are marked.
+  3. **Accuracy.** Every example is a runnable Buk under `docs/buk-reference/examples/`. A checker run by `regen_all.sh` and CI does two things:
+     - it runs `forge check` and `forge test` on every example;
+     - it fails when a keyword or capability that Forge accepts is not covered by the reference.
+  4. **Developer kit 0.2.0.** The kit ships the reference and the AI working agreement, and is rebuilt for Linux, macOS and Windows.
+  5. **Validation.** A fresh AI session builds the expense Buk from the requirement text alone, with only the kit and the reference. It must pass:
+     - `forge test` passes, and every rule of the requirement has a scenario;
+     - on a development server, submission, two-level approval and payment work in a browser;
+     - nobody edits its code.
+     
+     Time, iterations and the places it got stuck are recorded, and the reference is revised from them.
+- **Not changed:** `standard/`, Forge and kernel behaviour, the finance requirements. Missing features found on the way (for example `forge install`, clearer errors) are recorded for a later decision.
+- **Affects:** DEC-144, DEC-146, `CLAUDE.md` (path table)
