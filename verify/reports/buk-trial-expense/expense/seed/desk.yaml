@@ -1,0 +1,7 @@
+changes:
+  - op: create
+    class: ExpenseDesk
+    object_id: e0000001-0000-4000-8000-000000000002
+    slug: expense-desk
+    valid: {from: "2000-01-01"}
+    body: {name: Expense desk, limit: "500.00"}

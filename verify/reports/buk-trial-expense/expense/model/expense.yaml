@@ -1,0 +1,215 @@
+# Expense claims (报销). Recipes 3, 4, 5 and 6 of the Buk reference in one Buk.
+classes:
+  - name: ExpenseDesk
+    label: 报销台 Expense desk
+    description: The one object of the expense claims; it holds the limit above which finance approves as well, takes new claims, keeps departments and staff, and answers the monthly summary
+    namespace: expense
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: limit, label: 财务审批限额 Limit (USD), description: "Claims above this amount need the approval of finance after that of the department manager", type: decimal, required: true, constraints: {min: "0"}}
+    ports:
+      - name: submit
+        description: 提交报销单 — submit an expense claim in your own name; your department manager decides it, and above the limit finance decides it after the manager
+        kind: command
+        permission: expense.submit
+        impl: expense.logic#submit
+        ui: {label: 提交报销单 Submit a claim, defaults: {spent_on: today}}
+        params:
+          - {name: spent_on, label: 日期 Date, description: The day the money was spent, type: date, required: true}
+          - {name: amount, label: 金额 Amount (USD), description: Amount in USD, type: decimal, required: true}
+          - {name: category, label: 类别 Category, description: "travel 差旅, meals 餐饮 or office 办公", type: enum, required: true, constraints: {allowed_values: [travel, meals, office]}}
+          - {name: description, label: 说明 Description, description: What the money was spent on, type: text, required: true, constraints: {min_length: 1}}
+          - {name: invoice_number, label: 发票号 Invoice number, description: The number of the invoice; an invoice is claimed once, type: text, required: true, constraints: {min_length: 1}}
+      - name: monthly_summary
+        description: 各部门报销汇总表 — per department, the number and the totals of the claims submitted in one month (rejected claims are left out); the last row is the total of all departments. Covers at most 1000 claims of a month
+        kind: query
+        permission: expense.report
+        impl: expense.logic#monthly_summary
+        ui:
+          label: 月度汇总表 Monthly summary
+          defaults: {day: today}
+          result:
+            fields:
+              - {name: department, label: 部门 Department, type: text}
+              - {name: claims, label: 笔数 Claims, type: integer}
+              - {name: total, label: 合计 Total (USD), type: decimal}
+              - {name: pending, label: 待审批 Waiting (USD), type: decimal}
+              - {name: approved, label: 已批准未付 Approved (USD), type: decimal}
+              - {name: paid, label: 已付款 Paid (USD), type: decimal}
+        params:
+          - {name: day, label: 月份 Month of, description: Any day of the month, type: date, required: true}
+      - name: add_department
+        description: Add a department and name its manager
+        kind: command
+        permission: expense.admin
+        impl: expense.logic#add_department
+        ui: {label: 新增部门 Add a department, widgets: {manager: principal}}
+        params:
+          - {name: name, label: 部门 Department, description: Name of the department, type: text, required: true, constraints: {min_length: 1}}
+          - {name: manager, label: 经理 Manager, description: The principal (DID) of the manager of the department, type: text, required: true}
+      - name: assign_staff
+        description: Put a person into a department (a person is in one department; a second call moves the person)
+        kind: command
+        permission: expense.admin
+        impl: expense.logic#assign_staff
+        ui: {label: 分配员工 Assign a person, widgets: {person: principal}}
+        params:
+          - {name: person, label: 员工 Person, description: The principal (DID) of the person, type: text, required: true}
+          - {name: department, label: 部门 Department, description: Name of the department, type: text, required: true}
+
+  - name: Department
+    label: 部门 Department
+    description: A department and its manager, who decides the claims of its staff; created by the port add_department of the desk
+    namespace: expense
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: 部门 Department, description: Name of the department, type: text, required: true, constraints: {min_length: 1}}
+      - {name: manager, label: 经理 Manager, description: The principal (DID) of the manager, type: text, required: true, constraints: {min_length: 1}}
+    ports:
+      - name: set_manager
+        description: Name another manager of the department; claims submitted before keep the manager they had
+        kind: command
+        permission: expense.admin
+        impl: expense.logic#set_manager
+        ui: {label: 更换经理 Change the manager, widgets: {manager: principal}}
+        params:
+          - {name: manager, label: 经理 Manager, description: The principal (DID) of the new manager, type: text, required: true}
+
+  - name: StaffMember
+    label: 员工 Staff member
+    description: The department of a person; created and changed by the port assign_staff of the desk
+    namespace: expense
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[person]]
+    fields:
+      - {name: person, label: 员工 Person, description: The principal (DID) of the person, type: text, required: true, constraints: {min_length: 1}}
+      - {name: department, label: 部门 Department, description: Name of the department, type: text, required: true}
+
+  - name: ExpenseClaim
+    label: 报销单 Expense claim
+    description: An expense claim, from its submission to its payment; created by the port submit of the desk
+    namespace: expense
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/expense-claim"
+    # the guarantee that an invoice is claimed once (a rejected claim gives its invoice back)
+    keys: [[invoice_key]]
+    fields:
+      - {name: spent_on, label: 日期 Date, description: The day the money was spent, type: date, required: true}
+      - {name: amount, label: 金额 Amount (USD), description: Amount in USD, type: decimal, required: true}
+      - {name: category, label: 类别 Category, description: "travel 差旅, meals 餐饮 or office 办公", type: enum, required: true, constraints: {allowed_values: [travel, meals, office]}}
+      - {name: description, label: 说明 Description, description: What the money was spent on, type: text, required: true, constraints: {min_length: 1}}
+      - {name: invoice_number, label: 发票号 Invoice number, description: The number of the invoice as it was entered, type: text, required: true, constraints: {min_length: 1}}
+      - {name: invoice_key, label: 发票号（比对） Invoice (key), description: "The invoice number as it is compared: without blanks, in upper case", type: text, required: true, constraints: {min_length: 1}}
+      - {name: claimant, label: 报销人 Claimant, description: The principal (DID) who submitted, type: text, required: true}
+      - {name: department, label: 部门 Department, description: The department of the claimant at the submission, type: text, required: true}
+      - {name: manager, label: 部门经理 Manager, description: The principal (DID) of the manager of the department at the submission, type: text, required: true}
+      - {name: submitted_on, label: 提交日期 Submitted on, description: The day of the submission (UTC); the month of the summary, type: date, required: true}
+      - {name: levels, label: 审批级数 Levels, description: "How many approvals the claim needs: 1 (manager) or 2 (manager, then finance)", type: integer, required: true}
+      - {name: level, label: 当前级 Current level, description: The level the claim waits for or was decided at, type: integer, required: true}
+      - {name: step, label: Open step, description: Object identifier of the claim step the claim waits for, type: text}
+      - {name: rejected_because, label: 驳回原因 Reason of the rejection, description: Why the claim was rejected, type: text}
+      - {name: paid_by, label: 付款人 Paid by, description: The principal (DID) of finance who marked the claim paid, type: text}
+      - {name: paid_at, label: 付款时间 Paid at (UTC), description: The instant the claim was marked paid, type: instant}
+    validations:
+      - name: amount_positive
+        rule: "this.amount > 0"
+        severity: error
+        message: "invalid_amount: 金额必须大于 0 (the amount is positive)"
+    ports:
+      - name: status
+        description: The state of the claim (submitted, approved, rejected, paid) with its level
+        kind: query
+        permission: expense.view
+        impl: expense.logic#status
+        ui: {label: 状态 Status}
+        params: []
+      - name: amend
+        description: 修改说明和类别 — change the description and the category as the claimant, until the claim is paid; date, amount and invoice number are fixed at the submission
+        kind: command
+        permission: expense.amend
+        impl: expense.logic#amend
+        ui: {label: 修改 Amend}
+        states: [submitted, approved]
+        guards: ["ctx.principal == this.claimant"]
+        params:
+          - {name: description, label: 说明 Description, description: What the money was spent on, type: text, required: true, constraints: {min_length: 1}}
+          - {name: category, label: 类别 Category, description: "travel 差旅, meals 餐饮 or office 办公", type: enum, required: true, constraints: {allowed_values: [travel, meals, office]}}
+      - name: advance
+        description: Complete the granted step of the claim — the next level is asked for, or the claim is approved; called by the workflow an applied approval starts
+        kind: command
+        permission: expense.flow
+        impl: expense.logic#advance
+        ui: {hidden: true}
+        states: [submitted]
+        # the transition the logic of the port makes at the last level
+        transition: approve
+        params: []
+      - name: reject
+        description: 驳回 — reject the claim at level 1 as the department manager, with a reason
+        kind: command
+        permission: expense.decide
+        impl: expense.logic#reject
+        ui: {label: 驳回 Reject (manager)}
+        states: [submitted]
+        transition: reject
+        guards: ["this.level == 1", "ctx.principal == this.manager"]
+        params:
+          - {name: reason, label: 原因 Reason, description: Why the claim is rejected, type: text, required: true}
+      - name: reject_as_finance
+        description: 财务驳回 — reject the claim at level 2 as a person of finance, with a reason
+        kind: command
+        permission: expense.finance
+        impl: expense.logic#reject
+        ui: {label: 财务驳回 Reject (finance)}
+        states: [submitted]
+        transition: reject
+        guards: ["this.level == 2", "ctx.principal != this.claimant"]
+        params:
+          - {name: reason, label: 原因 Reason, description: Why the claim is rejected, type: text, required: true}
+      - name: pay
+        description: 标记已付款 — mark an approved claim paid, as a person of finance other than the claimant; a paid claim never changes
+        kind: command
+        permission: expense.pay
+        impl: expense.logic#pay
+        ui: {label: 标记已付款 Mark paid}
+        states: [approved]
+        transition: pay
+        guards: ["ctx.principal != this.claimant"]
+        params: []
+
+  # One object per level of a claim: an approval rule selects objects, not one port.
+  - name: ClaimStep
+    label: 审批步骤 Claim step
+    description: The request for the approval of one level of a claim; its port grant needs the approval the rule of its level names (sheets/approval.yaml)
+    namespace: expense
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: claim, label: 报销单 Claim, description: Object identifier of the claim, type: text, required: true}
+      - {name: claimant, label: 报销人 Claimant, description: The principal (DID) of the claimant, type: text, required: true}
+      - {name: amount, label: 金额 Amount (USD), description: The amount of the claim, shown to the approver in the inbox, type: decimal, required: true}
+      - {name: summary, label: 摘要 Summary, description: "Department, category, description and invoice number of the claim, shown to the approver in the inbox", type: text, required: true}
+      - {name: level, label: 级 Level, description: "1: the department manager; 2: finance", type: integer, required: true}
+      - {name: approver, label: 审批人 Assigned to, description: "The principal (DID) who decides level 1; empty at level 2, which a role decides", type: text}
+      - {name: outcome, label: 结果 Outcome, description: "open, granted, or ended when the claim was rejected", type: enum, required: true, constraints: {allowed_values: [open, granted, ended]}}
+    ports:
+      - name: grant
+        description: Grant the step; the approval rule stores the call as a pending change, and the approved change starts the workflow that completes the step. Called by the approval workflow as the claimant
+        kind: command
+        permission: expense.flow
+        impl: expense.logic#grant
+        ui: {hidden: true, approval: {object: claim, reject: reject}}
+        guards: ['this.outcome == "open"', "ctx.principal == this.claimant"]
+        params: []

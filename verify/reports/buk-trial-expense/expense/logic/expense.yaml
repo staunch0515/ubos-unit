@@ -1,0 +1,283 @@
+# The logic of the expense Buk.
+#
+# The chain of an approval (recipe 3 of the reference): submit creates the claim and the
+# step of level 1 and starts the workflow expense.approval, which asks for the approval
+# of the step (a deferring call of grant, so the kernel stores a pending change). When
+# the approver approves, the kernel applies the changes of grant: the step is granted and
+# the workflow expense.decided starts. It calls the port advance of the claim, which
+# creates the step of level 2 and asks again, or approves the claim.
+#
+# The kernel does not check port parameters on BPA 1.0 (P-3): every port function checks
+# what it uses first.
+assets:
+  - name: expense.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, search, commit, run]
+    exports: [submit, status, amend, advance, reject, grant, pay, monthly_summary, add_department, set_manager, assign_staff]
+    source:
+      functions:
+
+        # A new step for a level of the claim, and the workflow that asks for its approval.
+        ask:
+          params: [claim, claimant, level, approver, amount, summary]
+          body:
+            - do: commit.create
+              args:
+                class: '"ClaimStep"'
+                # what a call hands over is untyped (P-5): the amount is made a decimal again
+                fields: {claim: 'params.claim', claimant: 'params.claimant', amount: 'decimal(text(params.amount))', summary: 'params.summary', level: 'params.level', approver: 'params.approver', outcome: '"open"'}
+              as: s
+            - {do: commit.update, args: {target: 'params.claim', set: {level: 'params.level', step: 's.object_id'}}}
+            - do: run.workflow
+              args:
+                definition: '"e0000001-0000-4000-8000-000000000042"'
+                variables: {step: 's.object_id'}
+            - {return: 's.object_id'}
+
+        submit:
+          params: [spent_on, amount, category, description, invoice_number]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            # R1: the five values are there and have their form
+            - if: 'params.spent_on is null or params.amount is null or params.category is null or params.description is null or params.invoice_number is null'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "incomplete: 报销单需要日期、金额、类别、说明和发票号 (a claim states its date, amount, category, description and invoice number)", details: {fields: '["spent_on", "amount", "category", "description", "invoice_number"]'}}]
+            - try:
+                - {let: day, value: 'date(text(params.spent_on))'}
+                - {let: amount, value: 'decimal(text(params.amount))'}
+                - if: 'day is null or amount is null'
+                  then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_value"}]
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_value: 日期须为 YYYY-MM-DD，金额须为数字 (the date is a date, the amount a decimal number)", details: {fields: '["spent_on", "amount"]'}}
+            - if: 'amount <= 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "invalid_amount: 金额必须大于 0 (the amount is positive)", details: {fields: '["amount"]'}}]
+            - if: 'day > today()'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "future_date: 费用日期不能晚于今天 (the day of the expense is not in the future)", details: {fields: '["spent_on"]'}}]
+            - {let: description, value: 'trim(text(params.description))'}
+            - {let: number, value: 'trim(text(params.invoice_number))'}
+            # R6: the invoice number as it is compared — no blanks, upper case
+            - {let: nk, value: 'upper(replace(number, " ", ""))'}
+            - if: 'description == "" or nk == "" or contains(nk, "\"") or contains(nk, "#")'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_text: 说明和发票号不能为空，发票号不能含引号或 # (description and invoice number are not empty; the invoice number has no quote and no #)", details: {fields: '["description", "invoice_number"]'}}]
+            # the department of the caller and its manager
+            - do: search.query
+              args:
+                query:
+                  from: '"StaffMember"'
+                  where: 'concat("this.person == \"", replace(ctx.principal, "\"", ""), "\"")'
+                  limit: 1
+              as: staff
+            - if: 'count(staff.items, x -> true) == 0'
+              then: [{fail: RULE.NO_MATCH, message: "no_department: 您还没有被分配到部门，请联系管理员 (you are in no department; ask the administrator)"}]
+            - {do: read.get, args: {target: 'staff.items[0]'}, as: member}
+            - do: search.query
+              args:
+                query:
+                  from: '"Department"'
+                  where: 'concat("this.name == \"", replace(member.fields.department, "\"", ""), "\"")'
+                  limit: 1
+              as: depts
+            - if: 'count(depts.items, x -> true) == 0'
+              then: [{fail: RULE.NO_MATCH, message: "no_department: 您的部门不存在，请联系管理员 (your department does not exist; ask the administrator)"}]
+            - {do: read.get, args: {target: 'depts.items[0]'}, as: dept}
+            - if: 'dept.fields.manager == ctx.principal'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "own_manager: 部门经理不能审批自己的报销单，请联系管理员把您分配到上级部门 (nobody is the own manager)"}]
+            # R6: the message; the key of the class is the guarantee
+            - do: search.query
+              args:
+                query:
+                  from: '"ExpenseClaim"'
+                  where: 'concat("this.invoice_key == \"", nk, "\"")'
+                  limit: 1
+              as: found
+            - if: 'count(found.items, x -> true) > 0'
+              then: [{fail: RULE.INVARIANT_VIOLATED, message: "duplicate_invoice: 这张发票已经报销过，同一张发票不能报两次 (this invoice is claimed already)", details: {existing: 'found.items[0]', fields: '["invoice_number"]'}}]
+            # R2, R3: the threshold is data of the desk
+            - {let: levels, value: 'amount > this.limit ? 2 : 1'}
+            - do: commit.create
+              args:
+                class: '"ExpenseClaim"'
+                fields:
+                  spent_on: 'day'
+                  amount: 'amount'
+                  category: 'params.category'
+                  description: 'description'
+                  invoice_number: 'number'
+                  invoice_key: 'nk'
+                  claimant: 'ctx.principal'
+                  department: 'dept.fields.name'
+                  manager: 'dept.fields.manager'
+                  submitted_on: 'today()'
+                  levels: 'levels'
+                  level: '1'
+              as: c
+            - {call: ask, args: ['c.object_id', 'ctx.principal', '1', 'dept.fields.manager', 'amount', 'concat(dept.fields.name, " · ", text(params.category), " · ", description, " · ", number)'], as: step}
+            - {return: '{"claim": c.object_id, "step": step, "levels": levels, "department": dept.fields.name, "state": "submitted"}'}
+
+        status:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - {return: '{"state": c.state, "level": this.level, "levels": this.levels}'}
+
+        amend:
+          params: [description, category]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - if: 'params.description is null or params.category is null or trim(text(params.description)) == ""'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "incomplete: 请填写说明和类别 (state the description and the category)", details: {fields: '["description", "category"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {description: 'trim(text(params.description))', category: 'params.category'}}}
+            - {return: '"amended"'}
+
+        # Runs when an approval was applied, as the claimant (the workflow expense.decided).
+        advance:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - if: 'this.step is null'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: the step of the claim is completed by its approval"}]
+            - {do: read.get, args: {target: 'this.step'}, as: s}
+            - if: 's.fields.outcome != "granted"'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: the step of the claim is completed by its approval"}]
+            - if: 'this.level < this.levels'
+              then:
+                - {call: ask, args: ['self_id', 'this.claimant', 'this.level + 1', 'null', 'this.amount', 'concat(this.department, " · ", text(this.category), " · ", this.description, " · ", this.invoice_number)'], as: step}
+                - {return: '"submitted"'}
+            - {do: commit.update, args: {target: 'self_id', set: {step: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
+            - {return: '"approved"'}
+
+        # The function of both rejection ports (reject, reject_as_finance): who may call
+        # which is decided by their guards and permissions.
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - if: 'params.reason is null or trim(text(params.reason)) == ""'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "reason_required: 驳回必须说明原因 (a rejection states its reason)", details: {fields: '["reason"]'}}]
+            # ending the step invalidates its open approval (P-14)
+            - {do: read.get, args: {target: 'this.step'}, as: s}
+            - {do: commit.update, args: {target: 'this.step', set: {outcome: '"ended"'}}}
+            # a rejected claim gives its invoice back: the key is taken out of the way
+            - {do: commit.update, args: {target: 'self_id', set: {rejected_because: 'trim(text(params.reason))', step: 'null', invoice_key: 'concat(this.invoice_key, "#rejected#", self_id)'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: s}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - do: run.workflow
+              args:
+                definition: '"e0000001-0000-4000-8000-000000000043"'
+                variables: {claim: 'this.claim'}
+            - {return: '"granted"'}
+
+        # R7: the state, the permission and the guard of the port decide who pays what;
+        # after the transition the lifecycle makes every field read-only (R8).
+        pay:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: c}
+            - {do: commit.update, args: {target: 'self_id', set: {paid_by: 'ctx.principal', paid_at: 'now()'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"pay"'}}
+            - {return: '"paid"'}
+
+        # R9: the claims submitted in the month of a day, rejected ones left out.
+        monthly_summary:
+          params: [day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - try:
+                - {let: first_day, value: 'start_of_month(date(text(params.day)))'}
+                - {let: last_day, value: 'end_of_month(date(text(params.day)))'}
+                - if: 'first_day is null or last_day is null'
+                  then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_day"}]
+              catch:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "invalid_day: 请给出该月的任意一天 (the day is a date)", details: {fields: '["day"]'}}
+            - do: search.query
+              args:
+                query:
+                  from: '"ExpenseClaim"'
+                  where: >-
+                    concat("this.submitted_on >= d'", text(first_day), "' and this.submitted_on <= d'", text(last_day), "'")
+                  limit: 1000
+              as: found
+            - {let: items, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: r}
+                - if: 'r.state != "rejected"'
+                  then:
+                    - {let: items, value: 'concat(items, [{"department": r.fields.department, "amount": r.fields.amount, "state": r.state}])'}
+            - {let: departments, value: 'sort_by(distinct(map(items, x -> x.department)), t -> t)'}
+            - {let: rows, value: 'map(departments, t -> {"department": t, "claims": count(items, x -> x.department == t), "total": sum(filter(items, x -> x.department == t), x -> decimal(x.amount)), "pending": sum(filter(items, x -> x.department == t), x -> x.state == "submitted" ? decimal(x.amount) : decimal("0")), "approved": sum(filter(items, x -> x.department == t), x -> x.state == "approved" ? decimal(x.amount) : decimal("0")), "paid": sum(filter(items, x -> x.department == t), x -> x.state == "paid" ? decimal(x.amount) : decimal("0"))})'}
+            - if: 'count(items, x -> true) == 0'
+              then: [{return: '[]'}]
+            - {return: 'concat(rows, [{"department": "合计 TOTAL", "claims": count(items, x -> true), "total": sum(items, x -> decimal(x.amount)), "pending": sum(items, x -> x.state == "submitted" ? decimal(x.amount) : decimal("0")), "approved": sum(items, x -> x.state == "approved" ? decimal(x.amount) : decimal("0")), "paid": sum(items, x -> x.state == "paid" ? decimal(x.amount) : decimal("0"))}])'}
+
+        add_department:
+          params: [name, manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'params.name is null or params.manager is null or trim(text(params.name)) == "" or trim(text(params.manager)) == "" or contains(text(params.name), "\"")'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "incomplete: a department has a name (without quotes) and a manager", details: {fields: '["name", "manager"]'}}]
+            - do: commit.create
+              args:
+                class: '"Department"'
+                fields: {name: 'trim(text(params.name))', manager: 'trim(text(params.manager))'}
+              as: dep
+            - {return: '{"department": dep.object_id, "name": trim(text(params.name))}'}
+
+        set_manager:
+          params: [manager]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: dep}
+            - if: 'params.manager is null or trim(text(params.manager)) == ""'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "incomplete: a department has a manager", details: {fields: '["manager"]'}}]
+            - {do: commit.update, args: {target: 'self_id', set: {manager: 'trim(text(params.manager))'}}}
+            - {return: '"changed"'}
+
+        assign_staff:
+          params: [person, department]
+          serializable: true
+          retryable: true
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - if: 'params.person is null or params.department is null or trim(text(params.person)) == "" or contains(text(params.person), "\"")'
+              then: [{fail: MODEL.CONSTRAINT_VIOLATED, message: "incomplete: name the person and the department", details: {fields: '["person", "department"]'}}]
+            - {let: who, value: 'trim(text(params.person))'}
+            - {let: dname, value: 'trim(text(params.department))'}
+            - do: search.query
+              args:
+                query:
+                  from: '"Department"'
+                  where: 'concat("this.name == \"", replace(dname, "\"", ""), "\"")'
+                  limit: 1
+              as: depts
+            - if: 'count(depts.items, x -> true) == 0'
+              then: [{fail: RULE.NO_MATCH, message: "no_such_department: 没有这个部门 (there is no such department)", details: {fields: '["department"]'}}]
+            - do: search.query
+              args:
+                query:
+                  from: '"StaffMember"'
+                  where: 'concat("this.person == \"", who, "\"")'
+                  limit: 1
+              as: staff
+            - if: 'count(staff.items, x -> true) > 0'
+              then:
+                - {do: read.get, args: {target: 'staff.items[0]'}, as: member}
+                - {do: commit.update, args: {target: 'staff.items[0]', set: {department: 'dname'}}}
+                - {return: '{"staff": staff.items[0], "department": dname, "moved": true}'}
+            - do: commit.create
+              args:
+                class: '"StaffMember"'
+                fields: {person: 'who', department: 'dname'}
+              as: m
+            - {return: '{"staff": m.object_id, "department": dname, "moved": false}'}

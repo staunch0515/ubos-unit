@@ -1,0 +1,121 @@
+# Who may call and read what (sheets/access.yaml): tests of kind scenario on the installed
+# fixture, where the policies are asked; not shipped (P-18). Port calls run on a feature
+# branch; the policies of main govern it. The approvals here are those the workflow of
+# the Buk stored (pending_changes lists them).
+#
+# People: chen, dana — Sales (manager ines); eve — Engineering (manager mark); all four
+# and the two managers hold expense.employee; fay, fred — expense.finance; adam —
+# expense.admin; zed holds no role of the Buk.
+tests:
+  # R5 an employee reads the own claims, a manager those of the own department, finance all;
+  # R2-R4, R7 who decides and pays on a Server; R8 after the payment; R10 who administers
+  - name: expense-access
+    kind: scenario
+    fixture: installed
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - {op: create_branch, input: {name: feature/t, from: main}}
+      # R10: only the administrator keeps departments and staff
+      - {op: execute, input: {ctx: &chen {principal: "did:example:chen", role: expense.employee}, branch: feature/t, target: &desk e0000001-0000-4000-8000-000000000002, port: add_department, params: {name: Sales, manager: "did:example:chen"}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: &fay {principal: "did:example:fay", role: expense.finance}, branch: feature/t, target: *desk, port: assign_staff, params: {person: "did:example:fay", department: Sales}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, label: ds, input: {ctx: &adam {principal: "did:example:adam", role: expense.admin}, branch: feature/t, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:ines"}}, expect: {match: subset, result: {result: {name: Sales}}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign_staff, params: {person: "did:example:chen", department: Sales}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign_staff, params: {person: "did:example:dana", department: Sales}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: assign_staff, params: {person: "did:example:eve", department: Engineering}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "ds/result/department"}, port: set_manager, params: {manager: "did:example:chen"}}, expect: {error_code: IAM.DENIED}}
+      # R1: an employee submits; the administrator and a person without a role of the Buk do not
+      - {op: execute, label: c, input: {ctx: *chen, branch: feature/t, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "900", category: travel, description: Flight, invoice_number: INV-900}}, expect: {match: subset, result: {result: {levels: 2, department: Sales}}}}
+      - {op: execute, label: e, input: {ctx: &eve {principal: "did:example:eve", role: expense.employee}, branch: feature/t, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "300", category: office, description: Monitor arm, invoice_number: INV-300}}, expect: {match: subset, result: {result: {levels: 1, department: Engineering}}}}
+      - {op: execute, input: {ctx: *adam, branch: feature/t, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "1", category: office, description: X, invoice_number: X-1}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:zed", role: other.user}, branch: feature/t, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "1", category: office, description: X, invoice_number: X-1}}, expect: {error_code: IAM.NOT_FOUND}}
+      # R5: chen's claim (Sales) — read by chen, by the manager of Sales and by finance
+      - {op: read, input: {principal: "did:example:chen", role: expense.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {description: Flight}}}}
+      - {op: read, input: {principal: "did:example:ines", role: expense.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {description: Flight}}}}
+      - {op: read, input: {principal: "did:example:fay", role: expense.finance, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {body: {description: Flight}}}}
+      # R5: not by a colleague of the same department, the manager of another department, the administrator, or a stranger
+      - {op: read, input: {principal: "did:example:dana", role: expense.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:mark", role: expense.employee, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:adam", role: expense.admin, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:zed", role: other.user, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # R5: eve's claim (Engineering) — read by eve, by the manager of Engineering and by finance; not by the manager of Sales, not by chen
+      - {op: read, input: {principal: "did:example:eve", role: expense.employee, branch: feature/t, object_id: {"$ref": "e/result/claim"}}, expect: {match: subset, result: {body: {description: Monitor arm}}}}
+      - {op: read, input: {principal: "did:example:mark", role: expense.employee, branch: feature/t, object_id: {"$ref": "e/result/claim"}}, expect: {match: subset, result: {body: {department: Engineering}}}}
+      - {op: read, input: {principal: "did:example:fred", role: expense.finance, branch: feature/t, object_id: {"$ref": "e/result/claim"}}, expect: {match: subset, result: {body: {department: Engineering}}}}
+      - {op: read, input: {principal: "did:example:ines", role: expense.employee, branch: feature/t, object_id: {"$ref": "e/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: read, input: {principal: "did:example:chen", role: expense.employee, branch: feature/t, object_id: {"$ref": "e/result/claim"}}, expect: {error_code: IAM.NOT_FOUND}}
+      # R5: the same decisions asked directly, also for the history of a claim
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: read, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: expense.employee, action: read_history, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:dana", role: expense.employee, action: read, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:dana", role: expense.employee, action: read_history, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: read, resource: {object_id: {"$ref": "e/result/claim"}}}, expect: {match: subset, result: {allow: true}}}
+      # R5: a port of a claim one may not read is not there either
+      - {op: execute, input: {ctx: {principal: "did:example:dana", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: status}, expect: {error_code: IAM.NOT_FOUND}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: status}, expect: {match: subset, result: {result: {state: submitted, level: 1}}}}
+      # the ports of the workflows are open to the roles (the workflow acts as the claimant), and closed by their own checks (advance: the step is not granted; grant: the approval rule is asked before the guard, chapter 02 §6)
+      - {op: execute, input: {ctx: {principal: "did:example:dana", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: advance, params: {}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/step"}, port: grant, params: {}}, expect: {error_code: RULE.DECISION_REQUIRES}}
+      # nobody writes a claim, a step, a department, a staff record or the desk directly
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: update, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: expense.employee, action: update, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: update, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: update, resource: {object_id: {"$ref": "c/result/step"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: create, resource: {class: ExpenseClaim}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: create, resource: {class: ExpenseClaim}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: create, resource: {class: ClaimStep}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: create, resource: {class: Department}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: update, resource: {object_id: {"$ref": "ds/result/department"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: create, resource: {class: StaffMember}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: update, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: update, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      # the permissions of the ports, role by role
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: expense.submit, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: expense.submit, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:zed", role: other.user, action: expense.submit, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:chen", role: expense.employee, action: expense.report, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:ines", role: expense.employee, action: expense.pay, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: expense.pay, resource: {object_id: {"$ref": "c/result/claim"}}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:fay", role: expense.finance, action: expense.admin, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: expense.admin, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: true}}}
+      - {op: authorize, input: {branch: feature/t, principal: "did:example:adam", role: expense.admin, action: expense.report, resource: {object_id: *desk}}, expect: {match: subset, result: {allow: false}}}
+      # R9: the monthly summary is for finance
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: *desk, port: monthly_summary, params: {day: "2027-03-15"}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: *desk, port: monthly_summary, params: {day: "2027-03-15"}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *fay, branch: feature/t, target: *desk, port: monthly_summary, params: {day: "2027-03-15"}}, expect: {match: subset, result: {result: [{department: Engineering, claims: 1, total: "300"}, {department: Sales, claims: 1, total: "900"}, {department: "合计 TOTAL", claims: 2, total: "1200", pending: "1200"}]}}}
+      # R4: only the claimant amends; the manager and finance do not
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: amend, params: {description: Changed by the manager, category: travel}}, expect: {error_code: FLOW.GUARD_FAILED}}
+      # R7: nobody pays before the approval; an employee — the manager too — never pays
+      - {op: execute, input: {ctx: *fay, branch: feature/t, target: {"$ref": "c/result/claim"}, port: pay, params: {}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: reject_as_finance, params: {reason: No}}, expect: {error_code: IAM.DENIED}}
+      # R2-R4: the approvals the workflow of the Buk asked for. Level 1 of chen's claim is for
+      # ines, the manager of Sales — not for finance, the manager of Engineering or chen
+      - {op: pending_changes, label: p1, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, principals: ["did:example:ines"]}]}, {initiator: "did:example:eve", requirements: [{port: grant, count: 1, principals: ["did:example:mark"]}]}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:fay", roles: [expense.finance]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:mark", roles: [expense.employee]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:chen", roles: [expense.employee]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/0/pending_change_id"}, approver: "did:example:ines", roles: [expense.employee]}, expect: {match: subset, result: {state: applied}}}
+      # R3: above USD 500 the claim is not approved yet: the workflow asked finance
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "c/result/claim"}, port: status}, expect: {match: subset, result: {result: {state: submitted, level: 2}}}}
+      # R2: eve's claim of USD 300 is approved by the manager of Engineering alone
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/1/pending_change_id"}, approver: "did:example:ines", roles: [expense.employee]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p1/items/1/pending_change_id"}, approver: "did:example:mark", roles: [expense.employee]}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *eve, branch: feature/t, target: {"$ref": "e/result/claim"}, port: status}, expect: {match: subset, result: {result: {state: approved, level: 1}}}}
+      # R3, R4: level 2 is for the role expense.finance — not for the manager
+      - {op: pending_changes, label: p2, input: {state: pending}, expect: {match: subset, result: {items: [{initiator: "did:example:chen", requirements: [{port: grant, count: 1, roles: [expense.finance]}]}]}}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:ines", roles: [expense.employee]}, expect: {error_code: IAM.DENIED}}
+      - {op: approve, input: {pending_change_id: {"$ref": "p2/items/0/pending_change_id"}, approver: "did:example:fay", roles: [expense.finance]}, expect: {match: subset, result: {state: applied}}}
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "c/result/claim"}, port: status}, expect: {match: subset, result: {result: {state: approved, level: 2}}}}
+      # R7: only finance marks an approved claim paid — not the claimant, not the manager
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "c/result/claim"}, port: pay, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: {principal: "did:example:ines", role: expense.employee}, branch: feature/t, target: {"$ref": "c/result/claim"}, port: pay, params: {}}, expect: {error_code: IAM.DENIED}}
+      - {op: execute, input: {ctx: *fay, branch: feature/t, target: {"$ref": "c/result/claim"}, port: pay, params: {}}, expect: {match: subset, result: {result: paid}}}
+      # R8: after the payment nobody changes the claim — not through a port, not directly
+      - {op: execute, input: {ctx: *chen, branch: feature/t, target: {"$ref": "c/result/claim"}, port: amend, params: {description: After payment, category: meals}}, expect: {error_code: FLOW.PORT_UNAVAILABLE}}
+      - {op: read, label: v, input: {principal: "did:example:fay", role: expense.finance, branch: feature/t, object_id: {"$ref": "c/result/claim"}}, expect: {match: subset, result: {state: paid, body: {description: Flight, paid_by: "did:example:fay"}}}}
+      - {op: commit, input: {principal: "did:example:fay", role: expense.finance, branch: feature/t, changes: [{op: update, object_id: {"$ref": "c/result/claim"}, base: {"$ref": "v/version_hash"}, body: {description: Direct}}]}, expect: {error_code: IAM.DENIED}}
+      - {op: commit, input: {principal: "did:example:chen", role: expense.employee, branch: feature/t, changes: [{op: update, object_id: {"$ref": "c/result/claim"}, base: {"$ref": "v/version_hash"}, body: {description: Direct}}]}, expect: {error_code: IAM.DENIED}}
+      # R6: on a Server too, an invoice is claimed once — also by a person who cannot read the first claim
+      - {op: execute, input: {ctx: *eve, branch: feature/t, target: *desk, port: submit, params: {spent_on: "2027-03-12", amount: "20", category: meals, description: Lunch, invoice_number: inv-900}}, expect: {error_code: RULE.INVARIANT_VIOLATED}}
+      # R9: the summary after all this
+      - {op: execute, input: {ctx: *fay, branch: feature/t, target: *desk, port: monthly_summary, params: {day: "2027-03-01"}}, expect: {match: subset, result: {result: [{department: Engineering, claims: 1, total: "300", approved: "300", paid: "0"}, {department: Sales, claims: 1, total: "900", approved: "0", paid: "900"}, {department: "合计 TOTAL", claims: 2, total: "1200", pending: "0", approved: "300", paid: "900"}]}}}

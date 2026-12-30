@@ -1,0 +1,511 @@
+
+##### shots/01-chen-submit-300-form.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+提交报销单 — submit an expense claim in your own name; your department manager decides it, and above the limit finance decides it after the manager
+日期 Date *
+The day the money was spent
+金额 Amount (USD) *
+Amount in USD
+类别 Category *
+Travel
+▾
+travel 差旅, meals 餐饮 or office 办公
+Travel
+Meals
+Office
+说明 Description *
+What the money was spent on
+发票号 Invoice number *
+The number of the invoice; an invoice is claimed once
+提交报销单 submit a claim
+Cancel
+* required
+
+##### shots/02-chen-submit-300-done.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+Done.
+CLAIM
+…d59763d9
+DEPARTMENT
+Sales
+LEVELS
+1
+STATE
+submitted
+STEP
+…ca73f6a4
+Back to Expense desk
+
+##### shots/03-chen-submit-900-form.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+提交报销单 — submit an expense claim in your own name; your department manager decides it, and above the limit finance decides it after the manager
+日期 Date *
+The day the money was spent
+金额 Amount (USD) *
+Amount in USD
+类别 Category *
+Office
+▾
+travel 差旅, meals 餐饮 or office 办公
+Travel
+Meals
+Office
+说明 Description *
+What the money was spent on
+发票号 Invoice number *
+The number of the invoice; an invoice is claimed once
+提交报销单 submit a claim
+Cancel
+* required
+
+##### shots/04-chen-submit-900-done.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+Done.
+CLAIM
+…85531abc
+DEPARTMENT
+Sales
+LEVELS
+2
+STATE
+submitted
+STEP
+…410ddc11
+Back to Expense desk
+
+##### shots/05-chen-sees-own-claims.png
+An expense claim, from its submission to its payment; created by the port submit of the desk
+Filter
+NAME	日期 DATE	金额 AMOUNT (USD)	类别 CATEGORY	说明 DESCRIPTION	发票号 INVOICE NUMBER	发票号（比对） INVOICE (KEY)	报销人 CLAIMANT	STATUS
+…d59763d9	Dec 28, 2026	300	Travel	Taxi to the airport	INV-2026-001	INV-2026-001	Chen Employee	Submitted
+…85531abc	Dec 29, 2026	900	Office	Conference registration	INV-2026-002	INV-2026-002	Chen Employee	Submitted
+2 shown
+
+##### shots/06-dana-colleague-sees-no-claim.png
+An expense claim, from its submission to its payment; created by the port submit of the desk
+Filter
+NAME
+Nothing to show.
+0 shown
+
+##### shots/07-ines-manager-inbox-two-approvals.png
+WAITING FOR YOUR APPROVAL (2)
+Grant: 审批步骤 Claim step …ca73f6a4
+Requested by Chen Employee · Dec 30, 2026, 06:25 AM UTC · open until Jan 29, 2027, 06:25 AM UTC
+报销单 CLAIM
+…d59763d9
+报销人 CLAIMANT
+Chen Employee
+金额 AMOUNT (USD)
+300
+摘要 SUMMARY
+Sales · travel · Taxi to the airport · INV-2026-001
+级 LEVEL
+1
+审批人 ASSIGNED TO
+Ines Manager
+结果 OUTCOME
+Open
+Approve
+Reject
+Reassign
+History
+Grant: 审批步骤 Claim step …410ddc11
+Requested by Chen Employee · Dec 30, 2026, 06:25 AM UTC · open until Jan 29, 2027, 06:25 AM UTC
+报销单 CLAIM
+…85531abc
+报销人 CLAIMANT
+Chen Employee
+金额 AMOUNT (USD)
+900
+摘要 SUMMARY
+Sales · office · Conference registration · INV-2026-002
+级 LEVEL
+1
+审批人 ASSIGNED TO
+Ines Manager
+结果 OUTCOME
+Open
+Approve
+Reject
+Reassign
+History
+
+##### shots/08-ines-approved-first.png
+Approved.
+WAITING FOR YOUR APPROVAL (1)
+Grant: 审批步骤 Claim step …410ddc11
+Requested by Chen Employee · Dec 30, 2026, 06:25 AM UTC · open until Jan 29, 2027, 06:25 AM UTC
+报销单 CLAIM
+…85531abc
+报销人 CLAIMANT
+Chen Employee
+金额 AMOUNT (USD)
+900
+摘要 SUMMARY
+Sales · office · Conference registration · INV-2026-002
+级 LEVEL
+1
+审批人 ASSIGNED TO
+Ines Manager
+结果 OUTCOME
+Open
+Approve
+Reject
+Reassign
+History
+
+##### shots/09-ines-approved-second.png
+Approved.
+Nothing waits for you.
+
+##### shots/10-ines-sees-department-claims-300-approved-900-waits-for-finance.png
+An expense claim, from its submission to its payment; created by the port submit of the desk
+Filter
+NAME	日期 DATE	金额 AMOUNT (USD)	类别 CATEGORY	说明 DESCRIPTION	发票号 INVOICE NUMBER	发票号（比对） INVOICE (KEY)	报销人 CLAIMANT	STATUS
+…d59763d9	Dec 28, 2026	300	Travel	Taxi to the airport	INV-2026-001	INV-2026-001	Chen Employee	Approved
+…85531abc	Dec 29, 2026	900	Office	Conference registration	INV-2026-002	INV-2026-002	Chen Employee	Submitted
+2 shown
+
+##### shots/11-fay-finance-inbox-900-level-2.png
+WAITING FOR YOUR APPROVAL (1)
+Grant: 审批步骤 Claim step …bb874912
+Requested by Chen Employee · Dec 30, 2026, 06:25 AM UTC · open until Jan 29, 2027, 06:25 AM UTC
+报销单 CLAIM
+…85531abc
+报销人 CLAIMANT
+Chen Employee
+金额 AMOUNT (USD)
+900
+摘要 SUMMARY
+Sales · office · Conference registration · INV-2026-002
+级 LEVEL
+2
+审批人 ASSIGNED TO
+—
+结果 OUTCOME
+Open
+Approve
+History
+
+##### shots/12-fay-sees-all-claims-both-approved.png
+An expense claim, from its submission to its payment; created by the port submit of the desk
+Filter
+NAME	日期 DATE	金额 AMOUNT (USD)	类别 CATEGORY	说明 DESCRIPTION	发票号 INVOICE NUMBER	发票号（比对） INVOICE (KEY)	报销人 CLAIMANT	STATUS
+…d59763d9	Dec 28, 2026	300	Travel	Taxi to the airport	INV-2026-001	INV-2026-001	Chen Employee	Approved
+…85531abc	Dec 29, 2026	900	Office	Conference registration	INV-2026-002	INV-2026-002	Chen Employee	Approved
+2 shown
+
+##### shots/13-fay-claim-900-approved.png
+报销单 EXPENSE CLAIM
+…85531abc Approved
+History
+修改 amend
+标记已付款 mark paid
+驳回 reject (manager)
+财务驳回 reject (finance)
+状态 status
+日期 DATE
+Dec 29, 2026
+金额 AMOUNT (USD)
+900
+类别 CATEGORY
+Office
+说明 DESCRIPTION
+Conference registration
+发票号 INVOICE NUMBER
+INV-2026-002
+发票号（比对） INVOICE (KEY)
+INV-2026-002
+报销人 CLAIMANT
+Chen Employee
+部门 DEPARTMENT
+Sales
+部门经理 MANAGER
+Ines Manager
+提交日期 SUBMITTED ON
+Dec 30, 2026
+审批级数 LEVELS
+2
+当前级 CURRENT LEVEL
+2
+OPEN STEP
+—
+驳回原因 REASON OF THE REJECTION
+—
+付款人 PAID BY
+—
+付款时间 PAID AT (UTC)
+—
+
+##### shots/14-fay-mark-paid-form.png
+报销单 EXPENSE CLAIM · …85531ABC
+标记已付款 mark paid
+标记已付款 — mark an approved claim paid, as a person of finance other than the claimant; a paid claim never changes
+Nothing needs to be filled in.
+标记已付款 mark paid
+Cancel
+
+##### shots/15-fay-mark-paid-done.png
+报销单 EXPENSE CLAIM · …85531ABC
+标记已付款 mark paid
+Done.
+RESULT: Paid
+Back to …85531abc
+
+##### shots/16-fay-claim-900-paid.png
+报销单 EXPENSE CLAIM
+…85531abc Paid
+History
+修改 amend
+标记已付款 mark paid
+驳回 reject (manager)
+财务驳回 reject (finance)
+状态 status
+日期 DATE
+Dec 29, 2026
+金额 AMOUNT (USD)
+900
+类别 CATEGORY
+Office
+说明 DESCRIPTION
+Conference registration
+发票号 INVOICE NUMBER
+INV-2026-002
+发票号（比对） INVOICE (KEY)
+INV-2026-002
+报销人 CLAIMANT
+Chen Employee
+部门 DEPARTMENT
+Sales
+部门经理 MANAGER
+Ines Manager
+提交日期 SUBMITTED ON
+Dec 30, 2026
+审批级数 LEVELS
+2
+当前级 CURRENT LEVEL
+2
+OPEN STEP
+—
+驳回原因 REASON OF THE REJECTION
+—
+付款人 PAID BY
+Fay Finance
+付款时间 PAID AT (UTC)
+Dec 30, 2026, 06:26 AM UTC
+
+##### shots/17-chen-claim-900-paid.png
+报销单 EXPENSE CLAIM
+…85531abc Paid
+History
+修改 amend
+标记已付款 mark paid
+驳回 reject (manager)
+财务驳回 reject (finance)
+状态 status
+日期 DATE
+Dec 29, 2026
+金额 AMOUNT (USD)
+900
+类别 CATEGORY
+Office
+说明 DESCRIPTION
+Conference registration
+发票号 INVOICE NUMBER
+INV-2026-002
+发票号（比对） INVOICE (KEY)
+INV-2026-002
+报销人 CLAIMANT
+Chen Employee
+部门 DEPARTMENT
+Sales
+部门经理 MANAGER
+Ines Manager
+提交日期 SUBMITTED ON
+Dec 30, 2026
+审批级数 LEVELS
+2
+当前级 CURRENT LEVEL
+2
+OPEN STEP
+—
+驳回原因 REASON OF THE REJECTION
+—
+付款人 PAID BY
+Fay Finance
+付款时间 PAID AT (UTC)
+Dec 30, 2026, 06:26 AM UTC
+amend button disabled: true
+amend submit disabled: true
+
+##### shots/18-chen-amend-after-paid-not-possible.png
+报销单 EXPENSE CLAIM · …85531ABC
+修改 amend
+修改说明和类别 — change the description and the category as the claimant, until the claim is paid; date, amount and invoice number are fixed at the submission
+This is not possible now.
+说明 Description *
+What the money was spent on
+类别 Category *
+Meals
+▾
+travel 差旅, meals 餐饮 or office 办公
+Travel
+Meals
+Office
+修改 amend
+Cancel
+* required
+CONSOLE Failed to load resource: the server responded with a status of 409 (Conflict)
+
+##### shots/19-chen-amend-after-paid-refused-by-server.png
+REST: edit after paid
+POST /api/v1/acme/ExpenseClaim/75f8c6f7-6df0-4724-870a-39a185531abc/amend  (as chen, after the payment)
+HTTP 409
+{
+  "type": "urn:ubos:error:FLOW.PORT_UNAVAILABLE",
+  "title": "FLOW.PORT_UNAVAILABLE",
+  "status": 409,
+  "detail": "",
+  "code": "FLOW.PORT_UNAVAILABLE",
+  "explanation": {
+    "port": "amend",
+    "state": "paid"
+  }
+}
+
+##### shots/20-chen-claim-900-unchanged.png
+报销单 EXPENSE CLAIM
+…85531abc Paid
+History
+修改 amend
+标记已付款 mark paid
+驳回 reject (manager)
+财务驳回 reject (finance)
+状态 status
+日期 DATE
+Dec 29, 2026
+金额 AMOUNT (USD)
+900
+类别 CATEGORY
+Office
+说明 DESCRIPTION
+Conference registration
+发票号 INVOICE NUMBER
+INV-2026-002
+发票号（比对） INVOICE (KEY)
+INV-2026-002
+报销人 CLAIMANT
+Chen Employee
+部门 DEPARTMENT
+Sales
+部门经理 MANAGER
+Ines Manager
+提交日期 SUBMITTED ON
+Dec 30, 2026
+审批级数 LEVELS
+2
+当前级 CURRENT LEVEL
+2
+OPEN STEP
+—
+驳回原因 REASON OF THE REJECTION
+—
+付款人 PAID BY
+Fay Finance
+付款时间 PAID AT (UTC)
+Dec 30, 2026, 06:26 AM UTC
+
+##### shots/21-chen-duplicate-invoice-form.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+提交报销单 — submit an expense claim in your own name; your department manager decides it, and above the limit finance decides it after the manager
+日期 Date *
+The day the money was spent
+金额 Amount (USD) *
+Amount in USD
+类别 Category *
+Meals
+▾
+travel 差旅, meals 餐饮 or office 办公
+Travel
+Meals
+Office
+说明 Description *
+What the money was spent on
+发票号 Invoice number *
+The number of the invoice; an invoice is claimed once
+提交报销单 submit a claim
+Cancel
+* required
+CONSOLE Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)
+
+##### shots/22-chen-duplicate-invoice-refused-message.png (taken while the message was shown)
+refusal message shown/hidden at (ms): [[false,1798611973446],[true,1798611973501],[false,1798611973699]]
+
+##### shots/23-chen-duplicate-invoice-form-after-the-message-vanished.png
+报销台 EXPENSE DESK · EXPENSE DESK
+提交报销单 submit a claim
+提交报销单 — submit an expense claim in your own name; your department manager decides it, and above the limit finance decides it after the manager
+日期 Date *
+The day the money was spent
+日期 Date is required
+金额 Amount (USD) *
+Amount in USD
+类别 Category *
+Meals
+▾
+travel 差旅, meals 餐饮 or office 办公
+Travel
+Meals
+Office
+说明 Description *
+What the money was spent on
+发票号 Invoice number *
+The number of the invoice; an invoice is claimed once
+提交报销单 submit a claim
+Cancel
+* required
+
+##### shots/24-chen-claims-still-two.png
+An expense claim, from its submission to its payment; created by the port submit of the desk
+Filter
+NAME	日期 DATE	金额 AMOUNT (USD)	类别 CATEGORY	说明 DESCRIPTION	发票号 INVOICE NUMBER	发票号（比对） INVOICE (KEY)	报销人 CLAIMANT	STATUS
+…d59763d9	Dec 28, 2026	300	Travel	Taxi to the airport	INV-2026-001	INV-2026-001	Chen Employee	Paid
+…85531abc	Dec 29, 2026	900	Office	Conference registration	INV-2026-002	INV-2026-002	Chen Employee	Paid
+2 shown
+
+##### shots/25-fay-desk-actions.png
+报销台 EXPENSE DESK
+Expense desk
+History
+月度汇总表 monthly summary
+提交报销单 submit a claim
+NAME
+Expense desk
+财务审批限额 LIMIT (USD)
+500
+
+##### shots/26-fay-monthly-summary-form.png
+报销台 EXPENSE DESK · EXPENSE DESK
+月度汇总表 monthly summary
+各部门报销汇总表 — per department, the number and the totals of the claims submitted in one month (rejected claims are left out); the last row is the total of all departments. Covers at most 1000 claims of a month
+月份 Month of *
+Any day of the month
+月度汇总表 monthly summary
+Cancel
+* required
+
+##### shots/27-fay-monthly-summary-december.png
+报销台 EXPENSE DESK · EXPENSE DESK
+月度汇总表 monthly summary
+Done.
+部门 DEPARTMENT	笔数 CLAIMS	合计 TOTAL (USD)	待审批 WAITING (USD)	已批准未付 APPROVED (USD)	已付款 PAID (USD)
+Sales	2	1200	0	0	1200
+合计 TOTAL	2	1200	0	0	1200
+2 shown
+Back to Expense desk

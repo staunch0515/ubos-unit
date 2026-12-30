@@ -1,0 +1,20 @@
+objects:
+  - object_id: e0000001-0000-4000-8000-000000000031
+    class: Lifecycle
+    slug: expense-claim
+    body:
+      name: expense.claim
+      description: The states of an expense claim
+      states: [submitted, approved, rejected, paid]
+      initial: submitted
+      final: [rejected, paid]
+      transitions:
+        - {name: approve, from: [submitted], to: approved}
+        - {name: reject, from: [submitted], to: rejected}
+        - {name: pay, from: [approved], to: paid}
+      # what nobody changes — neither a port nor a direct write
+      field_rules:
+        submitted: {read_only: [spent_on, amount, invoice_number, claimant, department, manager, submitted_on, levels]}
+        approved: {read_only: [spent_on, amount, invoice_number, invoice_key, claimant, department, manager, submitted_on, levels, level, step, rejected_because]}
+        rejected: {read_only: [spent_on, amount, category, description, invoice_number, invoice_key, claimant, department, manager, submitted_on, levels, level, step, rejected_because, paid_by, paid_at]}
+        paid: {read_only: [spent_on, amount, category, description, invoice_number, invoice_key, claimant, department, manager, submitted_on, levels, level, step, rejected_because, paid_by, paid_at]}

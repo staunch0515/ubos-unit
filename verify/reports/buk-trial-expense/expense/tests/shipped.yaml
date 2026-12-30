@@ -1,0 +1,291 @@
+# The scenarios the Buk ships (kind: buk): one or more per business rule (docs/rules.md).
+# They run without access control (P-18): who may call and read what is tested in
+# tests/access.yaml. An approval in a shipped scenario: the scenario asks itself (a
+# deferring call of grant as the claimant) and decides the pending change of its own call.
+#
+# People: chen, dana — Sales (manager ines); eve — Engineering (manager mark);
+# fay, fred — finance (department Finance, manager fiona); adam — administrator.
+tests:
+  # R1 an employee submits a claim: date, amount (USD), category, description, invoice number
+  - name: expense-submit
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - &dep_sales {do: call, as: "did:example:adam", role: expense.admin, target: &desk e0000001-0000-4000-8000-000000000002, port: add_department, params: {name: Sales, manager: "did:example:ines"}, expect: {name: Sales}}
+      - &staff_chen {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:chen", department: Sales}, expect: {department: Sales, moved: false}}
+      # R1: accepted; the claim is stored in the name of the caller, with the department and its manager
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "300.00", category: travel, description: " Taxi to the airport ", invoice_number: " inv-001 "}, expect: {levels: 1, department: Sales, state: submitted}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {spent_on: "2027-03-10", amount: "300", category: travel, description: Taxi to the airport, invoice_number: inv-001, invoice_key: INV-001, claimant: "did:example:chen", department: Sales, manager: "did:example:ines", submitted_on: "2027-03-15", level: 1, levels: 1}}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: submitted, level: 1}}
+      # R1: each of the five values is needed
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {amount: "10", category: travel, description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", category: travel, description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, description: X}, error: MODEL.CONSTRAINT_VIOLATED}
+      # R1: the values have their form — a date, a number, one of the three categories, texts that are not blank
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "last week", amount: "10", category: travel, description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "ten", category: travel, description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: gifts, description: X, invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, description: "  ", invoice_number: A-1}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, description: X, invoice_number: "  "}, error: MODEL.CONSTRAINT_VIOLATED}
+      # R1: the amount is positive; the day is not in the future
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "0", category: travel, description: X, invoice_number: A-1}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "-5", category: travel, description: X, invoice_number: A-1}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-16", amount: "10", category: travel, description: X, invoice_number: A-1}, error: RULE.VALIDATION_FAILED}
+      # R1: a person in no department has no manager to ask; a manager is not the own manager
+      - {do: call, as: "did:example:zoe", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, description: X, invoice_number: A-1}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:ines", department: Sales}}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: travel, description: X, invoice_number: A-1}, error: RULE.VALIDATION_FAILED}
+      # none of the refused submissions left a claim: the invoice A-1 is still free
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-15", amount: "10", category: office, description: Paper, invoice_number: A-1}, expect: {levels: 1}}
+
+  # R2 a claim up to USD 500 (500.00 itself) is approved by the department manager alone
+  - name: expense-one-level
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - *staff_chen
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "500.00", category: meals, description: Team dinner, invoice_number: INV-500}, expect: {levels: 1, state: submitted}}
+      # without an approval nothing is granted
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/step"}, port: grant, error: RULE.DECISION_REQUIRES}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: g, defer: true, target: {"$step": "c/result/step"}, port: grant}
+      # R4: neither the claimant, nor a person of finance, nor another employee decides level 1
+      - {do: approve, as: "did:example:chen", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:fay", role: expense.finance, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:dana", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: submitted}}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      # R2: one approval was enough
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: approved, level: 1, levels: 1}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {level: 1, step: null}}
+      # an approved claim is not rejected any more
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "c/result/claim"}, port: reject, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+
+  # R3 a claim above USD 500 (500.01) is approved by the manager, then by finance
+  - name: expense-two-levels
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - *staff_chen
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "500.01", category: travel, description: Flight, invoice_number: INV-501}, expect: {levels: 2, state: submitted}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: g, defer: true, target: {"$step": "c/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      # R3: after the manager the claim is not approved yet; it waits at level 2 with a new step
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: submitted, level: 2, levels: 2}}
+      - {do: read, label: r, object: {"$step": "c/result/claim"}, expect: {level: 2, levels: 2}}
+      - {do: read, object: {"$step": "c/result/step"}, expect: {level: 1, outcome: granted, approver: "did:example:ines", amount: "500.01", summary: "Sales · travel · Flight · INV-501"}}
+      - {do: read, object: {"$step": "r/body/step"}, expect: {level: 2, outcome: open, approver: null, amount: "500.01", summary: "Sales · travel · Flight · INV-501"}}
+      # R7: finance cannot pay it before finance approved it
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: pay, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: g2, defer: true, target: {"$step": "r/body/step"}, port: grant}
+      # R4: level 2 is not decided by the manager, nor by the claimant (even with the role of finance)
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "g2/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:chen", role: expense.finance, pending_change: {"$step": "g2/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:fay", role: expense.finance, pending_change: {"$step": "g2/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: approved, level: 2}}
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {level: 2, step: null}}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: reject_as_finance, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+
+  # R4 each level is decided by its approver only; a rejection states a reason and ends the claim and its open approval
+  - name: expense-rejected
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - *staff_chen
+      # rejected by the manager at level 1: finance is not admitted there
+      - {do: call, as: "did:example:chen", role: expense.employee, label: a, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "80", category: meals, description: Dinner, invoice_number: INV-80}, expect: {levels: 1}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: ga, defer: true, target: {"$step": "a/result/step"}, port: grant}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "a/result/claim"}, port: reject, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "a/result/claim"}, port: reject_as_finance, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "a/result/claim"}, port: reject, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "a/result/claim"}, port: reject, params: {reason: "  "}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "a/result/claim"}, port: reject, params: {}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "a/result/claim"}, port: reject, params: {reason: Private dinner}, expect: rejected}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "a/result/claim"}, port: status, expect: {state: rejected}}
+      - {do: read, object: {"$step": "a/result/claim"}, expect: {rejected_because: Private dinner, level: 1, step: null}}
+      # the old approval of the rejected claim can no longer be given
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "ga/pending/pending_change_id"}, error: FLOW.TRANSITION_NOT_ALLOWED}
+      # a rejected claim is final: no amendment, no payment
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "a/result/claim"}, port: amend, params: {description: Again, category: meals}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "a/result/claim"}, port: pay, error: FLOW.PORT_UNAVAILABLE}
+      # rejected by finance at level 2: the manager is not admitted there
+      - {do: call, as: "did:example:chen", role: expense.employee, label: b, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "1800", category: office, description: Laptop, invoice_number: INV-1800}, expect: {levels: 2}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: gb, defer: true, target: {"$step": "b/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "gb/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "b/result/claim"}, port: reject, params: {reason: No}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: expense.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: Mine}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: ""}, error: RULE.VALIDATION_FAILED}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "b/result/claim"}, port: reject_as_finance, params: {reason: Not in the budget}, expect: rejected}
+      - {do: read, object: {"$step": "b/result/claim"}, expect: {rejected_because: Not in the budget, level: 2}}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "b/result/claim"}, port: status, expect: {state: rejected}}
+
+  # R6 the same invoice is not claimed twice
+  - name: expense-duplicate
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - *staff_chen
+      - &staff_dana {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:dana", department: Sales}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: a, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "300", category: travel, description: Taxi, invoice_number: INV-7}, expect: {levels: 1}}
+      # R6: the same number again — by the same person, by another person, with another amount
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "300", category: travel, description: Taxi, invoice_number: INV-7}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: INV-7}, error: RULE.INVARIANT_VIOLATED}
+      # R6: spelling does not get round it — case and blanks
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: " inv-7 "}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: "Inv -7"}, error: RULE.INVARIANT_VIOLATED}
+      # R6: another invoice is accepted
+      - {do: call, as: "did:example:dana", role: expense.employee, label: b, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: INV-8}, expect: {levels: 1}}
+      # R6: a write that does not pass the port meets the key of the class
+      - do: commit
+        changes:
+          - {op: create, class: ExpenseClaim, object_id: e0000001-0000-4000-8000-0000000000f1, slug: direct-duplicate, body: {spent_on: "2027-03-10", amount: "1", category: office, description: Direct, invoice_number: INV-7, invoice_key: INV-7, claimant: "did:example:eve", department: Sales, manager: "did:example:ines", submitted_on: "2027-03-15", levels: 1, level: 1}}
+        error: MODEL.KEY_CONFLICT
+      # R6: it stays refused after the approval and after the payment
+      - {do: call, as: "did:example:chen", role: expense.employee, label: g, defer: true, target: {"$step": "a/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: INV-7}, error: RULE.INVARIANT_VIOLATED}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "a/result/claim"}, port: pay, expect: paid}
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: meals, description: Lunch, invoice_number: INV-7}, error: RULE.INVARIANT_VIOLATED}
+      # R6: a rejected claim gives its invoice back — it was not reimbursed
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "b/result/claim"}, port: reject, params: {reason: Wrong category}, expect: rejected}
+      - {do: call, as: "did:example:dana", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "45", category: travel, description: Lunch on the road, invoice_number: INV-8}, expect: {levels: 1}}
+      - {do: read, object: {"$step": "a/result/claim"}, expect: {invoice_number: INV-7, invoice_key: INV-7, claimant: "did:example:chen"}}
+
+  # R7 after the approval finance marks the claim paid; R8 a paid claim never changes
+  - name: expense-paid-lock
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - *staff_chen
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "120.50", category: travel, description: Taxi, invoice_number: INV-120}, expect: {levels: 1}}
+      # R7: not before the approval
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: pay, error: FLOW.PORT_UNAVAILABLE}
+      # before the payment the claimant — nobody else — corrects the description and the category
+      - {do: call, as: "did:example:dana", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: Hacked, category: office}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {category: office}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: Taxi to the customer, category: party}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: Taxi to the customer, category: travel}, expect: amended}
+      # date, amount and invoice number are fixed from the submission on, also for a direct write
+      - {do: read, label: v0, object: {"$step": "c/result/claim"}, expect: {description: Taxi to the customer, amount: "120.5"}}
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "c/result/claim"}, base: {"$step": "v0/version_hash"}, body: {amount: "9999"}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      # the amendment did not disturb the approval that was asked for
+      - {do: call, as: "did:example:chen", role: expense.employee, label: g, defer: true, target: {"$step": "c/result/step"}, port: grant}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: Taxi to the customer and back, category: travel}, expect: amended}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "g/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: approved}}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: Taxi (approved), category: travel}, expect: amended}
+      # R7: a person of finance does not pay the own claim (the guard; who holds the role is tested in tests/access.yaml)
+      - {do: call, as: "did:example:chen", role: expense.finance, target: {"$step": "c/result/claim"}, port: pay, error: FLOW.GUARD_FAILED}
+      - {do: advance, to: "2027-03-16T09:30:00.000000Z"}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: pay, expect: paid}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: status, expect: {state: paid}}
+      - {do: read, label: v1, object: {"$step": "c/result/claim"}, expect: {description: Taxi (approved), paid_by: "did:example:fay", paid_at: "2027-03-16T09:30:00.000000Z"}}
+      # R7: paid once
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: pay, error: FLOW.PORT_UNAVAILABLE}
+      # R8: after the payment nothing changes — no port, no direct write of any field
+      - {do: call, as: "did:example:chen", role: expense.employee, target: {"$step": "c/result/claim"}, port: amend, params: {description: After payment, category: meals}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "c/result/claim"}, port: reject, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "c/result/claim"}, port: reject_as_finance, params: {reason: Late}, error: FLOW.PORT_UNAVAILABLE}
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "c/result/claim"}, base: {"$step": "v1/version_hash"}, body: {description: Changed}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "c/result/claim"}, base: {"$step": "v1/version_hash"}, body: {amount: "1"}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      - do: commit
+        changes:
+          - {op: update, object_id: {"$step": "c/result/claim"}, base: {"$step": "v1/version_hash"}, body: {paid_by: "did:example:eve"}}
+        error: FLOW.FIELD_RULE_VIOLATED
+      - {do: read, object: {"$step": "c/result/claim"}, expect: {description: Taxi (approved), amount: "120.5", category: travel, paid_by: "did:example:fay"}}
+
+  # R9 the monthly summary per department
+  - name: expense-summary
+    kind: buk
+    clock: "2027-02-28T08:00:00.000000Z"
+    steps:
+      - *dep_sales
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}}
+      - *staff_chen
+      - *staff_dana
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:eve", department: Engineering}}
+      # R9: a month without claims has no rows
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {day: "2027-03-15"}, expect: []}
+      # the last day of February
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-02-20", amount: "70", category: travel, description: Train, invoice_number: F-1}}
+      # the first day of March: Sales 0.10 (waiting), 900 (approved by manager, waiting for finance), 40 (rejected); Engineering 1200.00 (approved), 99.95 (paid)
+      - {do: advance, to: "2027-03-01T00:00:00.000000Z"}
+      - {do: call, as: "did:example:chen", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-02-27", amount: "0.10", category: office, description: Stamps, invoice_number: M-1}}
+      - {do: call, as: "did:example:dana", role: expense.employee, label: big, target: *desk, port: submit, params: {spent_on: "2027-03-01", amount: "900", category: travel, description: Flight, invoice_number: M-2}}
+      - {do: call, as: "did:example:dana", role: expense.employee, label: gbig, defer: true, target: {"$step": "big/result/step"}, port: grant}
+      - {do: approve, as: "did:example:ines", role: expense.employee, pending_change: {"$step": "gbig/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:dana", role: expense.employee, label: no, target: *desk, port: submit, params: {spent_on: "2027-03-01", amount: "40", category: meals, description: Lunch, invoice_number: M-3}}
+      - {do: call, as: "did:example:ines", role: expense.employee, target: {"$step": "no/result/claim"}, port: reject, params: {reason: Private}, expect: rejected}
+      - {do: advance, to: "2027-03-31T23:00:00.000000Z"}
+      - {do: call, as: "did:example:eve", role: expense.employee, label: e1, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "200.00", category: office, description: Monitor, invoice_number: M-4}}
+      - {do: call, as: "did:example:eve", role: expense.employee, label: ge1, defer: true, target: {"$step": "e1/result/step"}, port: grant}
+      - {do: approve, as: "did:example:mark", role: expense.employee, pending_change: {"$step": "ge1/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:eve", role: expense.employee, label: e2, target: *desk, port: submit, params: {spent_on: "2027-03-11", amount: "99.95", category: meals, description: Dinner, invoice_number: M-5}}
+      - {do: call, as: "did:example:eve", role: expense.employee, label: ge2, defer: true, target: {"$step": "e2/result/step"}, port: grant}
+      - {do: approve, as: "did:example:mark", role: expense.employee, pending_change: {"$step": "ge2/pending/pending_change_id"}, expect: {state: applied}}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: {"$step": "e2/result/claim"}, port: pay, expect: paid}
+      # the first day of April
+      - {do: advance, to: "2027-04-01T00:00:00.000000Z"}
+      - {do: call, as: "did:example:eve", role: expense.employee, target: *desk, port: submit, params: {spent_on: "2027-03-31", amount: "30", category: office, description: Cable, invoice_number: A-1}}
+      # R9: one row per department, ordered by department, then the total; only the claims
+      # submitted in March, its first and last day included; the rejected claim is left out; sums are exact
+      - do: call
+        as: "did:example:fay"
+        role: expense.finance
+        target: *desk
+        port: monthly_summary
+        params: {day: "2027-03-31"}
+        expect:
+          - {department: Engineering, claims: 2, total: "299.95", pending: "0", approved: "200", paid: "99.95"}
+          - {department: Sales, claims: 2, total: "900.1", pending: "900.1", approved: "0", paid: "0"}
+          - {department: "合计 TOTAL", claims: 4, total: "1200.05", pending: "900.1", approved: "200", paid: "99.95"}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {day: "2027-02-01"}, expect: [{department: Sales, claims: 1, total: "70", pending: "70"}, {department: "合计 TOTAL", claims: 1, total: "70"}]}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {day: "2027-04-30"}, expect: [{department: Engineering, claims: 1, total: "30"}, {department: "合计 TOTAL", claims: 1, total: "30"}]}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {day: "2027-05-01"}, expect: []}
+      # R9: a day that is no date, or no day, is refused
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {day: "March"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:fay", role: expense.finance, target: *desk, port: monthly_summary, params: {}, error: MODEL.CONSTRAINT_VIOLATED}
+
+  # R10 the administrator keeps the departments, their managers and their staff
+  - name: expense-directory
+    kind: buk
+    clock: "2027-03-15T08:00:00.000000Z"
+    steps:
+      - {do: call, as: "did:example:adam", role: expense.admin, label: s, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:ines"}, expect: {name: Sales}}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: add_department, params: {name: Engineering, manager: "did:example:mark"}, expect: {name: Engineering}}
+      # a department exists once, and has a name and a manager
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: add_department, params: {name: Sales, manager: "did:example:mark"}, error: MODEL.KEY_CONFLICT}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: add_department, params: {name: Support}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: add_department, params: {manager: "did:example:mark"}, error: MODEL.CONSTRAINT_VIOLATED}
+      # a person is put into an existing department
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:chen", department: Marketing}, error: RULE.NO_MATCH}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {department: Sales}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:chen"}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:adam", role: expense.admin, label: m, target: *desk, port: assign_staff, params: {person: "did:example:chen", department: Sales}, expect: {department: Sales, moved: false}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c1, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: office, description: Pens, invoice_number: D-1}, expect: {department: Sales}}
+      - {do: read, object: {"$step": "c1/result/claim"}, expect: {department: Sales, manager: "did:example:ines"}}
+      # a person is in one department: a second assignment moves the person
+      - {do: call, as: "did:example:adam", role: expense.admin, target: *desk, port: assign_staff, params: {person: "did:example:chen", department: Engineering}, expect: {department: Engineering, moved: true}}
+      - {do: read, object: {"$step": "m/result/staff"}, expect: {person: "did:example:chen", department: Engineering}}
+      - {do: call, as: "did:example:chen", role: expense.employee, label: c2, target: *desk, port: submit, params: {spent_on: "2027-03-10", amount: "10", category: office, description: Pens, invoice_number: D-2}, expect: {department: Engineering}}
+      - {do: read, object: {"$step": "c2/result/claim"}, expect: {department: Engineering, manager: "did:example:mark"}}
+      # another manager decides the claims submitted from then on; earlier claims keep theirs
+      - {do: call, as: "did:example:adam", role: expense.admin, target: {"$step": "s/result/department"}, port: set_manager, params: {}, error: MODEL.CONSTRAINT_VIOLATED}
+      - {do: call, as: "did:example:adam", role: expense.admin, target: {"$step": "s/result/department"}, port: set_manager, params: {manager: "did:example:nora"}, expect: changed}
+      - {do: read, object: {"$step": "s/result/department"}, expect: {name: Sales, manager: "did:example:nora"}}
+      - {do: read, object: {"$step": "c1/result/claim"}, expect: {manager: "did:example:ines"}}

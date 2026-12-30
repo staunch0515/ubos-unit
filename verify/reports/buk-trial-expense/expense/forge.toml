@@ -1,0 +1,14 @@
+[project]
+name = "expense"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:expense.example"
+abi = "^1.0"
+namespaces = ["expense"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "LicenseRef-Proprietary-Evaluation"
+description = "Expense claims: submission, approval by the department manager and above USD 500 by finance, duplicate-invoice guard, payment lock, monthly summary per department"

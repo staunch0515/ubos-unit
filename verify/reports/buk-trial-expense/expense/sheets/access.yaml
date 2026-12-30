@@ -1,0 +1,104 @@
+# Roles of the Buk (who holds which role is set in the identity directory of the organisation):
+#   expense.employee  submits claims, reads the own claims; a department manager is an
+#                     employee whom a Department names — the manager reads and decides
+#                     (level 1) the claims of that department
+#   expense.finance   the same as an employee, and: reads every claim, decides level 2,
+#                     marks claims paid, reads the monthly summary
+#   expense.admin     keeps departments, their managers and their staff; reads no claim
+# Nobody writes an object of the Buk directly: only the logic of a port does.
+objects:
+  - object_id: e0000001-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: expense-submit
+    body:
+      name: expense-submit
+      description: Employees and finance submit claims at the desk
+      source: >-
+        permit(principal, action == UBOS::Action::"expense.submit", resource)
+        when { principal in UBOS::Role::"expense.employee" || principal in UBOS::Role::"expense.finance" };
+  # A row rule on read does not reach a port (chapter 04, "Things that surprise"): without
+  # a condition here, a colleague who may not read a claim would still get its state from
+  # the port status. So the ports of a claim carry the row condition of its read. The
+  # kernel asks for the permission of a port twice — on the branch and on the object — so
+  # the policy also permits it on the branch (found by experiment; a condition on the
+  # object alone refuses every call with IAM.NOT_FOUND).
+  - object_id: e0000001-0000-4000-8000-0000000000a8
+    class: Policy
+    slug: expense-claim-ports
+    body:
+      name: expense-claim-ports
+      description: The ports of a claim (state, amend, reject as manager) are for its claimant, for the manager of its department and for finance; the guards name the person for each port
+      source: >-
+        permit(principal, action in [UBOS::Action::"expense.view", UBOS::Action::"expense.amend", UBOS::Action::"expense.decide"], resource)
+        when { (principal in UBOS::Role::"expense.employee" || principal in UBOS::Role::"expense.finance")
+        && (resource is UBOS::Branch
+        || (resource is UBOS::Model::ExpenseClaim && (principal in UBOS::Role::"expense.finance"
+        || (resource has claimant && resource.claimant == context.principal) || (resource has manager && resource.manager == context.principal)))) };
+  - object_id: e0000001-0000-4000-8000-0000000000a9
+    class: Policy
+    slug: expense-flow
+    body:
+      name: expense-flow
+      description: The workflows of the Buk act as the claimant (grant of a step, advance of a claim)
+      source: >-
+        permit(principal, action == UBOS::Action::"expense.flow", resource)
+        when { principal in UBOS::Role::"expense.employee" || principal in UBOS::Role::"expense.finance" };
+  - object_id: e0000001-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: expense-finance
+    body:
+      name: expense-finance
+      description: Finance rejects claims at level 2, marks approved claims paid and reads the monthly summary
+      source: >-
+        permit(principal in UBOS::Role::"expense.finance", action in [UBOS::Action::"expense.finance", UBOS::Action::"expense.pay", UBOS::Action::"expense.report"], resource);
+  - object_id: e0000001-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: expense-admin
+    body:
+      name: expense-admin
+      description: The administrator keeps departments, managers and staff
+      source: >-
+        permit(principal in UBOS::Role::"expense.admin", action == UBOS::Action::"expense.admin", resource);
+  - object_id: e0000001-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: expense-logic
+    body:
+      name: expense-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port; nothing of it is permitted directly
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "expense.logic" };
+  - object_id: e0000001-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: expense-workflow-start
+    body:
+      name: expense-workflow-start
+      description: A submission and an applied approval start the workflows of the Buk (run.workflow in the logic)
+      source: >-
+        permit(principal, action == UBOS::Action::"workflow.start", resource)
+        when { principal in UBOS::Role::"expense.employee" || principal in UBOS::Role::"expense.finance" };
+  - object_id: e0000001-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: expense-decisions
+    body:
+      name: expense-decisions
+      description: The manager a claim step names and finance decide the pending changes of claim steps; who is admitted for one step is decided by the approval rule of the kernel. (With the action open to every employee, the inbox of the web client showed a manager the level-2 approval of finance as well.)
+      source: >-
+        permit(principal, action == UBOS::Action::"approve", resource is UBOS::Model::ClaimStep)
+        when { principal in UBOS::Role::"expense.finance"
+        || (principal in UBOS::Role::"expense.employee" && resource has approver && resource.approver == context.principal) };
+  - object_id: e0000001-0000-4000-8000-0000000000a7
+    class: Policy
+    slug: expense-reads
+    body:
+      name: expense-reads
+      description: Finance reads everything; an employee reads the desk, the departments, the own staff record, the own claims and the claims of the department the employee manages, with their steps; the administrator reads the desk, the departments and the staff
+      source: >-
+        permit(principal, action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { (principal in UBOS::Role::"expense.finance" && (resource in UBOS::Class::"ExpenseDesk" || resource in UBOS::Class::"Department" || resource in UBOS::Class::"StaffMember" || resource in UBOS::Class::"ExpenseClaim" || resource in UBOS::Class::"ClaimStep"))
+        || (principal in UBOS::Role::"expense.admin" && (resource in UBOS::Class::"ExpenseDesk" || resource in UBOS::Class::"Department" || resource in UBOS::Class::"StaffMember"))
+        || (principal in UBOS::Role::"expense.employee" && (resource in UBOS::Class::"ExpenseDesk" || resource in UBOS::Class::"Department"
+        || resource == UBOS::Class::"StaffMember" || resource == UBOS::Class::"ExpenseClaim" || resource == UBOS::Class::"ClaimStep"
+        || (resource is UBOS::Model::StaffMember && resource has person && resource.person == context.principal)
+        || (resource is UBOS::Model::ExpenseClaim && ((resource has claimant && resource.claimant == context.principal) || (resource has manager && resource.manager == context.principal)))
+        || (resource is UBOS::Model::ClaimStep && ((resource has claimant && resource.claimant == context.principal) || (resource has approver && resource.approver == context.principal))))) };
