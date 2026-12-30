@@ -49,6 +49,34 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
 - **Phase note:** Moved from PH-3 to PH-4 by DEC-116 (PH-3 re-baselined around usable small packages): Studio and the developer tools beyond the Buk commands of Forge are not needed by small packages.
 - **Phase note:** Moved from PH-4 to PH-5 by DEC-137 (PH-4 re-baselined as a small phase): Studio, the Forge language server, the debugger and the other developer tools beyond the Buk commands of Forge are not needed by the steps of UBS-PH-4 §11.
 
+### FR-DEV-014 — Checks find what fails at run time
+- **Statement:** `forge check` MUST report, with severity error, every defect of a Buk's sources that the kernel would otherwise meet only at run time. It parses with the kernel's own parsers, so a source it accepts the kernel accepts. These defects are:
+  - a syntax error or unknown field in a validation `rule`, a port guard, a key, a field rule, a `set` effect or a logic expression, including expressions in the arguments of `do` and `call` and in the details of `fail`;
+  - a class `lifecycle` that names no lifecycle of the Buk;
+  - port `states` or a `transition` that the class's lifecycle does not have;
+  - an unknown member of a class declaration;
+  - logic that uses a capability the manifest does not grant.
+- **Rationale:** An AI fixes only the defects it is told about; a defect found in the browser costs a cycle of install and walk (DEC-147, the AI trial).
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Personas:** PER-LogicDeveloper, PER-AiAgent
+- **Acceptance:**
+  1. Given each defect above seeded once into an otherwise valid Buk, when `forge check` runs, then it reports the defect as an error and exits non-zero.
+  2. Given the sample Buks, the examples of the Buk reference and the Buk of the AI trial, when `forge check` runs, then it reports no finding the kernel would accept.
+- **Verification:** SCN
+- **Origin:** NEW
+- **Phase note:** Added in PH-4 by DEC-148 from the findings of DEC-147.
+
+### FR-DEV-015 — Findings name their place
+- **Statement:** Every error finding of `forge check`, type errors of logic included, MUST name the file and the item. For logic, the item is the function and the step; for an expression, it is the expression.
+- **Rationale:** A finding without a place is guessed at.
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Personas:** PER-LogicDeveloper, PER-AiAgent
+- **Acceptance:**
+  1. Given a type error in the third step of a logic function, when `forge check` runs, then the finding names the file, the function, the step and the expression.
+- **Verification:** SCN
+- **Origin:** NEW
+- **Phase note:** Added in PH-4 by DEC-148 from the findings of DEC-147.
+
 ## CAP-DEV-02 — Local environment
 
 ### FR-DEV-021 — Headless Box for development
@@ -142,6 +170,28 @@ depends_on: [UBS-REQ-05, UBS-REQ-05-05]
   1. Given a test fixing now to 2026-10-01, when logic reads now, then it gets that value.
 - **Verification:** CONF
 - **Origin:** NEW
+
+### FR-DEV-054 — Installed tests enforce policies
+- **Statement:** Tests with the fixture `installed` MUST enforce the Buk's policies as a Server does with `--access policy`, named permissions included: a call that a Server would refuse fails in the test.
+- **Rationale:** A missing policy must fail a test, not a Server in production (DEC-147, the AI trial).
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Personas:** PER-LogicDeveloper, PER-AiAgent
+- **Acceptance:**
+  1. Given a Buk whose policy for starting its workflow is removed, when its installed tests run, then the test that starts the workflow fails with the refusal a Server gives.
+- **Verification:** SCN
+- **Origin:** NEW
+- **Phase note:** Added in PH-4 by DEC-148 from the findings of DEC-147.
+
+### FR-DEV-055 — The principal of a test step is honoured
+- **Statement:** A test step that names its principal MUST run as that principal, whatever the form: a top-level `principal`, `as:`, or `ctx.principal`. A principal the step cannot use MUST be a test error, never ignored.
+- **Rationale:** A test that runs as someone else passes for the wrong reason.
+- **Priority:** Must · **Phase:** PH-4 · **Systems:** FRG
+- **Personas:** PER-LogicDeveloper, PER-AiAgent
+- **Acceptance:**
+  1. Given an `execute` step with `as:` naming a person without the right to the port, when it runs, then it is refused as that person would be.
+- **Verification:** SCN
+- **Origin:** NEW
+- **Phase note:** Added in PH-4 by DEC-148 from the findings of DEC-147.
 
 ### FR-DEV-053 — Test reports
 - **Statement:** Test runs MUST produce JUnit-compatible and JSON reports with coverage of logic and rules.

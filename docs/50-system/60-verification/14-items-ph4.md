@@ -10,7 +10,7 @@ depends_on: [UBS-VER-01, UBS-PH-4]
 
 **Phase note:** DEC-137 (2026-12-26) re-baselined PH-4 as a small phase. The items of the
 re-baselined phase come first: VER-INSP-9012, VER-CONF-8441, VER-SCN-4500, VER-SCN-4510,
-VER-SCN-4520, VER-SCN-4530 and VER-SCN-4540 are new, and VER-INSP-9504 stays. The other items
+VER-SCN-4520, VER-SCN-4530, VER-SCN-4540 and VER-SCN-4550 (DEC-148) are new, and VER-INSP-9504 stays. The other items
 of this file moved to PH-5 with a phase note; they keep their numbers, their place in this file
 and the exit criteria they support. A new item names in **Verifies** only requirements of
 PH-4, scenarios, design items and metrics: the requirements of the earlier phases that it
@@ -108,6 +108,19 @@ VER-INSP-9504 covers them.
 - **Pass criterion:** every scenario is completed by the persons without help from the API; the regression passes.
 - **Evidence:** acceptance record, regression report.
 - **Supports:** EXIT-4-20
+
+### VER-SCN-4550 — Forge finds seeded defects and installed tests enforce policies (DEC-148)
+- **Verifies:** FR-DEV-014, FR-DEV-015, FR-DEV-054, FR-DEV-055
+- **Suite:** SUITE-FRG-CHECK · **Phase:** PH-4
+- **Environment:** CI and workstation, in memory
+- **Procedure:**
+  1. For every defect of FR-DEV-014, seed it once into a valid Buk and run `forge check`; record the finding, its severity, its place and the exit code.
+  2. Run `forge check` on the sample Buks `leave` (every version) and `rooms`, on every example of `docs/buk-reference/examples/` and on the Buk of the AI trial (`verify/reports/buk-trial-expense/expense/`).
+  3. Remove a policy that a workflow start or a port call needs and run the Buk's installed tests; run `execute` steps whose principal is given by `principal`, `as:` and `ctx.principal` for a person without the right.
+  4. Seed about 15 typical AI mistakes into the expense Buk of the AI trial, one at a time, and count those that `forge check` or `forge test` reports, with the Forge of DEC-147 and with the Forge of DEC-148.
+- **Pass criterion:** every seeded defect of step 1 is an error naming its file and item; 0 findings in step 2 that the kernel would accept; every refusal of step 3 fails its test as the person would be refused; step 4 reports both counts.
+- **Evidence:** Forge test report, the corpus of seeded defects, the comparison of step 4.
+- **Supports:** EXIT-4-11
 
 ### VER-BENCH-0300 — Multi-tenant scale and fairness
 - **Verifies:** NR-SCAL-002, NR-PERF-022, NR-COST-003, FR-TEN-024, DSN-NOD-002, DSN-NOD-222

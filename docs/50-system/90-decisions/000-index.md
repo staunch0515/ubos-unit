@@ -41,6 +41,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-145 | The UBOS source code is not public: the repository is public only for the time being; the open-edition licence model (AGPL) is withdrawn pending the legal review; the developer kit ships binaries under an evaluation notice | Accepted |
 | DEC-146 | Business model: UBOS is sold like a digital chip — one simple, reliable runtime, one low price per server bound to its hardware, perpetual, no counting of users or companies; revenue comes from volume and services; the BPA standard is published while the implementation stays closed; the target market is high-reliability financial systems built with AI | Accepted |
 | DEC-147 | A Buk developer reference `docs/buk-reference/` (English, with a Chinese introduction): every file kind, keyword and capability Forge accepts, runnable examples checked by Forge in CI, a coverage check against Forge's keywords, a working agreement for AI; shipped in developer kit 0.2.0; validated by an AI building an expense Buk from the requirement alone | Accepted |
+| DEC-148 | Forge catches what fails at run time (FR-DEV-014, -015) and installed tests enforce policies and honour the principal of a step (FR-DEV-054, -055); misspelt class members are errors; access control in shipped `kind: buk` tests is deferred until the standard is checked; developer kit 0.3.0 | Accepted |
 
 ---
 
@@ -537,3 +538,28 @@ follow.
      - **In `execute`, a top-level `principal` or `as:` is silently ignored.**
      - **Workflow ports answer an unrelated person with a guard or decision error**, which reveals that the object exists.
 - **Affects:** DEC-144, DEC-146, `CLAUDE.md` (path table)
+
+### DEC-148 — Forge catches what fails at run time
+- **Date:** 2026-12-30 · **Status:** Accepted
+- **Context:**
+  - DEC-147 listed defects that `forge check` and `forge test` let through (its findings 1, 2 and 8).
+  - In the AI trial, `forge check` gave 0 findings in all 32 runs. An access leak would have shipped green but for a negative test the AI happened to write.
+  - The owner confirmed the plan with the suggested defaults.
+- **Decision:**
+  1. **`forge check`** reports what fails at run time (FR-DEV-014), using the kernel's own parsers:
+     - rules, guards, keys, field rules, `set` effects and logic expressions;
+     - lifecycles, states and transitions;
+     - misspelt class members, as **errors**;
+     - capabilities the logic uses and the manifest lacks.
+     
+     Every error finding names its place (FR-DEV-015).
+  2. **Tests.** Tests with the fixture `installed` enforce policies as a Server with `--access policy` does (FR-DEV-054). The principal named by a test step is honoured or is an error (FR-DEV-055).
+  3. **Not now.** Access control in shipped `kind: buk` tests changes what the kernel runs at installation. It is deferred until the packages chapter of the frozen standard is checked.
+  4. **Consequences.**
+     - Sample Buks and examples that fail the new checks are corrected in their data, and each correction is recorded.
+     - Chapter 11 of the Buk reference gains the new findings.
+     - The pitfalls they remove are marked fixed in chapter 12, keeping their numbers.
+     - Developer kit 0.3.0 is built for Linux, macOS and Windows.
+  5. **Measurement.** About 15 typical AI mistakes are seeded into the trial's expense Buk, and the number `forge check` and `forge test` catch is counted before and after.
+- **Not changed:** kernel behaviour at run time (port parameters are BPA 1.0.1), the web client, the inbox, `standard/`, the finance requirements.
+- **Affects:** DEC-147, FR-DEV-014, FR-DEV-015, FR-DEV-054, FR-DEV-055, `docs/buk-reference/`

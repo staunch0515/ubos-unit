@@ -16,6 +16,10 @@ naming the requirement directly.
 
 | Title | Requirement | Priority | Methods | Realised by | Verified in suites | Direct VER items |
 |---|---|---|---|---|---|---|
+| Checks find what fails at run time | FR-DEV-014 | Must | SCN | — | — | VER-SCN-4550 |
+| Findings name their place | FR-DEV-015 | Must | SCN | — | — | VER-SCN-4550 |
+| Installed tests enforce policies | FR-DEV-054 | Must | SCN | — | — | VER-SCN-4550 |
+| The principal of a test step is honoured | FR-DEV-055 | Must | SCN | — | — | VER-SCN-4550 |
 | The end of a pending change reaches the package | FR-FLOW-047 | Must | CONF, SCN | — | — | VER-CONF-8441, VER-INSP-9012, VER-SCN-4510 |
 | Rooms as resources | FR-ROOMS-011 | Must | SCN | — | — | VER-SCN-4510 |
 | Booking and its states | FR-ROOMS-021 | Must | SCN, INSP | — | — | VER-SCN-4510 |

@@ -340,7 +340,7 @@ depends_on: [UBS-IDX-00]
 | SUITE-WSP-SEC | portal scoping, widget sandbox, XSS and CSP tests | `40-systems/06-wsp/08-verification.md` |
 | SUITE-WSP-USE | usability studies with business users, approvers and auditors (NR-USE-001…003, NR-USE-007) | `40-systems/06-wsp/08-verification.md` |
 
-## VER (144)
+## VER (145)
 
 | ID | Title | Defined in |
 |---|---|---|
@@ -467,6 +467,7 @@ depends_on: [UBS-IDX-00]
 | VER-SCN-4520 | The room-booking scenarios through the browser on the generated Web UI | `60-verification/14-items-ph4.md` |
 | VER-SCN-4530 | `leave` and `rooms` on one production Server | `60-verification/14-items-ph4.md` |
 | VER-SCN-4540 | PH-4 acceptance on the production deployment | `60-verification/14-items-ph4.md` |
+| VER-SCN-4550 | Forge finds seeded defects and installed tests enforce policies (DEC-148) | `60-verification/14-items-ph4.md` |
 | VER-SCN-5000 | Headquarters and subsidiary across nodes | `60-verification/15-items-ph5.md` |
 | VER-SCN-5100 | Contract-only capabilities and E-SIGN/UETA review | `60-verification/15-items-ph5.md` |
 | VER-SEC-0001 | Rhai sandbox spike | `60-verification/10-items-ph0-ph1.md` |

@@ -14,12 +14,26 @@ depends_on: [UBS-PH-4]
 
 | Kind | Count |
 |---|---|
-| Functional requirements (FR) | 12 |
+| Functional requirements (FR) | 16 |
 | Non-functional requirements (NR) | 0 |
 | Compliance requirements (CR) | 0 |
 | Scenarios (SCN) | 7 |
 
 ## Functional requirements by capability
+
+### Capability DEV-01 — CLI
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Checks find what fails at run time | FR-DEV-014 | Must |
+| Findings name their place | FR-DEV-015 | Must |
+
+### Capability DEV-05 — Test framework
+
+| Title | Requirement | Priority |
+|---|---|---|
+| Installed tests enforce policies | FR-DEV-054 | Must |
+| The principal of a test step is honoured | FR-DEV-055 | Must |
 
 ### Capability FLOW-04 — Approvals and segregation of duties
 
