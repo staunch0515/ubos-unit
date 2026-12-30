@@ -1,0 +1,50 @@
+classes:
+  - name: Ticket
+    label: Ticket
+    description: A request for help
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    schema_version: 3
+    fields:
+      - {name: subject, label: Subject, description: What the ticket is about, type: text, required: true}
+      - {name: priority, label: Priority, description: How urgent, type: enum, required: true, constraints: {allowed_values: [normal, urgent]}}
+      - {name: note, label: Note, description: Internal note, type: text}
+      # email and chat are both `written` now: the old value cannot be told from the new one
+      - {name: channel, label: Channel, description: How the request came in, type: enum, required: true, constraints: {allowed_values: [written, spoken]}}
+    ports:
+      - name: escalate
+        description: Raise the priority of the ticket to high
+        kind: command
+        permission: bupgrade.work
+        impl: bupgrade.logic#escalate
+        params: []
+
+  # Desk does not change between the versions; its seed does (seed/desks.yaml).
+  - name: Desk
+    label: Desk
+    description: A help desk that takes tickets
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: hours, label: Hours, description: Opening hours, type: text}
+      - {name: phone, label: Phone, description: Extension of the desk, type: text}
+
+# Only the lens of the step 2 -> 3 is needed: an upgrade takes one schema step per class,
+# so a VAE at 1.0.0 (schema version 1) installs 1.1.0 first and 2.0.0 after it. The
+# direct upgrade 1.0.0 -> 2.0.0 is refused (09-upgrades.md).
+lenses:
+  # A mapping that is not injective has no backward direction: the lens declares
+  # `one_way` with a reason (STD-CLS-060). The plan of the upgrade then states
+  # `reversible: false`, and its revert is refused with MODEL.LENS_REQUIRED.
+  - class: Ticket
+    from: 2
+    to: 3
+    one_way: true
+    one_way_reason: email and chat are both written; the channel of a ticket of version 3 does not say which it was
+    ops:
+      - {op: map_enum, field: channel, mapping: {email: written, chat: written, phone: spoken}}

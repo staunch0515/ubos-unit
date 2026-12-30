@@ -1,0 +1,33 @@
+classes:
+  - name: Ticket
+    label: Ticket
+    description: A request for help
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: subject, label: Subject, description: What the ticket is about, type: text, required: true}
+      - {name: prio, label: Priority, description: How urgent, type: enum, required: true, constraints: {allowed_values: [low, high]}}
+      - {name: note, label: Note, description: Internal note, type: text}
+    ports:
+      - name: escalate
+        description: Raise the priority of the ticket to high
+        kind: command
+        permission: bupgrade.work
+        impl: bupgrade.logic#escalate
+        params: []
+
+  # Desk does not change between the versions; its seed does (seed/desks.yaml).
+  - name: Desk
+    label: Desk
+    description: A help desk that takes tickets
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: hours, label: Hours, description: Opening hours, type: text}
+      - {name: phone, label: Phone, description: Extension of the desk, type: text}

@@ -1,0 +1,268 @@
+# The logic of the example b-logic: one asset of the host tier (STD-CTX-022). Each function
+# shows a part of docs/buk-reference/06-logic.md; the comments name the section.
+assets:
+  - name: blogic.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    # the instruction families the `do` statements of the asset use
+    capabilities: [read, search, commit, run, emit]
+    # the functions a port may name in `impl`; slug_of and row are called with `call` only
+    exports: [add_book, books, statistics, feature, lend_many, probe, lend, lend_rare, give_back, rename, withdraw, overdue_fee]
+    source:
+      functions:
+
+        # ---- functions called with `call` ---------------------------------------------
+
+        # `let`, `return`, text functions. The arguments of a `call` arrive untyped.
+        slug_of:
+          params: [title]
+          body:
+            - {let: t, value: 'lower(trim(params.title))'}
+            - {return: 'replace(t, " ", "-")'}
+
+        # A map literal; `b` is the result of a read.get.
+        row:
+          params: [b]
+          body:
+            - {return: '{"book": params.b.object_id, "title": params.b.fields.title, "pages": params.b.fields.pages, "state": params.b.state, "class": params.b.class}'}
+
+        # ---- Shelf ---------------------------------------------------------------------
+
+        # `if`/`then`/`else`, `fail` with details, `call … as`, commit.create.
+        add_book:
+          params: [title, pages, price, rare]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - if: 'len(trim(params.title)) == 0'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "title_required: a book has a title", details: {fields: '["title"]'}}]
+            # three-valued logic: `params.rare == true` is null when rare is left out, and
+            # a null condition takes the else branch
+            - if: 'params.rare is not null and params.rare'
+              then: [{let: class, value: '"RareBook"'}]
+              else: [{let: class, value: '"Book"'}]
+            - {call: slug_of, args: ['params.title'], as: slug}
+            - do: commit.create
+              args:
+                class: 'class'
+                slug: 'slug'
+                fields:
+                  title: 'trim(params.title)'
+                  pages: 'params.pages'
+                  price: 'params.price'
+                  shelf: 'self_id'
+                  added_at: 'now()'
+                  loans: 0
+              as: created
+            - {return: '{"book": created.object_id, "uri": created.uri, "class": class, "shelf": this.name}'}
+
+        # search.query with a criterion built as text, `each`, read.get, sort_by.
+        books:
+          params: [state]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - do: search.query
+              args:
+                query:
+                  from: '"Book"'
+                  where: 'concat("this.shelf == \"", self_id, "\"")'
+                  order_by: [{path: '"this.title"', dir: '"desc"'}]
+                  limit: 100
+              as: found
+            - {let: rows, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id'}, as: b}
+                - if: 'params.state is null or b.state == params.state'
+                  then:
+                    - {call: row, args: ['b'], as: r}
+                    - {let: rows, value: 'rows + [r]'}
+            - {return: 'rows'}
+
+        # Collections, decimals and `repeat`.
+        statistics:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - {do: search.query, args: {query: 'concat("from Book where this.shelf == \"", self_id, "\"")'}, as: found}
+            - {let: books, value: '[]'}
+            - each: id
+              in: 'found.items'
+              body:
+                - {do: read.get, args: {target: 'id', fields: ['"title"', '"pages"', '"price"', '"lent_to"']}, as: b}
+                - {let: books, value: 'books + [b.fields]'}
+            # a lambda variable must not have the name of a variable of the function (`b` is one)
+            - {let: stars, value: '""'}
+            - repeat: 'count(books, x -> true)'
+              body:
+                - {let: stars, value: 'concat(stars, "*")'}
+            - return: >-
+                {"books": count(books, x -> true),
+                 "long": count(books, x -> x.pages > 300),
+                 "pages": sum(books, x -> x.pages),
+                 "longest": max(books, x -> x.pages),
+                 "value": sum(books, x -> x.price),
+                 "priced": count(books, x -> x.price is not null),
+                 "any_lent": any(books, x -> x.lent_to is not null),
+                 "titles": sort_by(map(books, x -> x.title), t -> t),
+                 "first_long": first(books, x -> x.pages > 300)?.title,
+                 "stars": stars}
+
+        # commit.link and commit.unlink on a relationship field.
+        feature:
+          params: [book, "on"]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - if: 'params.on'
+              then: [{do: commit.link, args: {from: 'self_id', relationship: '"featured"', to: 'params.book'}}]
+              else: [{do: commit.unlink, args: {from: 'self_id', relationship: '"featured"', to: 'params.book'}}]
+            - {do: read.get, args: {target: 'self_id'}, as: after}
+            - {return: 'after.fields.featured'}
+
+        # `try`/`catch … as`, run.port. One process: either all loans are committed or none.
+        lend_many:
+          params: [books, member]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - {let: lent, value: '[]'}
+            - {let: skipped, value: '[]'}
+            - each: id
+              in: 'params.books'
+              body:
+                - try:
+                    - {do: run.port, args: {target: 'id', port: '"lend"', params: {member: 'params.member', days: 14}}, as: r}
+                    - {let: lent, value: 'lent + [id]'}
+                  catch:
+                    - {let: skipped, value: 'skipped + [{"book": id, "code": e.code}]'}
+                  as: e
+            - {return: '{"lent": lent, "skipped": skipped}'}
+
+        # ---- Book ----------------------------------------------------------------------
+
+        # commit.update and commit.transition; dates. The guard of the port ran before.
+        lend:
+          params: [member, days]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {let: due, value: 'add_days(today(), params.days)'}
+            - {do: commit.update, args: {target: 'self_id', set: {lent_to: 'params.member', due_on: 'due', loans: '(this.loans is null ? 0 : this.loans) + 1'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"lend"'}, as: moved}
+            - {return: '{"due_on": due, "from": moved.from, "to": moved.to}'}
+
+        # run.super: the implementation of the parent class, with the same parameters.
+        lend_rare:
+          params: [member, days]
+          body:
+            - if: 'params.days > 7'
+              then: [{fail: RULE.VALIDATION_FAILED, message: "rare_book: a rare book is lent for at most 7 days", details: {fields: '["days"]', max_days: 7}}]
+            - {do: run.super, as: r}
+            - {return: 'r'}
+
+        give_back:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.update, args: {target: 'self_id', set: {lent_to: 'null', due_on: 'null'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"give_back"'}}
+            - {return: '"available"'}
+
+        # commit.update and commit.move (the slug).
+        rename:
+          params: [title]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {call: slug_of, args: ['params.title'], as: slug}
+            - {do: commit.update, args: {target: 'self_id', set: {title: 'params.title'}}}
+            - {do: commit.move, args: {target: 'self_id', slug: 'slug'}}
+            - {do: read.get, args: {target: 'self_id'}, as: after}
+            - {return: '{"title": after.fields.title, "slug": after.slug, "pending": after.pending}'}
+
+        # commit.transition, then commit.end.
+        withdraw:
+          params: [discard]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: b}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"withdraw"'}}
+            - if: 'params.discard is not null and params.discard'
+              then: [{do: commit.end, args: {target: 'self_id'}}]
+            - {return: '"withdrawn"'}
+
+        # A pure calculation: no instruction, so the function needs no capability.
+        overdue_fee:
+          params: ["on"]
+          body:
+            - if: 'this.due_on is null or params.on <= this.due_on'
+              then: [{return: '{"days": 0, "fee": decimal(0)}'}]
+            - {let: days, value: 'days_between(this.due_on, params.on)'}
+            - {let: fee, value: 'clamp(round(decimal(days) * 0.25, 2), 0.00, 5.00)'}
+            - {return: '{"days": days, "fee": fee}'}
+
+        # ---- probes: the raw result of an instruction ------------------------------------
+        probe:
+          params: [what, book]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: shelf}
+            - if: 'params.what == "get"'
+              then: [{do: read.get, args: {target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "history"'
+              then: [{do: read.history, args: {target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "timeline"'
+              then: [{do: read.timeline, args: {target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "actions"'
+              then: [{do: read.actions, args: {target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "cascade"'
+              then: [{do: read.effective, args: {what: '"declarations"', target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "random"'
+              then: [{do: sys.random_bytes, args: {n: 4}, as: r}, {return: 'len(r)'}]
+            - if: 'params.what == "class"'
+              then: [{do: read.effective, args: {what: '"class"', target: '"Book"'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "validation"'
+              then: [{do: read.explain, args: {kind: '"validation"', target: 'params.book'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "decision"'
+              then: [{do: read.explain, args: {kind: '"decision"', target: 'params.book', property: '"lend"'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "validate"'
+              then:
+                - do: run.validate
+                  args:
+                    changes: [{op: '"create"', class: '"Book"', object_id: '"b1061c00-0000-4000-8000-0000000000ff"', slug: '"draft"', body: {title: '"Draft"', pages: 0, shelf: 'self_id', added_at: 'now()'}}]
+                  as: r
+                - {return: 'r'}
+            - if: 'params.what == "uuid"'
+              then: [{do: sys.uuid, as: r}, {return: 'len(r)'}]
+            - if: 'params.what == "ctx"'
+              then: [{return: '{"principal": ctx.principal, "branch": ctx.branch, "asof": ctx.asof, "now": ctx.now, "channel": ctx.channel, "time_zone": ctx.time_zone, "locale": ctx.locale, "profile": ctx.profile, "today": today(), "role": ctx.role}'}]
+            - if: 'params.what == "exists"'
+              then: [{return: '{"shelf": exists("ubos://acme/Shelf/main"), "none": exists("ubos://acme/Shelf/none"), "name": ref("ubos://acme/Shelf/main").name}'}]
+            # paging: `limit` and `cursor` are members of the query; the result has no
+            # cursor when the page is the last one
+            - if: 'params.what == "q_page"'
+              then:
+                - {do: search.query, args: {query: {from: '"Book"', limit: 1}}, as: p1}
+                - {do: search.query, args: {query: {from: '"Book"', limit: 1, cursor: 'p1.cursor'}}, as: p2}
+                - {return: '{"first": count(p1.items, x -> true), "second": count(p2.items, x -> true), "same": p1.items[0] == p2.items[0], "more": p2.cursor is not null}'}
+            - if: 'params.what == "q_agg"'
+              then: [{do: search.query, args: {query: {from: '"Book"', group_by: ['"this.shelf"'], aggregates: [{fn: '"sum"', path: '"this.pages"', as: '"pages"'}]}}, as: r}, {return: 'r'}]
+            - if: 'params.what == "aggregate"'
+              then: [{do: search.aggregate, args: {query: {from: '"Book"'}, group_by: ['"this.shelf"'], aggregates: [{fn: '"count"', as: '"n"'}]}, as: r}, {return: 'r'}]
+            # read.diff between two commits of the branch: `time` is a commit sequence number
+            - if: 'params.what == "diff"'
+              then:
+                - {do: read.history, args: {target: 'params.book'}, as: h}
+                - {let: first, value: 'h.commits[0].cseq'}
+                - {do: read.diff, args: {scope: 'params.book', a: {time: 'first - 1'}, b: {time: 'first'}}, as: r}
+                - {return: 'r'}
+            - if: 'params.what == "async"'
+              then: [{do: run.async, args: {target: 'params.book', port: '"give_back"', params: {}}, as: r}, {return: 'len(r.job_id)'}]
+            - if: 'params.what == "missing"'
+              then: [{do: read.get, args: {target: '"ubos://acme/Shelf/none"'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "identity"'
+              then: [{do: read.get, args: {target: 'self_id', principal: '"x"'}, as: r}, {return: 'r'}]
+            - if: 'params.what == "event"'
+              then: [{do: emit.event, args: {type: '"book_seen"', subject: 'params.book', payload: {by: 'ctx.principal'}}, as: r}, {return: 'r'}]
+            - if: 'params.what == "bad_event"'
+              then: [{do: emit.event, args: {type: '"nothing"', subject: 'params.book', payload: {}}, as: r}, {return: 'r'}]
+            - if: 'params.what == "notify"'
+              then: [{do: emit.notify, args: {template: '"ubos://acme/Template/x"', subject: 'params.book', recipients: ['ctx.principal']}, as: r}, {return: 'r'}]
+            - {fail: MODEL.INVALID_VALUE, message: "unknown_probe: no such probe"}

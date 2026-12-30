@@ -1,0 +1,28 @@
+changes:
+  - op: create
+    class: Member
+    object_id: b1ed6e00-0000-4000-8000-000000000001
+    slug: m-100
+    body: {code: m-100}
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, feature, sandbox]
+  # The tier of a balance: evaluated with run.decision
+  - op: create
+    class: PointsTable
+    object_id: b1ed6e00-0000-4000-8000-000000000021
+    slug: bledger-tiers
+    valid: {from: "2000-01-01"}
+    branch_kinds: [main, release, feature, sandbox]
+    body:
+      name: bledger-tiers
+      description: The tier of a member by the balance of points
+      hit_policy: unique
+      inputs:
+        - {name: points, type: integer}
+      outputs:
+        - {name: tier, type: text}
+        - {name: discount, type: integer}
+      rows:
+        - {when: {points: "params.points < 100"}, then: {tier: basic, discount: 0}}
+        - {when: {points: "params.points >= 100 and params.points < 500"}, then: {tier: silver, discount: 5}}
+        - {when: {points: "params.points >= 500"}, then: {tier: gold, discount: 10}}

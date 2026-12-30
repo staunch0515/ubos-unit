@@ -1,0 +1,18 @@
+[project]
+name = "b-logic"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# Example of docs/buk-reference/06-logic.md: a small library. Every statement of the logic
+# language and every instruction a Buk can use on objects is called once and checked by
+# tests/logic.yaml.
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["blogic"]
+# every family the logic names in a `do` statement (06-logic.md, "Capabilities")
+capabilities = ["read", "search", "commit", "run", "emit"]
+licence = "Apache-2.0"
+description = "Reference example: the logic language (statements, expressions, instructions on objects)"

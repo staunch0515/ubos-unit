@@ -1,0 +1,50 @@
+classes:
+  - name: Ticket
+    label: Ticket
+    description: A request for help
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    # every change of a declaration states the next schema version (STD-CLS-050)
+    schema_version: 2
+    fields:
+      - {name: subject, label: Subject, description: What the ticket is about, type: text, required: true}
+      # renamed from prio; its values low and high are now normal and urgent
+      - {name: priority, label: Priority, description: How urgent, type: enum, required: true, constraints: {allowed_values: [normal, urgent]}}
+      - {name: note, label: Note, description: Internal note, type: text}
+      # new and required: the lens gives the tickets stored before a value
+      - {name: channel, label: Channel, description: How the request came in, type: enum, required: true, constraints: {allowed_values: [email, phone, chat]}}
+    ports:
+      - name: escalate
+        description: Raise the priority of the ticket to high
+        kind: command
+        permission: bupgrade.work
+        impl: bupgrade.logic#escalate
+        params: []
+
+  # Desk does not change between the versions; its seed does (seed/desks.yaml).
+  - name: Desk
+    label: Desk
+    description: A help desk that takes tickets
+    namespace: bupgrade
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the desk, type: text, required: true}
+      - {name: hours, label: Hours, description: Opening hours, type: text}
+      - {name: phone, label: Phone, description: Extension of the desk, type: text}
+
+# The lens of the step 1 -> 2 (STD-CLS-060). Forward it reads a ticket stored under
+# version 1 in version 2; backward it gives a ticket of version 2 to a reader of version 1.
+# Nothing stored is rewritten. Every operation has an exact backward mapping, so the lens
+# is two-way and the upgrade can be reverted.
+lenses:
+  - class: Ticket
+    from: 1
+    to: 2
+    ops:
+      - {op: rename, from: prio, to: priority}
+      - {op: map_enum, field: priority, mapping: {low: normal, high: urgent}}
+      - {op: default, field: channel, value: email}

@@ -1,0 +1,146 @@
+# The model of the example: a shelf, books with a lifecycle, and a subclass of Book that
+# overrides a port.
+classes:
+  - name: Shelf
+    label: Shelf
+    description: A shelf of the library; the one seeded shelf takes new books
+    namespace: blogic
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[name]]
+    fields:
+      - {name: name, label: Name, description: Name of the shelf, type: text, required: true}
+      - {name: featured, label: Featured books, description: The books shown first, type: list, constraints: {item_type: {type: reference}}, relationship: {target: Book, cardinality: one_to_many}}
+    ports:
+      - name: add_book
+        description: Add a book to the shelf; the result names the new object
+        kind: command
+        permission: blogic.manage
+        impl: blogic.logic#add_book
+        params:
+          - {name: title, label: Title, description: Title of the book, type: text, required: true}
+          - {name: pages, label: Pages, description: Number of pages, type: integer, required: true}
+          - {name: price, label: Price, description: Price of a copy, type: decimal, constraints: {scale: 2}}
+          - {name: rare, label: Rare, description: The book is a rare book, type: boolean}
+      - name: books
+        description: The books of the shelf, with an optional lifecycle state
+        kind: query
+        permission: blogic.read
+        impl: blogic.logic#books
+        params:
+          - {name: state, label: State, description: Only books in this state, type: text}
+      - name: statistics
+        description: Figures over the books of the shelf (expressions over lists)
+        kind: query
+        permission: blogic.read
+        impl: blogic.logic#statistics
+        params: []
+      - name: feature
+        description: Put a book among the featured books, or take it out
+        kind: command
+        permission: blogic.manage
+        impl: blogic.logic#feature
+        params:
+          - {name: book, label: Book, description: Object identifier of the book, type: text, required: true}
+          - {name: on, label: Featured, description: true to feature, false to take out, type: boolean, required: true}
+      - name: lend_many
+        description: Lend several books to one member; a book that cannot be lent is skipped
+        kind: command
+        permission: blogic.lend
+        impl: blogic.logic#lend_many
+        params:
+          - {name: books, label: Books, description: Object identifiers of the books, type: list, required: true, constraints: {item_type: {type: text}}}
+          - {name: member, label: Member, description: Who borrows, type: text, required: true}
+      - name: probe
+        description: The raw result of one instruction, for the reference (06-logic.md)
+        kind: query
+        permission: blogic.read
+        impl: blogic.logic#probe
+        params:
+          - {name: what, label: What, description: Name of the probe, type: text, required: true}
+          - {name: book, label: Book, description: Object identifier of a book, type: text}
+
+  - name: Book
+    label: Book
+    description: A book; available, lent or withdrawn
+    namespace: blogic
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/blogic-book"
+    events:
+      - {name: book_seen, description: Somebody looked the book up}
+    fields:
+      - {name: title, label: Title, description: Title of the book, type: text, required: true}
+      - {name: pages, label: Pages, description: Number of pages, type: integer, required: true, constraints: {min: 1}}
+      - {name: price, label: Price, description: Price of a copy, type: decimal, constraints: {scale: 2}}
+      - {name: shelf, label: Shelf, description: Object identifier of the shelf, type: text, required: true}
+      - {name: added_at, label: Added at, description: When the book was added, type: instant, required: true}
+      - {name: lent_to, label: Lent to, description: Who has the book, type: text}
+      - {name: due_on, label: Due on, description: The day the book is due back, type: date}
+      - {name: loans, label: Loans, description: How often the book was lent, type: integer}
+    ports:
+      - name: lend
+        description: Lend the book to a member for a number of days
+        kind: command
+        permission: blogic.lend
+        impl: blogic.logic#lend
+        states: [available]
+        transition: lend
+        guards: ["params.days <= 28"]
+        params:
+          - {name: member, label: Member, description: Who borrows, type: text, required: true}
+          - {name: days, label: Days, description: Days of the loan (at most 28), type: integer, required: true}
+      - name: give_back
+        description: Take the book back
+        kind: command
+        permission: blogic.lend
+        impl: blogic.logic#give_back
+        states: [lent]
+        transition: give_back
+        params: []
+      - name: rename
+        description: Change the title and the slug of the book
+        kind: command
+        permission: blogic.manage
+        impl: blogic.logic#rename
+        params:
+          - {name: title, label: Title, description: The new title, type: text, required: true}
+      - name: withdraw
+        description: Withdraw the book; with `discard` the object is ended as well
+        kind: command
+        permission: blogic.manage
+        impl: blogic.logic#withdraw
+        states: [available]
+        transition: withdraw
+        params:
+          - {name: discard, label: Discard, description: End the object, type: boolean}
+      - name: overdue_fee
+        description: The fee of a loan that is overdue on a day (a pure calculation)
+        kind: query
+        permission: blogic.read
+        impl: blogic.logic#overdue_fee
+        params:
+          - {name: on, label: On, description: The day of the return, type: date, required: true}
+
+  - name: RareBook
+    label: Rare book
+    description: A book that is lent for at most 7 days; it overrides the port lend of Book
+    namespace: blogic
+    parent: Book
+    kind: definition
+    schema_version: 1
+    fields: []
+    ports:
+      - name: lend
+        description: Lend the rare book for at most 7 days
+        kind: command
+        permission: blogic.lend
+        impl: blogic.logic#lend_rare
+        states: [available]
+        transition: lend
+        guards: ["params.days <= 28"]
+        params:
+          - {name: member, label: Member, description: Who borrows, type: text, required: true}
+          - {name: days, label: Days, description: Days of the loan (at most 28), type: integer, required: true}

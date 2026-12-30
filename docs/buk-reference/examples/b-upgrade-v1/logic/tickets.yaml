@@ -1,0 +1,16 @@
+assets:
+  - name: bupgrade.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit]
+    exports: [escalate]
+    source:
+      functions:
+        escalate:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: t}
+            - {do: commit.update, args: {target: 'self_id', set: {prio: '"high"'}}}
+            - {return: '"high"'}

@@ -1,0 +1,17 @@
+[project]
+name = "b-ledger"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+# Example of docs/buk-reference/06-logic.md: loyalty points. The instructions on ledger
+# entries, a decision table, a workflow started from logic, and a port that is
+# serializable and retryable.
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["bledger"]
+capabilities = ["read", "search", "commit", "run"]
+licence = "Apache-2.0"
+description = "Reference example: ledger instructions, run.decision, run.workflow, serializable ports"

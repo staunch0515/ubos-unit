@@ -1,0 +1,11 @@
+tests:
+  # shipped: runs at the installation and at the upgrade, on the data of the target
+  - name: tickets
+    kind: buk
+    steps:
+      - {do: read, object: b1009000-0000-4000-8000-000000000011, expect: {name: Main desk, hours: "8-18"}}
+      - do: commit
+        changes:
+          - {op: create, class: Ticket, object_id: b1009000-0000-4000-8000-0000000000a1, slug: scenario-a1, body: {subject: No sound, priority: normal, channel: phone}}
+      - {do: call, target: b1009000-0000-4000-8000-0000000000a1, port: escalate, expect: urgent}
+      - {do: read, object: b1009000-0000-4000-8000-0000000000a1, expect: {priority: urgent}}
