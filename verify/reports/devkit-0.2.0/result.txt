@@ -1,0 +1,35 @@
+kit: ubos-devkit-0.2.0-x86_64-unknown-linux-musl.tar.gz
+commit: 6856b6f5961d803b87414111e41575a720b6f1e3
+target: x86_64-unknown-linux-musl
+path: full (steps 0 to 7, with the Server)
+screenshot: yes
+steps: 28, failed: 0, seconds: 25
+
+ok    the kit unpacks and its SHA256SUMS hold
+ok    the documents, the placeholder licence, the example and the reference (README, the working agreement as CLAUDE.md and AGENTS.md) are there; no kernel or Server source, no open-licence wording
+ok    forge and ubos-server are static binaries
+ok    forge new acme.notes writes 5 files
+ok    the five files of the scaffold are those QUICKSTART.md names
+ok    the field note is added to the model and to the shipped object
+ok    forge check: 0 findings, 0 errors
+ok    forge test: 1 of 1 tests passed on memory
+ok    a quantity of 0 in the seed is refused
+ok    forge pack writes dist/acme.notes-0.1.0.buk
+ok    forge sign with the demonstration publisher key
+ok    forge verify: verified, the ten checks pass
+ok    dist/ holds the archive, the record and the two DID documents
+ok    the command for a key of one's own writes 64 hexadecimal characters
+ok    examples/rooms: forge check and forge test (11 of 11)
+ok    reference/examples/c-request: forge check (0 findings, 0 errors) and forge test (3 of 3)
+ok    the Server starts and listens on http://127.0.0.1:8080
+ok    /readyz: status ready, preset dev
+ok    sign-in answers a bearer token
+ok    ubos-dev-install: acme.notes 0.1.0 is installed
+ok    the shipped object is read over the REST facade, with the new field
+ok    the web client is served at /app/
+ok    the browser: sign-in, NotesItem in the navigation, the list with the shipped object and the Note column
+ok    the browser: New opens the generated form with Title, Quantity and Note
+ok    examples/rooms: pack, sign and verify
+ok    examples/rooms: installed beside acme.notes
+ok    examples/rooms: a person with the role rooms.admin signs in and is shown the classes of the Buk
+ok    the Server stops
