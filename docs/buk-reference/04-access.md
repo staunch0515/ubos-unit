@@ -14,7 +14,7 @@ tested by [`examples/a-visits/tests/access.yaml`](examples/a-visits/tests/access
 | a Server that restricts its principals (the production preset) | the policy set of the branch, for every request. A branch without an enabled policy permits **nothing** |
 | `forge dev` and other open presets | no policy is asked: every principal may do everything |
 | a test of `kind: buk` ([chapter 08](08-tests.md)) | no policy is asked: the steps run without access control ([P-18](12-pitfalls-and-limits.md#p-18)) |
-| a test of `kind: scenario` with `fixture: installed` | the policies the Buk ships are enforced for every operation that names a principal — ports, reads and writes. The named permissions of section 4 (`workflow.start`, …) are **not** asked there: the fixture behaves like a Server with `access: open` ([chapter 12](12-pitfalls-and-limits.md#p-33)) |
+| a test of `kind: scenario` with `fixture: installed` | the policy set, as on a Server with `--access policy`: ports, reads and writes, the named permissions of section 4 (`workflow.start`, `commit.raw`, `branch.create`, …) for a step that a principal makes, and a Buk without any policy permits nothing but to the role `admin` (section 7; FR-DEV-054) |
 
 So a Buk whose shipped tests pass can still be unusable on a real Server, where nobody
 holds a permission. **A Buk ships the policies that make it usable**, and tests them
@@ -388,6 +388,29 @@ fixture ([chapter 08](08-tests.md) §3), in two ways:
   the policies as a Server would — the permission of the port on the object and on the
   branch, then everything its logic does.
 
+**The installed fixture decides as a Server with `--access policy` does** (FR-DEV-054,
+DEC-148). What that means for a test:
+
+| A step | Is decided by |
+|---|---|
+| `execute`, `read`, `query`, `commit` as a principal | the policy set of the branch — as before |
+| a request that needs a named permission (section 4), made by a principal: `start_workflow` (`workflow.start`, decided for the workflow), `commit` and `bulk` (`commit.raw`), `merge` (`branch.merge`), `revert`, `create_branch` (`branch.create`), `change_set` approve and merge, `deliver_event`, `complete_task`, the ledger requests | the policy set; without a policy that permits it the step fails with `IAM.DENIED` and the message of the Server, for example `start_workflow needs the workflow.start permission` |
+| a step that nobody makes: no principal named for an operation that has no default one (`create_branch`, `pending_changes`, …), or `principal: null` in the input | nothing — it is data the test sets up as the platform |
+| any step of a Buk that ships **no policy at all** | the administrators policy a Server writes for such a VAE: only the role `admin` is permitted. Call as `ctx: {principal: …, role: admin}` |
+| `approve` (also a rejection), `reassign_pending_change`, `delegation` | the approval rule of the kernel only. A Server takes these on its routes of pending changes, which first ask the policy set for `approve` on the step object; the fixture does not ask it — prove that policy with `authorize` ([P-35](12-pitfalls-and-limits.md#p-35)) |
+
+`start_workflow` and `deliver_event` without a principal run as the default principal of
+the fixture, who holds no role: name the person. A workflow that the **logic** of a port
+starts (`run.workflow`) is authorized by `execute` on BPA 1.0, on a Server and here
+alike ([chapter 06](06-logic.md)); the `workflow.start` policy is what a direct start
+needs, and what BPA 1.0.1 asks of the logic too — test it with a `start_workflow` step:
+
+```yaml
+- op: start_workflow
+  as: "did:example:rita"
+  input: {branch: feature/access, ctx: {role: ref.visits.user}, instance_id: 5e5e0000-0000-4000-8000-0000000000e1, definition: 5e5e0000-0000-4000-8000-000000000042, variables: {…}}
+```
+
 <!-- quote: examples/a-visits/tests/access.yaml -->
 ```yaml
       # the port announce needs its permission on the desk
@@ -411,22 +434,23 @@ fixture ([chapter 08](08-tests.md) §3), in two ways:
         input: {branch: feature/access, ctx: {principal: "did:example:rita", role: ref.visits.user}, target: 5e5e0000-0000-4000-8000-000000000002, port: announce, params: {visitor: Ada Lovelace, host: "did:example:hugo", day: "2027-03-03"}}
 ```
 
-**Who the caller is, operation by operation.** The two operations name the principal
-in different places, and a step that names it in the wrong place still runs — as
-somebody else:
+**Who the caller is.** A step names its principal in one of three forms, and each of
+them makes the step run as that principal (FR-DEV-055): `as: <DID>` on the step,
+`principal: <DID>` in the input (or on the step), or — for `execute` —
+`ctx: {principal: <DID>}`. The role is named where the operation reads it:
 
 | Operation | The principal | The role |
 |---|---|---|
-| `authorize`, `read`, `query`, `commit` | `principal` of the input | `role` (or `roles`, a list) of the input |
-| `execute` | **`ctx: {principal: …}`** | `ctx: {role: …}` |
-| `approve` | `approver` | `roles`, a list |
+| `authorize`, `read`, `query`, `commit`, `change_set`, `start_workflow` | `as`, or `principal` of the input | `role` (or `roles`, a list) of the input; for `start_workflow` `ctx: {role: …}` |
+| `execute` | `as`, `principal` of the input, or `ctx: {principal: …}` | `ctx: {role: …}` |
+| `approve` | `as`, or `approver` | `roles`, a list |
 
-In `execute`, a `principal` beside `ctx` (and `as:` on the step) does **not** set the
-caller: the port then runs as the default principal of the fixture with the role of
-`ctx`. A policy on the role alone still permits it, which hides the mistake; a policy or
-a guard that compares `context.principal` or `ctx.principal` with a field does not
-match, and a port that stores the caller stores the wrong one. Write `ctx: {principal:
-…, role: …}` in every `execute` step.
+A step that names two different principals — `as` and `ctx.principal`, say — is a
+**test error** ("two principals are named"), and so is a principal on a step whose
+operation would ignore it (`as:` on `pending_changes`): the test fails at that step with
+`reason: test error` and says what to change. The same principal in two forms is fine.
+Without any form, `execute`, `commit`, `read`, `query`, `merge`, `bulk`, `revert` and
+`read_ledger` run as the default principal of the fixture, who holds no role.
 
 In `authorize` the resource is `{object_id: …}`, `{class: …}` or absent (the branch).
 Port calls are made on a feature branch because logic that is not verified yet does not

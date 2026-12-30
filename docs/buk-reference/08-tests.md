@@ -32,7 +32,7 @@ Use `scenario` with `fixture: installed` for access policies ([chapter 04](04-ac
 
 | Fixture | Built how | Consequence |
 |---|---|---|
-| installed | `forge pack`, then the archive installed in a fresh VAE: classes, logic, the objects of `sheets/` and `views/`, the seeds | the Buk behaves as in production |
+| installed | `forge pack`, then the archive installed in a fresh VAE: classes, logic, the objects of `sheets/` and `views/`, the seeds | the Buk behaves as in production. In a `scenario` test the policies decide as on a Server with `--access policy` ([chapter 04](04-access.md) §7); the scenarios of `kind: buk` run without access control |
 | model | the classes loaded directly, the seed committed on `main`, the logic on the branch `feature/forge`; **nothing of `sheets/` is applied** | no lifecycle, no approval rule, no workflow, no policy: a class with a lifecycle has no state here. Good for pure logic only |
 
 Every test gets a fresh fixture: tests do not see each other's data.
@@ -82,6 +82,9 @@ Every test gets a fresh fixture: tests do not see each other's data.
 | `port` | `port` | yes | — | the port |
 | `params` | `port`; `property` | no | `{}` | `port`: the parameters of the call. `property`: the list of generators, one per argument |
 | `expect` | `unit`, `port` | no | — | what the call gives (section 4) |
+| `as` | `unit`, `port`, `property` | no | the default principal of the fixture | the DID of the principal the call runs as |
+| `principal` | `unit`, `port`, `property` | no | — | the same as `as` |
+| `ctx` | `unit`, `port`, `property` | no | none | the context of the call, a map: `{principal: …, role: …}`. `ctx.principal` is a third form of `as`; two forms that differ are a test error |
 | `cases` | `property` | no | 25 | how many argument lists are generated |
 | `seed` | `property` | no | 1 | the seed of the generator; the same seed gives the same cases |
 | `invariant` | `property` | no | — | an expression over `params.result` that must be true for every case |
@@ -227,7 +230,8 @@ vector-style expectations.
 |---|---|
 | `op` | the operation: `commit`, `read`, `execute` (call a port or a function), `query`, `create_branch`, `authorize`, `policy_schema`, … Default `read`. `released_effects` gives the effects released so far |
 | `input` | the input of the operation, a map. Operations that act on a branch take `branch` |
-| `as` | the principal of the step: set as `principal` of the input for `commit`, `execute`, `merge`, `read`, `read_ledger`, `query`, `bulk`, `revert` and `change_set`. Without it those operations run as the default principal of the fixture. **For `execute` this does not set the caller of the port**: the logic and the policies see `ctx.principal` — write `input: {ctx: {principal: …, role: …}, …}` ([P-32](12-pitfalls-and-limits.md#p-32)) |
+| `as` | the DID of the principal the step runs as (FR-DEV-055). It is the caller of the port of an `execute` (`ctx.principal`), the `principal` of the input of `commit`, `merge`, `read`, `read_ledger`, `query`, `bulk`, `revert`, `change_set`, `authorize`, `start_workflow`, `deliver_event` and `complete_task`, and the `approver` of an `approve`. The same principal may be named in the input instead — `principal`, or `ctx: {principal: …}` for `execute`; all forms are honoured. Two forms that name different principals, and `as` on an operation that takes no principal, are a **test error**: the step fails with `reason: test error` and a message. Without any form, `commit`, `execute`, `merge`, `read`, `read_ledger`, `query`, `bulk` and `revert` run as the default principal of the fixture; `principal: null` in the input says that nobody makes the request (set-up data) |
+| `principal` | accepted in place of `as` |
 | `label` | keeps the result of the step for `$ref` and `same_as` |
 | `expect` | the expectation (below); without it the step must succeed |
 | `advance` | in place of `op`: moves the clock by `<n>d`, `<n>h`, `<n>m` or `<n>s` — `{advance: 30d}` |
@@ -255,15 +259,24 @@ form.
 | `subset` | every member of `result` is in the result with that value; lists are compared item by item and must have the same length |
 
 Port calls in a `scenario` test: `{op: execute, input: {branch, target, port, params}}`;
-the result of the port is the member `result` of the result. The caller is
-`ctx: {principal: <DID>, role: <role>}` in the input; without it the port runs as the
-default principal of the fixture. `{op: pending_changes, input: {state: pending}}` lists
+the result of the port is the member `result` of the result. The caller is the principal
+the step names — `as: <DID>`, or `ctx: {principal: <DID>}` in the input — and the role is
+`ctx: {role: <role>}`; without a principal the port runs as the default principal of the
+fixture. `{op: pending_changes, input: {state: pending}}` lists
 the pending changes in the order of their creation, the oldest first (100 unless `limit`
 says otherwise), so `items/0` is the one asked for first. Function calls:
 `{op: execute, input: {branch: feature/forge, asset, function, args}}` on the model
 fixture. With `fixture: installed`, logic that is not verified does not run on `main`
 (`LOGIC.UNVERIFIED_ASSET`): create a feature branch first, as
 `examples/a-visits/tests/access.yaml` does.
+
+**With `fixture: installed` the policies decide, as on a Server with `--access policy`**
+(FR-DEV-054): a step a principal makes needs the policy that permits it — the port, what
+its logic does, and the named permission of a request such as `start_workflow`
+(`workflow.start`) or a raw `commit` (`commit.raw`). A missing policy fails the step with
+the refusal of the Server. A Buk that ships no policy permits nothing but to the role
+`admin`. A step that nobody makes (`create_branch` without a principal, `principal:
+null`) is set-up and is not decided. [Chapter 04](04-access.md) §7 has the table.
 
 ## 4. Tests of the kinds `unit`, `port` and `property`
 

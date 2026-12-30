@@ -355,8 +355,8 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
   - `authorize` decides one request — `{principal, role, action, resource}` — and
     answers `{allow, policies}`: use it for "this role may (not) do this", and for a
     direct write of each class (`allow: false`);
-  - `execute` calls a port as a principal with a role (`ctx: {principal: …, role: …}`),
-    on a **feature branch** made with `create_branch` — logic that is not verified does
+  - `execute` calls a port as a principal with a role (`ctx: {principal: …, role: …}`,
+    or `as:` with `ctx: {role: …}`), on a **feature branch** made with `create_branch` — logic that is not verified does
     not run on `main` (`LOGIC.UNVERIFIED_ASSET`), and the policies of `main` govern the
     feature branch.
 
@@ -466,6 +466,10 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
 <a id="p-32"></a>
 ### P-32 `authorize` takes one decision; the caller of `execute` is `ctx.principal` [trial-1]
 
+- **Fixed in Forge (DEC-148), the caller.** `as:` on the step, `principal` in the input
+  and `ctx: {principal: …}` all make an `execute` step run as that principal, and two
+  forms that differ are a test error (FR-DEV-055; [chapter 04](04-access.md) §7). What
+  follows about `authorize` stays true; the caller part describes developer kit 0.2.0.
 - **Symptom.** A test with `authorize` is green and the port cannot be called; or an
   `execute` step "as" a person behaves as if somebody else had called.
 - **Cause.** `authorize` decides one request on the resource it names; a port call is
@@ -480,20 +484,29 @@ approval rule for one port. Neither is released; this reference describes BPA 1.
 <a id="p-33"></a>
 ### P-33 `access: open` does not mean that policies are off [trial-8]
 
+- **Fixed in Forge (DEC-148), for `forge test`.** The installed fixture of a `scenario`
+  test now decides as a Server with `--access policy`: the named permissions are asked
+  for every step a principal makes, and a Buk without policies permits nothing but to
+  the role `admin` (FR-DEV-054; [chapter 04](04-access.md) §7). A removed
+  `workflow.start` policy fails a `start_workflow` step; a start by `run.workflow` from
+  logic is authorized by `execute` on BPA 1.0, on every Server and in the fixture alike
+  ([chapter 06](06-logic.md)). The development Server is unchanged: what follows still
+  describes `"access":"open"` there, and the column of `forge test` describes developer
+  kit 0.2.0.
 - **Symptom.** `/readyz` of the development Server answers `"access":"open"` — and the
   policies of the installed Buk are in force all the same. Or: the Buk works on the
   development Server and in `forge test`, and on a Server of the `server` or
   `production` preset the submission is refused where its logic starts the workflow.
 - **Cause.** `access` says where the grants come from when nothing restricts:
 
-  | | `open` (preset `dev`; also the installed fixture of `forge test`) | `policy` (presets `server`, `production`; `--access policy`) |
+  | | `open` (preset `dev`; the installed fixture of `forge test` up to developer kit 0.2.0) | `policy` (presets `server`, `production`; `--access policy`) |
   |---|---|---|
   | a branch without any enabled policy | everything is permitted | nothing is permitted |
   | ports, reads, writes, once a policy exists | decided by the policy set | decided by the policy set |
   | the named permissions of kernel operations (`workflow.start`, `commit.raw`, `branch.create`, … — [chapter 04](04-access.md) §4) | **not asked** | decided by the policy set |
 
-  So with `open` a missing `workflow.start` policy is not noticed, by the development
-  Server or by any test of `forge test`.
+  So with `open` a missing `workflow.start` policy is not noticed by the development
+  Server (nor, up to developer kit 0.2.0, by `forge test`).
 - **Instead.** Before a Buk is called done, run it once on
   `ubos-server --memory --preset dev --access policy` (`/readyz` then answers
   `"access":"policy"`) and walk the main path; ship the `workflow.start` policy whenever

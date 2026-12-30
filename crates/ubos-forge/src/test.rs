@@ -13,7 +13,10 @@
 //!   its labels and principals, on a sandbox branch, or with its `clock` in an isolated
 //!   sandbox whose `advance` steps fire the timers that fall due. A test of
 //!   `kind: scenario` asks for the same fixture with `fixture: installed`; its steps are
-//!   adapter operations on that VAE;
+//!   adapter operations on that VAE, and the grants of every principal are computed from
+//!   the policy set as on a Server with `--access policy` (FR-DEV-054, DEC-148:
+//!   [`policy_access`]). The scenarios of `kind: buk` run without access control, as the
+//!   kernel runs them at an installation (DEC-148 item 3);
 //! - **the model fixture** of every other test, unchanged since PH-1: the classes loaded
 //!   as genesis classes, the seed committed on `main` and the logic on `feature/forge`.
 //!
@@ -26,6 +29,7 @@
 //!   connectors: {rate: {get: {usd: "1.10"}}}  # mocked connector responses (operation or `*`)
 //!   steps:
 //!     - {op: commit, input: {…}, expect: {match: subset, result: {…}}, label: c1}
+//!     - {op: execute, as: <DID>, input: {…}}   # or `principal` or `ctx.principal` in the input
 //!     - {advance: 30d}
 //!     - {op: released_effects, expect: {match: subset, result: {effects: [{type: BecameEffective}]}}}
 //!     - {concurrent: 100, op: commit, input: {…}, expect: {match: subset, result: {ok: 1}}}
@@ -206,6 +210,8 @@ fn concurrent(
     match (&backend.database, scope) {
         (Some(url), Some(sc)) => {
             let now = vae.engine_mut().now.clone();
+            // every writer decides as the fixture does (FR-DEV-054)
+            let policy = vae.engine_mut().authz.policy_access;
             // waves of writers, so that their connections stay within the database's limit
             const WAVE: u64 = 16;
             let mut started = 0;
@@ -228,6 +234,7 @@ fn concurrent(
                                 &sc.authority,
                             )?;
                             a.engine_mut().now = now;
+                            a.engine_mut().authz.policy_access = policy;
                             Ok(a.execute(&op, &input))
                         })
                     })
@@ -340,6 +347,249 @@ const WITH_PRINCIPAL: &[&str] = &[
     "revert",
 ];
 
+/// Operations that read the principal of their input as `principal` without running as
+/// the default principal of the fixture when it is absent.
+const TAKES_PRINCIPAL: &[&str] = &[
+    "change_set",
+    "authorize",
+    "start_workflow",
+    "deliver_event",
+    "complete_task",
+    "withdraw_pending_change",
+    "reassign_pending_change",
+];
+
+/// Operations that read no principal themselves and need a named permission as a request
+/// of the Protocol: a principal counts for them where the fixture decides by the policies
+/// ([`policy_access`]).
+const DECIDED_ONLY: &[&str] = &[
+    "create_branch",
+    "rule_tests",
+    "close_period",
+    "reopen_period",
+    "match",
+    "unmatch",
+    "restate",
+    "ingest",
+    "rebuild_projection",
+];
+
+/// The operations a Server offers as requests of the Protocol only, where a named
+/// permission of the session is what admits them (STD-PROTO-014): `commit.raw`,
+/// `branch.create`, `branch.merge`, `workflow.start` of the workflow, …. The decisions on
+/// pending changes and the delegations are not among them: a Server takes those on
+/// routes of their own, which decide by the policies on the object and the rules of the
+/// kernel.
+fn by_named_permission(op: &str) -> bool {
+    const REQUESTS: &[&str] = &[
+        "commit",
+        "bulk",
+        "merge",
+        "revert",
+        "change_set",
+        "start_workflow",
+        "deliver_event",
+        "complete_task",
+    ];
+    REQUESTS.contains(&op) || DECIDED_ONLY.contains(&op)
+}
+
+/// The member of its input an operation reads the principal from, when it is not
+/// `principal`.
+fn principal_member(op: &str) -> Option<&'static str> {
+    match op {
+        "approve" => Some("approver"),
+        "delegation" => Some("delegator"),
+        _ => None,
+    }
+}
+
+/// The role every principal of a VAE without any policy may act in: the one the
+/// administrators policy of a Server names (`ubos-server`, presets `dev` and `server`).
+const ADMIN_ROLE: &str = "admin";
+
+/// FR-DEV-054 (DEC-148 item 2): the installed fixture of a `kind: scenario` test computes
+/// the grants of every principal from the policy set, the way a Server with
+/// `--access policy` opens a VAE (`host.mode` of `ubos-node`: `policy_access`, and the
+/// administrators policy where `main` holds no policy at all). The named permissions
+/// (`workflow.start:<slug>`, `commit.raw`, …) are then decided by the policies and a
+/// branch without policies permits nothing.
+fn policy_access(vae: &mut Vae) -> Result<(), BpaError> {
+    vae.engine_mut().authz.policy_access = true;
+    // the clock is read by the first kernel call
+    vae.call("branch_info", &json!({"branch": "main"}))?;
+    vae.engine_mut().ensure_admin_policy(ADMIN_ROLE)?;
+    Ok(())
+}
+
+/// A test error of a step or test (FR-DEV-055): the test is wrong, not the Buk.
+fn test_error(step: usize, message: String) -> Value {
+    json!({"step": step, "reason": "test error", "message": message})
+}
+
+/// The principal a step or test names (FR-DEV-055), whatever the form: `as` or
+/// `principal` beside the input, and `principal` or `ctx.principal` in the input (`given`
+/// lists the forms with what each holds). `Ok(None)` when none is named; an error when a
+/// form is not a DID in text or when two forms name different principals.
+fn named_principal(given: &[(&str, Option<&Value>)]) -> Result<Option<String>, String> {
+    let mut found: Option<(&str, &str)> = None;
+    for (form, v) in given {
+        let Some(v) = v.filter(|v| !v.is_null()) else {
+            continue;
+        };
+        let Some(p) = v.as_str().filter(|p| !p.is_empty()) else {
+            return Err(format!(
+                "the principal given as `{form}` is {v}: a principal is a DID in text"
+            ));
+        };
+        match found {
+            Some((first, q)) if q != p => {
+                return Err(format!(
+                    "two principals are named: `{first}` says {q} and `{form}` says {p}; name the principal once, or the same one in every form"
+                ));
+            }
+            Some(_) => {}
+            None => found = Some((form, p)),
+        }
+    }
+    Ok(found.map(|(_, p)| p.to_string()))
+}
+
+/// Make `execute` run as `p` the way a session of that principal calls a port: the caller
+/// of the port is the principal of the context, and the process is initiated by it.
+fn execute_as(input: &mut Value, p: &str) {
+    if !input["ctx"].is_object() {
+        input["ctx"] = json!({});
+    }
+    input["ctx"]["principal"] = json!(p);
+    input["principal"] = json!(p);
+    if input.get("process").is_none_or(Value::is_null) {
+        input["process"] = json!({});
+    }
+    if input["process"].is_object() && input["process"].get("initiator").is_none() {
+        input["process"]["initiator"] = json!(p);
+    }
+}
+
+/// Set the principal of a scenario step on its input (FR-DEV-055) and answer it, with
+/// the roles and grants the input states, as a session states a principal. The principal
+/// is the one the step names — `as` or `principal` on the step, `principal` in the input,
+/// or the member the operation reads it from (`ctx.principal` of `execute`, `approver`,
+/// `delegator`) — else the default principal of the fixture for the operations of
+/// [`WITH_PRINCIPAL`] and, where the policies decide (`decided`), for the start of a
+/// workflow and the delivery of an event. `principal: null` in the input says that nobody
+/// makes the request: the data a test sets up as the platform. A principal named twice
+/// with different values, or named for an operation that would ignore it, is an error.
+fn step_principal(
+    step: &Value,
+    op: &str,
+    input: &mut Value,
+    default: &str,
+    decided: bool,
+) -> Result<Option<Value>, String> {
+    let on_step = [("as", step.get("as")), ("principal", step.get("principal"))];
+    let named_on_step = named_principal(&on_step)?;
+    if !input.is_object() {
+        return match named_on_step {
+            Some(p) => Err(format!(
+                "the step names the principal {p} and its input is not a map"
+            )),
+            None => Ok(None),
+        };
+    }
+    let member = principal_member(op);
+    let own = match (op, member) {
+        ("execute", _) => (
+            "input.ctx.principal",
+            input.get("ctx").and_then(|c| c.get("principal")).cloned(),
+        ),
+        (_, Some(m)) => (m, input.get(m).cloned()),
+        _ => ("input.principal", None),
+    };
+    let named = named_principal(&[
+        on_step[0],
+        on_step[1],
+        ("input.principal", input.get("principal")),
+        (own.0, own.1.as_ref()),
+    ])?;
+    let takes = op == "execute"
+        || member.is_some()
+        || WITH_PRINCIPAL.contains(&op)
+        || TAKES_PRINCIPAL.contains(&op)
+        || (decided && DECIDED_ONLY.contains(&op));
+    if let Some(p) = &named_on_step
+        && !takes
+    {
+        return Err(format!(
+            "the step names the principal {p}, and the operation `{op}` takes no principal here: it would be ignored. Name the person in the input as the operation reads it, or leave the principal out"
+        ));
+    }
+    let nobody = input.get("principal").is_some_and(Value::is_null);
+    let runs_as_default = WITH_PRINCIPAL.contains(&op)
+        || (decided && matches!(op, "start_workflow" | "deliver_event"));
+    let who = match named {
+        Some(p) => Some(p),
+        None if runs_as_default && !nobody => Some(default.to_string()),
+        None => None,
+    };
+    let Some(p) = who else {
+        return Ok(None);
+    };
+    match (op, member) {
+        ("execute", _) => execute_as(input, &p),
+        (_, Some(m)) => input[m] = json!(p),
+        _ => {
+            input["principal"] = json!(p);
+            if op == "change_set"
+                && named_on_step.is_some()
+                && matches!(input["action"].as_str(), Some("approve" | "reject"))
+                && input.get("approver").is_none()
+            {
+                input["approver"] = json!(p);
+            }
+        }
+    }
+    // the principal as a session states it: the role of the context of an execution or
+    // of a start, else the role of the input
+    let mut who = json!({"principal": p});
+    for k in ["principal_kind", "role", "roles", "auth_level", "grants"] {
+        let v = input
+            .get(k)
+            .or_else(|| input.get("ctx").and_then(|c| c.get(k)))
+            .filter(|v| !v.is_null());
+        if let Some(v) = v {
+            who[k] = v.clone();
+        }
+    }
+    Ok(Some(who))
+}
+
+/// The input of the one execution of a `unit`, `port` or `property` test: it runs on the
+/// branch of the logic as the principal the test names (`as`, `principal` or
+/// `ctx.principal`: FR-DEV-055), else as the default principal of the fixture.
+fn execution(t: &Value, mut input: Value, default: &str) -> Result<Value, String> {
+    input["branch"] = json!("feature/forge");
+    if let Some(c) = t.get("ctx").filter(|c| !c.is_null()) {
+        if !c.is_object() {
+            return Err(format!("`ctx` is {c}: the context is a map"));
+        }
+        input["ctx"] = c.clone();
+    }
+    let named = named_principal(&[
+        ("as", t.get("as")),
+        ("principal", t.get("principal")),
+        (
+            "ctx.principal",
+            t.get("ctx").and_then(|c| c.get("principal")),
+        ),
+    ])?;
+    match named {
+        Some(p) => execute_as(&mut input, &p),
+        None => input["principal"] = json!(default),
+    }
+    Ok(input)
+}
+
 /// Run every test of the project on the given backend.
 pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
     // every test runs on its own fixture built from the model and seed (DSN-FRG-203), so
@@ -423,9 +673,15 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
             let arch = archive.get_or_insert_with(|| crate::pack::pack(project));
             arch.clone()
                 .and_then(|a| install_vae(&a, backend, at))
-                .map(|(v, r)| {
+                .and_then(|(mut v, r)| {
+                    // FR-DEV-054: the steps of a scenario test are decided by the
+                    // policies as on a Server with `--access policy`; the scenarios of
+                    // the Buk run as the kernel runs them at an installation
+                    if !is_buk {
+                        policy_access(&mut v)?;
+                    }
                     let (v, sc) = attach(v, &clock, &mocks);
-                    (v, r, sc)
+                    Ok((v, r, sc))
                 })
                 .map_err(|e| {
                     json!({"step": 0, "reason": "the installation of the Buk fails",
@@ -482,28 +738,23 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                     let op = step.get("op").and_then(Value::as_str).unwrap_or("read");
                     let mut input = resolve(step.get("input").unwrap_or(&json!({})), &labels)
                         .map_err(|e| BpaError::new("MODEL.INVALID_VALUE", e))?;
-                    // a step names its principal with `as` (the UBTP runner opens a session
-                    // of that principal); without it the step runs as the context's
-                    if let Some(p) = step.get("as").and_then(Value::as_str)
-                        && input.is_object()
-                    {
-                        if WITH_PRINCIPAL.contains(&op) || op == "change_set" {
-                            input["principal"] = json!(p);
+                    // the principal the step names, whatever the form (FR-DEV-055)
+                    let who = match step_principal(step, op, &mut input, &c.principal, installed) {
+                        Ok(w) => w,
+                        Err(m) => return Ok(Some(test_error(steps, m))),
+                    };
+                    // FR-DEV-054: a request made by a principal needs the named permission
+                    // the Protocol asks for it on a Server (`commit.raw`, `branch.create`,
+                    // `workflow.start` of the workflow, …)
+                    let admitted = match &who {
+                        Some(w) if installed && by_named_permission(op) => {
+                            vae.engine_mut().request_admitted(op, w, &input)
                         }
-                        if op == "change_set"
-                            && matches!(input["action"].as_str(), Some("approve" | "reject"))
-                            && input.get("approver").is_none()
-                        {
-                            input["approver"] = json!(p);
-                        }
-                    }
-                    if WITH_PRINCIPAL.contains(&op)
-                        && input.get("principal").is_none()
-                        && input.is_object()
-                    {
-                        input["principal"] = json!(c.principal);
-                    }
-                    let out = if op == "released_effects" {
+                        _ => Ok(()),
+                    };
+                    let out = if let Err(e) = admitted {
+                        Err(e)
+                    } else if op == "released_effects" {
                         let effects: Vec<Value> = recorder
                             .effects
                             .lock()
@@ -535,10 +786,14 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                 let input = if kind == "unit" {
                     let asset = t.get("asset").and_then(Value::as_str).unwrap_or_default();
                     json!({"asset": asset, "function": t.get("function").cloned().unwrap_or(json!("main")),
-                        "args": t.get("args").cloned().unwrap_or(json!([])), "branch": "feature/forge", "principal": c.principal})
+                        "args": t.get("args").cloned().unwrap_or(json!([]))})
                 } else {
                     json!({"target": t.get("target").cloned().or_else(|| t.get("object_id").cloned()), "port": t.get("port"),
-                        "params": t.get("params").cloned().unwrap_or(json!({})), "branch": "feature/forge", "principal": c.principal})
+                        "params": t.get("params").cloned().unwrap_or(json!({}))})
+                };
+                let input = match execution(t, input, &c.principal) {
+                    Ok(i) => i,
+                    Err(m) => return Ok(Some(test_error(1, m))),
                 };
                 let out = vae.call("execute", &input);
                 if out.is_ok() {
@@ -575,7 +830,11 @@ pub fn run(project: &Project, backend: &Backend) -> Result<Report, BpaError> {
                     steps += 1;
                     let args: Vec<Value> = params.iter().map(|p| gen_value(p, seed, i)).collect();
                     let input = json!({"asset": asset, "function": t.get("function").cloned().unwrap_or(json!("main")),
-                        "args": args, "branch": "feature/forge", "principal": c.principal});
+                        "args": args});
+                    let input = match execution(t, input, &c.principal) {
+                        Ok(i) => i,
+                        Err(m) => return Ok(Some(test_error(steps, m))),
+                    };
                     let out = match vae.call("execute", &input) {
                         Ok(v) => v,
                         Err(e) => {

@@ -4,6 +4,10 @@
 # A test of `kind: scenario` on the installed fixture; not shipped. In memory the
 # submissions of a `concurrent` step run one after the other; on PostgreSQL
 # (`forge test --backend postgres --database …`) at once.
+#
+# The installed fixture decides by the policies, as a Server with `--access policy` does
+# (FR-DEV-054). This Buk ships no policy, so the calls are made in the role `admin`, which
+# the administrators policy of such a Server permits everything.
 tests:
   - name: invoices-concurrent
     kind: scenario
@@ -12,5 +16,5 @@ tests:
       - {op: create_branch, input: {name: feature/t, from: main}}
       - concurrent: 8
         op: execute
-        input: {ctx: {principal: "did:example:chen"}, branch: feature/t, target: c0000006-0000-4000-8000-000000000002, port: register, params: {vendor: Northwind, number: INV-7, amount: "250.00"}}
+        input: {ctx: {principal: "did:example:chen", role: admin}, branch: feature/t, target: c0000006-0000-4000-8000-000000000002, port: register, params: {vendor: Northwind, number: INV-7, amount: "250.00"}}
         expect: {match: subset, result: {ok: 1, errors: {RULE.INVARIANT_VIOLATED: 7}}}

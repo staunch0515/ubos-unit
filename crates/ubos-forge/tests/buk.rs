@@ -505,11 +505,12 @@ fn forge_test_runs_a_buk_scenario_on_the_installed_package() {
         json!({"title": "Final"})
     );
     // a test of kind scenario asks for the same fixture: adapter operations on the VAE
-    // with the Buk installed
+    // with the Buk installed, decided as on a Server with `--access policy` (FR-DEV-054):
+    // the Buk ships no policy, so the read is made in the role of the administrators
     std::fs::write(
         project.join("tests/operations.yaml"),
         format!(
-            "tests:\n  - name: operations\n    kind: scenario\n    fixture: installed\n    steps:\n      - op: buks\n        input: {{branch: main}}\n        expect: {{match: subset, result: {{buks: [{{name: {DESK}, status: installed}}]}}}}\n      - op: read\n        input: {{branch: main, object_id: {LIFECYCLE}}}\n        expect: {{match: subset, result: {{body: {{initial: open}}}}}}\n"
+            "tests:\n  - name: operations\n    kind: scenario\n    fixture: installed\n    steps:\n      - op: buks\n        input: {{branch: main}}\n        expect: {{match: subset, result: {{buks: [{{name: {DESK}, status: installed}}]}}}}\n      - op: read\n        input: {{branch: main, role: admin, object_id: {LIFECYCLE}}}\n        expect: {{match: subset, result: {{body: {{initial: open}}}}}}\n"
         ),
     )
     .expect("tests");

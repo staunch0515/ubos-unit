@@ -435,6 +435,80 @@ impl Engine {
         self.permitted(&who, branch, permission)
     }
 
+    /// What the Protocol decides before it runs a request of `mutate` that needs a named
+    /// permission (STD-PROTO-014), for a host that runs the same operation of the adapter
+    /// as a principal and not over a session — the installed fixture of `forge test`
+    /// (FR-DEV-054, DEC-148). `kind` is the request kind (`commit`, the versioning, ledger
+    /// and workflow requests), `input` its body as the adapter takes it (`branch`, else
+    /// `main`; the source of a `create_branch`), and `who` the principal as a session
+    /// states it (`principal`, `principal_kind`, `role`, `roles`, `auth_level`, `grants`).
+    /// The answer is the refusal of the Protocol, word for word, or `Ok` for a permitted
+    /// request and for a kind that needs no permission. No Server calls it: a Server
+    /// decides in the request itself.
+    pub fn request_admitted(
+        &mut self,
+        kind: &str,
+        who: &Value,
+        input: &Value,
+    ) -> Result<(), BpaError> {
+        let empty = Map::new();
+        let v = input.as_object().unwrap_or(&empty);
+        let branch = match kind {
+            "create_branch" => s(input, "branch").or(s(input, "from")),
+            _ => s(input, "branch"),
+        }
+        .unwrap_or("main")
+        .to_string();
+        if kind == "commit" {
+            return match self.permitted(who, &branch, "commit.raw")? {
+                true => Ok(()),
+                false => Err(err(
+                    "IAM.DENIED",
+                    "raw commits need the commit.raw permission",
+                )),
+            };
+        }
+        let (perm, permitted) = if VERSIONING.contains(&kind) {
+            let Some(p) = permission(kind, v) else {
+                return Ok(());
+            };
+            let on = self.permission_branch(kind, v, &branch)?;
+            (p, self.permitted(who, &on, p)?)
+        } else if WORKFLOW_MUTATIONS.contains(&kind) {
+            let Some(p) = work_permission(kind) else {
+                return Ok(());
+            };
+            // the start of a workflow is decided for the workflow (DEC-141 item 1)
+            let definition = match kind {
+                "start_workflow" => self
+                    .wf_ref(
+                        &branch,
+                        v.get("definition"),
+                        crate::workflows::DEFINITION_CLASS,
+                    )
+                    .ok(),
+                _ => None,
+            };
+            let ok = match &definition {
+                Some((oid, o)) => self.start_permitted(who, &branch, (oid, &o.slug))?,
+                None => self.permitted(who, &branch, p)?,
+            };
+            (p, ok)
+        } else if LEDGER_MUTATIONS.contains(&kind) {
+            let p = ledger_permission(kind);
+            (p, self.permitted(who, &branch, p)?)
+        } else {
+            return Ok(());
+        };
+        match permitted {
+            true => Ok(()),
+            false => Err(err(
+                "IAM.DENIED",
+                &format!("{kind} needs the {perm} permission"),
+            )),
+        }
+    }
+
     /// The branch a versioning request acts on, for its permission: the target the change
     /// set was opened with (never the branch the message names, whose policies could be
     /// another line's), the target of an `open`, else the body's branch.

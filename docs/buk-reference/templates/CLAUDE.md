@@ -155,9 +155,13 @@ Work in small steps: one rule, its test, green, then the next.
   logic. For an approval by a role, `authorize` the action `approve` on the step object
   with `allow: false` for everybody who must not find it in the inbox (P-35). Check
   each negative test once by breaking the rule on purpose and seeing it fail.
-- In an `execute` step the caller is `ctx: {principal: …, role: …}`. A `principal`
-  beside `ctx`, or `as:`, does not set the caller (P-32). `authorize` alone does not
-  prove that a port can be called: call it.
+- In an `execute` step the caller is `ctx: {principal: …, role: …}`; `as:` on the step
+  or `principal` in the input name the same caller, and two forms that differ are a test
+  error. `authorize` alone does not prove that a port can be called: call it.
+- The installed fixture decides as a Server with `--access policy`: a step a principal
+  makes needs the policy that permits it, the named permissions included
+  (`workflow.start` for a `start_workflow` step). A Buk without any policy permits
+  nothing but to the role `admin` (`04-access.md`, section 7).
 - Put the rule number in a comment above the steps that prove it.
 - Keep this table in `docs/rules.md` up to date with every change, and show it to the
   owner at the end:
