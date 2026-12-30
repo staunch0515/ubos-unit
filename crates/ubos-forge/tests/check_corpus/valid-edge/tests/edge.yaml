@@ -1,0 +1,13 @@
+tests:
+  - name: edge-constructs-run
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - do: commit
+        as: "did:example:rita"
+        changes:
+          - {op: create, class: CorpusTask, object_id: 7e570000-0000-4000-8000-0000000000e1, slug: paint, body: {title: Paint, hours: 3}}
+          - {op: create, class: CorpusMemo, object_id: 7e570000-0000-4000-8000-0000000000e2, slug: memo, body: {body: Remember}}
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000e1, port: label, params: {suffix: "!", loud: false}, expect: "Paint! / MODEL.CONSTRAINT_VIOLATED"}
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000e1, port: effort, params: {kind: task}, expect: 3}
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000e2, port: effort, params: {kind: memo}, expect: Remember}

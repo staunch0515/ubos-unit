@@ -3,6 +3,13 @@
 //! run with file, line, rule and severity. The checks are the engine's own (DSN-FRG-004):
 //! the class registry of `ubos-model` and the analyser of the verification gate.
 //!
+//! What otherwise fails only at run time is reported as well, as errors that name their
+//! place (FR-DEV-014, FR-DEV-015; DEC-148): [`crate::static_checks`] checks the rules,
+//! keys, guards, effects and field rules against the fields of the classes, the
+//! lifecycle, states and transitions the classes and ports name, the members of the
+//! declarations, every expression of the logic with its function and step, and the
+//! capabilities of the assets against the manifest.
+//!
 //! A project with the table `[buk]` is checked as the Buk it packs (PH-3 step 4, DEC-120;
 //! findings FG-2, FG-7 and LV-3): after the stages that need no VAE, the archive is
 //! packed and installed in a clean in-memory VAE, the trial of an installation
@@ -83,6 +90,9 @@ pub fn check(project: &Project) -> Vec<Finding> {
             base.load(&good, vts_opt).ok()
         }
     };
+    // what otherwise fails at run time (FR-DEV-014): the members of the declarations, the
+    // rules, keys and guards, and the lifecycles the classes name
+    crate::static_checks::model(project, registry.as_ref(), &mut out);
     // sheets and views: the objects of a Buk are checked below by the trial of its
     // installation (finding FG-7). A project without `[buk]` is not packed, and L3
     // components are no item of an archive: those files are not checked
@@ -104,7 +114,11 @@ pub fn check(project: &Project) -> Vec<Finding> {
             "sheets",
         ));
     }
-    // script type checks and static analysis: the analyser of the verification gate
+    // script type checks and static analysis: every expression as the interpreter checks
+    // it when its statement runs, with its place (FR-DEV-014, FR-DEV-015), and the
+    // analyser of the verification gate
+    let mut typed = Vec::new();
+    let placed = crate::static_checks::logic(project, registry.as_ref(), &mut typed);
     for item in &project.logic {
         let body = &item.value;
         let name = body.get("name").and_then(Value::as_str).unwrap_or("?");
@@ -125,6 +139,16 @@ pub fn check(project: &Project) -> Vec<Finding> {
                         .and_then(Value::as_str)
                         .unwrap_or("finding")
                         .to_string();
+                    // a type error of the gate is reported above with its step and its
+                    // expression; the finding of the gate stands only where that walk
+                    // found none in the function
+                    if rule == "type_error"
+                        && f.get("function")
+                            .and_then(Value::as_str)
+                            .is_some_and(|g| placed.contains(&(item.file.clone(), g.to_string())))
+                    {
+                        continue;
+                    }
                     let stage = if rule == "type_error" {
                         "scripts"
                     } else {
@@ -155,6 +179,9 @@ pub fn check(project: &Project) -> Vec<Finding> {
             )),
         }
     }
+    out.extend(typed);
+    // the capabilities of the assets are granted by the manifest (FR-DEV-014)
+    crate::static_checks::capabilities(project, &mut out);
     // port implementations named by classes (`<asset>#<function>`) must exist in logic/
     for item in &project.classes {
         for port in item

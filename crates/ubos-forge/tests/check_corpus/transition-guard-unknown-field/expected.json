@@ -1,0 +1,13 @@
+{
+  "defect": "a guard of a transition that names an unknown field",
+  "seeded_in": "sheets/lifecycle.yaml",
+  "rule": "guard_invalid",
+  "file": "sheets/lifecycle.yaml",
+  "message_contains": [
+    "lifecycle corpus-ticket",
+    "transition \"resolve\"",
+    "guard \"resolution_given\"",
+    "class CorpusTicket",
+    "unknown member resolutoin"
+  ]
+}

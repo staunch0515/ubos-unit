@@ -218,22 +218,34 @@ The logic of the port ([chapter 06](06-logic.md) explains the language):
 | `FLOW.STATE_DIRECT_WRITE` | a commit writes `state` |
 | `MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE`, `MODEL.INVALID_NAME` | the lifecycle object is malformed: an unknown state in `initial`, `final`, `from`, `to`, `effects` or `field_rules`; a transition without `name`, `from` or `to`; two transitions of one name |
 
-## 6. What is not checked
+## 6. What is checked, and what is not
 
-`forge check` checks the form of the lifecycle object and parses the `rule` of its
-transition guards and the expressions of its `set` effects. It does **not** report:
+`forge check` checks the form of the lifecycle object and, since DEC-148, what used to
+fail only at run time ([chapter 11](11-errors.md) §11.2 explains each finding):
 
-- a class whose `lifecycle` URI names no object;
-- a port whose `states` name a state, or whose `transition` names a transition, that the
-  lifecycle does not have;
-- a `field_rules` entry or a `set` effect that names a field the class does not have;
-- a guard or an effect that names an unknown field (the guard then always fails, the
-  effect fails the transition);
-- a state no transition reaches, or a state that is not `final` and has no way out.
+| Defect | Finding |
+|---|---|
+| a class whose `lifecycle` URI names no `Lifecycle` object of the Buk | `lifecycle_unknown` |
+| a port whose `states` name a state the lifecycle does not have, or `states` on a class without a lifecycle | `port_state_unknown` |
+| a port whose `transition` names a transition the lifecycle does not have | `port_transition_unknown` |
+| a `field_rules` entry that names a field the class does not have | `field_rule_field_unknown` |
+| a `set` effect that sets a field the class does not have, or whose expression does not parse or names an unknown field or parameter | `effect_invalid` |
+| a guard of a transition that does not parse, names an unknown field or parameter, or is not boolean | `guard_invalid` |
 
-Draw the states and transitions before you write the ports, compare every name in
-`states`, `transition`, `from`, `to` and `field_rules` with the lifecycle, and write a
-test that walks every transition and passes every guard at least once.
+The guards, effects and field rules are checked for every class that follows the
+lifecycle, with the parameters of each port that names the transition — an `entry`
+effect that reads `params.reason` is an error when one of the ports that enter the
+state has no parameter `reason`.
+
+It does **not** report:
+
+- a state no transition reaches, or a state that is not `final` and has no way out;
+- `now()` or `today()` in a guard or an effect ([P-1](12-pitfalls-and-limits.md#p-1));
+- logic that calls `commit.transition` with a transition its port does not name
+  ([P-7](12-pitfalls-and-limits.md#p-7)).
+
+Draw the states and transitions before you write the ports, and write a test that
+walks every transition and passes every guard at least once.
 
 A lifecycle belongs to one class and its subclasses. The lifecycle of a subclass must
 keep the initial state, every state and every transition of the parent's lifecycle; it

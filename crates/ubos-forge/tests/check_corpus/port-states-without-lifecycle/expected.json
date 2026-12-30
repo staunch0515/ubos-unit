@@ -1,0 +1,12 @@
+{
+  "defect": "port states on a class without a lifecycle",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "port_state_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "port \"",
+    "the class has no lifecycle",
+    "never available"
+  ]
+}

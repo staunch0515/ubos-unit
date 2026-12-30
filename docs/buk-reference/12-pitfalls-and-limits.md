@@ -18,6 +18,25 @@ P-31 to P-39 are what it could not find in this reference.
 
 Most of these are not reported by `forge check`. A test per rule finds them.
 
+**Fixed in Forge (DEC-148).** Since developer kit 0.3.0 `forge check` reports, as
+errors with their place, the defects of the sources that used to pass it and fail at
+run time (FR-DEV-014, FR-DEV-015; [chapter 11](11-errors.md) §11.2 has the findings):
+
+- a `rule` of a validation, a guard, a key, a field rule or a `set` effect that does not
+  parse or names an unknown field;
+- an expression of logic that does not parse or names an unknown field or parameter —
+  also inside the `args` of `do` and `call` and the `details` of `fail`;
+- a `lifecycle` that names no lifecycle of the Buk, and `states` or a `transition` of a
+  port that the lifecycle does not have;
+- a misspelt member of a class (`validation:`), which is now an error;
+- a capability the logic lists and `forge.toml` does not grant;
+- a `type_error` without the step and the expression.
+
+No pitfall of this chapter had one of these as its subject, so none is marked fixed;
+the numbers P-1 to P-39 and L-1 to L-16 stand as they are. Two entries name a part
+that `forge check` still does not report: `now()` and `today()` in a guard (P-1) and
+`commit.transition` in a port that does not name the transition (P-7).
+
 This chapter is the one place where each gap is stated in full. The other chapters name
 a gap where it matters and link here (`#p-<n>` for a pitfall, `#l-<n>` for a limit).
 

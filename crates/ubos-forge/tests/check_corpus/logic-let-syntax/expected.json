@@ -1,0 +1,12 @@
+{
+  "defect": "a let whose expression does not parse",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "asset corpus.tickets.logic",
+    "function \"reopen\"",
+    "step 2 (let times)",
+    "`(this.reopened is null ? 0 : this.reopened) +`"
+  ]
+}

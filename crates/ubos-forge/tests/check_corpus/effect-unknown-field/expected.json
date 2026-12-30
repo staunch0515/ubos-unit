@@ -1,0 +1,12 @@
+{
+  "defect": "a set effect that sets an unknown field",
+  "seeded_in": "sheets/lifecycle.yaml",
+  "rule": "effect_invalid",
+  "file": "sheets/lifecycle.yaml",
+  "message_contains": [
+    "lifecycle corpus-ticket",
+    "effect entry of state \"resolved\"",
+    "set resolved_bye",
+    "is not a field"
+  ]
+}

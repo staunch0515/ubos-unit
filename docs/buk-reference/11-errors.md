@@ -10,10 +10,12 @@ A Buk author meets errors in three places:
 The codes are those of the registry of the standard, STD-ERR-002
 (`standard/spec/17-errors.md`): `AREA.NAME`, each with a fixed meaning, an HTTP status,
 and the marks *retryable* and *catchable*. A Buk cannot add codes. The findings of
-`forge check` are derived from `crates/ubos-forge/src/check.rs` and the analyser of the
-verification gate (`crates/ubos-dvm/src/verification.rs`); the messages quoted in this
-chapter were produced by breaking the example Buks of chapters [06](06-logic.md) and
-[09](09-upgrades.md) on purpose.
+`forge check` are derived from `crates/ubos-forge/src/check.rs`,
+`crates/ubos-forge/src/static_checks.rs` and the analyser of the verification gate
+(`crates/ubos-dvm/src/verification.rs`); the messages quoted in this chapter were
+produced by breaking the example Buks of chapters [06](06-logic.md) and
+[09](09-upgrades.md) on purpose, and by the corpus of seeded defects
+`crates/ubos-forge/tests/check_corpus/` (one small project per kind of defect).
 
 ## 11.1 Reading a finding of `forge check`
 
@@ -21,6 +23,8 @@ chapter were produced by breaking the example Buks of chapters [06](06-logic.md)
 model/library.yaml: error [MODEL.UNKNOWN_TYPE] number
 logic/points.yaml: error [undeclared_instruction] asset bledger.logic: undeclared_instruction function "balance", instruction "run.decision"
 model/x.yaml:3: error [parse] did not find expected '-' indicator at line 3 column 4, while parsing a block collection at line 2 column 3
+model/tickets.yaml: error [guard_invalid] class Ticket, port "resolve", guard 1: `ctx.principal == this.assigne`: unknown member assigne (position 21)
+logic/tickets.yaml: error [type_error] asset ref.tickets.logic, function "resolve", step 2 (do commit.update), args.set.resolution: expression `params.resolutoin`: unknown member resolutoin (position 6)
 forge check: 3 classes, 1 assets, 2 seed changes, 2 tests; 7 findings, 7 errors
 ```
 
@@ -29,7 +33,18 @@ the same as `{file, line, rule, severity, message, stage}`. The exit status is n
 a finding is an error.
 
 - **`file`** is the source file. Only parse errors have a **line**; every other finding
-  names the file and, in its message, the class, the asset or the function.
+  names the file and, in its message, the item: the class and its validation, key or
+  port; the lifecycle and its transition, effect or field rule; the asset, the function
+  and the **step**. A finding about an expression quotes the expression between
+  backquotes and gives the **position** in it, counted from 0 — the same position the
+  kernel reports at run time.
+- **A step** of a function is its number in the list, from 1; a statement inside a block
+  is named by the path to it: `step 2.then.1` is the first statement of the `then` block
+  of the second statement (`then`, `else`, `body`, `try`, `catch`). After the step come
+  the kind of the statement (`let total`, `do commit.update`, `call line`, `fail
+  MODEL.CONSTRAINT_VIOLATED`, `if`, `return`) and, for an expression inside `args` or
+  `details`, the path of the member (`args.set.resolution`, `args[0]`,
+  `details.title`).
 - **`rule`** is a rule name of Forge (lower case: `parse`, `type_error`, …) or an error
   code of the kernel (`MODEL.…`, `PKG.…`, `RULE.…`).
 - **`stage`** says which part of the pipeline found it:
@@ -37,9 +52,10 @@ a finding is an error.
 | Stage | What runs | Findings |
 |---|---|---|
 | `parse` | every file of `model/`, `logic/`, `seed/`, `tests/` is read as YAML or JSON | `io`, `parse` |
-| `model` | the class declarations and value types are loaded by the kernel's class registry; the lenses are checked | `MODEL.*` |
-| `scripts`, `static_analysis` | every logic asset is analysed; the `impl` of every port is looked up | `abi`, `type_error`, the analysis rules, `port_impl_missing` |
-| `package` | (a project with `[buk]`) the archive is packed | `PKG.MANIFEST_INVALID`, `PKG.ARCHIVE_INVALID`, `PKG.NAMESPACE_VIOLATION` |
+| `model` | the class declarations and value types are loaded by the kernel's class registry; the lenses are checked; the members of every class, its validations, keys and port guards, its lifecycle and the states and transitions of its ports are checked | `MODEL.*`, `class_member_unknown`, `rule_invalid`, `key_field_unknown`, `guard_invalid`, `lifecycle_unknown`, `port_state_unknown`, `port_transition_unknown` |
+| `sheets` | the transition guards, `set` effects and field rules of every lifecycle are checked against the classes that name it | `guard_invalid`, `effect_invalid`, `field_rule_field_unknown` |
+| `scripts`, `static_analysis` | every expression of every logic function is checked; every logic asset is analysed; the `impl` of every port is looked up | `abi`, `type_error`, the analysis rules, `port_impl_missing` |
+| `package` | (a project with `[buk]`) the capabilities of the assets are compared with the manifest; the archive is packed | `capability_not_granted`, `PKG.MANIFEST_INVALID`, `PKG.ARCHIVE_INVALID`, `PKG.NAMESPACE_VIOLATION` |
 | `sheets`, `views`, `seed`, `model`, `scripts`, `package` | **the trial of an installation**: the packed archive is installed in a clean in-memory VAE as a Server would install it | "the installation of the Buk fails: `<CODE>`: `<message>`", attributed to the source file of the item |
 
 The stage `package` and the trial of an installation run only when the stages before
@@ -57,7 +73,17 @@ the first finding of a file first.
 | `parse` | error | A file is not valid YAML or JSON; the line is given. | Indentation; a `:` or `#` inside an unquoted text; an unbalanced quote. An L1 expression belongs in single quotes. |
 | `later_gate` | warning | A file of `components/` (or, in a project without `[buk]`, of `sheets/` and `views/`) is not checked. | Add the table `[buk]` to `forge.toml`: only a Buk is packed and tried. L3 components are not an item of a Buk. |
 | `abi` | error | An asset states another `abi` than `[project]`. | `abi: "1.0"` **with quotes** in the asset (without quotes YAML reads the number 1.0). |
-| `type_error` | error | An expression of a `let`, `if`, `in`, `repeat` or `return` does not parse or type-check. The message names the function only. | See 11.3. |
+| `type_error` | error | An expression of a logic function does not parse or type-check: the `value` of a `let`, an `if`, the `in` of an `each`, a `repeat`, a `return`, and every text inside the `args` of a `do` or `call` and inside the `details` of a `fail`. `this` has the fields of the class whose port names the function; `params` has the parameters of the function and of that port. The message names the function, the step, the expression and the position. | See 11.3. |
+| `class_member_unknown` | error | A class declaration has a member the kernel does not know (`validation:` for `validations:`). The kernel keeps such a member and never reads it, so the rules under it are not in force. | The message proposes the nearest member; [chapter 02](02-model.md#kw-model-class) has the list. |
+| `rule_invalid` | error | The `rule` of a validation does not parse, names a field the class does not have, or is not a boolean expression. At run time the rule counts as violated: a commit of an object of the class fails with `RULE.VALIDATION_FAILED`. | A rule reads `this` and `old`, not `params`; spelling of the field; compare, do not just name a field (`this.note is not null`). |
+| `guard_invalid` | error | A guard of a port (file of the class) or of a transition (file of the lifecycle) does not parse, names an unknown field or parameter, or is not a boolean expression. At run time the guard always fails: every call answers `FLOW.GUARD_FAILED`. | A guard reads `this`, `params` (the parameters of the port — for a transition guard, of the port that names the transition) and `ctx`. |
+| `key_field_unknown` | error | A key names a field the class does not have. The kernel accepts it and never enforces the key. | Spelling; a key lists field names of the class or of a parent. |
+| `lifecycle_unknown` | error | The `lifecycle` of a class is no URI of a `Lifecycle` object of `sheets/` (or `seed/`). At run time the first creation fails with `MODEL.REFERENCE_INVALID`. | `ubos://<vae>/Lifecycle/<slug>` with the `slug` of the object; the message lists the lifecycles the project ships. |
+| `port_state_unknown` | error | `states` of a port names a state the lifecycle of the class does not have, or the class has no lifecycle. The port is not available in any such state: `FLOW.PORT_UNAVAILABLE`. | Spelling; the states are those of `states` of the lifecycle. |
+| `port_transition_unknown` | error | `transition` of a port names a transition the lifecycle of the class does not have. The port is never available: `FLOW.PORT_UNAVAILABLE`. | Spelling; the transitions are the `name`s under `transitions` of the lifecycle. |
+| `effect_invalid` | error | A `set` effect of a lifecycle sets a field the class does not have, or its expression does not parse or type-check. At run time the transition fails with `FLOW.EFFECT_FAILED`. | An effect reads `this`, `params` (of the port that makes the transition) and `ctx`; an `entry` effect that reads a parameter needs it on every port that enters the state. |
+| `field_rule_field_unknown` | error | `field_rules` of a lifecycle names a field the class does not have. A `required` rule then refuses every transition into the state (`FLOW.FIELD_RULE_VIOLATED`). | Spelling. |
+| `capability_not_granted` | error | A logic asset lists a capability that `capabilities` of `[buk]` in `forge.toml` does not hold. `forge verify` fails the check `capabilities`. | Add the capability to `capabilities` of `[buk]`: the manifest lists every capability an asset lists. |
 | `forbidden_construct` | error | A statement has no kind or more than one (`{return: …, let: …}`). | One of `let`, `do`, `call`, `if`, `each`, `repeat`, `try`, `return`, `fail` per statement. A list item that is a text instead of a map also gives this. |
 | `unknown_instruction` | error | A `do` names an instruction that is not in the catalogue (`commit.undo`). | [Chapter 06](06-logic.md) §6.6 lists the instructions. |
 | `undeclared_instruction` | error | A `do` uses an instruction whose family the asset does not list. | Add the family (`run`) or the full name to `capabilities` of the asset — and to `capabilities` of `[buk]`. |
@@ -94,19 +120,42 @@ Forge attributes it to the source file whose item or object the error names; whe
 cannot tell, the file is `forge.toml`. Then remove half of the files of `sheets/` and
 `seed/` and run again to find the one.
 
-### What `forge check` does not find
+### What `forge check` finds since developer kit 0.3.0 (DEC-148)
+
+The rules `class_member_unknown`, `rule_invalid`, `guard_invalid`, `key_field_unknown`,
+`lifecycle_unknown`, `port_state_unknown`, `port_transition_unknown`, `effect_invalid`,
+`field_rule_field_unknown` and `capability_not_granted` are new, and `type_error` now
+covers every expression of a function and names its step (FR-DEV-014, FR-DEV-015). Each
+of them was a defect that passed `forge check` and failed at run time. They are decided
+by the parsers and the type checker of the kernel, in the environment the kernel
+evaluates the expression in, so the message of a finding is the message the kernel
+would give.
+
+A finding is reported only where the failure is certain. Three consequences:
+
+- **A function that serves several classes** (the `impl` of ports of two classes, or of
+  a class with subclasses) is checked against each of them, and an expression is a
+  finding when it fits none. A branch that reads a field of one class and runs for that
+  class only is accepted.
+- **A function no port names** (an exported helper, the `logic` of an effect) is checked
+  for its syntax and its variables; its `this` and `params` are not known.
+- **A variable** is known from the statement that binds it (`let`, `as`, `each`) to the
+  end of the function, whatever branch binds it; a name no earlier statement binds is
+  `unknown name`. A parameter is `params.<name>`, never a bare name.
+
+### What `forge check` still does not find
 
 These pass `forge check` and fail later. Each was observed:
 
 | Mistake | When and how it shows |
 |---|---|
-| a `lifecycle` URI that names no shipped lifecycle | at the first creation of an object: `MODEL.REFERENCE_INVALID`, "lifecycle ubos://…" |
-| a port whose `transition` the lifecycle does not have | the port is never available: every call answers `FLOW.PORT_UNAVAILABLE` |
-| a guard that does not parse or names an unknown field | the guard always fails: every call answers `FLOW.GUARD_FAILED` with that guard |
-| a key that names an undeclared field | accepted; the key is never enforced |
-| a capability the logic lists and `[buk]` does not | `forge verify`: check `capabilities` fails with `{"path": …, "missing": [...]}` |
-| an expression inside the `args` of a `do` or `call`, or the `details` of a `fail` | when the statement runs: `LOGIC.TYPE_ERROR` |
-| a misspelt field (`this.titel`), parameter or member of a result | when the expression runs: `LOGIC.TYPE_ERROR` |
+| a misspelt member of a result (`me.fields.titel`): the result of an instruction or of a `call` is untyped | when the expression runs |
+| a misspelt field in a criterion of `search.query` — `where` is a text the logic builds, evaluated on other objects | when the query runs |
+| a parameter that the port declares and the function does not list in its `params`, read as `params.<name>` | when the caller leaves it out: `LOGIC.TYPE_ERROR`, "unknown member" |
+| a value of the wrong type in a parameter (parameters are untyped in logic) | when the expression runs: `LOGIC.TYPE_ERROR` |
+| `now()` or `today()` in a guard or a `set` effect ([P-1](12-pitfalls-and-limits.md#p-1)) | the guard always fails: `FLOW.GUARD_FAILED` |
+| `commit.transition` in a port that does not name the transition ([P-7](12-pitfalls-and-limits.md#p-7)) | when it runs: `FLOW.TRANSITION_NOT_ALLOWED` |
+| an expression of a governance sheet, a workflow or a schedule (`approvers`, `when`, `due`, the `params` of a step) that names an unknown field | when it is evaluated |
 | an unknown or missing argument of an instruction | when it is called: `MODEL.INVALID_VALUE`, `MODEL.DECLARATION_INCOMPLETE` |
 | an instruction of the catalogue that is not implemented | when it is called: `LOGIC.NOT_AVAILABLE` |
 | an unregistered code in `fail` | when it is reached: `MODEL.INVALID_VALUE`, "unregistered error code" |
@@ -116,10 +165,18 @@ least once and takes every refusal the Buk declares ([chapter 08](08-tests.md)).
 
 ## 11.3 `type_error`: the usual causes
 
-`forge check` reports a `type_error` with the name of the function and nothing else. At
-run time the same error is `LOGIC.TYPE_ERROR` with `details: {position, message}` —
-`position` is the zero-based offset in the expression — so the fastest way to find the
-place is often a test that runs the function. The causes, most frequent first:
+A `type_error` names the function, the step and the expression, and gives the message
+and the position of the type checker:
+
+```
+logic/tickets.yaml: error [type_error] asset ref.tickets.logic, function "start", step 3 (do commit.transition), args.transition: expression `start`: unknown name start (position 0)
+```
+
+At run time the same error is `LOGIC.TYPE_ERROR` with `details: {position, message}`.
+Where the message ends with "the verification gate refuses the asset", the expression
+would run, but the gate of the kernel (STD-CTX-024) takes every name the function binds
+as a variable — a lambda variable may not have the name of any of them. The causes,
+most frequent first:
 
 | Cause | Example | Fix |
 |---|---|---|
@@ -129,7 +186,11 @@ place is often a test that runs the function. The causes, most frequent first:
 | a text without its quotes | `'Book'` (a variable) | `'"Book"'` |
 | an incomplete expression | `'params.points <= '` | — |
 | a text where a number is known to be needed | `money("10", "USD")` | `money(10, "USD")`, `decimal(x)` |
-| an unknown name (run time only) | `this.titel`, a variable assigned in a branch that did not run | spelling; assign the variable before the branch |
+| a text that is not an expression | `transition: 'start'`, `class: 'Book'` in `args` — every text in `args` and `details` is an expression | `'"start"'` |
+| an unknown field or parameter | `this.titel`, `params.resolutoin` | spelling |
+| a parameter the function does not list (run time only) | `params.note`, where the port declares `note`, the function has `params: [text]` and the caller sends no `note` | list every parameter the function reads in its `params`: a listed parameter that was not sent is null |
+| a parameter used as a variable | `resolution` for `params.resolution` | `params.resolution` |
+| a variable assigned in a branch that did not run (run time only) | `{let: x, …}` inside `then`, `x` read after the `if` | assign the variable before the branch |
 | `.` on `null` (run time only) | `first(xs, x -> …).title` when nothing matches | `?.` |
 | a comparison of values of different types (run time only) | a text parameter compared with a number | check or convert the parameter (`decimal`, `date`) |
 

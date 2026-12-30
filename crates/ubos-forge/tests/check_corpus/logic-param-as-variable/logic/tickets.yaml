@@ -1,0 +1,44 @@
+assets:
+  - name: corpus.tickets.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit]
+    exports: [start, resolve, reopen, summary]
+    source:
+      functions:
+        start:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {do: commit.update, args: {target: 'self_id', set: {assignee: 'ctx.principal'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"start"'}}
+            - {return: '"in_progress"'}
+        resolve:
+          params: [resolution]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - if: 'params.resolution is null or params.resolution == ""'
+              then:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "resolution_required: say what was done", details: {title: 'this.title'}}
+            - {do: commit.update, args: {target: 'self_id', set: {resolution: 'resolution'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"resolve"'}}
+            - {return: '"resolved"'}
+        reopen:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: me}
+            - {let: times, value: '(this.reopened is null ? 0 : this.reopened) + 1'}
+            - {do: commit.update, args: {target: 'self_id', set: {resolution: 'null', reopened: 'times'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reopen"'}}
+            - {return: '"in_progress"'}
+        summary:
+          params: []
+          body:
+            - {call: line, args: ['this.title', 'this.priority'], as: text}
+            - {return: 'text'}
+        line:
+          params: [title, priority]
+          body:
+            - {return: 'concat(params.title, " (priority ", text(params.priority is null ? 0 : params.priority), ")")'}

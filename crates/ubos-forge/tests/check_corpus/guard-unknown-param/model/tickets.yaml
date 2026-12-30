@@ -1,0 +1,52 @@
+classes:
+  - name: CorpusTicket
+    label: Ticket
+    description: A support ticket, from its opening to its resolution
+    namespace: corpus.tickets
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    lifecycle: "ubos://acme/Lifecycle/corpus-ticket"
+    fields:
+      - {name: title, label: Title, description: What the ticket is about, type: text, required: true}
+      - {name: assignee, label: Assignee, description: The principal (DID) who works on the ticket, type: text}
+      - {name: resolution, label: Resolution, description: What was done, type: text}
+      - {name: resolved_by, label: Resolved by, description: The principal (DID) who resolved the ticket, type: text}
+      - {name: priority, label: Priority, description: 1 is the most urgent, type: integer}
+      - {name: reopened, label: Reopened, description: How often the ticket was reopened, type: integer}
+    keys: [[title]]
+    validations:
+      - {name: priority_positive, rule: "this.priority is null or this.priority > 0", severity: error, message: "priority_positive: a priority is 1 or more"}
+    ports:
+      - name: start
+        description: Start to work on the ticket; the caller becomes its assignee
+        kind: command
+        permission: tickets.work
+        impl: corpus.tickets.logic#start
+        states: [open]
+        transition: start
+        params: []
+      - name: resolve
+        description: Resolve the ticket with a resolution
+        kind: command
+        permission: tickets.work
+        impl: corpus.tickets.logic#resolve
+        states: [in_progress]
+        transition: resolve
+        guards: ["ctx.principal == this.assignee", "params.resolutoin is not null"]
+        params:
+          - {name: resolution, label: Resolution, description: What was done, type: text, required: true}
+      - name: reopen
+        description: Reopen a resolved ticket
+        kind: command
+        permission: tickets.work
+        impl: corpus.tickets.logic#reopen
+        states: [resolved]
+        transition: reopen
+        params: []
+      - name: summary
+        description: One line about the ticket
+        kind: query
+        permission: tickets.read
+        impl: corpus.tickets.logic#summary
+        params: []

@@ -1,0 +1,11 @@
+{
+  "defect": "a key that names an unknown field",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "key_field_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "\"titel\" is not a field",
+    "did you mean \"title\""
+  ]
+}

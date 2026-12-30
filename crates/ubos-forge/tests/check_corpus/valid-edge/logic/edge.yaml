@@ -1,0 +1,47 @@
+assets:
+  - name: corpus.edge.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read]
+    exports: [label, shared, helper]
+    source:
+      functions:
+        label:
+          params: [suffix]
+          body:
+            - if: 'params.loud == true'
+              then:
+                - {let: n, value: 'upper(this.title)'}
+            # `n` is bound on one path only: where it is not, a lambda may take the name
+            - {call: join, args: ['first([this.title], n -> n is not null)', 'params.suffix'], as: out}
+            # the variable of a catch, and a variable bound inside a loop and read after it
+            - try:
+                - {fail: MODEL.CONSTRAINT_VIOLATED, message: "caught below"}
+              catch:
+                - {let: why, value: 'e.code'}
+              as: e
+            - each: part
+              in: '[out, why]'
+              body:
+                - {let: last, value: 'part'}
+            - {return: 'concat(out, " / ", last)'}
+        join:
+          params: [a, b]
+          body:
+            - {return: 'params.b is null ? params.a : concat(params.a, params.b)'}
+        # one function for the ports of two unrelated classes: each branch reads a field
+        # of one of them and runs for that class only
+        shared:
+          params: [kind]
+          body:
+            - if: 'params.kind == "task"'
+              then:
+                - {return: 'this.hours'}
+            - {return: 'this.body'}
+        # exported and named by no port: how it is reached is not known
+        helper:
+          params: [a]
+          body:
+            - {return: 'this.anything is null ? params.a : params.b'}

@@ -1,0 +1,12 @@
+{
+  "defect": "an unknown parameter in the args of a do",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"resolve\"",
+    "step 3 (do commit.update)",
+    "args.set.resolution",
+    "unknown member resolutoin"
+  ]
+}

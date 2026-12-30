@@ -1,0 +1,12 @@
+{
+  "defect": "an unknown field of this in the args of a do",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"start\"",
+    "step 2 (do commit.update)",
+    "args.set.assignee",
+    "unknown member asignee"
+  ]
+}

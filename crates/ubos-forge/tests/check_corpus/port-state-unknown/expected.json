@@ -1,0 +1,13 @@
+{
+  "defect": "port states the lifecycle does not have",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "port_state_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "port \"resolve\"",
+    "state \"in_progres\"",
+    "lifecycle corpus-ticket",
+    "did you mean \"in_progress\""
+  ]
+}

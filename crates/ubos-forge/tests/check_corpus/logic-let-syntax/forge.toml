@@ -1,0 +1,16 @@
+# Corpus of seeded defects for `forge check` (FR-DEV-014, FR-DEV-015; DEC-148).
+# Seeded defect: a let whose expression does not parse (type_error).
+[project]
+name = "corpus.tickets"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:corpus.ubos.example"
+abi = "^1.0"
+namespaces = ["corpus.tickets"]
+capabilities = ["read", "commit"]
+licence = "Apache-2.0"
+description = "Support tickets: the valid project every seeded defect starts from"

@@ -1,0 +1,15 @@
+tests:
+  - name: ticket-path
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - do: commit
+        as: "did:example:rita"
+        changes:
+          - {op: create, class: CorpusTicket, object_id: 7e570000-0000-4000-8000-0000000000c1, slug: printer, body: {title: The printer is offline, priority: 2}}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000c1, port: summary, expect: "The printer is offline (priority 2)"}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000c1, port: start, expect: in_progress}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000c1, port: resolve, params: {resolution: Restarted}, expect: resolved}
+      - {do: read, object: 7e570000-0000-4000-8000-0000000000c1, expect: {resolved_by: "did:example:sam"}}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000c1, port: reopen, expect: in_progress}
+      - {do: read, object: 7e570000-0000-4000-8000-0000000000c1, expect: {reopened: 1}}

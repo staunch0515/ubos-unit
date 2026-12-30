@@ -1,0 +1,11 @@
+{
+  "defect": "a class lifecycle that names no lifecycle of the Buk",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "lifecycle_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "ubos://acme/Lifecycle/corpus-tiket",
+    "shipped: ubos://acme/Lifecycle/corpus-ticket"
+  ]
+}

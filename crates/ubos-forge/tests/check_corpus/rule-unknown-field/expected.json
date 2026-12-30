@@ -1,0 +1,12 @@
+{
+  "defect": "a validation rule that names an unknown field",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "rule_invalid",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "validation \"priority_positive\"",
+    "unknown member priorty",
+    "position 4"
+  ]
+}

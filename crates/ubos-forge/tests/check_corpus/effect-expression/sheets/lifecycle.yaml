@@ -1,0 +1,26 @@
+objects:
+  - object_id: c0a90000-0000-4000-8000-000000000001
+    class: Lifecycle
+    slug: corpus-ticket
+    body:
+      name: corpus.ticket
+      description: The states of a support ticket
+      states: [open, in_progress, resolved]
+      initial: open
+      transitions:
+        - {name: start, from: [open], to: in_progress}
+        - name: resolve
+          from: [in_progress]
+          to: resolved
+          guards:
+            - {name: resolution_given, rule: "this.resolution is not null", message: "resolution_given: a resolved ticket states what was done"}
+        - {name: reopen, from: [resolved], to: in_progress}
+      effects:
+        resolved:
+          entry:
+            - {set: {resolved_by: "ctx.principl"}}
+          exit:
+            - {set: {resolved_by: "null"}}
+      field_rules:
+        in_progress: {required: [assignee]}
+        resolved: {read_only: [title], required: [resolution]}
