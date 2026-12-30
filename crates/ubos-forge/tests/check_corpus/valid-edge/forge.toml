@@ -1,0 +1,16 @@
+# Corpus of `forge check` (FR-DEV-014; DEC-148): constructs the kernel accepts and
+# `forge check` therefore reports nothing about. `forge test` passes on this project.
+[project]
+name = "corpus.edge"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:corpus.ubos.example"
+abi = "^1.0"
+namespaces = ["corpus.edge"]
+capabilities = ["read"]
+licence = "Apache-2.0"
+description = "Constructs that look like defects and are none"

@@ -1,0 +1,11 @@
+{
+  "defect": "an unknown parameter in a function reached by call",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"line\"",
+    "step 1 (return)",
+    "unknown member priorty"
+  ]
+}

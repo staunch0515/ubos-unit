@@ -1,0 +1,58 @@
+classes:
+  - name: CorpusItem
+    label: Item
+    description: A thing with a title
+    namespace: corpus.edge
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: title, label: Title, description: The title, type: text, required: true}
+    ports:
+      # `loud` is a parameter of the port that the function does not list: the caller sends it
+      - name: label
+        description: The title with a suffix
+        kind: query
+        permission: edge.read
+        impl: corpus.edge.logic#label
+        params:
+          - {name: suffix, label: Suffix, description: Text after the title, type: text}
+          - {name: loud, label: Loud, description: In capitals, type: boolean}
+  # a class below CorpusItem: its own field is used by its own rule and by a function
+  # that two unrelated classes share
+  - name: CorpusTask
+    label: Task
+    description: An item with an effort
+    namespace: corpus.edge
+    parent: CorpusItem
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: hours, label: Hours, description: The effort in hours, type: integer}
+    validations:
+      - {name: hours_not_negative, rule: "this.hours is null or this.hours >= 0", severity: error}
+    ports:
+      - name: effort
+        description: The effort of the task
+        kind: query
+        permission: edge.read
+        impl: corpus.edge.logic#shared
+        params:
+          - {name: kind, label: Kind, description: task or memo, type: text}
+  - name: CorpusMemo
+    label: Memo
+    description: A note
+    namespace: corpus.edge
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    fields:
+      - {name: body, label: Body, description: The text of the memo, type: text}
+    ports:
+      - name: effort
+        description: The text of the memo
+        kind: query
+        permission: edge.read
+        impl: corpus.edge.logic#shared
+        params:
+          - {name: kind, label: Kind, description: task or memo, type: text}

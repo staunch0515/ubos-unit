@@ -1,0 +1,13 @@
+{
+  "defect": "a lambda variable with the name of a variable the function binds later",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"summary\"",
+    "step 1 (let n)",
+    "`count([this.title], text -> text is not null)`",
+    "the lambda variable text hides another name",
+    "verification gate"
+  ]
+}

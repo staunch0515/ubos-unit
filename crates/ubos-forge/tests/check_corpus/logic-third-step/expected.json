@@ -1,0 +1,14 @@
+{
+  "defect": "a type error in the third step of a function (FR-DEV-015)",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "asset corpus.tickets.logic",
+    "function \"start\"",
+    "step 3 (do commit.transition)",
+    "args.transition",
+    "`start`",
+    "unknown name start"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "defect": "logic that lists a capability the manifest does not grant",
+  "seeded_in": "forge.toml",
+  "rule": "capability_not_granted",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "asset corpus.tickets.logic",
+    "\"commit\"",
+    "forge.toml"
+  ]
+}

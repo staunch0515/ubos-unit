@@ -1,0 +1,11 @@
+{
+  "defect": "a port guard that names an unknown parameter",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "guard_invalid",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "port \"resolve\"",
+    "guard 2",
+    "unknown member resolutoin"
+  ]
+}

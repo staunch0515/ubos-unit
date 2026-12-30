@@ -2719,6 +2719,17 @@ fn namespaces(arch: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// The capabilities a logic asset lists that the capabilities requested by the manifest
+/// of its Buk (`asked`) do not hold, in name order: the comparison of the check
+/// `capabilities` of a verification, for tools that report it before an archive is packed
+/// (FR-DEV-014).
+pub fn capabilities_missing<'a>(asked: &BTreeSet<&str>, body: &'a Value) -> BTreeSet<&'a str> {
+    list(&body["capabilities"])
+        .filter_map(Value::as_str)
+        .filter(|k| !asked.contains(k))
+        .collect()
+}
+
 /// The capabilities the logic of a Buk uses are those its manifest requests.
 fn capabilities(arch: &Value) -> Vec<Value> {
     let asked: BTreeSet<&str> = list(&arch["manifest"]["capabilities"])
@@ -2728,10 +2739,7 @@ fn capabilities(arch: &Value) -> Vec<Value> {
     for x in list(&arch["items"]) {
         let c = &arch["content"][s(x, "path").unwrap_or_default()];
         if s(x, "kind") == Some("object") && s(c, "class") == Some("Logic") {
-            let missing: BTreeSet<&str> = list(&c["body"]["capabilities"])
-                .filter_map(Value::as_str)
-                .filter(|k| !asked.contains(k))
-                .collect();
+            let missing = capabilities_missing(&asked, &c["body"]);
             if !missing.is_empty() {
                 out.push(json!({"path": x["path"], "missing": missing}));
             }

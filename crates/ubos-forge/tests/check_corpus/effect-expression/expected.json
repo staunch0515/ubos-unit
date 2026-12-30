@@ -1,0 +1,13 @@
+{
+  "defect": "a set effect whose expression names an unknown member",
+  "seeded_in": "sheets/lifecycle.yaml",
+  "rule": "effect_invalid",
+  "file": "sheets/lifecycle.yaml",
+  "message_contains": [
+    "lifecycle corpus-ticket",
+    "effect entry of state \"resolved\"",
+    "set resolved_by",
+    "`ctx.principl`",
+    "unknown member principl"
+  ]
+}

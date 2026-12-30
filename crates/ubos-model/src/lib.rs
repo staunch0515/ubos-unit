@@ -35,6 +35,42 @@ const TRAIT_REQUIRED: &[&str] = &[
     "schema_version",
     "fields",
 ];
+/// Every member a class or trait declaration may carry: the members of `DAT-ClassDecl`
+/// (STD-CLS-001), `validations` (STD-LGS-030), the members of a trait (`trait`,
+/// `applies_to`) and the two members the kernel reads beside them (`events`,
+/// `emit_became_effective`). The registry keeps a member outside this list and never
+/// reads it, so a tool that checks declarations reports one as a misspelling (FR-DEV-014).
+pub const CLASS_MEMBERS: &[&str] = &[
+    "name",
+    "namespace",
+    "kind",
+    "parent",
+    "traits",
+    "abstract",
+    "label",
+    "description",
+    "schema_version",
+    "fields",
+    "keys",
+    "ports",
+    "lifecycle",
+    "views",
+    "knowledge",
+    "projections",
+    "write_policy",
+    "merge",
+    "valid_time",
+    "subject_key",
+    "classification_default",
+    "overlay_policy",
+    "lens",
+    "ledger",
+    "validations",
+    "trait",
+    "applies_to",
+    "events",
+    "emit_became_effective",
+];
 const FIELD_REQUIRED: &[&str] = &["name", "type", "label", "description"];
 const PORT_REQUIRED: &[&str] = &["name", "kind", "permission", "description"];
 /// Members of `DAT-PortDecl` (STD-CLS-003; the optional ones since 1.0-rc2, DEC-067).

@@ -486,8 +486,8 @@ The ten collection functions take a list and a lambda `name -> expression`:
 - A lambda variable **must not have the name of a root or of a variable of the
   function** — including variables assigned by `as` or `each` anywhere in the function.
   `count(books, b -> …)` in a function that also has `as: b` is refused; `forge check`
-  reports it only as `type_error` with the function name. Use short names that nothing
-  else has (`x`, `t`).
+  reports it as `type_error` with the step and the expression. Use short names that
+  nothing else has (`x`, `t`).
 - An item of a list is read with an index: `ladder[0]`.
 
 <a id="kw-expr-ctx"></a>
@@ -1310,25 +1310,38 @@ asset:
 | every `call` names a function of the asset | `unknown_function` |
 | recursion declares `max_depth` | `unbounded_recursion` |
 | nesting and size | `nesting_depth`, `source_size` |
-| the expressions of `let`, `if`, `in`, `repeat` and `return` parse and type-check | `type_error` |
+| every expression parses and type-checks: the `value` of a `let`, `if`, `in`, `repeat`, `return`, every text in the `args` of `do` and `call` and in the `details` of `fail` | `type_error` |
+| the manifest grants every capability the asset lists | `capability_not_granted` |
 | the `impl` of every port names an exported function | `port_impl_missing` |
 | `abi` equals that of the project | `abi` |
 
+An expression is checked as the interpreter checks it when the statement runs
+(DEC-148): `this` has the fields of the class whose port names the function, `params`
+the parameters of the function and of that port, and a variable is known from the
+statement that binds it. `this.titel`, `params.resolutoin`, a parameter written without
+`params.`, and a text in `args` that is not an expression (`transition: 'start'` for
+`'"start"'`) are findings. A function named by the ports of several classes is checked
+against each, and an expression is a finding when it fits none; a function no port
+names is checked for its syntax and its variables only.
+
 Not checked before the logic runs:
 
-- the expressions inside the `args` of `do` and `call` and inside the `details` of `fail`
-  (they are templates, evaluated at run time);
-- field names: in the check `this`, `params` and every variable are untyped, so
-  `this.titel` passes and fails only when it runs (`LOGIC.TYPE_ERROR`, "unknown name" or
-  an unknown member);
+- the members of a value whose type is not known: the result of an instruction or of a
+  `call` (`me.fields.titel`), a parameter (`params.amount` is untyped in logic);
+- a parameter the port declares and the function does not list in its `params`: it is
+  there only when the caller sends it;
+- the criteria of `search.query` (`where` is a text built at run time);
 - the arguments of an instruction (unknown or missing members);
 - whether an instruction is implemented.
 
-A `type_error` finding names the function, not the expression or the position. When it
-appears, look for: `/` (use `div`), a lambda variable with the name of another variable,
-an unbalanced quote, a single-quoted date literal inside a single-quoted YAML string.
+A `type_error` finding names the function, the step, the expression and the position
+([chapter 11](11-errors.md) §11.3): `function "resolve", step 2.then.1 (fail
+MODEL.CONSTRAINT_VIOLATED), details.title: expression …`. The usual causes: `/` (use
+`div`), a lambda variable with the name of another variable, an unbalanced quote, a
+single-quoted date literal inside a single-quoted YAML string, a text without its inner
+quotes.
 
-Because so much is found only at run time, **every function needs a test that runs it**
+Because the rest is found only at run time, **every function needs a test that runs it**
 ([chapter 08](08-tests.md)): a shipped scenario that calls each port once catches all of the above.
 
 ## 6.11 Changes with BPA 1.0.1 and 1.1

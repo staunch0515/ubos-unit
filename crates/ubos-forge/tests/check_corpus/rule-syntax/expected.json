@@ -1,0 +1,12 @@
+{
+  "defect": "a validation rule that does not parse",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "rule_invalid",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "validation \"priority_positive\"",
+    "`this.priority is null or this.priority >`",
+    "position"
+  ]
+}

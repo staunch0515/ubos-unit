@@ -1,0 +1,12 @@
+{
+  "defect": "an unknown field in the details of a fail",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"resolve\"",
+    "step 2.then.1 (fail MODEL.CONSTRAINT_VIOLATED)",
+    "details.title",
+    "unknown member titel"
+  ]
+}

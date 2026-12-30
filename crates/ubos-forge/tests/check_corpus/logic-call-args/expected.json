@@ -1,0 +1,12 @@
+{
+  "defect": "an unknown field in the args of a call",
+  "seeded_in": "logic/tickets.yaml",
+  "rule": "type_error",
+  "file": "logic/tickets.yaml",
+  "message_contains": [
+    "function \"summary\"",
+    "step 1 (call line)",
+    "args[0]",
+    "unknown member titel"
+  ]
+}

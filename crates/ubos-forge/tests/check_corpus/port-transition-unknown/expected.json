@@ -1,0 +1,13 @@
+{
+  "defect": "a port transition the lifecycle does not have",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "port_transition_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "port \"resolve\"",
+    "transition \"resolv\"",
+    "lifecycle corpus-ticket",
+    "did you mean \"resolve\""
+  ]
+}

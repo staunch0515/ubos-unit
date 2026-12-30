@@ -57,9 +57,10 @@ classes:
 
 A declaration is refused when a required member is absent (`MODEL.DECLARATION_INCOMPLETE`),
 a name has the wrong form (`MODEL.INVALID_NAME`), a field or a port is declared twice, or a
-value is not one of those listed here (`MODEL.INVALID_VALUE`). Unknown members of a class
-are kept and ignored — a typing mistake in a key (`validation:` for `validations:`) is
-**not** reported, so compare the keys with this table.
+value is not one of those listed here (`MODEL.INVALID_VALUE`). The kernel keeps an unknown
+member of a class and never reads it; `forge check` reports it as the error
+`class_member_unknown` — a typing mistake in a key (`validation:` for `validations:`)
+would otherwise leave the rules under it without force (DEC-148).
 
 <a id="kw-model-class-kind"></a>
 ### `kind`
@@ -256,13 +257,18 @@ Validations, guards, effects, the `approvers` of an approval rule, the `when` an
 of a workflow step, and every value in a logic program are expressions of one language
 (STD-EXPR-001…005).
 
-**What `forge check` checks of an expression, and what it does not.** The expressions
-of a logic program are parsed, and checked where their types are known (finding
-`type_error`); the `rule` of a transition guard and the expressions of a `set` effect
-are parsed. Nothing else is: the `rule` of a validation and the guards of a port are
-**not** parsed, and no expression — in logic or elsewhere — is checked against the
-fields of the class, so `this.stok` for `this.stock` passes `forge check`. A mistake shows
-only when the expression is evaluated, and it does not show as an error of its own:
+**What `forge check` checks of an expression, and what it does not.** Every expression
+of the model, of the lifecycles and of the logic is parsed and type-checked by the parser
+and the type checker of the kernel, with the fields of the class as the type of `this`
+and the parameters of the port as the type of `params` (DEC-148): the `rule` of a
+validation (`rule_invalid`), the guards of a port and of a transition (`guard_invalid`),
+the expressions of a `set` effect (`effect_invalid`) and every expression of a logic
+function (`type_error`). `this.stok` for `this.stock` is an error that names the class,
+the rule and the position ([chapter 11](11-errors.md) §11.2). Not checked: the members
+of a value whose type is not known — the result of an instruction or a `call`, a
+parameter in logic, a field of type `json` — and the expressions of governance sheets,
+workflows and schedules. What a mistake does at run time, where it is not found
+before — it does not show as an error of its own:
 
 | Where the mistake is | What happens at run time |
 |---|---|
@@ -609,7 +615,11 @@ The examples of this reference and the two sample Buks use single inheritance fr
 | a field names a type that is not a value type | `MODEL.UNKNOWN_TYPE` |
 | a member has a value that is not allowed; a port has an unknown member | `MODEL.INVALID_VALUE` |
 | an expression of a logic program does not parse or does not fit the types that are known | finding `type_error` |
-| the `rule` of a validation or a guard of a port is wrong | **not reported**; see section 4 |
+| the `rule` of a validation does not parse, names an unknown field or is not boolean | finding `rule_invalid` |
+| a guard of a port does not parse, names an unknown field or parameter or is not boolean | finding `guard_invalid` |
+| a key names a field the class does not have | finding `key_field_unknown` |
+| the declaration has a member that is not one of section 1 | finding `class_member_unknown` |
+| `lifecycle` names no lifecycle of the Buk; `states` or `transition` of a port are not of the lifecycle | findings `lifecycle_unknown`, `port_state_unknown`, `port_transition_unknown` |
 | a port names logic that does not exist | finding `port_impl_missing` |
 | a class has no label or description (at `forge verify`) | check `documentation` |
 

@@ -1,0 +1,12 @@
+{
+  "defect": "a field rule that names an unknown field",
+  "seeded_in": "sheets/lifecycle.yaml",
+  "rule": "field_rule_field_unknown",
+  "file": "sheets/lifecycle.yaml",
+  "message_contains": [
+    "lifecycle corpus-ticket",
+    "field rule required of state \"in_progress\"",
+    "\"assigne\" is not a field",
+    "class CorpusTicket"
+  ]
+}

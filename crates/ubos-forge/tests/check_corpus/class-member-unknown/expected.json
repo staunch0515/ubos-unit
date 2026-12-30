@@ -1,0 +1,11 @@
+{
+  "defect": "a misspelt member of a class declaration",
+  "seeded_in": "model/tickets.yaml",
+  "rule": "class_member_unknown",
+  "file": "model/tickets.yaml",
+  "message_contains": [
+    "class CorpusTicket",
+    "unknown member \"validation\"",
+    "did you mean \"validations\""
+  ]
+}
