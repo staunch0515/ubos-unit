@@ -1,0 +1,27 @@
+# Seed data: one supplier and one product, installed with the Buk.
+changes:
+  - op: create
+    class: Supplier
+    object_id: 5eed0000-0000-4000-8000-000000000001
+    slug: acm-001
+    valid: {from: "2026-01-01"}
+    branch_kinds: [main, release, draft, feature, sandbox]
+    body: {code: ACM-001, name: Acme Tools, rating: 4}
+  - op: create
+    class: Product
+    object_id: 5eed0000-0000-4000-8000-000000000002
+    slug: hammer
+    valid: {from: "2026-01-01"}
+    body:
+      sku: H-100
+      title: Hammer
+      category: tool
+      price: {amount: "12.50", currency: USD}
+      margin: "0.25"
+      stock: 40
+      weight: {value: "0.8", unit: kg}
+      launched: "2025-09-01"
+      tags: [hand, steel]
+      attributes: {handle: wood}
+      dimensions: {length: 320, width: 110}
+      supplier: "ubos://acme/Supplier/acm-001"

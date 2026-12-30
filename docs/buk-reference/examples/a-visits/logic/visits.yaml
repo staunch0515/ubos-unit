@@ -1,0 +1,77 @@
+# The logic of the ports (chapter 06 explains the logic language).
+assets:
+  - name: ref.visits.logic
+    abi: "1.0"
+    tier: host
+    profile: standard
+    state: committed
+    capabilities: [read, commit, run]
+    exports: [announce, morning_check, status, confirm, reject, expire, grant]
+    source:
+      functions:
+        announce:
+          params: [visitor, host, day]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - do: commit.create
+              args:
+                class: '"Visit"'
+                fields: {visitor: 'params.visitor', host: 'params.host', requester: 'ctx.principal', day: 'params.day'}
+              as: v
+            - do: commit.create
+              args:
+                class: '"VisitDecision"'
+                fields: {visit: 'v.object_id', host: 'params.host', asked_by: 'ctx.principal', outcome: '"open"'}
+              as: d
+            - {do: commit.update, args: {target: 'v.object_id', set: {decision: 'd.object_id'}}}
+            - do: run.workflow
+              args:
+                definition: '"5e5e0000-0000-4000-8000-000000000042"'
+                variables: {visit: 'v.object_id', decision: 'd.object_id', day: 'params.day'}
+            - {return: '{"visit": v.object_id, "decision": d.object_id}'}
+        morning_check:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: desk}
+            - {do: commit.update, args: {target: 'self_id', set: {last_check: 'now()'}}}
+            - {return: 'true'}
+        status:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: v}
+            - {return: 'v.state'}
+        confirm:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: v}
+            - {do: read.get, args: {target: 'this.decision'}, as: d}
+            - if: 'd.fields.outcome != "granted"'
+              then: [{fail: FLOW.GUARD_FAILED, message: "not_granted: a visit is approved by the approval of its decision"}]
+            - {do: commit.transition, args: {target: 'self_id', transition: '"approve"'}}
+            - {return: '"approved"'}
+        reject:
+          params: [reason]
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: v}
+            # an object is read before it is updated
+            - {do: read.get, args: {target: 'this.decision'}, as: d}
+            - {do: commit.update, args: {target: 'this.decision', set: {outcome: '"ended"'}}}
+            - {do: commit.update, args: {target: 'self_id', set: {reason: 'params.reason'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"reject"'}}
+            - {return: '"rejected"'}
+        expire:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: v}
+            # an object is read before it is updated
+            - {do: read.get, args: {target: 'this.decision'}, as: d}
+            - {do: commit.update, args: {target: 'this.decision', set: {outcome: '"ended"'}}}
+            - {do: commit.transition, args: {target: 'self_id', transition: '"expire"'}}
+            - {return: '"expired"'}
+        grant:
+          params: []
+          body:
+            - {do: read.get, args: {target: 'self_id'}, as: d}
+            - {do: commit.update, args: {target: 'self_id', set: {outcome: '"granted"'}}}
+            - {do: run.port, args: {target: 'this.visit', port: '"confirm"', params: {}}}
+            - {return: '"granted"'}

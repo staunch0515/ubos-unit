@@ -1,0 +1,54 @@
+tests:
+  # The host approves. A step of a test cannot name the pending change the workflow
+  # stored, so the test asks again itself (a deferring call as the person who announced)
+  # and decides the pending change of its own call.
+  - name: visit-approved
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - do: call
+        as: "did:example:rita"
+        label: a
+        target: 5e5e0000-0000-4000-8000-000000000002
+        port: announce
+        params: {visitor: Ada Lovelace, host: "did:example:hugo", day: "2027-03-03"}
+      - {do: call, target: {"$step": "a/result/visit"}, port: status, expect: requested}
+      # without `defer`, a call that needs an approval is refused
+      - {do: call, as: "did:example:rita", target: {"$step": "a/result/decision"}, port: grant, error: RULE.DECISION_REQUIRES}
+      - {do: call, as: "did:example:rita", label: g, defer: true, target: {"$step": "a/result/decision"}, port: grant}
+      # the person who asked never approves; nor does a third person
+      - {do: approve, as: "did:example:rita", pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:sam", pending_change: {"$step": "g/pending/pending_change_id"}, error: IAM.DENIED}
+      - {do: approve, as: "did:example:hugo", pending_change: {"$step": "g/pending/pending_change_id"}, comment: Welcome, expect: {state: applied}}
+      - {do: call, target: {"$step": "a/result/visit"}, port: status, expect: approved}
+
+  # Nobody decides: the timer of the workflow is due when the day of the visit is over.
+  - name: visit-expired
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - do: call
+        as: "did:example:rita"
+        label: a
+        target: 5e5e0000-0000-4000-8000-000000000002
+        port: announce
+        params: {visitor: Grace Hopper, host: "did:example:hugo", day: "2027-03-03"}
+      - {do: advance, to: "2027-03-03T23:59:59.999999Z"}
+      - {do: call, target: {"$step": "a/result/visit"}, port: status, expect: requested}
+      - {do: advance, to: "2027-03-04T00:00:00.000000Z"}
+      - {do: call, target: {"$step": "a/result/visit"}, port: status, expect: expired}
+
+  # The host rejects with a reason; the guard refuses everyone else.
+  - name: visit-rejected
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      - do: call
+        as: "did:example:rita"
+        label: a
+        target: 5e5e0000-0000-4000-8000-000000000002
+        port: announce
+        params: {visitor: Alan Turing, host: "did:example:hugo", day: "2027-03-02"}
+      - {do: call, as: "did:example:rita", target: {"$step": "a/result/visit"}, port: reject, params: {reason: "No"}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:hugo", target: {"$step": "a/result/visit"}, port: reject, params: {reason: Out of office}, expect: rejected}
+      - {do: read, object: {"$step": "a/result/visit"}, expect: {reason: Out of office, visitor: Alan Turing}}

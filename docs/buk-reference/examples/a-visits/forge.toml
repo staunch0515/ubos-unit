@@ -1,0 +1,16 @@
+# Example of the Buk developer reference, chapters 04 and 05: visits that the host
+# approves — access policies, an approval rule, a workflow with a timer, a schedule.
+[project]
+name = "ref.visits"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["ref.visits"]
+capabilities = ["read", "commit", "run"]
+licence = "Apache-2.0"
+description = "Visits announced at the reception and approved by the host: policies, an approval rule, a workflow, a schedule"

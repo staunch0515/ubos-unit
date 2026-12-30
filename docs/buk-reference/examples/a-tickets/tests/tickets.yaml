@@ -1,0 +1,32 @@
+tests:
+  - name: ticket-lifecycle
+    kind: buk
+    clock: "2027-03-01T08:00:00.000000Z"
+    steps:
+      # a new object is in the initial state
+      - do: commit
+        as: "did:example:rita"
+        changes:
+          - {op: create, class: Ticket, object_id: 7e570000-0000-4000-8000-0000000000a1, slug: printer, body: {title: The printer is offline, reporter: "did:example:rita"}}
+      - {do: read, label: t, object: 7e570000-0000-4000-8000-0000000000a1, expect: {title: The printer is offline}}
+      # a port is available in the states it names
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000a1, port: resolve, params: {resolution: Restarted}, error: FLOW.PORT_UNAVAILABLE}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000a1, port: start, expect: in_progress}
+      # the guard of the port: only the assignee resolves
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000a1, port: resolve, params: {resolution: Restarted}, error: FLOW.GUARD_FAILED}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000a1, port: resolve, params: {resolution: Restarted}, expect: resolved}
+      # the entry effect of the state resolved has set who resolved
+      - {do: read, object: 7e570000-0000-4000-8000-0000000000a1, expect: {resolution: Restarted, resolved_by: "did:example:sam"}}
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000a1, port: reopen, expect: in_progress}
+      - {do: call, as: "did:example:sam", target: 7e570000-0000-4000-8000-0000000000a1, port: resolve, params: {resolution: New cable}, expect: resolved}
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000a1, port: close, expect: closed}
+      # a final state has no way out
+      - {do: call, as: "did:example:rita", target: 7e570000-0000-4000-8000-0000000000a1, port: reopen, error: FLOW.PORT_UNAVAILABLE}
+      - {do: read, object: 7e570000-0000-4000-8000-0000000000a1, expect: {reopened: 1, resolution: New cable}}
+      # a field a state makes read-only is not written (an update names the version it
+      # was made from: `base`)
+      - {do: read, label: closed, object: 7e570000-0000-4000-8000-0000000000a1}
+      - do: commit
+        changes:
+          - {op: update, object_id: 7e570000-0000-4000-8000-0000000000a1, base: {"$step": "closed/version_hash"}, body: {title: Another title}}
+        error: FLOW.FIELD_RULE_VIOLATED

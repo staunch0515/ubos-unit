@@ -1,0 +1,60 @@
+# Tests that are not shipped: they run on the model fixture of `forge test` only.
+tests:
+  - name: line total of three pieces
+    kind: unit
+    asset: ref.catalog.logic
+    function: line_total
+    args: [3, 250]
+    expect: {result: 750}
+
+  - name: summary of the seeded hammer
+    kind: port
+    target: 5eed0000-0000-4000-8000-000000000002
+    port: summary
+    params: {}
+    expect: {result: {title: Hammer, stock: 40}}
+
+  - name: restock adds to the stock
+    kind: port
+    target: 5eed0000-0000-4000-8000-000000000002
+    port: restock
+    params: {pieces: 5}
+    expect: {result: 45}
+
+  - name: a line total is never negative
+    kind: property
+    asset: ref.catalog.logic
+    function: line_total
+    cases: 30
+    seed: 7
+    params: [{type: integer, min: 0, max: 500}, {type: integer, min: 0, max: 100000}]
+    result_type: integer
+    invariant: "params.result >= 0"
+
+  # adapter operations with vector-style expectations, on the model fixture
+  - name: the seed reads back and the clock moves
+    kind: scenario
+    clock: "2026-06-01T09:00:00.000000Z"
+    steps:
+      - op: read
+        label: hammer
+        input: {branch: main, object_id: 5eed0000-0000-4000-8000-000000000002}
+        expect: {match: subset, result: {body: {sku: H-100}}}
+      - {advance: 30d}
+      - op: read
+        input: {branch: main, object_id: 5eed0000-0000-4000-8000-000000000002}
+        expect: {same_as: hammer}
+      - op: commit
+        input:
+          branch: main
+          changes:
+            - {op: create, class: Supplier, object_id: 7e570000-0000-4000-8000-000000000011, slug: bad, body: {code: nope, name: Bad code}}
+        expect: {error_code: MODEL.CONSTRAINT_VIOLATED}
+      - op: commit
+        input:
+          branch: main
+          changes:
+            - {op: update, object_id: 5eed0000-0000-4000-8000-000000000002, base: {"$ref": "hammer/version_hash"}, body: {stock: 41}}
+      - op: read
+        input: {branch: main, object_id: 5eed0000-0000-4000-8000-000000000002}
+        expect: {match: subset, result: {body: {stock: 41, title: Hammer}}}

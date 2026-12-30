@@ -1,0 +1,89 @@
+classes:
+  - name: Supplier
+    label: Supplier
+    description: A company the organisation buys products from
+    namespace: ref.catalog
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[code]]
+    classification_default: internal
+    fields:
+      - {name: code, label: Code, description: "The supplier code, unique", type: text, required: true, constraints: {pattern: "[A-Z]{3}-[0-9]{3}"}}
+      - {name: name, label: Name, description: Name of the company, type: text, required: true, constraints: {min_length: 1, max_length: 80}}
+      - {name: contact_email, label: Contact e-mail, description: E-mail address of the contact person, type: text, classification: personal}
+      - {name: rating, label: Rating, description: "Rating from 1 (poor) to 5 (excellent)", type: integer, constraints: {min: 1, max: 5}}
+      - {name: active, label: Active, description: Whether new products may name the supplier, type: boolean, default: true}
+
+  - name: Product
+    label: Product
+    description: A product of the catalogue
+    namespace: ref.catalog
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    keys: [[sku]]
+    fields:
+      - {name: sku, label: SKU, description: "Stock keeping unit, unique", type: text, required: true, lookup: equality}
+      - {name: title, label: Title, description: Title of the product, type: text, required: true}
+      - {name: category, label: Category, description: Category of the product, type: enum, required: true, constraints: {allowed_values: [tool, part, service]}}
+      - {name: price, label: Price, description: Sales price, type: money, required: true, constraints: {currencies: [USD, EUR], min: "0"}}
+      - {name: margin, label: Margin, description: "Margin as a fraction, four decimals", type: decimal, constraints: {scale: 4, rounding: half_even, min: "0", max: "1"}}
+      - {name: stock, label: Stock, description: Pieces in stock, type: integer, required: true, constraints: {min: 0}}
+      - {name: weight, label: Weight, description: Shipping weight, type: quantity, constraints: {units: [kg, g]}}
+      - {name: launched, label: Launched, description: Day of the launch, type: date}
+      - {name: last_counted, label: Last counted, description: Instant of the last stock count, type: instant}
+      - {name: warranty, label: Warranty, description: Length of the warranty, type: duration}
+      - {name: season, label: Season, description: Period in which the product is offered, type: period}
+      - {name: tags, label: Tags, description: Free tags, type: list, constraints: {item_type: {type: text}, max_items: 5}}
+      - {name: attributes, label: Attributes, description: Named technical attributes, type: map, constraints: {key_pattern: "[a-z_]+", value_type: {type: text}}}
+      - name: dimensions
+        label: Dimensions
+        description: Size of the package in millimetres
+        type: composite
+        constraints:
+          members:
+            length: {type: integer, required: true, constraints: {min: 1}}
+            width: {type: integer, required: true, constraints: {min: 1}}
+            height: {type: integer}
+      - name: supplier
+        label: Supplier
+        description: The supplier of the product
+        type: reference
+        constraints: {target_class: Supplier}
+        relationship: {target: Supplier, cardinality: many_to_one, ownership: association, on_end: restrict}
+      - {name: extra, label: Extra, description: Data of other systems kept as given, type: json, constraints: {max_size: 2000}}
+    validations:
+      - name: service_has_no_stock
+        rule: 'this.category != "service" or this.stock == 0'
+        severity: error
+        message: "service_has_no_stock: a service is not kept in stock"
+      - name: margin_stated
+        rule: "this.margin is not null"
+        severity: warning
+        message: "margin_stated: a product should state its margin"
+    ports:
+      - name: summary
+        description: The title, the price and the stock of the product in one record
+        kind: query
+        permission: catalog.read
+        impl: ref.catalog.logic#summary
+        params: []
+        ui:
+          label: Summary
+          result:
+            fields:
+              - {name: title, label: Title, type: text}
+              - {name: price, label: Price, type: money}
+              - {name: stock, label: Stock, type: integer}
+      - name: restock
+        description: Add pieces to the stock; the result is the new stock
+        kind: command
+        permission: catalog.stock
+        impl: ref.catalog.logic#restock
+        guards: ['this.category != "service"']
+        params:
+          - {name: pieces, label: Pieces, description: Number of pieces received, type: integer, required: true, constraints: {min: 1}}
+          - {name: counted_on, label: Counted on, description: Day of the delivery, type: date}
+        ui:
+          defaults: {counted_on: today}

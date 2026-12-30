@@ -29,3 +29,15 @@ python3 "$DIR/../../verify/tools/trace_ph3.py" --check
 # A3): the names the Buks under buks/ declare are searched in the tracked sources. Standard
 # library only, no build, about a second.
 python3 "$DIR/../../verify/tools/package_scan.py" --check
+# Buk developer reference (docs/buk-reference, DEC-147): the keyword inventory extracted
+# from the source of Forge and the kernel must be current, every keyword must be explained
+# in its chapter, the quoted blocks must stand in the examples, and — when a Forge binary
+# has been built — every example must pass `forge check` and `forge test`. Standard
+# library only; without the binary the examples are skipped (CI runs them in the job that
+# builds Forge).
+python3 "$DIR/../buk-reference/tools/inventory.py" --check
+if [ -x "$DIR/../../target/debug/forge" ]; then
+  python3 "$DIR/../buk-reference/tools/check_reference.py" --forge "$DIR/../../target/debug/forge"
+else
+  python3 "$DIR/../buk-reference/tools/check_reference.py"
+fi

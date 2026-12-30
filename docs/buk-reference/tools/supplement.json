@@ -1,0 +1,43 @@
+{
+ "comment": "Keywords the inventory cannot extract mechanically. Hand-maintained: each group says why.",
+ "groups": [
+  {
+   "group": "model.class.valid_time",
+   "keywords": [
+    "date",
+    "instant"
+   ],
+   "reason": "the registry stores valid_time as given (default date) and the values are compared in several kernel modules; no list names them"
+  },
+  {
+   "group": "model.ledger",
+   "keywords": [
+    "key",
+    "amounts",
+    "double_entry",
+    "period_scope",
+    "balance"
+   ],
+   "reason": "the members of ledger are read in many places of ubos-dvm (posting, periods, money, execution) through different variables; the list is the one of the doc comment of Class::ledger in ubos-model"
+  },
+  {
+   "group": "logic.source",
+   "keywords": [
+    "functions",
+    "params",
+    "body",
+    "retryable"
+   ],
+   "reason": "a program is read through positional helpers of ubos-runtime; the list is the one of the module comment of program.rs"
+  }
+ ],
+ "exclude": [
+  {
+   "group": "model.class",
+   "keywords": [
+    "base"
+   ],
+   "reason": "`base` is a member of a custom value type declaration (the same variable name `d`), and a custom value type is not an item of a Buk (ubos.buk.v1)"
+  }
+ ]
+}

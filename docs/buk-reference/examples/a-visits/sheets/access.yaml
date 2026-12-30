@@ -1,0 +1,62 @@
+# The access policies: objects of the genesis class Policy, one Cedar policy each.
+#
+#   ref.visits.user        announce visits, read them, reject as the host, approve as the host
+#   ref.visits.jobs        the service principal of the schedule
+objects:
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a1
+    class: Policy
+    slug: ref-visits-ports
+    body:
+      name: ref-visits-ports
+      description: People announce visits, read them and reject them (the guard of reject names the host); the workflow acts as the person who announced
+      source: >-
+        permit(principal in UBOS::Role::"ref.visits.user",
+        action in [UBOS::Action::"visits.read", UBOS::Action::"visits.announce", UBOS::Action::"visits.flow"], resource);
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a2
+    class: Policy
+    slug: ref-visits-logic
+    body:
+      name: ref-visits-logic
+      description: What the logic of a port of the Buk reads, writes and calls is permitted to whoever was permitted the port
+      source: >-
+        permit(principal, action, resource)
+        when { context has origin_port && context has origin_asset && context.origin_asset == "ref.visits.logic" };
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a3
+    class: Policy
+    slug: ref-visits-start
+    body:
+      name: ref-visits-start
+      description: Announcing a visit starts the approval workflow of this Buk, and no other workflow
+      source: >-
+        permit(principal in UBOS::Role::"ref.visits.user", action == UBOS::Action::"workflow.start", resource)
+        when { context has workflow && context.workflow == "ref-visits-approval" };
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a4
+    class: Policy
+    slug: ref-visits-decisions
+    body:
+      name: ref-visits-decisions
+      description: People decide the pending changes of visit decisions; the approval rule admits the host only
+      source: >-
+        permit(principal in UBOS::Role::"ref.visits.user", action == UBOS::Action::"approve",
+        resource is UBOS::Model::VisitDecision);
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a5
+    class: Policy
+    slug: ref-visits-reads
+    body:
+      name: ref-visits-reads
+      description: A person reads the desk, and the visits and decisions that name that person as the host or as the one who announced
+      source: >-
+        permit(principal in UBOS::Role::"ref.visits.user", action in [UBOS::Action::"read", UBOS::Action::"read_history"], resource)
+        when { resource in UBOS::Class::"VisitDesk"
+        || (resource is UBOS::Model::Visit && resource has host && resource has requester
+        && (resource.host == context.principal || resource.requester == context.principal))
+        || (resource is UBOS::Model::VisitDecision && resource has host && resource has asked_by
+        && (resource.host == context.principal || resource.asked_by == context.principal)) };
+  - object_id: 5e5e0000-0000-4000-8000-0000000000a6
+    class: Policy
+    slug: ref-visits-jobs
+    body:
+      name: ref-visits-jobs
+      description: The service principal of the schedule calls the morning check
+      source: >-
+        permit(principal in UBOS::Role::"ref.visits.jobs", action == UBOS::Action::"visits.jobs", resource in UBOS::Class::"VisitDesk");

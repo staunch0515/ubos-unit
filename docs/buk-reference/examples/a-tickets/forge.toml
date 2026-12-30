@@ -1,0 +1,15 @@
+# Example of the Buk developer reference, chapter 03: support tickets with a lifecycle.
+[project]
+name = "ref.tickets"
+version = "1.0.0"
+vae = "acme"
+abi = "1.0"
+branch = "main"
+
+[buk]
+publisher = "did:web:reference.ubos.example"
+abi = "^1.0"
+namespaces = ["ref.tickets"]
+capabilities = ["read", "commit"]
+licence = "Apache-2.0"
+description = "Support tickets: a lifecycle with transitions, guards, effects and field rules"

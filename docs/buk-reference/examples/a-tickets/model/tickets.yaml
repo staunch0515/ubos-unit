@@ -1,0 +1,53 @@
+classes:
+  - name: Ticket
+    label: Ticket
+    description: A support ticket, from its opening to its closing
+    namespace: ref.tickets
+    parent: DataObject
+    kind: definition
+    schema_version: 1
+    # the lifecycle is an object of sheets/lifecycle.yaml, named by its canonical URI;
+    # a class with a lifecycle declares no field `state`
+    lifecycle: "ubos://acme/Lifecycle/ref-ticket"
+    fields:
+      - {name: title, label: Title, description: What the ticket is about, type: text, required: true}
+      - {name: reporter, label: Reporter, description: The principal (DID) who opened the ticket, type: text, required: true}
+      - {name: assignee, label: Assignee, description: The principal (DID) who works on the ticket, type: text}
+      - {name: resolution, label: Resolution, description: What was done, type: text}
+      - {name: resolved_by, label: Resolved by, description: The principal (DID) who resolved the ticket, type: text}
+      - {name: reopened, label: Reopened, description: How often the ticket was reopened, type: integer}
+    ports:
+      - name: start
+        description: Start to work on the ticket; the caller becomes its assignee
+        kind: command
+        permission: tickets.work
+        impl: ref.tickets.logic#start
+        states: [open]
+        transition: start
+        params: []
+      - name: resolve
+        description: Resolve the ticket with a resolution
+        kind: command
+        permission: tickets.work
+        impl: ref.tickets.logic#resolve
+        states: [in_progress]
+        transition: resolve
+        guards: ["ctx.principal == this.assignee"]
+        params:
+          - {name: resolution, label: Resolution, description: What was done, type: text, required: true}
+      - name: reopen
+        description: Reopen a resolved ticket
+        kind: command
+        permission: tickets.report
+        impl: ref.tickets.logic#reopen
+        states: [resolved]
+        transition: reopen
+        params: []
+      - name: close
+        description: Close a resolved ticket for good
+        kind: command
+        permission: tickets.report
+        impl: ref.tickets.logic#close
+        states: [resolved]
+        transition: close
+        params: []

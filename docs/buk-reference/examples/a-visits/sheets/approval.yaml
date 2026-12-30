@@ -1,0 +1,69 @@
+# The approval rule, the workflow that asks for the approval, and the schedule.
+objects:
+  - object_id: 5e5e0000-0000-4000-8000-000000000051
+    class: GovernanceSheet
+    slug: ref-visits-approvals
+    body:
+      name: ref.visits.approvals
+      layer: vendor
+      description: One approval for the port grant of a visit decision, by the host it names
+      source: 'VisitDecision { approvals: {count: 1, approvers: "this.host"}; }'
+
+  - object_id: 5e5e0000-0000-4000-8000-000000000042
+    class: WorkflowDefinition
+    slug: ref-visits-approval
+    body:
+      name: ref.visits.approval
+      description: >-
+        Ask the host for the approval of a visit, wait until the day of the visit is
+        over, and expire the visit when it still waits then.
+      variables:
+        - {name: visit, type: text}
+        - {name: decision, type: text}
+        - {name: day, type: date}
+        - {name: state, type: text}
+      start: ask
+      steps:
+        ask:
+          type: action
+          target_expr: params.decision
+          port: grant
+          defer: true
+          next: wait
+        wait:
+          type: timer
+          due: params.day
+          next: check
+        check:
+          type: action
+          target_expr: params.visit
+          port: status
+          result: state
+          next: route
+        route:
+          type: decision
+          cases:
+            - {when: 'params.state == "requested"', next: expire}
+          default: done
+        expire:
+          type: action
+          target_expr: params.visit
+          port: expire
+          next: done
+        done: {type: end}
+
+  - object_id: 5e5e0000-0000-4000-8000-000000000061
+    class: Schedule
+    slug: ref-visits-morning
+    body:
+      name: ref-visits-morning
+      description: The morning check of the reception, at 07:00 on every working day
+      rule: {cron: "0 7 * * 1-5"}
+      time_zone: UTC
+      misfire: skip
+      run_as: "did:ubos:acme:5e5e0000-0000-4000-8000-0000000000f1"
+      target:
+        kind: port
+        target: 5e5e0000-0000-4000-8000-000000000002
+        port: morning_check
+        params: {}
