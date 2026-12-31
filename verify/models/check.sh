@@ -3,7 +3,7 @@
 # EXIT-2-02).
 #
 # Usage: sh verify/models/check.sh [ci|full] [model ...]
-#   ci   - reduced bounds from <model>.ci.cfg, used by CI (a few minutes)
+#   ci   - reduced bounds from <model>.ci.cfg and <model>.ci2.cfg, used by CI (a few minutes)
 #   full - the bounds of the verification items from <model>.cfg (see reports/)
 # Models default to: commit_cas merge timeline group_commit approvals saga.
 # Needs Java 11 or later. TLC is downloaded once into verify/models/.tools/ and its
@@ -27,12 +27,18 @@ fi
 
 WORKERS="${TLC_WORKERS:-auto}"
 STATUS=0
+RUNS=""
 for m in $MODELS; do
     case "$MODE" in
-        ci) CFG="$m.ci.cfg" ;;
-        full) CFG="$m.cfg" ;;
+        ci) RUNS="$RUNS $m:$m.ci.cfg"
+            [ -f "$DIR/$m.ci2.cfg" ] && RUNS="$RUNS $m:$m.ci2.cfg" ;;
+        full) RUNS="$RUNS $m:$m.cfg" ;;
         *) echo "unknown mode $MODE"; exit 2 ;;
     esac
+done
+for r in $RUNS; do
+    m="${r%%:*}"
+    CFG="${r#*:}"
     OUT="$(mktemp -d)"
     echo "== $m ($CFG)"
     if (cd "$DIR" && java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers "$WORKERS" \

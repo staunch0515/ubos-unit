@@ -27,12 +27,15 @@ for x in ${*:-$ALL}; do
     M="${x%%:*}"
     P="${x#*:}"
     OUT="$(mktemp -d)"
+    CFG="$MODEL.ci.cfg"
+    # two compensations need three steps
+    [ "$M" = comp_in_order ] && CFG="$MODEL.ci2.cfg"
     sed -e "s/Mutation = \"none\"/Mutation = \"$M\"/" -e '/^INVARIANTS/d' -e '/^PROPERT/d' \
-        "$DIR/$MODEL.ci.cfg" > "$OUT/m.cfg"
+        "$DIR/$CFG" > "$OUT/m.cfg"
     # keeps the state space of "no_state_cas" finite
     [ "$MODEL" = saga ] && echo "CONSTRAINT Bound" >> "$OUT/m.cfg"
     KIND=INVARIANT
-    grep -q "^PROPERTIES.*\b$P\b" "$DIR/$MODEL.ci.cfg" && KIND=PROPERTY
+    grep -q "^PROPERTIES.*\b$P\b" "$DIR/$CFG" && KIND=PROPERTY
     echo "$KIND $P" >> "$OUT/m.cfg"
     (cd "$DIR" && java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers "${TLC_WORKERS:-auto}" \
         -metadir "$OUT/meta" -config "$OUT/m.cfg" "$MODEL.tla") > "$OUT/tlc.txt" 2>&1 || true
