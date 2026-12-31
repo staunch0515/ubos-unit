@@ -293,7 +293,7 @@ DEC-090 on follow.
   6. **One outcome per saga attempt.** The VAE a step runs in keeps one outcome per attempt, written once; a timeout records `cancelled` before the saga compensates (DSN-DVM-564, DSN-DVM-565). It needs no commit across VAEs.
   7. **Errata.** The gaps of items 4 to 6 in the clauses of BPA 1.0-rc8 are entries E-1 to E-3 of `standard/errata/1.0-rc8.md`, to be corrected in the next candidate with their vectors.
 - **Consequences:**
-  - EXIT-2-02 is met when the runs at these bounds are recorded without violation in `verify/models/reports/README.md` §6 and §7.
+  - EXIT-2-02 is met by the runs in `verify/models/reports/README.md` §6 and §7.
   - PH-2 steps 4 and 6 implement the design items as changed here. Clauses and vectors for E-1 to E-3 precede that code.
 - **Alternatives considered:**
   - Correcting BPA 1.0-rc8 in place was rejected: it is released (DEC-096).

@@ -42,7 +42,7 @@ for r in $RUNS; do
     OUT="$(mktemp -d)"
     echo "== $m ($CFG)"
     if (cd "$DIR" && java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers "$WORKERS" \
-            -metadir "$OUT" -config "$CFG" "$m.tla") > "$OUT/tlc.txt" 2>&1 \
+            -lncheck final -metadir "$OUT" -config "$CFG" "$m.tla") > "$OUT/tlc.txt" 2>&1 \
         && grep -q "No error has been found" "$OUT/tlc.txt"; then
         grep -E "states generated|depth of the complete" "$OUT/tlc.txt"
         echo "   ok"

@@ -1,0 +1,5 @@
+# approvals: simulation, 1,000,000 behaviours at the bounds of approvals.cfg (DEC-031, DEC-097)
+# command: tlc2.TLC -workers 2 -simulate num=1000000 -depth 60 -config approvals.cfg approvals.tla
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Progress: 40768556 states checked.
+Finished in 06min 07s at (2026-12-31 12:00:16)

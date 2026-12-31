@@ -129,3 +129,103 @@ Command (per mutation `M` and property `P`): copy `group_commit.ci.cfg`, set
   DSN-DVM-244).
 - The tree is abstracted as a function of the committed state; its incremental update is
   covered by property VER-PROP-0004.
+
+## 6. PH-2 step 2 — approvals and deferred commits (EXIT-2-02, DEC-097)
+
+| Item | Value |
+|---|---|
+| Date | 2026-12-31 (also §7) |
+| Tool | TLC 2.19 (`tla2tools.jar` release 1.7.4), as in §1 |
+| Workstation | 4 vCPU, 15 GB RAM, Java 21, `-XX:+UseParallelGC` |
+| Model | `approvals.tla`, VER-FORM-0100 |
+| Verdict | **no property violated** in any run below |
+
+### 6.1 Runs
+
+| Stated bound (DEC-097) | Exhaustive run | Distinct states | Depth | Time | Simulation at the stated bound | Evidence |
+|---|---|---|---|---|---|---|
+| 2 approvers × 3 editors × 3 objects × 2 requests, 3 edits, 2 source revisions, 2 duties | 2 × 3 × 3 × **1 request**, all else as stated | 7,050,745 | 16 | 17 min (2 workers) | 1,000,000 behaviours, depth ≤ 60, 40,768,556 states checked, 6 min | `approvals.exhaustive.txt`, `approvals.simulation.txt` |
+
+The exhaustive run covers the bound of VER-FORM-0100, which names no number of requests. The
+CI configuration (2 editors, 2 objects, 1 request, 2 edits, 1 revision, 1 duty) completes
+with 89,862 distinct states, depth 13, in 10 s.
+
+### 6.2 Findings
+
+| ID | Finding | Resolution |
+|---|---|---|
+| F-4 | With separation of duties checked at the decision only, as STD-LGS-042 of BPA 1.0-rc8 requires, a2 approves a pending change on x1, then commits a call of an incompatible port that leaves the version of x1 unchanged, and the change is applied on the approval of a2 (6 states, mutation `sod_at_decision_only`). | The commit that applies the change checks every recorded approval again (DSN-DVM-551, DSN-DVM-741); erratum E-1. |
+| F-5 | An approval of a change set does not name the preview shown. a2 reads the change set, x1 changes on the target, a2 approves; the approval is recorded for the new preview, which a2 never saw, and the merge accepts it (6 states, mutation `blind_approval`). | An approval names the preview shown and is refused when it is not current (DSN-DVM-221); erratum E-2. |
+
+### 6.3 Sensitivity of the properties (mutation checks)
+
+`sh verify/models/mutate.sh approvals`, at the CI bounds; every property failed as intended.
+
+| Mutation | Meaning | Property that failed |
+|---|---|---|
+| `blind_approval` | the approval takes the current preview instead of the one shown | `ApprovedAsSeen` |
+| `keep_approvals` | a changed preview keeps the approvals of a change set | `NoStaleApproval` |
+| `no_revalidation` | the application does not re-validate the request | `NoStaleApproval` |
+| `ignore_expiry` | an expired pending change stays pending | `NoExpiredCommit` |
+| `no_sod` | no separation of duties | `SoDHolds` |
+| `sod_at_decision_only` | separation of duties not checked at application | `SoDHolds` |
+| `ignore_delegator` | the delegator is not checked | `SoDHolds` |
+| `repeat_approver` | one principal may decide twice | `SoDHolds` |
+| `one_is_enough` | one approval applies a change that needs two | `ApprovedBeforeCommit` |
+| `split_apply` | the changes and the end of the request are two commits | `AppliedOnce`, `NoEffectBeforeApproval` |
+| `any_head_move` | an edit of any object invalidates | `InvalidationJustified` |
+
+### 6.4 Scope limits
+
+- One requirement per request, of 1 or 2 approvals. Roles, sequences, signatures and
+  `second_person` are not modelled; the vectors of STD-LGS-041 cover them.
+- Changes of the approval rules, or of a delegation, between the request and its application
+  are not modelled.
+- The maker of a change set is the principal that opened it. Whether other authors of its
+  source branch may approve is not stated by STD-LGS-042 and is not checked.
+- Every step on a request is one validated commit; concurrent commits are checked by
+  `commit_cas` (§1).
+
+## 7. PH-2 step 2 — sagas (EXIT-2-02, DEC-097)
+
+Model `saga.tla`, VER-FORM-0101. Verdict: **no property violated** in any run below.
+
+### 7.1 Runs
+
+| Bound | Distinct states | Depth | Time | Evidence |
+|---|---|---|---|---|
+| stated (DEC-097): 3 steps × 2 coordinators × 2 crashes × 2 attempts, exhaustive with the temporal properties | 41,066,168 | 44 | 39 min (4 workers) | `saga.exhaustive.txt` |
+| CI, takeover: 2 steps × 2 coordinators × 1 crash (`saga.ci.cfg`) | 502,826 | 31 | about 1 min | CI log |
+| CI, order of compensations: 3 steps × 1 coordinator × 1 crash (`saga.ci2.cfg`) | 25,356 | 30 | a few seconds | CI log |
+
+The stated bound completes, so DEC-031 asks for no simulation. An earlier run of it was
+stopped by a time limit during the last check of the temporal properties and is not used as
+evidence. No symmetry reduction is used, because it is unsound for temporal properties.
+
+### 7.2 Findings
+
+| ID | Finding | Resolution |
+|---|---|---|
+| F-6 | STD-TXN-080 of BPA 1.0-rc8 does not say what decides an attempt whose process has not answered. The coordinator passes the timeout of step 1 and ends the saga `compensated` with nothing to undo; the process of step 1 then commits and is never compensated (9 states, mutation `timeout_without_cancel`). Without a key per attempt, a coordinator that takes over commits a step twice (`no_attempt_key`). | One outcome per attempt, written once in the VAE the step runs in; a timeout records `cancelled` first (DSN-DVM-564, DSN-DVM-565); erratum E-3. |
+| F-7 | VER-FORM-0101 and DSN-DVM-566 required every saga to end completed or compensated, which STD-TXN-080 does not promise: a compensation may fail. | `failed` is allowed for the two reasons of STD-TXN-080, checked by `FailedJustified`. |
+
+### 7.3 Sensitivity of the properties (mutation checks)
+
+`sh verify/models/mutate.sh saga`, at the CI bounds; every property failed as intended.
+
+| Mutation | Meaning | Property that failed |
+|---|---|---|
+| `no_attempt_key` | a step process commits although its attempt has committed | `AtMostOnce` |
+| `timeout_without_cancel` | the coordinator goes on after a timeout without recording it | `Accounted`, `EndsClean` |
+| `no_state_cas` | saga state written without comparing the version loaded | `Accounted`, `EndIsFinal` |
+| `comp_in_order` | compensations run in the order of the steps (needs 3 steps) | `Ordered` |
+| `skip_compensation` | a failure ends the saga without compensating | `EndsClean` |
+| `give_up_early` | forward recovery fails before its last attempt | `FailedJustified` |
+| `no_takeover` | no coordinator resumes after a crash | `Terminates` |
+
+### 7.4 Scope limits
+
+- One saga; compensations have one attempt, as STD-TXN-080 states.
+- `Terminates` assumes finitely many crashes and that a coordinator able to act eventually
+  acts. It assumes nothing about step processes.
+- Escalation instead of compensation after a timeout (DSN-DVM-565) is not modelled.
