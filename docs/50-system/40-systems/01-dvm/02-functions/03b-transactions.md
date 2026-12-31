@@ -306,7 +306,7 @@ This file designs the crate `ubos-txn`. Reading order:
 ## Deferred commits, bulk processes and sagas
 
 ### DSN-DVM-550 — Deferred commits
-- **Statement:** When a decision returns "requires approval" (STD-TXN-060), the flush MUST, instead of committing to the target, persist the staged changes as a `PendingChange` object on the target branch (in a System-kind area), with the snapshot, the base versions and a preview hash. The process ends in state deferred.
+- **Statement:** When a decision returns "requires approval" (STD-TXN-060), the flush MUST, instead of committing to the target, persist the staged changes as a `PendingChange` object on the target branch (in a System-kind area), with the snapshot, the base versions and a preview hash. The process ends `committed` without effect on the target (STD-TXN-060, DEC-097).
 - **Rationale:** Approvals without long-running locks.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
@@ -316,12 +316,12 @@ This file designs the crate `ubos-txn`. Reading order:
 - **Origin:** STD-TXN-060, FR-VER-031
 
 ### DSN-DVM-551 — Applying a pending change
-- **Statement:** Approval of a pending change MUST start a process that re-validates bases against the current head. If bases are unchanged, it commits the staged changes with the approval recorded. If bases changed, it MUST re-run the original process (when re-executable) and require re-approval when the preview hash differs.
+- **Statement:** The final approval of a pending change MUST start a process that, in one commit, re-validates the bases against the current head, the expiry and the separation of duties of every recorded approval (DSN-DVM-741), commits the staged changes with the approvals recorded, and ends the pending change as `applied`. If a check fails, the pending change becomes `invalidated` with the reason, its approvals are voided, and the approvers are notified (STD-TXN-060). Running the action again makes a new pending change with its own approvals (DEC-097).
 - **Rationale:** What was approved is what is committed.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-Approver
 - **Acceptance:**
-  1. Given a pending change whose base object changed, when approved, then re-approval is requested with the new preview.
+  1. Given a pending change whose base object changed, when approved, then it is `invalidated` without effect, and the new request needs approvals of its own preview.
 - **Verification:** CONF, SIM
 - **Origin:** STD-TXN-060, STD-VER-021
 
@@ -356,7 +356,7 @@ This file designs the crate `ubos-txn`. Reading order:
 - **Origin:** NR-PERF-022, STD-CTX-004
 
 ### DSN-DVM-564 — Sagas
-- **Statement:** A saga (STD-TXN-080) MUST be a System-kind object with steps, each a process on a possibly different branch or VAE, with a compensation per step. The saga coordinator MUST run in the host, persisting step state in the saga object through processes, so it survives restarts.
+- **Statement:** A saga (STD-TXN-080) MUST be a System-kind object with steps, each a process on a possibly different branch or VAE, with a compensation per step. The saga coordinator MUST run in the host, persisting step state in the saga object through processes, so it survives restarts. Every state change of the saga MUST be a compare-and-set on the version the coordinator loaded. The VAE a step runs in MUST keep one outcome per attempt, keyed by saga, step, phase and attempt and written once by the first writer: `committed`, in the commit of the step's process itself; `failed`; or `cancelled`, by a coordinator after the timeout. A step's process whose attempt already has an outcome MUST NOT commit, and a coordinator MUST NOT leave an attempt before its outcome is recorded (DEC-097).
 - **Rationale:** FR-TXN-061, FR-TXN-062.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
 - **Personas:** PER-LogicDeveloper
@@ -366,7 +366,7 @@ This file designs the crate `ubos-txn`. Reading order:
 - **Origin:** FR-TXN-061, FR-TXN-062, STD-TXN-080
 
 ### DSN-DVM-565 — Saga timeouts and monitoring
-- **Statement:** Each saga step MUST have a timeout; on timeout the coordinator MUST compensate or escalate per declaration. Sagas MUST be queryable by state, age and failing step (FR-TXN-064).
+- **Statement:** Each saga step MUST have a timeout; on timeout the coordinator MUST record the attempt as cancelled (DSN-DVM-564) and then compensate or escalate per declaration. Sagas MUST be queryable by state, age and failing step (FR-TXN-064).
 - **Rationale:** FR-TXN-063, FR-TXN-064.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM, NOD
 - **Personas:** PER-FundOperationsManager
@@ -376,7 +376,7 @@ This file designs the crate `ubos-txn`. Reading order:
 - **Origin:** FR-TXN-063, FR-TXN-064
 
 ### DSN-DVM-566 — Saga formal model
-- **Statement:** The saga protocol MUST be modelled formally with properties: every started saga ends completed or compensated; compensations run at most once per step.
+- **Statement:** The saga protocol MUST be modelled formally with properties: every started saga ends completed, compensated, or failed because a compensation failed or forward recovery used all its attempts; a step and its compensation each commit at most once; the saga accounts for every committed step (DEC-097).
 - **Rationale:** Distributed failure handling is verified before implementation.
 - **Priority:** Should · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-KernelEngineer

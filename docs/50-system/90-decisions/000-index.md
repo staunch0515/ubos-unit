@@ -20,6 +20,7 @@ Decisions are never deleted. A replaced decision is marked
 | DEC-094 | PH-2 step 1f: integration and addressing in BPA 1.0-rc8 — connectors and `call.connector` (STD-ISA-090), compensation of pre-commit calls (STD-TXN-051), `emit.notify` (STD-ISA-071), short forms and VFS paths (STD-ADDR-003, -004), REST facade (STD-PROTO-021) | Accepted |
 | DEC-095 | PH-2 step 1g: search and views in BPA 1.0-rc8 — `search.aggregate` (STD-ISA-081), `search.traverse` (STD-ISA-082), `search.text` (STD-ISA-083) with declared parameters, view resolution (STD-CLS-023) | Accepted |
 | DEC-096 | PH-2 step 1h: release of BPA 1.0-rc8 — notes finalised, VER-INSP-9006, the owner's signed tag `bpa-v1.0.0-rc8`, freeze; the candidate part of EXIT-2-01 | Accepted |
+| DEC-097 | PH-2 step 2: formal models of approvals and sagas (VER-FORM-0100, -0101, EXIT-2-02) — separation of duties checked again at application, approvals name the preview shown, one recorded outcome per saga attempt, `failed` as a justified end; three errata of BPA 1.0-rc8 | Accepted |
 
 ---
 
@@ -279,3 +280,23 @@ DEC-090 on follow.
   - Tagging BPA 1.0.0 now was rejected: the kernel has not run the 1.0-rc8 vectors, so defects may still be found and corrected in a further candidate.
   - Waiting for the kernel before tagging was rejected: the standard precedes the code (AR-033), and the kernel steps implement a frozen text.
 - **Affects:** DSN-BPA-001, EXIT-2-01, VER-INSP-9006, DEC-045, DEC-089
+
+### DEC-097 — Formal models of approvals and sagas (PH-2 step 2)
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Context:** PH-2 step 2 checks the approval and saga protocols before the kernel implements them in steps 4 and 6 (EXIT-2-02, AR-033). Drafting the models showed that DSN-DVM-551 contradicted STD-TXN-060, and that VER-FORM-0101 and DSN-DVM-566 excluded the end state `failed` of STD-TXN-080. The owner confirmed the plan with the default suggestions on 2026-12-31.
+- **Decision:**
+  1. **Models.** `verify/models/approvals.tla` (pending changes and change sets, direct edits, source revisions, expiry, delegation, incompatible duties) and `verify/models/saga.tla` (steps, compensations, both recovery modes, timeouts, crashes, a replaced coordinator that is still working). `verify/models/mutate.sh` runs their wrong variants. DEC-031 applies.
+  2. **Bounds.** Approvals: 2 approvers × 3 editors × 3 objects, with 2 requests, 3 edits, 2 source revisions and 2 duties. Sagas: 3 steps × 2 coordinators × 2 crashes × 2 attempts. A saga needs at least 3 steps, because 2 steps never leave two compensations to order.
+  3. **The standard prevails.** A pending change whose bases moved is `invalidated`, and running the action again makes a new request (DSN-DVM-551). The requesting process ends `committed` (DSN-DVM-550). A saga may end `failed`, but only by a failed compensation or by forward recovery without attempts left (DSN-DVM-566, VER-FORM-0101).
+  4. **Separation of duties at application.** The commit that applies a change checks every recorded approval again (DSN-DVM-741, DSN-DVM-551).
+  5. **Approvals name what was shown.** An approval of a change set names the preview the approver was shown and is refused when it is not the current one (DSN-DVM-221).
+  6. **One outcome per saga attempt.** The VAE a step runs in keeps one outcome per attempt, written once; a timeout records `cancelled` before the saga compensates (DSN-DVM-564, DSN-DVM-565). It needs no commit across VAEs.
+  7. **Errata.** The gaps of items 4 to 6 in the clauses of BPA 1.0-rc8 are entries E-1 to E-3 of `standard/errata/1.0-rc8.md`, to be corrected in the next candidate with their vectors.
+- **Consequences:**
+  - EXIT-2-02 is met when the runs at these bounds are recorded without violation in `verify/models/reports/README.md` §6 and §7.
+  - PH-2 steps 4 and 6 implement the design items as changed here. Clauses and vectors for E-1 to E-3 precede that code.
+- **Alternatives considered:**
+  - Correcting BPA 1.0-rc8 in place was rejected: it is released (DEC-096).
+  - Blocking incompatible duties while an approval is outstanding was rejected: it would stop unrelated work and needs a check in every port.
+  - Fencing step processes with the version of the saga object was rejected: a step may run in another VAE, where that version cannot be part of its commit.
+- **Affects:** VER-FORM-0100, VER-FORM-0101, EXIT-2-02, DSN-DVM-221, DSN-DVM-550, DSN-DVM-551, DSN-DVM-564, DSN-DVM-565, DSN-DVM-566, DSN-DVM-741, STD-TXN-060, STD-TXN-080, STD-LGS-042, STD-VER-021, DEC-031, DEC-096

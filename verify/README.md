@@ -6,7 +6,7 @@ Open verifier, formal models and verification environments (DEC-028: component
 | Folder | Content |
 |---|---|
 | `ubos-verify/` | the verifier: command line and library over `ubos-proof` (inclusion and consistency proofs, signatures, archives; structured reports, DSN-DVM-938), PH-1 step 6c (DEC-059) |
-| `models/` | TLA+ models `commit_cas.tla`, `merge.tla`, `timeline.tla` and model-checking reports (PH-0 step 2, EXIT-0-02) |
+| `models/` | TLA+ models `commit_cas.tla`, `merge.tla`, `timeline.tla` (PH-0 step 2, EXIT-0-02), `group_commit.tla` (PH-1 step 2, EXIT-1-07), `approvals.tla` and `saga.tla` (PH-2 step 2, EXIT-2-02) and model-checking reports |
 | `tools/` | `coverage.sh`, `coverage_by_crate.py`, `mutants.sh` and `night.py`: coverage and mutation score of the kernel crates by the suites (VER-INSP-0001, EXIT-1-11; PH-1 step 8a); `dev_loop.py`: the developer loop of `forge dev` (NR-PERF-016; PH-1 step 17e) |
 | `replay/` | the replay corpus's recorded outcome hashes (VER-CONF-8500, EXIT-1-08; PH-1 step 8c) |
 | `scenarios/` | the ten gate-1a scenarios as a Forge project (VER-SCN-1000, EXIT-1-13; PH-1 step 7c) |

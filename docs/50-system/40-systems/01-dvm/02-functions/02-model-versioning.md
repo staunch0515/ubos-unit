@@ -427,7 +427,7 @@ AI implementer:
 - **Origin:** FR-VER-031, STD-VER-020
 
 ### DSN-DVM-221 — Preview hash and approval invalidation
-- **Statement:** The preview hash MUST be the domain-tagged hash of `(source head, target head, merge result root, conflict list)`. Each approval MUST record the preview hash it approved. Any change to the source or target that changes the preview hash MUST mark earlier approvals as stale (STD-VER-021). Merge MUST require approvals whose hash equals the current preview hash.
+- **Statement:** The preview hash MUST be the domain-tagged hash of `(source head, target head, merge result root, conflict list)`. Each approval MUST name the preview hash the approver was shown and MUST be refused when it is not the current one (DEC-097); the approval records it. Any change to the source or target that changes the preview hash MUST mark earlier approvals as stale (STD-VER-021). Merge MUST require approvals whose hash equals the current preview hash.
 - **Rationale:** What was approved is what is merged (FR-VER-032).
 - **Priority:** Must · **Phase:** PH-1 · **Systems:** DVM
 - **Personas:** PER-Approver

@@ -30,25 +30,27 @@ depends_on: [UBS-VER-01, UBS-PH-2]
 - **Supports:** EXIT-2-01
 
 ### VER-FORM-0100 — Approvals and deferred commits model
-- **Verifies:** STD-TXN-060, STD-VER-021, DSN-DVM-550, DSN-DVM-551, DSN-DVM-746, FR-FLOW-043, FR-FLOW-045
+- **Verifies:** STD-TXN-060, STD-VER-021, STD-LGS-042, DSN-DVM-221, DSN-DVM-550, DSN-DVM-551, DSN-DVM-741, DSN-DVM-746, FR-FLOW-043, FR-FLOW-045
 - **Suite:** SUITE-DVM-FORM · **Phase:** PH-2
 - **Environment:** model-checking workstation
 - **Procedure:**
   1. Model pending changes, approvals with preview hashes, concurrent edits, SoD constraints.
-  2. Check: no commit without valid approvals; stale approvals never count; SoD always holds.
-- **Pass criterion:** 0 violations at 2 approvers × 3 editors × 3 objects.
-- **Evidence:** model and checker output.
+  2. Check: no commit without valid approvals; stale approvals never count; SoD always holds; what is committed is what each approver saw; a request takes effect at most once.
+  3. Run the wrong variants of the model; each must violate its property.
+- **Pass criterion:** 0 violations at 2 approvers × 3 editors × 3 objects (DEC-031), every wrong variant detected.
+- **Evidence:** `verify/models/approvals.tla`, `verify/models/reports/README.md` §6 (PH-2 step 2, DEC-097).
 - **Supports:** EXIT-2-02
 
 ### VER-FORM-0101 — Saga model
-- **Verifies:** STD-TXN-080, DSN-DVM-564, DSN-DVM-566, FR-TXN-061, FR-TXN-063
+- **Verifies:** STD-TXN-080, DSN-DVM-564, DSN-DVM-565, DSN-DVM-566, DSN-NOD-230, FR-TXN-061, FR-TXN-063
 - **Suite:** SUITE-DVM-FORM · **Phase:** PH-2
 - **Environment:** model-checking workstation
 - **Procedure:**
-  1. Model a 3-step saga with timeouts and coordinator crashes.
-  2. Check: every started saga ends completed or compensated; compensations run at most once per step.
-- **Pass criterion:** 0 violations.
-- **Evidence:** model and checker output.
+  1. Model a 3-step saga with timeouts, coordinator crashes and a replaced coordinator that is still working.
+  2. Check: every started saga ends completed, compensated, or failed for one of the two reasons of STD-TXN-080 (a failed compensation, or forward recovery without attempts left); a step and its compensation each commit at most once; compensations run in reverse order; no committed step is left unaccounted.
+  3. Run the wrong variants of the model; each must violate its property.
+- **Pass criterion:** 0 violations, every wrong variant detected.
+- **Evidence:** `verify/models/saga.tla`, `verify/models/reports/README.md` §7 (PH-2 step 2, DEC-097).
 - **Supports:** EXIT-2-02
 
 ### VER-SCN-2000 — Basic Finance scenario family and accounting correctness

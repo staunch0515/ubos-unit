@@ -266,7 +266,7 @@ This file designs the crates `ubos-rules` and `ubos-flow`. Reading order:
 - **Origin:** FR-FLOW-041, FR-FLOW-042, FR-FLOW-046
 
 ### DSN-DVM-741 — Maker–checker and SoD
-- **Statement:** The approval engine MUST reject approvals by the maker or by principals violating the SoD matrix (FR-FLOW-043), including through delegation chains and agents acting for the maker.
+- **Statement:** The approval engine MUST reject approvals by the maker or by principals violating the SoD matrix (FR-FLOW-043), including through delegation chains and agents acting for the maker. The check MUST be made at each decision and again, for every recorded approval, in the commit that applies the change (DEC-097).
 - **Rationale:** FR-FLOW-043, FR-AI-025.
 - **Priority:** Must · **Phase:** PH-2 · **Systems:** DVM
 - **Personas:** PER-ComplianceOfficer
